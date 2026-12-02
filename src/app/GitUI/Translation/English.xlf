@@ -808,12 +808,12 @@ Please make sure that Git for Windows is installed or set the correct command ma
         <source>Draw non relatives text gray</source>
         <target />
       </trans-unit>
-      <trans-unit id="FormatUserDefinedThemeName.Text">
-        <source>{0}, user-defined</source>
-        <target />
-      </trans-unit>
       <trans-unit id="MulticolorBranches.Text">
         <source>Multicolor branches</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_formatUserDefinedThemeName.Text">
+        <source>{0}, user-defined</source>
         <target />
       </trans-unit>
       <trans-unit id="chkColorblind.Text">
@@ -1583,6 +1583,10 @@ Git will never check if the file has changed that will improve status check perf
         <source>New name</source>
         <target />
       </trans-unit>
+      <trans-unit id="_noTranslateOpenSubmoduleMenuItem.Text">
+        <source>&amp;Open with Git Extensions</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_resetSelectedChangesText.Text">
         <source>Are you sure you want to reset all selected files to {0}?</source>
         <target />
@@ -1966,6 +1970,14 @@ Suitable for some config files modified locally.</source>
       </trans-unit>
       <trans-unit id="_largeFileSizeWarning.Text">
         <source>This file is {0:N1} MB. Showing large files can be slow. Click to show anyway.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_noTranslateResetSelectedLinesConfirmationDialog.Caption">
+        <source>Reset changes</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_noTranslateResetSelectedLinesConfirmationDialog.Text">
+        <source>Are you sure you want to reset the changes to the selected lines?</source>
         <target />
       </trans-unit>
       <trans-unit id="automaticContinuousScrollToolStripMenuItem.Text">
@@ -6665,11 +6677,11 @@ Do you want to register the host's fingerprint and restart the process?</source>
         <source>Add a new remote</source>
         <target />
       </trans-unit>
-      <trans-unit id="_btnToggleStateTooltip_Activate.Text">
+      <trans-unit id="_btnToggleStateTooltipActivate.Text">
         <source>Activate the selected remote</source>
         <target />
       </trans-unit>
-      <trans-unit id="_btnToggleStateTooltip_Deactivate.Text">
+      <trans-unit id="_btnToggleStateTooltipDeactivate.Text">
         <source>Deactivate the selected remote.
 Inactive remote is completely invisible to git.</source>
         <target />
@@ -10159,8 +10171,56 @@ When OpenSSH is used, command line dialogs are shown!
         <source>&amp;Abort rebase</source>
         <target />
       </trans-unit>
+      <trans-unit id="_aboutClipboardUnavailable.Text">
+        <source>The clipboard is unavailable.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_aboutCopied.Text">
+        <source>Environment information copied.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_aboutCopyEnvironment.Text">
+        <source>Copy environment information</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_aboutCopyFailed.Text">
+        <source>Could not copy environment information: {0}</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_aboutGitVersion.Text">
+        <source>Git: {0}</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_aboutGitVersionFailed.Text">
+        <source>Could not determine Git version: {0}</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_aboutOperatingSystem.Text">
+        <source>Operating system: {0}</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_aboutTitle.Text">
+        <source>About Git Extensions</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_activateRemote.Text">
         <source>Activate remote</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_addFilesPathspecRequired.Text">
+        <source>Enter at least one pathspec.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_addFilesPathspecs.Text">
+        <source>Git pathspecs (one per line):</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_addFilesPreview.Text">
+        <source>Show files</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_addFilesTitle.Text">
+        <source>Add files</source>
         <target />
       </trans-unit>
       <trans-unit id="_addRemote.Text">
@@ -10171,8 +10231,23 @@ When OpenSSH is used, command line dialogs are shown!
         <source>Add submodule</source>
         <target />
       </trans-unit>
+      <trans-unit id="_addToGitIgnore.Text">
+        <source>Add to .gitignore</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_addUpstreamRemote.Text">
         <source>Add upstream remote</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_amendCommitCaption.Text">
+        <source>Amend commit</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_amendCommitConfirmation.Text">
+        <source>You are about to rewrite history.
+Only use Amend if the commit has not been published yet!
+
+Do you want to continue?</source>
         <target />
       </trans-unit>
       <trans-unit id="_amendCommitOption.Text">
@@ -10191,12 +10266,48 @@ When OpenSSH is used, command line dialogs are shown!
         <source>Apply patch file...</source>
         <target />
       </trans-unit>
+      <trans-unit id="_archiveChangedPathsOnly.Text">
+        <source>Take the files that have changed from the revision above to this one and archive only those</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_archiveFilePathRequired.Text">
+        <source>Please choose a local file for the archive.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_archiveFormat.Text">
+        <source>Archive format</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_archiveRevisionLabel.Text">
+        <source>This revision will be archived:</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_archiveRevisionMenu.Text">
+        <source>Archive revision...</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_archiveRevisionTitle.Text">
+        <source>Archive revision</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_archiveSaveAs.Text">
+        <source>Save as...</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_archiveSpecificPathsOnly.Text">
+        <source>Archive specific paths only</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_areYouSure.Text">
         <source>Are you sure you want to drop the stash? This action cannot be undone.</source>
         <target />
       </trans-unit>
       <trans-unit id="_argumentsText.Text">
         <source>Arguments</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_assumeUnchangedMenu.Text">
+        <source>Assu&amp;me unchanged</source>
         <target />
       </trans-unit>
       <trans-unit id="_author.Text">
@@ -10219,6 +10330,26 @@ When OpenSSH is used, command line dialogs are shown!
         <source>authored and committed</source>
         <target />
       </trans-unit>
+      <trans-unit id="_autosquashConflictingAmend.Text">
+        <source>An autosquash commit cannot also amend HEAD. Clear the Amend option before committing.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_autosquashEmptySubject.Text">
+        <source>The selected commit has no subject to match for autosquash.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_autosquashReplaceMessage.Text">
+        <source>Replace the current commit message?</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_autosquashRepositoryChanged.Text">
+        <source>The repository has changed. Select the target commit again before creating an autosquash commit.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_autosquashRequiresEditor.Text">
+        <source>Enable composing commit messages in the application to create an autosquash commit.</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_autostash.Text">
         <source>Autostash</source>
         <target />
@@ -10231,12 +10362,75 @@ When OpenSSH is used, command line dialogs are shown!
         <source>Create a bare repository</source>
         <target />
       </trans-unit>
+      <trans-unit id="_bisectBadCurrentMenu.Text">
+        <source>Mark current revision bad</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_bisectBadSelectedMenu.Text">
+        <source>Mark selected revision bad</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_bisectGoodCurrentMenu.Text">
+        <source>Mark current revision good</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_bisectGoodSelectedMenu.Text">
+        <source>Mark selected revision good</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_bisectInProgress.Text">
         <source>Bisect in progress</source>
         <target />
       </trans-unit>
+      <trans-unit id="_bisectMenu.Text">
+        <source>Bisect</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_bisectSkipCurrentMenu.Text">
+        <source>Skip current revision</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_bisectSkipSelectedMenu.Text">
+        <source>Skip selected revision</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_bisectStartMenu.Text">
+        <source>Start bisect</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_bisectStartRangeConfirmation.Text">
+        <source>Start bisect with these revisions?
+
+Bad: {0}
+Good: {1}</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_bisectStartRangeMenu.Text">
+        <source>Start bisect with selected revisions...</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_bisectStopMenu.Text">
+        <source>Stop bisect</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_blameCopyWarning.Text">
+        <source>Could prevent blame from calculating accurate line numbers when blaming previous revisions.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_blameDetectInAll.Text">
+        <source>Detect moved or copied lines from all files in the same commit</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_blameDetectInFile.Text">
+        <source>Detect moved or copied lines within the blamed file</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_blameFile.Text">
         <source>Blame</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_blameIgnoreWhitespace.Text">
+        <source>Ignore whitespace</source>
         <target />
       </trans-unit>
       <trans-unit id="_blameLoaded.Text">
@@ -10315,6 +10509,10 @@ Select this commit to populate the full message.</source>
         <source>Cannot initialize a repository on a file.</source>
         <target />
       </trans-unit>
+      <trans-unit id="_changeLogTitle.Text">
+        <source>Change log</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_checkoutBranchDiscardChangesMenu.Text">
         <source>Discard local changes and checkout...</source>
         <target />
@@ -10347,12 +10545,96 @@ Select this commit to populate the full message.</source>
         <source>&amp;Cherry pick this commit</source>
         <target />
       </trans-unit>
+      <trans-unit id="_cherryPickRecordOriginMenu.Text">
+        <source>Cherry pick this commit (record origin with -x)</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_cherryPickSelectedMenu.Text">
+        <source>Cherry pick the selected commits</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_childrenText.Text">
         <source>{0:Child|Children}</source>
         <target />
       </trans-unit>
       <trans-unit id="_chooseDirectory.Text">
         <source>Please choose a directory.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_cleanupAction.Text">
+        <source>Cleanup</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_cleanupConfirmCaption.Text">
+        <source>Cleanup</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_cleanupConfirmQuestion.Text">
+        <source>Are you sure you want to cleanup the repository?</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_cleanupExcludePaths.Text">
+        <source>Exclude the following file path(s):</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_cleanupIncludePaths.Text">
+        <source>Affect the following directory path(s) only:</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_cleanupLog.Text">
+        <source>Log:</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_cleanupNoOutput.Text">
+        <source>No untracked files matched the cleanup options.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_cleanupOnePathPerLine.Text">
+        <source>(one path per line)</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_cleanupPathOutsideRepository.Text">
+        <source>The selected path must be inside the repository.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_cleanupPathRequired.Text">
+        <source>Add at least one path to each enabled path filter.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_cleanupPreview.Text">
+        <source>Preview</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_cleanupRemoveAllFiles.Text">
+        <source>Remove all untracked files</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_cleanupRemoveDirectories.Text">
+        <source>Remove untracked directories</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_cleanupRemoveIgnoredFiles.Text">
+        <source>Remove only ignored untracked files</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_cleanupRemoveNonIgnoredFiles.Text">
+        <source>Remove only non-ignored untracked files</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_cleanupRemoveUntrackedGroup.Text">
+        <source>Remove untracked files from working directory</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_cleanupRepositoryMenu.Text">
+        <source>Clean working directory...</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_cleanupRepositoryTitle.Text">
+        <source>Clean working directory</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_cleanupSubmodulesRecursive.Text">
+        <source>Clean submodules recursively</source>
         <target />
       </trans-unit>
       <trans-unit id="_clearFilter.Text">
@@ -10367,6 +10649,42 @@ Select this commit to populate the full message.</source>
         <source>Clear shortcut</source>
         <target />
       </trans-unit>
+      <trans-unit id="_cloneBranch.Text">
+        <source>Branch or tag (empty for remote default):</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_cloneBranchScope.Text">
+        <source>Branches to fetch:</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_cloneBranchScopeAll.Text">
+        <source>All branches</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_cloneBranchScopeDefault.Text">
+        <source>Git default</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_cloneBranchScopeSingle.Text">
+        <source>Single branch</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_cloneDepth.Text">
+        <source>Depth (empty for full history):</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_cloneDepthInvalid.Text">
+        <source>Enter a positive whole number for clone depth, or leave it empty.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_cloneNoCheckout.Text">
+        <source>Do not check out files after cloning</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_cloneNoCheckoutHint.Text">
+        <source>Branch selection and submodule initialization are unavailable without a checkout.</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_closeText.Text">
         <source>Close</source>
         <target />
@@ -10375,12 +10693,28 @@ Select this commit to populate the full message.</source>
         <source>Combined diff</source>
         <target />
       </trans-unit>
+      <trans-unit id="_commandLogCopy.Text">
+        <source>Copy all</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_commandLogExport.Text">
+        <source>Export to file...</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_commandLogTitle.Text">
         <source>Git Command Log</source>
         <target />
       </trans-unit>
       <trans-unit id="_commandText.Text">
         <source>Command</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_commitAndPush.Text">
+        <source>Commit and push</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_commitAuthor.Text">
+        <source>Author (name &lt;email&gt;)</source>
         <target />
       </trans-unit>
       <trans-unit id="_commitButton.Text">
@@ -10395,12 +10729,95 @@ Select this commit to populate the full message.</source>
         <source>Commit files</source>
         <target />
       </trans-unit>
+      <trans-unit id="_commitGpgDefault.Text">
+        <source>Use Git configuration</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_commitGpgDefaultKey.Text">
+        <source>Sign with default key</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_commitGpgDisabled.Text">
+        <source>Do not sign</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_commitGpgKeyId.Text">
+        <source>GPG key ID</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_commitGpgSigning.Text">
+        <source>Commit signing</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_commitGpgSpecificKey.Text">
+        <source>Sign with specific key</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_commitHashText.Text">
         <source>{0:Commit hash|Commit hashes}</source>
         <target />
       </trans-unit>
+      <trans-unit id="_commitMenu.Text">
+        <source>_Commit...</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_commitMessageHistory.Text">
+        <source>Previous commit messages</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_commitMessageWatermark.Text">
         <source>Enter commit message</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_commitMsgFirstLineInvalid.Text">
+        <source>First line of commit message contains too many characters.
+Do you want to continue?</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_commitMsgLineInvalid.Text">
+        <source>The following line of commit message contains too many characters:
+
+{0}
+
+Do you want to continue?</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_commitMsgRegExNotMatched.Text">
+        <source>Commit message does not match RegEx.
+Do you want to continue?</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_commitMsgSecondLineNotEmpty.Text">
+        <source>Second line of commit message is not empty.
+Do you want to continue?</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_commitResetAuthor.Text">
+        <source>Reset author to committer</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_commitTemplateName.Text">
+        <source>Template name</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_commitTemplateRegex.Text">
+        <source>Enable branch regex expansion</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_commitTemplateRegexHint.Text">
+        <source>Use {{pattern}}[group] to extract text from the branch name. The default group is 1.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_commitTemplateText.Text">
+        <source>Template message</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_commitTemplates.Text">
+        <source>Commit templates</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_commitValidationCaption.Text">
+        <source>Commit validation</source>
         <target />
       </trans-unit>
       <trans-unit id="_committed.Text">
@@ -10413,6 +10830,34 @@ Select this commit to populate the full message.</source>
       </trans-unit>
       <trans-unit id="_committerText.Text">
         <source>Committer</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_compareRevisionsFileCount.Text">
+        <source>{0} changed file(s)</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_compareRevisionsMenu.Text">
+        <source>Compare _revisions...</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_compareRevisionsWindowTitle.Text">
+        <source>Compare {0}..{1}</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_compareToBranchMenu.Text">
+        <source>Compare with branch...</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_compareToHeadMenu.Text">
+        <source>Compare with current HEAD...</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_compareToWorkingTreeMenu.Text">
+        <source>Compare with working tree</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_compressGitDatabaseMenu.Text">
+        <source>Compress git database</source>
         <target />
       </trans-unit>
       <trans-unit id="_confirmCheckoutDiscardChanges.Text">
@@ -10447,6 +10892,10 @@ Select this commit to populate the full message.</source>
         <source>Discard changes in {0} file(s)? New files will be deleted. This cannot be undone.</source>
         <target />
       </trans-unit>
+      <trans-unit id="_confirmDiscardSelectedLines.Text">
+        <source>Discard the selected lines? This cannot be undone.</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_confirmForceDeleteBranch.Text">
         <source>Force-delete branch '{0}' even if it is not fully merged?</source>
         <target />
@@ -10469,6 +10918,10 @@ Select this commit to populate the full message.</source>
       </trans-unit>
       <trans-unit id="_confirmResetAllChanges.Text">
         <source>Reset all tracked files to HEAD? All staged and unstaged changes will be lost. This cannot be undone.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_confirmStashClear.Text">
+        <source>Delete all stashes? This cannot be undone.</source>
         <target />
       </trans-unit>
       <trans-unit id="_confirmStashDrop.Text">
@@ -10499,8 +10952,48 @@ Select this commit to populate the full message.</source>
         <source>Contained in tags:</source>
         <target />
       </trans-unit>
+      <trans-unit id="_continueAfterResolution.Text">
+        <source>All conflicts resolved: continue</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_continueRebase.Text">
         <source>&amp;Continue rebase</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_copyAuthorMenu.Text">
+        <source>Author</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_copyFullHashMenu.Text">
+        <source>Full hash</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_copyFullPathMenu.Text">
+        <source>Copy full path</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_copyHashAndSubjectMenu.Text">
+        <source>Short hash and subject</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_copyMenu.Text">
+        <source>Copy</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_copyPathMenu.Text">
+        <source>Copy path</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_copyShortHashMenu.Text">
+        <source>Short hash</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_copySubjectMenu.Text">
+        <source>Subject</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_createAmendCommitMenu.Text">
+        <source>Create an amend commit...</source>
         <target />
       </trans-unit>
       <trans-unit id="_createBranchMenu.Text">
@@ -10511,12 +11004,20 @@ Select this commit to populate the full message.</source>
         <source>Create branch here without checkout...</source>
         <target />
       </trans-unit>
+      <trans-unit id="_createFixupCommitMenu.Text">
+        <source>Create a fixup commit...</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_createOrphanBranchMenu.Text">
         <source>Create orphan branch here...</source>
         <target />
       </trans-unit>
       <trans-unit id="_createPullRequest.Text">
         <source>Create pull request</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_createSquashCommitMenu.Text">
+        <source>Create a squash commit...</source>
         <target />
       </trans-unit>
       <trans-unit id="_createTagMenu.Text">
@@ -10547,8 +11048,16 @@ Select this commit to populate the full message.</source>
         <source>&amp;Delete branch</source>
         <target />
       </trans-unit>
+      <trans-unit id="_deleteCurrentWorktreeRefused.Text">
+        <source>The current worktree cannot be deleted.</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_deleteFile.Text">
         <source>{0:Delete file|Delete files}</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_deleteIndexLockMenu.Text">
+        <source>Delete index.lock</source>
         <target />
       </trans-unit>
       <trans-unit id="_deleteMainWorktreeRefused.Text">
@@ -10581,6 +11090,10 @@ Deleting it would delete the repository itself, with all of its branches and sta
         <source>Failed to delete worktree: {0}</source>
         <target />
       </trans-unit>
+      <trans-unit id="_deleteWorktreeMenu.Text">
+        <source>Delete worktree...</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_detachedHeadPushError.Text">
         <source>HEAD is detached; check out a branch before pushing</source>
         <target />
@@ -10591,6 +11104,26 @@ Deleting it would delete the repository itself, with all of its branches and sta
       </trans-unit>
       <trans-unit id="_diffContent.Text">
         <source>Diff contains</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_diffContextApply.Text">
+        <source>Apply</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_diffContextDefault.Text">
+        <source>Git default</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_diffContextInvalid.Text">
+        <source>Enter a non-negative whole number of context lines, or leave it empty for the Git default.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_diffContextLabel.Text">
+        <source>Context lines:</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_diffCopyPatch.Text">
+        <source>Copy patch</source>
         <target />
       </trans-unit>
       <trans-unit id="_diffLoaded.Text">
@@ -10609,6 +11142,34 @@ Deleting it would delete the repository itself, with all of its branches and sta
         <source>&amp;Diff with "{0}"</source>
         <target />
       </trans-unit>
+      <trans-unit id="_diffToolRevisionsMenu.Text">
+        <source>Compare in the diff tool</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_diffToolWorkingTreeMenu.Text">
+        <source>Open working tree changes in the diff tool</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_diffWhitespaceAll.Text">
+        <source>Ignore all</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_diffWhitespaceChanges.Text">
+        <source>Ignore changes</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_diffWhitespaceEndOfLine.Text">
+        <source>Ignore at end of line</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_diffWhitespaceLabel.Text">
+        <source>Whitespace:</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_diffWhitespaceNone.Text">
+        <source>Do not ignore</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_diffWithParent.Text">
         <source>Diff with A </source>
         <target />
@@ -10623,6 +11184,18 @@ Deleting it would delete the repository itself, with all of its branches and sta
       </trans-unit>
       <trans-unit id="_discardSelectedFiles.Text">
         <source>&amp;Discard selected</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_discardSelectedLines.Text">
+        <source>Discard selected line(s)</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_donateOpenFailed.Text">
+        <source>Could not open the donation page: {0}</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_donateTitle.Text">
+        <source>Donate</source>
         <target />
       </trans-unit>
       <trans-unit id="_dontShowAgain.Text">
@@ -10665,7 +11238,7 @@ Deleting it would delete the repository itself, with all of its branches and sta
         <source>Not on a branch</source>
         <target />
       </trans-unit>
-      <trans-unit id="_errorPuTTYNotFound.Text">
+      <trans-unit id="_errorPuTtyNotFound.Text">
         <source>SSH agent could not be found</source>
         <target />
       </trans-unit>
@@ -10673,15 +11246,15 @@ Deleting it would delete the repository itself, with all of its branches and sta
         <source>SSH key file could not be found</source>
         <target />
       </trans-unit>
-      <trans-unit id="_errorSshPuTTYInstalled.Text">
+      <trans-unit id="_errorSshPuTtyInstalled.Text">
         <source>Is PuTTY installed?</source>
         <target />
       </trans-unit>
-      <trans-unit id="_errorSshPuTTYNotConfigured.Text">
+      <trans-unit id="_errorSshPuTtyNotConfigured.Text">
         <source>PuTTY is not configured as SSH client</source>
         <target />
       </trans-unit>
-      <trans-unit id="_errorSshPuTTYWhereConfigure.Text">
+      <trans-unit id="_errorSshPuTtyWhereConfigure.Text">
         <source>SSH client can be configured in Settings &gt; SSH.</source>
         <target />
       </trans-unit>
@@ -10733,20 +11306,100 @@ Copy error details to clipboard?</source>
         <source>File history: {0}</source>
         <target />
       </trans-unit>
+      <trans-unit id="_filePreviewFailed.Text">
+        <source>Could not display the file: {0}</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_fileTree.Text">
+        <source>File tree</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_filterBranchExpressions.Text">
+        <source>Use branch or revision expressions</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_filterBranchExpressionsHint.Text">
+        <source>Space-separated branches, wildcards or revision ranges</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_filterCommitLimit.Text">
+        <source>Limit commits (0 = unlimited)</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_filterCommitLimitInvalid.Text">
+        <source>Enter a non-negative whole number for the commit limit.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_filterCurrentBranchOnly.Text">
+        <source>Show current branch only</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_filterDateFrom.Text">
+        <source>Commits since (date)</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_filterDateTo.Text">
+        <source>Commits until (date)</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_filterFileInGrid.Text">
         <source>Filter file in &amp;grid</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_filterFirstParent.Text">
+        <source>Show only first parent</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_filterHideMerges.Text">
+        <source>Hide merge commits</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_filterIgnoreCase.Text">
+        <source>Ignore case</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_filterPath.Text">
+        <source>Only commits touching path</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_filterReflog.Text">
+        <source>Show reflog references</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_filterSimplifyByDecoration.Text">
+        <source>Simplify by decoration</source>
         <target />
       </trans-unit>
       <trans-unit id="_findGitExecutable.Text">
         <source>Find git...</source>
         <target />
       </trans-unit>
+      <trans-unit id="_findInFile.Text">
+        <source>Find</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_forceDeleteBranchMenu.Text">
         <source>Force delete branch</source>
         <target />
       </trans-unit>
+      <trans-unit id="_forceFull.Text">
+        <source>Force</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_forceLabel.Text">
+        <source>Force:</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_forceNone.Text">
+        <source>Do not force</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_forcePushMenu.Text">
         <source>Force push (with &amp;lease)</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_forceWithLease.Text">
+        <source>Force with lease</source>
         <target />
       </trans-unit>
       <trans-unit id="_forkCloneRepo.Text">
@@ -10763,6 +11416,10 @@ Copy error details to clipboard?</source>
       </trans-unit>
       <trans-unit id="_generalGitConfigExceptionMessage.Text">
         <source>Failed to read "{0}" due to the following error:{1}{1}{2}{1}{1}Due to the nature of this problem, the behavior of the application cannot be guaranteed and it must be closed.{1}{1}Please correct this issue and re-open Git Extensions.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_gitCommitTemplate.Text">
+        <source>Git commit template</source>
         <target />
       </trans-unit>
       <trans-unit id="_gitDubiousOwnershipHeader.Text">
@@ -10798,8 +11455,32 @@ To be able to open this repository, you need to either:
         <source>The Git executable could not be located on your system.</source>
         <target />
       </trans-unit>
+      <trans-unit id="_gitMaintenanceMenu.Text">
+        <source>Git maintenance</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_gitSecurityError.Text">
         <source>Git security error</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_goToCommitMenu.Text">
+        <source>_Go to commit...</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_goToCommitNotLoaded.Text">
+        <source>Revision {0} was found but is not in the loaded history.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_goToCommitPrompt.Text">
+        <source>Revision (hash, branch, tag or expression):</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_goToSuperprojectMenu.Text">
+        <source>Go to parent repository</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_helpMenu.Text">
+        <source>&amp;Help</source>
         <target />
       </trans-unit>
       <trans-unit id="_hideErrorMessage.Text">
@@ -10830,6 +11511,10 @@ To be able to open this repository, you need to either:
         <source>Install git...</source>
         <target />
       </trans-unit>
+      <trans-unit id="_interactiveRebaseTitle.Text">
+        <source>Interactive rebase</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_invalidBranchNameError.Text">
         <source>The branch name is not valid</source>
         <target />
@@ -10858,11 +11543,11 @@ To be able to open this repository, you need to either:
         <source>is a tag</source>
         <target />
       </trans-unit>
-      <trans-unit id="_isTrackedBy_Branch_AheadBehind.Text">
+      <trans-unit id="_isTrackedByBranchAheadBehind.Text">
         <source>is tracked by [{0}]   {1}</source>
         <target />
       </trans-unit>
-      <trans-unit id="_isTracking_Remote.Text">
+      <trans-unit id="_isTrackingRemote.Text">
         <source>is tracking [{0}]</source>
         <target />
       </trans-unit>
@@ -10938,6 +11623,18 @@ To be able to open this repository, you need to either:
         <source>Merge in progress</source>
         <target />
       </trans-unit>
+      <trans-unit id="_mergeIncludeLog.Text">
+        <source>Include merged commit summaries in the message (--log)</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_mergeMessageHint.Text">
+        <source>Leave empty for the generated message</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_mergeMessageLabel.Text">
+        <source>Merge commit message:</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_mergeNoCommit.Text">
         <source>Do not commit the merge automatically</source>
         <target />
@@ -10952,6 +11649,14 @@ To be able to open this repository, you need to either:
       </trans-unit>
       <trans-unit id="_mergeSquash.Text">
         <source>Squash commits (do not create a merge commit)</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_mergeStrategyDefault.Text">
+        <source>Default</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_mergeStrategyLabel.Text">
+        <source>Strategy:</source>
         <target />
       </trans-unit>
       <trans-unit id="_message.Text">
@@ -10970,6 +11675,26 @@ To be able to open this repository, you need to either:
         <source>{0} {1:month|months} ago</source>
         <target />
       </trans-unit>
+      <trans-unit id="_moreFilters.Text">
+        <source>More filters...</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_moreFiltersTitle.Text">
+        <source>History filters</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_moveDown.Text">
+        <source>Move down</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_moveUp.Text">
+        <source>Move up</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_nextHunk.Text">
+        <source>Next hunk</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_no.Text">
         <source>No</source>
         <target />
@@ -10980,6 +11705,10 @@ To be able to open this repository, you need to either:
       </trans-unit>
       <trans-unit id="_noChanges.Text">
         <source>No changes</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_noDiffToolConfiguredError.Text">
+        <source>No diff tool is configured. Set diff.tool in Settings &gt; Git configuration.</source>
         <target />
       </trans-unit>
       <trans-unit id="_noRemoteConfiguredError.Text">
@@ -11030,6 +11759,10 @@ To be able to open this repository, you need to either:
         <source>Open</source>
         <target />
       </trans-unit>
+      <trans-unit id="_openFileMenu.Text">
+        <source>Open file</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_openMergeTool.Text">
         <source>Open in merge tool</source>
         <target />
@@ -11046,6 +11779,10 @@ To be able to open this repository, you need to either:
         <source>Open selected repository</source>
         <target />
       </trans-unit>
+      <trans-unit id="_openWithDifftoolMenu.Text">
+        <source>Open with difftool</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_openWithGitExtensions.Text">
         <source>&amp;Open with Git Extensions</source>
         <target />
@@ -11054,24 +11791,72 @@ To be able to open this repository, you need to either:
         <source>{0:Parent|Parents}</source>
         <target />
       </trans-unit>
+      <trans-unit id="_patchApplyButton.Text">
+        <source>Apply</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_patchFileReadError.Text">
         <source>Unable to read the selected patch file.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_patchIgnoreWhitespace.Text">
+        <source>Ignore whitespace changes</source>
         <target />
       </trans-unit>
       <trans-unit id="_patchInProgress.Text">
         <source>Patch application in progress</source>
         <target />
       </trans-unit>
+      <trans-unit id="_patchOptionsTitle.Text">
+        <source>Apply patch options</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_pathFilter.Text">
         <source>Path filter</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_pluginsMenu.Text">
+        <source>&amp;Plugins</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_previousHunk.Text">
+        <source>Previous hunk</source>
         <target />
       </trans-unit>
       <trans-unit id="_pruneWorktrees.Text">
         <source>Prune worktrees</source>
         <target />
       </trans-unit>
+      <trans-unit id="_pullAutoStash.Text">
+        <source>Auto-stash local changes</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_pullExecute.Text">
+        <source>Pull</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_pullMergeMenu.Text">
         <source>&amp;Pull (merge)</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_pullModeFetchOnly.Text">
+        <source>Fetch only</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_pullModeMerge.Text">
+        <source>Merge fetched changes</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_pullModeRebase.Text">
+        <source>Rebase onto fetched changes</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_pullOptionsTitle.Text">
+        <source>Pull</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_pullPrune.Text">
+        <source>Prune remote-tracking branches</source>
         <target />
       </trans-unit>
       <trans-unit id="_pullRebaseMenu.Text">
@@ -11082,12 +11867,40 @@ To be able to open this repository, you need to either:
         <source>Pull</source>
         <target />
       </trans-unit>
+      <trans-unit id="_pullUnshallow.Text">
+        <source>Fetch the full history (unshallow)</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_pushExecute.Text">
+        <source>Push</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_pushMenu.Text">
         <source>Pu&amp;sh</source>
         <target />
       </trans-unit>
+      <trans-unit id="_pushOptionsTitle.Text">
+        <source>Push</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_pushScopeAllBranches.Text">
+        <source>All branches</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_pushScopeCurrentBranch.Text">
+        <source>Current branch ({0})</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_pushScopeTags.Text">
+        <source>All tags</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_pushShortcut.Text">
         <source>Push</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_pushTrackUpstream.Text">
+        <source>Track the remote branch as upstream</source>
         <target />
       </trans-unit>
       <trans-unit id="_pushUrl.Text">
@@ -11102,12 +11915,20 @@ To be able to open this repository, you need to either:
         <source>Autosquash fixup commits</source>
         <target />
       </trans-unit>
+      <trans-unit id="_rebaseCommitterDateIsAuthorDate.Text">
+        <source>Use the original author date as the committer date</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_rebaseDetachedHeadError.Text">
         <source>Cannot rebase while HEAD is detached.</source>
         <target />
       </trans-unit>
       <trans-unit id="_rebaseExecute.Text">
         <source>Rebase</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_rebaseIgnoreDate.Text">
+        <source>Use the current date as the author date</source>
         <target />
       </trans-unit>
       <trans-unit id="_rebaseInProgress.Text">
@@ -11134,6 +11955,10 @@ To be able to open this repository, you need to either:
         <source>Rebase options</source>
         <target />
       </trans-unit>
+      <trans-unit id="_rebasePreserveMerges.Text">
+        <source>Preserve merge commits</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_rebaseRangeUpstreamPrompt.Text">
         <source>Upstream revision (exclusive)</source>
         <target />
@@ -11152,6 +11977,10 @@ To be able to open this repository, you need to either:
       </trans-unit>
       <trans-unit id="_rebaseTargetRequired.Text">
         <source>Select a branch to rebase onto.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_rebaseTodoFirstCannotSquash.Text">
+        <source>The first commit cannot be squashed or fixed up.</source>
         <target />
       </trans-unit>
       <trans-unit id="_recentRepositoriesTitle.Text">
@@ -11194,6 +12023,14 @@ To be able to open this repository, you need to either:
         <source>A remote named "{0}" already exists.</source>
         <target />
       </trans-unit>
+      <trans-unit id="_remoteBranchHint.Text">
+        <source>Leave empty for the default branch</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_remoteBranchLabel.Text">
+        <source>Remote branch:</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_remoteInError.Text">
         <source>{0}
 
@@ -11202,6 +12039,10 @@ Remote: {1}</source>
       </trans-unit>
       <trans-unit id="_remoteInactive.Text">
         <source>{0} (inactive)</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_remoteLabel.Text">
+        <source>Remote:</source>
         <target />
       </trans-unit>
       <trans-unit id="_remoteManagementMenu.Text">
@@ -11280,6 +12121,14 @@ Remote: {1}</source>
         <source>Reset current branch to this commit</source>
         <target />
       </trans-unit>
+      <trans-unit id="_resetFileToFirstParentMenu.Text">
+        <source>Reset file to first parent</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_resetFileToSelectedRevisionMenu.Text">
+        <source>Reset file to selected revision</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_resetHardToRevisionMenu.Text">
         <source>Hard: discard all local changes</source>
         <target />
@@ -11298,6 +12147,26 @@ Remote: {1}</source>
       </trans-unit>
       <trans-unit id="_resetMixedToRevisionMenu.Text">
         <source>Mixed: reset index, keep working tree</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_resetOtherBranchChanged.Text">
+        <source>The selected branch has changed or is now checked out. No branch was reset.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_resetOtherBranchConfirmation.Text">
+        <source>Move branch '{0}' from {1} to {2}? This can discard commits from the branch.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_resetOtherBranchDestination.Text">
+        <source>Destination commit: {0}</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_resetOtherBranchMenu.Text">
+        <source>Reset another branch to this commit...</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_resetOtherBranchNone.Text">
+        <source>No other local branch is available to reset.</source>
         <target />
       </trans-unit>
       <trans-unit id="_resetSelectedLines.Text">
@@ -11337,6 +12206,14 @@ Sometimes Windows may need to be restarted too.</source>
         <source>Revert in progress</source>
         <target />
       </trans-unit>
+      <trans-unit id="_revertNoCommitMenu.Text">
+        <source>Revert this commit without committing (edit message later)</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_revertSelectedMenu.Text">
+        <source>Revert the selected commits</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_revisionFilterAuthor.Text">
         <source>Author</source>
         <target />
@@ -11355,6 +12232,10 @@ Sometimes Windows may need to be restarted too.</source>
       </trans-unit>
       <trans-unit id="_rotInactive.Text">
         <source>[ Inactive ]</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_saveArchiveAs.Text">
+        <source>Save archive as</source>
         <target />
       </trans-unit>
       <trans-unit id="_saveRemote.Text">
@@ -11405,6 +12286,14 @@ Sometimes Windows may need to be restarted too.</source>
         <source>Scripts</source>
         <target />
       </trans-unit>
+      <trans-unit id="_searchRepositoryObjects.Text">
+        <source>Filter repository objects...</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_searchRevisionFiles.Text">
+        <source>Filter current directory...</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_searchingFor.Text">
         <source>Searching for: </source>
         <target />
@@ -11417,8 +12306,148 @@ Sometimes Windows may need to be restarted too.</source>
         <source>See error message...</source>
         <target />
       </trans-unit>
+      <trans-unit id="_selectOnlyOneOrTwoRevisions.Text">
+        <source>Select only one or two revisions. Abort.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsApplicationTab.Text">
+        <source>Application</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsAutoStashUntracked.Text">
+        <source>Include untracked files when automatically stashing</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsCloseProcessDialog.Text">
+        <source>Close process dialogs when the command succeeds</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsCommitAndPush.Text">
+        <source>Show commit and push button</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsCommitFirstLineLimit.Text">
+        <source>Maximum characters in the first line (0 disables)</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsCommitInvalidLineLimit.Text">
+        <source>Enter a whole number for each commit message line limit.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsCommitInvalidRegex.Text">
+        <source>Invalid commit message regular expression: {0}</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsCommitLineLimit.Text">
+        <source>Maximum characters per line (0 disables)</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsCommitRequireEmptySecondLine.Text">
+        <source>Require an empty second line</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsCommitTab.Text">
+        <source>Commit</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsCommitValidation.Text">
+        <source>Commit message validation</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsCommitValidationRegex.Text">
+        <source>Commit message regular expression (empty disables)</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsComposeCommitMessage.Text">
+        <source>Compose commit messages in the application</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsConfirmAmend.Text">
+        <source>Confirm before amending a commit</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsConfirmDetachedCommit.Text">
+        <source>Confirm before committing on a detached HEAD</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsConfirmStashDrop.Text">
+        <source>Confirm before dropping a stash</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsConfirmSwitchWorktree.Text">
+        <source>Confirm before switching worktrees</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsConfirmUndoCommit.Text">
+        <source>Confirm before undoing the last commit</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsConfirmationsTab.Text">
+        <source>Confirmations</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsEnsureCommitMessageSecondLineEmpty.Text">
+        <source>Insert an empty second line in commit messages</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsExactHistoryRenames.Text">
+        <source>Follow only exact renames in file history</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsGitTab.Text">
+        <source>Git configuration</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsHistogramDiff.Text">
+        <source>Use the histogram algorithm for diffs</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsMenu.Text">
+        <source>&amp;Settings...</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsNormaliseBranchName.Text">
+        <source>Normalise new branch names</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsRebaseAutoStash.Text">
+        <source>Auto-stash local changes when rebasing</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsSave.Text">
+        <source>Save</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsScopeGlobal.Text">
+        <source>Global (user)</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsScopeLabel.Text">
+        <source>Configuration level:</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsScopeLocal.Text">
+        <source>Local (repository)</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsShowAuthorDate.Text">
+        <source>Show the author date in the revision grid</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsShowGitStatus.Text">
+        <source>Show the Git status in the toolbar</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsTitle.Text">
+        <source>Settings</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_settingsTypeToFind.Text">
         <source>Type to find</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_settingsUnset.Text">
+        <source>(not set)</source>
         <target />
       </trans-unit>
       <trans-unit id="_showAllText.Text">
@@ -11447,6 +12476,26 @@ all the first selected with the last selected commit.
 the last selected commit.</source>
         <target />
       </trans-unit>
+      <trans-unit id="_showIgnoredFiles.Text">
+        <source>Show ignored files</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_showInFileTree.Text">
+        <source>Show in File tree</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_showInFolderMenu.Text">
+        <source>Show in folder</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_showIndexFlaggedFiles.Text">
+        <source>Show files with assume-unchanged or skip-worktree flags</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_showLeftPanel.Text">
+        <source>Show left panel</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_showOnlyFirstParent.Text">
         <source>Show only first parent</source>
         <target />
@@ -11463,8 +12512,52 @@ the last selected commit.</source>
         <source>Show all reflog references</source>
         <target />
       </trans-unit>
+      <trans-unit id="_showSplitView.Text">
+        <source>Show split view</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_signOffCommitOption.Text">
         <source>S&amp;ign off</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_signatureBad.Text">
+        <source>Bad signature</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_signatureExpired.Text">
+        <source>Signature has expired</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_signatureGood.Text">
+        <source>Good signature</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_signatureKeyExpired.Text">
+        <source>Signing key has expired</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_signatureKeyRevoked.Text">
+        <source>Signing key has been revoked</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_signatureNone.Text">
+        <source>Commit is not signed</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_signatureTab.Text">
+        <source>Commit signature</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_signatureUnknownTrust.Text">
+        <source>Good signature with unknown trust</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_signatureUnverifiable.Text">
+        <source>Signature could not be verified</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_signatureVerificationFailed.Text">
+        <source>Signature verification failed</source>
         <target />
       </trans-unit>
       <trans-unit id="_simplifyByDecoration.Text">
@@ -11479,6 +12572,10 @@ the last selected commit.</source>
         <source>&amp;Skip commit</source>
         <target />
       </trans-unit>
+      <trans-unit id="_skipWorktreeMenu.Text">
+        <source>S&amp;kip worktree</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_sortBy.Text">
         <source>&amp;Sort by</source>
         <target />
@@ -11489,6 +12586,70 @@ the last selected commit.</source>
       </trans-unit>
       <trans-unit id="_sortOrder.Text">
         <source>&amp;Sort order</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_sparseDescription.Text">
+        <source>Enable cone-mode sparse checkout for selected directories. Root files remain included. An existing sparse checkout must be disabled before configuring it here.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_sparseDirectories.Text">
+        <source>Directories relative to the repository root (one per line):</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_sparseDisable.Text">
+        <source>Disable sparse checkout</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_sparseDisableConfirm.Text">
+        <source>Disable sparse checkout and restore the full working tree? Git may refuse if files would be overwritten.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_sparseDisabled.Text">
+        <source>Sparse checkout is disabled.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_sparseEnable.Text">
+        <source>Enable sparse checkout</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_sparseEnableConfirm.Text">
+        <source>Enable sparse checkout? Git will update the working tree, replace any previously saved sparse rules and may enable worktree-specific configuration.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_sparseEnabled.Text">
+        <source>Sparse checkout is enabled. Existing rules cannot be edited here.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_sparseInvalidDirectories.Text">
+        <source>Enter at least one valid directory, one per line.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_sparseOperationError.Text">
+        <source>Sparse checkout operation failed: {0}</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_sparseReadError.Text">
+        <source>Could not read sparse checkout state: {0}</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_sparseRefresh.Text">
+        <source>Refresh state</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_sparseRefreshAfterFailure.Text">
+        <source>The operation did not succeed. Refresh the state before trying again.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_sparseStateChanged.Text">
+        <source>The repository or sparse checkout state changed. Refresh the state or reopen this dialog before trying again.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_sparseTitle.Text">
+        <source>Sparse working copy</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_sparseUnknown.Text">
+        <source>Sparse checkout state is unknown.</source>
         <target />
       </trans-unit>
       <trans-unit id="_stageConflictResolution.Text">
@@ -11507,6 +12668,10 @@ the last selected commit.</source>
         <source>Staged changes</source>
         <target />
       </trans-unit>
+      <trans-unit id="_startRebase.Text">
+        <source>Start rebase</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_stashApplyMenu.Text">
         <source>&amp;Apply stash</source>
         <target />
@@ -11515,12 +12680,24 @@ the last selected commit.</source>
         <source>&amp;Stash changes...</source>
         <target />
       </trans-unit>
+      <trans-unit id="_stashClearButton.Text">
+        <source>Clear all</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_stashDropConfirmTitle.Text">
         <source>Drop Stash Confirmation</source>
         <target />
       </trans-unit>
       <trans-unit id="_stashDropMenu.Text">
         <source>&amp;Drop stash</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_stashManagerMenu.Text">
+        <source>Manage stashes...</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_stashManagerTitle.Text">
+        <source>Stash manager</source>
         <target />
       </trans-unit>
       <trans-unit id="_stashMessagePrompt.Text">
@@ -11541,6 +12718,10 @@ the last selected commit.</source>
       </trans-unit>
       <trans-unit id="_stashSelectedFiles.Text">
         <source>Stash selected</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_stashStagedMenu.Text">
+        <source>Stash staged</source>
         <target />
       </trans-unit>
       <trans-unit id="_stashesText.Text">
@@ -11583,6 +12764,22 @@ the last selected commit.</source>
         <source>Path to submodule</source>
         <target />
       </trans-unit>
+      <trans-unit id="_submodulesCheck.Text">
+        <source>Check that they are pushed</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_submodulesLabel.Text">
+        <source>Submodules:</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_submodulesNone.Text">
+        <source>Ignore</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_submodulesOnDemand.Text">
+        <source>Push on demand</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_submodulesText.Text">
         <source>Submodules</source>
         <target />
@@ -11593,6 +12790,10 @@ the last selected commit.</source>
       </trans-unit>
       <trans-unit id="_switchWorktreeConfirmation.Text">
         <source>Switch to worktree at {0}?</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_systemTheme.Text">
+        <source>Follow system theme</source>
         <target />
       </trans-unit>
       <trans-unit id="_tag.Text">
@@ -11623,8 +12824,28 @@ the last selected commit.</source>
         <source>Select a commit to create the tag on.</source>
         <target />
       </trans-unit>
+      <trans-unit id="_tagsAll.Text">
+        <source>Fetch all tags</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_tagsDefault.Text">
+        <source>Default</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_tagsLabel.Text">
+        <source>Tags:</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_tagsNone.Text">
+        <source>Fetch no tags</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_tagsText.Text">
         <source>Tags</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_tarFileFilter.Text">
+        <source>Tar file (*.tar)</source>
         <target />
       </trans-unit>
       <trans-unit id="_telemetryPermissionCaption.Text">
@@ -11642,6 +12863,36 @@ Yes, I allow telemetry!</source>
       </trans-unit>
       <trans-unit id="_toggleDashboardShortcut.Text">
         <source>Show recent repositories</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_undoLastCommitCaption.Text">
+        <source>Undo last commit</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_undoLastCommitConfirmation.Text">
+        <source>You will still be able to find all the commit's changes in the staging area
+
+Do you want to continue?</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_undoLastCommitMenu.Text">
+        <source>&amp;Undo last commit...</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_unhandledErrorCopied.Text">
+        <source>Error details copied.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_unhandledErrorCopyFailed.Text">
+        <source>Could not copy error details: {0}</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_unhandledErrorTitle.Text">
+        <source>Unexpected error</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_unhandledErrorWarning.Text">
+        <source>An unexpected error occurred. The application may be unstable. Review the details for sensitive information before sharing them.</source>
         <target />
       </trans-unit>
       <trans-unit id="_uninterestingDiffOmitted.Text">
@@ -11680,6 +12931,98 @@ Yes, I allow telemetry!</source>
         <source>Until</source>
         <target />
       </trans-unit>
+      <trans-unit id="_useOursResolution.Text">
+        <source>Use ours</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_useTheirsResolution.Text">
+        <source>Use theirs</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_userManualMenu.Text">
+        <source>User &amp;manual</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_userManualOpenFailed.Text">
+        <source>Could not open the user manual: {0}</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_verifyDeleteLostFoundTags.Text">
+        <source>Delete LOST_FOUND tags</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_verifyDeleteTagsCaption.Text">
+        <source>Delete LOST_FOUND tags</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_verifyDeleteTagsConfirm.Text">
+        <source>Are you sure you want to delete all LOST_FOUND tags?</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_verifyFullCheck.Text">
+        <source>Check alternate object pools</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_verifyNoReflogs.Text">
+        <source>Ignore reflogs</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_verifyObjectTypes.Text">
+        <source>Object types</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_verifyOptions.Text">
+        <source>Verification options</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_verifyPrune.Text">
+        <source>Remove dangling objects</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_verifyPruneCaption.Text">
+        <source>Remove dangling objects</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_verifyPruneConfirm.Text">
+        <source>Are you sure you want to delete dangling objects?</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_verifyRecoverSelected.Text">
+        <source>Recover selected objects</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_verifyRepositoryMenu.Text">
+        <source>Verify repository...</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_verifyRepositoryTitle.Text">
+        <source>Verify repository</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_verifySaveLostFound.Text">
+        <source>Save to lost-found</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_verifyScan.Text">
+        <source>Scan</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_verifySelectObjects.Text">
+        <source>Select at least one object to recover.</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_verifyShowCommitsAndTags.Text">
+        <source>Show commits and tags</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_verifyShowOtherObjects.Text">
+        <source>Show blobs, trees, and other objects</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_verifyShowUnreachable.Text">
+        <source>Show unreachable objects</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_view.Text">
         <source>&amp;View</source>
         <target />
@@ -11696,7 +13039,7 @@ Yes, I allow telemetry!</source>
         <source>Warning</source>
         <target />
       </trans-unit>
-      <trans-unit id="_wasTracking_Remote.Text">
+      <trans-unit id="_wasTrackingRemote.Text">
         <source>was tracking [{0}], but the remote is gone</source>
         <target />
       </trans-unit>
@@ -11712,12 +13055,20 @@ Yes, I allow telemetry!</source>
         <source>Working tree</source>
         <target />
       </trans-unit>
+      <trans-unit id="_workingTreeStatusSummary.Text">
+        <source>{0} changed, {1} untracked</source>
+        <target />
+      </trans-unit>
       <trans-unit id="_workspaceText.Text">
         <source>Working directory</source>
         <target />
       </trans-unit>
       <trans-unit id="_worktreeDirectoryNotFound.Text">
         <source>Worktree directory does not exist: {0}</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_worktreeNotFound.Text">
+        <source>The selected worktree no longer exists or is not registered.</source>
         <target />
       </trans-unit>
       <trans-unit id="_worktreesText.Text">
@@ -11730,6 +13081,10 @@ Yes, I allow telemetry!</source>
       </trans-unit>
       <trans-unit id="_yes.Text">
         <source>Yes</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="_zipFileFilter.Text">
+        <source>Zip file (*.zip)</source>
         <target />
       </trans-unit>
     </body>
