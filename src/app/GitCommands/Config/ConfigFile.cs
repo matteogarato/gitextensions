@@ -29,30 +29,30 @@ public class ConfigFile : IConfigFile
         }
     }
 
-    string IConfigFile.FileName { get; }
+    public string FileName { get; }
 
-    IReadOnlyList<IConfigSection> ISubmodulesConfigFile.ConfigSections
+    public IReadOnlyList<IConfigSection> ConfigSections
     {
         get => _configSections;
     }
 
-    IEnumerable<IConfigSection> IConfigFile.GetConfigSections(string sectionName)
+    public IEnumerable<IConfigSection> GetConfigSections(string sectionName)
     {
         return ConfigSections.Where(section =>
             section.SectionName.Equals(sectionName, StringComparison.OrdinalIgnoreCase));
     }
 
-    void IConfigFile.LoadFromString(string str)
+    public void LoadFromString(string str)
     {
         new ConfigFileParser(this).Parse(str);
     }
 
-    void ISubmodulesConfigFile.Save()
+    public void Save()
     {
         Save(FileName);
     }
 
-    void IConfigFile.Save(string fileName)
+    public void Save(string fileName)
     {
         try
         {
@@ -65,7 +65,7 @@ public class ConfigFile : IConfigFile
         }
     }
 
-    string IConfigFile.GetAsString()
+    public string GetAsString()
     {
         StringBuilder configFileContent = new();
 
@@ -94,12 +94,12 @@ public class ConfigFile : IConfigFile
         return configFileContent.ToString();
     }
 
-    void IConfigFile.SetValue(string setting, string value)
+    public void SetValue(string setting, string value)
     {
         SetStringValue(setting, value);
     }
 
-    string IConfigFile.GetValue(string setting, string defaultValue)
+    public string GetValue(string setting, string defaultValue)
     {
         if (string.IsNullOrEmpty(setting))
         {
@@ -121,12 +121,12 @@ public class ConfigFile : IConfigFile
         return configSection.GetValue(keyName, defaultValue);
     }
 
-    string ISubmodulesConfigFile.GetPathValue(string setting)
+    public string GetPathValue(string setting)
     {
         return GetStringValue(setting);
     }
 
-    IReadOnlyList<string> IConfigFile.GetValues(string setting)
+    public IReadOnlyList<string> GetValues(string setting)
     {
         var keyIndex = FindAndCheckKeyIndex(setting);
 
@@ -143,7 +143,7 @@ public class ConfigFile : IConfigFile
         return configSection.GetValues(keyName);
     }
 
-    IConfigSection IConfigFile.FindOrCreateConfigSection(string name)
+    public IConfigSection FindOrCreateConfigSection(string name)
     {
         var result = FindConfigSection(name);
         if (result is null)
@@ -155,7 +155,7 @@ public class ConfigFile : IConfigFile
         return result;
     }
 
-    void IConfigFile.AddConfigSection(IConfigSection configSection)
+    public void AddConfigSection(IConfigSection configSection)
     {
         if (FindConfigSection(configSection) is not null)
         {
@@ -165,7 +165,7 @@ public class ConfigFile : IConfigFile
         _configSections.Add(configSection);
     }
 
-    void ISubmodulesConfigFile.RemoveConfigSection(string configSectionName)
+    public void RemoveConfigSection(string configSectionName)
     {
         var configSection = FindConfigSection(configSectionName);
 
@@ -177,7 +177,7 @@ public class ConfigFile : IConfigFile
         _configSections.Remove(configSection);
     }
 
-    IConfigSection? IConfigFile.FindConfigSection(string name)
+    public IConfigSection? FindConfigSection(string name)
     {
         ConfigSection configSectionToFind = new(name, true);
 

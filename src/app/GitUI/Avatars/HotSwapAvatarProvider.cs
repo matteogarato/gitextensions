@@ -23,7 +23,7 @@ public sealed class HotSwapAvatarProvider : IAvatarProvider
         get => Provider?.PerformsIo ?? false;
     }
 
-    Task<Image?> IAvatarProvider.GetAvatarAsync(string email, string? name, int imageSize)
+    public Task<Image?> GetAvatarAsync(string email, string? name, int imageSize)
     {
         try
         {

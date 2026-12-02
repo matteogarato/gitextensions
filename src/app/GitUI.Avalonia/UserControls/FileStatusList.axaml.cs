@@ -10,14 +10,18 @@ using Color = Avalonia.Media.Color;
 namespace GitUI.UserControls;
 
 /// <summary>
-///     Path-related actions offered by the changed-file list context menu.
+///     Actions offered by the changed-file list context menu.
 /// </summary>
 public enum FileListAction
 {
     CopyPath,
     CopyFullPath,
     Open,
-    ShowInFolder
+    OpenWithDifftool,
+    ShowInFolder,
+    ShowInFileTree,
+    ResetFileToSelectedRevision,
+    ResetFileToFirstParent
 }
 
 // TODO(avalonia-port): grouping, filtering, staging interactions, and the full context menus
@@ -35,18 +39,38 @@ public partial class FileStatusList : GitExtensionsControl
         MenuItem copyPath = new() { Header = TranslatedStrings.CopyPathMenu };
         MenuItem copyFullPath = new() { Header = TranslatedStrings.CopyFullPathMenu };
         MenuItem openFile = new() { Header = TranslatedStrings.OpenFileMenu };
+        MenuItem openWithDifftool = new() { Header = TranslatedStrings.OpenWithDifftoolMenu };
         MenuItem showInFolder = new() { Header = TranslatedStrings.ShowInFolderMenu };
+        MenuItem showInFileTree = new() { Header = TranslatedStrings.ShowInFileTree };
+        MenuItem resetFileToSelectedRevision = new() { Header = TranslatedStrings.ResetFileToSelectedRevisionMenu };
+        MenuItem resetFileToFirstParent = new() { Header = TranslatedStrings.ResetFileToFirstParentMenu };
         copyPath.Click += (_, _) => PathActionRequested?.Invoke(this, FileListAction.CopyPath);
         copyFullPath.Click += (_, _) => PathActionRequested?.Invoke(this, FileListAction.CopyFullPath);
         openFile.Click += (_, _) => PathActionRequested?.Invoke(this, FileListAction.Open);
+        openWithDifftool.Click += (_, _) => PathActionRequested?.Invoke(this, FileListAction.OpenWithDifftool);
         showInFolder.Click += (_, _) => PathActionRequested?.Invoke(this, FileListAction.ShowInFolder);
-        ContextMenu menu = new() { ItemsSource = new[] { copyPath, copyFullPath, openFile, showInFolder } };
+        showInFileTree.Click += (_, _) => PathActionRequested?.Invoke(this, FileListAction.ShowInFileTree);
+        resetFileToSelectedRevision.Click +=
+            (_, _) => PathActionRequested?.Invoke(this, FileListAction.ResetFileToSelectedRevision);
+        resetFileToFirstParent.Click +=
+            (_, _) => PathActionRequested?.Invoke(this, FileListAction.ResetFileToFirstParent);
+        MenuItem[] menuItems = [copyPath, copyFullPath, openFile, openWithDifftool, showInFolder, showInFileTree,
+            resetFileToSelectedRevision, resetFileToFirstParent];
+        ContextMenu menu = new()
+        {
+            ItemsSource = menuItems
+        };
         menu.Opening += (_, _) =>
         {
-            foreach (var item in new[] { copyPath, copyFullPath, openFile, showInFolder })
+            bool hasSelectedFile = SelectedItem is not null;
+            foreach (MenuItem item in menuItems)
             {
-                item.IsEnabled = SelectedItem is not null;
+                item.IsEnabled = hasSelectedFile;
             }
+
+            openWithDifftool.IsEnabled = hasSelectedFile && CanOpenWithDifftool;
+            resetFileToSelectedRevision.IsEnabled = hasSelectedFile && CanResetFileToSelectedRevision;
+            resetFileToFirstParent.IsEnabled = hasSelectedFile && CanResetFileToFirstParent;
         };
         lstFiles.ContextMenu = menu;
         lstFiles.ItemTemplate = new FuncDataTemplate<GitItemStatus?>(CreateFileRow);
@@ -69,6 +93,21 @@ public partial class FileStatusList : GitExtensionsControl
     }
 
     /// <summary>
+    ///     Gets or sets whether the selected revision can be compared with its parent by a diff tool.
+    /// </summary>
+    public bool CanOpenWithDifftool { get; set; }
+
+    /// <summary>
+    ///     Gets or sets whether the selected file can be reset to the selected revision.
+    /// </summary>
+    public bool CanResetFileToSelectedRevision { get; set; }
+
+    /// <summary>
+    ///     Gets or sets whether the selected file can be reset to the first parent of the selected revision.
+    /// </summary>
+    public bool CanResetFileToFirstParent { get; set; }
+
+    /// <summary>
     ///     Occurs when the selected file changes (named like the WinForms event).
     /// </summary>
     public event EventHandler? SelectedIndexChanged;
@@ -84,7 +123,7 @@ public partial class FileStatusList : GitExtensionsControl
     public event EventHandler? BlameRequested;
 
     /// <summary>
-    ///     Occurs when a path-related context menu action is requested for the selected file.
+    ///     Occurs when a context menu action is requested for the selected file.
     /// </summary>
     public event EventHandler<FileListAction>? PathActionRequested;
 

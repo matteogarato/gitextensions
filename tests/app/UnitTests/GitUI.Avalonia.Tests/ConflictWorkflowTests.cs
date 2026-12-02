@@ -100,12 +100,12 @@ public sealed class ConflictWorkflowTests
             _services.AddService<IGitDirectoryResolver>(new GitDirectoryResolver(fileSystem));
             GitCommands.ServiceContainerRegistry.RegisterServices(_services);
             ServiceContainerRegistry.RegisterServices(_services);
-            Module = new GitCommands.GitModule(_services.GetRequiredService<IGitExecutorProvider>(), directory);
+            Module = new GitCommands.Git.GitModule(_services.GetRequiredService<IGitExecutorProvider>(), directory);
         }
 
         public string Directory { get; }
 
-        public GitCommands.GitModule Module { get; }
+        public GitCommands.Git.GitModule Module { get; }
 
         void IDisposable.Dispose()
         {

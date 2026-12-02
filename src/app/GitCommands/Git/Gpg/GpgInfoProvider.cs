@@ -26,7 +26,7 @@ public class GpgInfoProvider(IGitGpgController gitGpgController) : IGpgInfoProvi
 {
     private readonly IGitGpgController _gitGpgController = gitGpgController;
 
-    async Task<GpgInfo?> IGpgInfoProvider.LoadGpgInfoAsync(GitRevision? revision, CancellationToken cancellationToken)
+    public async Task<GpgInfo?> LoadGpgInfoAsync(GitRevision? revision, CancellationToken cancellationToken)
     {
         if (!AppSettings.ShowGpgInformation.Value || revision?.ObjectId is null)
         {

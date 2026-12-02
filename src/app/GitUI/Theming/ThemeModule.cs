@@ -1,7 +1,7 @@
 ﻿using System.Diagnostics;
 using GitCommands.Settings;
 using GitExtUtils.GitUI.Theming;
-using ICSharpCode.TextEditor.Document.HighlightingStrategy;
+using ICSharpCode.TextEditor.Document;
 
 namespace GitUI.Theming;
 

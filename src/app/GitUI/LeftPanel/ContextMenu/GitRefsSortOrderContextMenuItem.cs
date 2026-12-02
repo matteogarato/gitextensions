@@ -21,7 +21,7 @@ internal sealed class GitRefsSortOrderContextMenuItem : ToolStripMenuItem
         foreach (var option in EnumHelper.GetValues<GitRefsSortOrder>()
                      .Select(e => (Text: e.GetDescription(), Value: e)))
         {
-            ToolStripMenuItem item = new() { Text = option.text, Image = null, Tag = option.value };
+            ToolStripMenuItem item = new() { Text = option.Text, Image = null, Tag = option.Value };
 
             item.Click += Item_Click;
             DropDownItems.Add(item);

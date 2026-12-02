@@ -1,9 +1,8 @@
 ﻿using GitExtensions.Extensibility.Git;
 using GitUI.Editor;
 using GitUI.UserControls;
+using ICSharpCode.TextEditor;
 using ICSharpCode.TextEditor.Document;
-using ICSharpCode.TextEditor.Document.Selection;
-using ICSharpCode.TextEditor.Gui;
 
 namespace GitUITests.Editor;
 

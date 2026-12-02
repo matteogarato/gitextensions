@@ -26,7 +26,7 @@ internal sealed class GitHubPullRequestDiscussion : IPullRequestDiscussion
         _pullRequest.ToIssue().CreateComment(data);
     }
 
-    void IPullRequestDiscussion.ForceReload()
+    public void ForceReload()
     {
         Entries.Clear();
 

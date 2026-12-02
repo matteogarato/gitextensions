@@ -8,8 +8,8 @@ internal static partial class NativeMethods
     internal struct Comboboxinfo
     {
         public uint cbSize;
-        public System.NativeMethods.RECT rcItem;
-        public System.NativeMethods.RECT rcButton;
+        public global::GitUI.Interops.NativeMethods.Rect rcItem;
+        public global::GitUI.Interops.NativeMethods.Rect rcButton;
         public ComboBoxButtonState buttonState;
         public nint hwndCombo;
         public nint hwndEdit;

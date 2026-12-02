@@ -18,7 +18,7 @@ public sealed class StaticImageAvatarProvider : IAvatarProvider
     }
 
     /// <inheritdoc />
-    Task<Image?> IAvatarProvider.GetAvatarAsync(string email, string? name, int imageSize)
+    public Task<Image?> GetAvatarAsync(string email, string? name, int imageSize)
     {
         return Task.FromResult<Image?>(GetCachedResizedImage(imageSize));
     }

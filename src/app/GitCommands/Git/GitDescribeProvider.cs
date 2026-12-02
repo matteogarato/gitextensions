@@ -18,7 +18,7 @@ public interface IGitDescribeProvider
 public sealed class GitDescribeProvider(Func<IGitModule> getModule) : IGitDescribeProvider
 {
     /// <inheritdoc />
-    (string precedingTag, string commitCount) IGitDescribeProvider.Get(ObjectId objectId,
+    public (string precedingTag, string commitCount) Get(ObjectId objectId,
         CancellationToken cancellationToken = default)
     {
         var description = GetModule().GetDescribe(objectId, cancellationToken);

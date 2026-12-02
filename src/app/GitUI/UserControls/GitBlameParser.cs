@@ -21,7 +21,7 @@ internal partial class GitBlameParser(Func<IGitModule> getModule) : IGitBlamePar
         RegexOptions.ExplicitCapture)]
     private static partial Regex ChunkHeaderRegex { get; }
 
-    int IGitBlameParser.GetOriginalLineInPreviousCommit(GitRevision selectedBlamedRevision, string filename,
+    public int GetOriginalLineInPreviousCommit(GitRevision selectedBlamedRevision, string filename,
         int selectedLine)
     {
         var parentId = selectedBlamedRevision.FirstParentId;

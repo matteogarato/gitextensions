@@ -336,7 +336,7 @@ public readonly struct ObjectId : IEquatable<ObjectId>, IComparable<ObjectId>, I
     #region IComparable<ObjectId>
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    int IComparable<ObjectId>.CompareTo(ObjectId other)
+    public int CompareTo(ObjectId other)
     {
         return ((ReadOnlySpan<byte>)_data).SequenceCompareTo(other._data);
     }
@@ -429,7 +429,7 @@ public readonly struct ObjectId : IEquatable<ObjectId>, IComparable<ObjectId>, I
     #region Equality and hashing
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    bool IEquatable<ObjectId>.Equals(ObjectId other)
+    public bool Equals(ObjectId other)
     {
         return ((ReadOnlySpan<byte>)_data).SequenceEqual(other._data);
     }

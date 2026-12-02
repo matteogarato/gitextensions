@@ -35,7 +35,7 @@ public sealed class GitHubActionsAdapter(IGitHubActionsApiClientFactory apiClien
     {
     }
 
-    void IBuildServerAdapter.Initialize(IBuildServerWatcher buildServerWatcher, SettingsSource config,
+    public void Initialize(IBuildServerWatcher buildServerWatcher, SettingsSource config,
         Action openSettings, Func<ObjectId, bool>? isCommitInRevisionGrid = null)
     {
         var apiUrl = config.GetString(SettingApiUrl, null) ?? _defaultApiUrl;
@@ -51,7 +51,7 @@ public sealed class GitHubActionsAdapter(IGitHubActionsApiClientFactory apiClien
         _apiClient = apiClientFactory.CreateApiClient(apiUrl, owner, repository, apiToken);
     }
 
-    string IBuildServerAdapter.UniqueKey
+    public string UniqueKey
     {
         get
         {
@@ -60,17 +60,17 @@ public sealed class GitHubActionsAdapter(IGitHubActionsApiClientFactory apiClien
         }
     }
 
-    IObservable<BuildInfo> IBuildServerAdapter.GetFinishedBuildsSince(IScheduler scheduler, DateTime? sinceDate = null)
+    public IObservable<BuildInfo> GetFinishedBuildsSince(IScheduler scheduler, DateTime? sinceDate = null)
     {
         return GetBuilds(scheduler, sinceDate, false);
     }
 
-    IObservable<BuildInfo> IBuildServerAdapter.GetRunningBuilds(IScheduler scheduler)
+    public IObservable<BuildInfo> GetRunningBuilds(IScheduler scheduler)
     {
         return GetBuilds(scheduler, null, true);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _apiClient?.Dispose();
     }

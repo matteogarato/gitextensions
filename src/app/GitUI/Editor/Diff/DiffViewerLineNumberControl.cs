@@ -1,8 +1,7 @@
 using GitExtensions.Extensibility;
 using GitExtUtils.GitUI.Theming;
 using GitUI.Theming;
-using ICSharpCode.TextEditor.Document.HighlightingStrategy;
-using ICSharpCode.TextEditor.Gui;
+using ICSharpCode.TextEditor;
 
 namespace GitUI.Editor.Diff;
 

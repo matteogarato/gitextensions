@@ -2,6 +2,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 using GitExtensions.Extensibility.Git;
+using GitExtUtils;
 
 namespace ResourceManager.CommitDataRenders;
 
@@ -46,7 +47,7 @@ public sealed partial class CommitDataHeaderRenderer(
     [GeneratedRegex(@"(?<reltime>\n[^:]+: ).* ago \((?<unit>[^)]+)\)", RegexOptions.ExplicitCapture)]
     private static partial Regex RemoveAgoRegex { get; }
 
-    string ICommitDataHeaderRenderer.GetPlainText(string header)
+    public string GetPlainText(string header)
     {
         var children =
             $"({TranslatedStrings.GetChildren(1)})|({TranslatedStrings.GetChildren(2)})|({TranslatedStrings.GetChildren(10)})";
@@ -58,12 +59,12 @@ public sealed partial class CommitDataHeaderRenderer(
         return header;
     }
 
-    Font ICommitDataHeaderRenderer.GetFont(Graphics g)
+    public Font GetFont(Graphics g)
     {
         return headerRendererStyleProvider.GetFont(g);
     }
 
-    IEnumerable<int> ICommitDataHeaderRenderer.GetTabStops()
+    public IEnumerable<int> GetTabStops()
     {
         return headerRendererStyleProvider.GetTabStops();
     }
@@ -71,7 +72,7 @@ public sealed partial class CommitDataHeaderRenderer(
     /// <summary>
     ///     Generate header.
     /// </summary>
-    string ICommitDataHeaderRenderer.Render(CommitData commitData, bool showRevisionsAsLinks)
+    public string Render(CommitData commitData, bool showRevisionsAsLinks)
     {
         ArgumentNullException.ThrowIfNull(commitData);
 
@@ -138,7 +139,7 @@ public sealed partial class CommitDataHeaderRenderer(
     /// <summary>
     ///     Generate header.
     /// </summary>
-    string ICommitDataHeaderRenderer.RenderPlain(CommitData commitData)
+    public string RenderPlain(CommitData commitData)
     {
         ArgumentNullException.ThrowIfNull(commitData);
 

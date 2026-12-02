@@ -24,7 +24,7 @@ internal sealed partial class MinttyCommandRunner : IConsoleCommandRunner
         _panel = new Panel { Dock = DockStyle.Fill, BorderStyle = BorderStyle.None };
     }
 
-    Control IConsoleCommandRunner.Control
+    public Control Control
     {
         get => _panel;
     }
@@ -58,7 +58,7 @@ internal sealed partial class MinttyCommandRunner : IConsoleCommandRunner
     }
 
     [MemberNotNull(nameof(_terminal))]
-    void IConsoleCommandRunner.ResetConsole()
+    public void ResetConsole()
     {
         var oldTerminal = _terminal;
 

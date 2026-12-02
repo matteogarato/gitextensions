@@ -2,13 +2,13 @@
 
 internal sealed class WordAtCursorExtractor : IWordAtCursorExtractor
 {
-    string IWordAtCursorExtractor.Extract(string text, int index)
+    public string Extract(string text, int index)
     {
         var start = FindStartOfWord(text, index);
         return start < 0 ? string.Empty : text.Substring(start, index - start + 1);
     }
 
-    (int start, int length) IWordAtCursorExtractor.GetWordBounds(string text, int index)
+    public (int start, int length) GetWordBounds(string text, int index)
     {
         var start = Math.Min(FindStartOfWord(text, index), index);
         if (start < 0)

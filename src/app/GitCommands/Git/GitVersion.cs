@@ -97,67 +97,67 @@ public class GitVersion : IComparable<GitVersion>, IGitVersion
     /// </summary>
     public static IGitVersion Current { get; private set; } = CurrentVersion();
 
-    int IComparable<GitVersion>.CompareTo(GitVersion? other)
+    public int CompareTo(GitVersion? other)
     {
         return Compare(this, other);
     }
 
-    bool IGitVersion.IsUnknown
+    public bool IsUnknown
     {
         get => this == _unknown;
     }
 
-    bool IGitVersion.SupportAmendCommits
+    public bool SupportAmendCommits
     {
         get => this >= _v2320;
     }
 
-    bool IGitVersion.SupportGuiMergeTool
+    public bool SupportGuiMergeTool
     {
         get => this >= _v2200;
     }
 
-    bool IGitVersion.SupportLsFilesFormat
+    public bool SupportLsFilesFormat
     {
         get => this >= _v2420;
     }
 
-    bool IGitVersion.SupportNewGitConfigSyntax
+    public bool SupportNewGitConfigSyntax
     {
         get => this >= _v2460;
     }
 
-    bool IGitVersion.SupportRangeDiffPath
+    public bool SupportRangeDiffPath
     {
         get => this >= _v2380;
     }
 
-    bool IGitVersion.SupportRangeDiffTool
+    public bool SupportRangeDiffTool
     {
         get => this >= _v2190;
     }
 
-    bool IGitVersion.SupportRebaseMerges
+    public bool SupportRebaseMerges
     {
         get => this >= _v2190;
     }
 
-    bool IGitVersion.SupportStashStaged
+    public bool SupportStashStaged
     {
         get => this >= _v2350;
     }
 
-    bool IGitVersion.SupportUpdateRefs
+    public bool SupportUpdateRefs
     {
         get => this >= _v2380;
     }
 
-    bool IGitVersion.SupportWorktreeZ
+    public bool SupportWorktreeZ
     {
         get => this >= _v2360;
     }
 
-    int IComparable<IGitVersion>.CompareTo(IGitVersion? other)
+    public int CompareTo(IGitVersion? other)
     {
         return Compare(this, other as GitVersion);
     }

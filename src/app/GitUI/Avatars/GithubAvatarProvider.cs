@@ -103,6 +103,7 @@ public sealed partial class GithubAvatarProvider([NotNull] IAvatarDownloader dow
             var encodedUsername = HttpUtility.UrlEncode(match.Groups["username"].Value);
             return new Uri($"https://avatars.githubusercontent.com/{encodedUsername}?s={imageSize}");
         }
+
         // regular email address
 
         if (onlySupplyNoReply)

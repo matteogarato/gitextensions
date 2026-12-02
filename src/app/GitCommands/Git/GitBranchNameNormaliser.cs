@@ -104,7 +104,7 @@ internal sealed partial class GitBranchNameNormaliser : IGitBranchNameNormaliser
     /// <param name="branchName">Name of the branch.</param>
     /// <param name="options">The options.</param>
     /// <returns>Normalised branch name.</returns>
-    string IGitBranchNameNormaliser.Normalise(string? branchName, GitBranchNameOptions options)
+    public string Normalise(string? branchName, GitBranchNameOptions options)
     {
         if (string.IsNullOrWhiteSpace(branchName))
         {

@@ -12,13 +12,13 @@ public abstract class GitPluginBase(bool hasSettings) : IGitPlugin, ITranslate
     {
     }
 
-    protected Guid Id { get; set; }
+    public Guid Id { get; protected set; }
 
-    protected string? Description { get; set; }
+    public string? Description { get; protected set; }
 
-    protected string? Name { get; set; }
+    public string? Name { get; protected set; }
 
-    protected Image? Icon { get; set; }
+    public Image? Icon { get; protected set; }
 
     // Store settings to use later
     public SettingsSource Settings
@@ -30,29 +30,9 @@ public abstract class GitPluginBase(bool hasSettings) : IGitPlugin, ITranslate
         }
     }
 
-    Guid IGitPlugin.Id
-    {
-        get => Id;
-    }
+    public bool HasSettings { get; } = hasSettings;
 
-    string? IGitPlugin.Description
-    {
-        get => Description;
-    }
-
-    string? IGitPlugin.Name
-    {
-        get => Name;
-    }
-
-    Image? IGitPlugin.Icon
-    {
-        get => Icon;
-    }
-
-    bool IGitPlugin.HasSettings { get; } = hasSettings;
-
-    IGitPluginSettingsContainer? IGitPlugin.SettingsContainer { get; set; }
+    public IGitPluginSettingsContainer? SettingsContainer { get; set; }
 
     public virtual IEnumerable<ISetting> GetSettings()
     {

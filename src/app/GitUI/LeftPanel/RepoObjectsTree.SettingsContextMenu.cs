@@ -66,7 +66,8 @@ partial class RepoObjectsTree
             {
                 return;
             }
-        } while (!indexToTree[swapIndex].TreeViewNode.IsVisible);
+        }
+        while (!indexToTree[swapIndex].TreeViewNode.IsVisible);
 
         var swapWithTree = indexToTree[swapIndex];
 

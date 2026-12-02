@@ -14,6 +14,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Using Include="GitExtUtils"/>
+    <Using Include="GitUI.Interops.NativeMethods" Alias="NativeMethods"/>
     <Compile Include="..\GitExtUtils\Validates.cs" Link="Utils\Validates.cs"/>
   </ItemGroup>
 

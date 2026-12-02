@@ -7,7 +7,7 @@ namespace ResourceManager.CommitDataRenders;
 /// </summary>
 public sealed class TabbedHeaderLabelFormatter : IHeaderLabelFormatter
 {
-    string IHeaderLabelFormatter.FormatLabel(string label, int desiredLength)
+    public string FormatLabel(string label, int desiredLength)
     {
         return FillToLength(WebUtility.HtmlEncode(label) + ":");
 

@@ -4,9 +4,8 @@ using GitExtUtils;
 using GitUI;
 using GitUI.Editor;
 using GitUI.ScriptsEngine;
+using ICSharpCode.TextEditor;
 using ICSharpCode.TextEditor.Document;
-using ICSharpCode.TextEditor.Document.HighlightingStrategy;
-using ICSharpCode.TextEditor.Document.Selection;
 using NSubstitute;
 using ResourceManager;
 
@@ -53,7 +52,7 @@ public class FileViewerTextTests : IDisposable
             "4:";
         using GitModuleTestHelper testHelper = new();
 
-        GitUICommands uiCommands = new(_serviceProvider, testHelper.Module);
+        GitUiCommands uiCommands = new(_serviceProvider, testHelper.Module);
         _uiCommandsSource.UiCommands.Returns(x => uiCommands);
         _fileViewer.UiCommandsSource = _uiCommandsSource;
         _fileViewer.GetTestAccessor().FileViewerInternal.SetText(sampleText, null);
@@ -102,7 +101,7 @@ index 62a5c2f08..2bc482714 100644
 +            int scrollPos = VScrollPosition;";
 
         using GitModuleTestHelper testHelper = new();
-        GitUICommands uiCommands = new(_serviceProvider, testHelper.Module);
+        GitUiCommands uiCommands = new(_serviceProvider, testHelper.Module);
         _uiCommandsSource.UiCommands.Returns(x => uiCommands);
         _fileViewer.UiCommandsSource = _uiCommandsSource;
 
@@ -136,7 +135,7 @@ index 62a5c2f08..2bc482714 100644
 +            int scrollPos = VScrollPosition;";
 
         using GitModuleTestHelper testHelper = new();
-        GitUICommands uiCommands = new(_serviceProvider, testHelper.Module);
+        GitUiCommands uiCommands = new(_serviceProvider, testHelper.Module);
         _uiCommandsSource.UiCommands.Returns(x => uiCommands);
         _fileViewer.UiCommandsSource = _uiCommandsSource;
 
@@ -161,7 +160,7 @@ index b25b745..5194740 100644
 Binary files a/binaryfile.bin and b/binaryfile.bin differ";
 
         using GitModuleTestHelper testHelper = new();
-        GitUICommands uiCommands = new(_serviceProvider, testHelper.Module);
+        GitUiCommands uiCommands = new(_serviceProvider, testHelper.Module);
         _uiCommandsSource.UiCommands.Returns(x => uiCommands);
         _fileViewer.UiCommandsSource = _uiCommandsSource;
 

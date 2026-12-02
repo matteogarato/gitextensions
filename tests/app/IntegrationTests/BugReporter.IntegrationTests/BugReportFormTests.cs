@@ -1,5 +1,6 @@
 ﻿using BugReporter;
 using BugReporter.Serialization;
+using UITests;
 
 namespace BugReporterTests;
 
@@ -80,7 +81,7 @@ public sealed class BugReportFormTests : IDisposable
     private void RunFormTest(Func<BugReportForm, Task> testDriverAsync, SerializableException exception,
         string exceptionInfo, string environmentInfo, DialogResult expected)
     {
-        UITest.RunForm(
+        UiTest.RunForm(
             () =>
             {
                 _form.ShowDialog(null, exception, exceptionInfo, environmentInfo, true, false, false).Should()

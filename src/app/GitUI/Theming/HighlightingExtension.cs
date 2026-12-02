@@ -1,5 +1,5 @@
 ﻿using GitExtUtils.GitUI.Theming;
-using ICSharpCode.TextEditor.Document.HighlightingStrategy;
+using ICSharpCode.TextEditor.Document;
 
 namespace GitUI.Theming;
 

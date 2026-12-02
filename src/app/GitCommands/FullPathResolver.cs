@@ -14,7 +14,7 @@ public sealed class FullPathResolver(Func<string> getWorkingDir) : IFullPathReso
     ///     the current repository.
     /// </returns>
     /// <exception cref="PathTooLongException">The resolved path is too long (greater than 248 characters).</exception>
-    string? IFullPathResolver.Resolve(string? path)
+    public string? Resolve(string? path)
     {
         if (string.IsNullOrWhiteSpace(path))
         {

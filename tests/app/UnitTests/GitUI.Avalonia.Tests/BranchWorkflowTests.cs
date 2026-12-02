@@ -40,11 +40,11 @@ public sealed class BranchWorkflowTests
         BranchWorkflow.CanCheckoutRevision(null).Should().BeFalse();
         BranchWorkflow
             .CanCheckoutRevision(
-                new GitUIPluginInterfaces.GitRevision(ObjectId.Parse(GitUIPluginInterfaces.GitRevision.WorkTreeGuid)))
+                new GitExtensions.Extensibility.Git.GitRevision(ObjectId.Parse(GitExtensions.Extensibility.Git.GitRevision.WorkTreeGuid)))
             .Should().BeFalse();
         BranchWorkflow
             .CanCheckoutRevision(
-                new GitUIPluginInterfaces.GitRevision(ObjectId.Parse("0123456789012345678901234567890123456789")))
+                new GitExtensions.Extensibility.Git.GitRevision(ObjectId.Parse("0123456789012345678901234567890123456789")))
             .Should().BeTrue();
     }
 
@@ -53,12 +53,23 @@ public sealed class BranchWorkflowTests
     {
         var tag = CreateRef("v1", isTag: true, localName: "release-v1");
         var remote = CreateRef("origin/feature", isRemote: true, localName: "feature");
-        GitUIPluginInterfaces.GitRevision revision =
+        GitExtensions.Extensibility.Git.GitRevision revision =
             new(ObjectId.Parse("0123456789012345678901234567890123456789")) { Refs = [tag, remote] };
 
         BranchWorkflow.GetSuggestedBranchName(null, revision).Should().Be("feature");
         BranchWorkflow.GetSuggestedBranchName(tag, revision).Should().Be("release-v1");
         BranchWorkflow.GetSuggestedBranchName(null, null).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void GetRenameableBranches_should_return_only_local_branches_in_original_order()
+    {
+        var current = CreateRef("main", isHead: true, isSelected: true);
+        var feature = CreateRef("feature", isHead: true);
+        var remote = CreateRef("origin/feature", isRemote: true);
+        var tag = CreateRef("v1", isTag: true);
+
+        BranchWorkflow.GetRenameableBranches([current, remote, tag, feature]).Should().Equal(current, feature);
     }
 
     [Fact]
@@ -107,6 +118,29 @@ public sealed class BranchWorkflowTests
         BranchWorkflow.CanForceDelete(CreateRef("origin/feature", isRemote: true)).Should().BeFalse();
         BranchWorkflow.CanForceDelete(CreateRef("v1", isTag: true)).Should().BeFalse();
         BranchWorkflow.CanForceDelete(null).Should().BeFalse();
+    }
+
+    [Fact]
+    public void GetResettableBranches_should_exclude_current_remote_and_destination_branches()
+    {
+        ObjectId destination = ObjectId.Parse("0123456789012345678901234567890123456789");
+        var feature = CreateRef("feature", isHead: true);
+        var current = CreateRef("main", isHead: true, isSelected: true);
+        var remote = CreateRef("origin/feature", isRemote: true);
+        var alreadyThere = CreateRef("already-there", isHead: true);
+        alreadyThere.ObjectId.Returns(destination);
+
+        BranchWorkflow.GetResettableBranches([current, remote, alreadyThere, feature], [], destination)
+            .Should().Equal(feature);
+    }
+
+    [Fact]
+    public void ResetOtherBranch_should_reject_an_empty_branch_or_artificial_revision()
+    {
+        Action empty = () => Commands.ResetOtherBranch(" ", ObjectId.Parse("0123456789012345678901234567890123456789"));
+        Action artificial = () => Commands.ResetOtherBranch("feature", ObjectId.IndexId);
+        empty.Should().Throw<ArgumentException>();
+        artificial.Should().Throw<ArgumentException>();
     }
 
     [Fact]

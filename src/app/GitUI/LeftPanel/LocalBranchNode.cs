@@ -13,17 +13,17 @@ internal sealed class LocalBranchNode(Tree tree, in ObjectId objectId, string fu
     /// <summary>Indicates whether this is the currently checked-out branch.</summary>
     public bool IsCurrent { get; } = isCurrent;
 
-    bool ICanDelete.Delete()
+    public bool Delete()
     {
         return UiCommands.StartDeleteBranchDialog(ParentWindow(), FullPath);
     }
 
-    bool ICanRename.Rename()
+    public bool Rename()
     {
         return UiCommands.StartRenameDialog(ParentWindow(), FullPath);
     }
 
-    bool IGitRefActions.Checkout()
+    public bool Checkout()
     {
         return MessageBoxes.ConfirmBranchCheckout(ParentWindow(), FullPath) &&
                UiCommands.StartCheckoutBranch(ParentWindow(), FullPath, false);

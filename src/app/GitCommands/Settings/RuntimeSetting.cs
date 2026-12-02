@@ -25,22 +25,22 @@ public class RuntimeSetting<T>(ISetting<T> persistentSetting) : IRuntimeSetting<
     private bool _loaded;
     private T _value = persistentSetting.Default;
 
-    T ISetting<T>.Default
+    public T Default
     {
         get => persistentSetting.Default;
     }
 
-    string ISetting<T>.FullPath
+    public string FullPath
     {
         get => persistentSetting.FullPath;
     }
 
-    string ISetting<T>.Name
+    public string Name
     {
         get => persistentSetting.Name;
     }
 
-    T ISetting<T>.Value
+    public T Value
     {
         get => GetValue();
         set
@@ -54,7 +54,7 @@ public class RuntimeSetting<T>(ISetting<T> persistentSetting) : IRuntimeSetting<
         }
     }
 
-    T IRuntimeSetting<T>.GetValue(bool reload = false)
+    public T GetValue(bool reload = false)
     {
         if (reload || !_loaded)
         {
@@ -64,18 +64,18 @@ public class RuntimeSetting<T>(ISetting<T> persistentSetting) : IRuntimeSetting<
         return _value;
     }
 
-    void IRuntimeSetting.Reload()
+    public void Reload()
     {
         Value = persistentSetting.Value;
         _loaded = true;
     }
 
-    void IRuntimeSetting.ResetToDefault()
+    public void ResetToDefault()
     {
         Value = Default;
     }
 
-    void IRuntimeSetting.Save()
+    public void Save()
     {
         persistentSetting.Value = Value;
     }

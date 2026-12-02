@@ -8,7 +8,7 @@ public class ExclusiveTaskRunner(TaskManager taskManager) : IDisposable
     private readonly Lock _cancellationTokenSequenceLock = new();
     private JoinableTask? _runningTask;
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _cancellationTokenSequence.Dispose();
         _runningTask = null;

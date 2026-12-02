@@ -16,8 +16,8 @@ public class StringSetting(string name, string caption, string defaultValue) : I
         set => settings.SetString(Name, value);
     }
 
-    string ISetting.Name { get; } = name;
-    string ISetting.Caption { get; } = caption;
+    public string Name { get; } = name;
+    public string Caption { get; } = caption;
 
     public string ValueOrDefault(SettingsSource settings)
     {

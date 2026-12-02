@@ -71,9 +71,10 @@ public class GitModuleForm : GitExtensionsForm, IGitUiCommandsSource, IGitModule
 
     /// <inheritdoc />
     [Browsable(false)]
-    private IGitUiCommands UiCommands
+    public IGitUiCommands UiCommands
     {
         get =>
+
             // If this exception is seen, it might be because the parameterless constructor was called.
             // That constructor is only for use by the VS designer, and translation unit tests.
             // Using it at run time is an error.
@@ -172,7 +173,7 @@ public class GitModuleForm : GitExtensionsForm, IGitUiCommandsSource, IGitModule
         UiCommandsChanged?.Invoke(this, e);
     }
 
-    public override bool TryGetUICommands([NotNullWhen(true)] out IGitUiCommands? commands)
+    public override bool TryGetUiCommands([NotNullWhen(true)] out IGitUiCommands? commands)
     {
         commands = UiCommands;
         return commands is not null;

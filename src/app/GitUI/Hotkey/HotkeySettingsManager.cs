@@ -51,7 +51,7 @@ internal sealed class HotkeySettingsManager(IScriptsManager scriptsManager) : IH
         return _usedKeys.Contains(keyData);
     }
 
-    IReadOnlyList<HotkeySettings> IHotkeySettingsManager.LoadSettings()
+    public IReadOnlyList<HotkeySettings> LoadSettings()
     {
         // Get the default settings
         var defaultSettings = CreateDefaultSettings();
@@ -63,7 +63,7 @@ internal sealed class HotkeySettingsManager(IScriptsManager scriptsManager) : IH
     }
 
     /// <summary>Serializes and saves the supplied settings.</summary>
-    void IHotkeySettingsManager.SaveSettings(IEnumerable<HotkeySettings> settings)
+    public void SaveSettings(IEnumerable<HotkeySettings> settings)
     {
         try
         {
@@ -82,7 +82,7 @@ internal sealed class HotkeySettingsManager(IScriptsManager scriptsManager) : IH
         }
     }
 
-    IReadOnlyList<HotkeySettings> IHotkeySettingsManager.CreateDefaultSettings()
+    public IReadOnlyList<HotkeySettings> CreateDefaultSettings()
     {
         HotkeyCommand Hk(object en, Keys k)
         {

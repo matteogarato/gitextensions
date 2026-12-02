@@ -10,7 +10,7 @@ internal sealed class LaneNodeLocator(IRevisionGraphRowProvider revisionGraphRow
 {
     public static readonly (RevisionGraphRevision?, bool, RevisionGraphRevision?) NotFoundResult = (null, false, null);
 
-    (RevisionGraphRevision? revision, bool isAtNode, RevisionGraphRevision? singleChild) ILaneNodeLocator.FindPrevNode(
+    public (RevisionGraphRevision? revision, bool isAtNode, RevisionGraphRevision? singleChild) FindPrevNode(
         int rowIndex, int lane)
     {
         if (rowIndex < 0 || lane < 0)

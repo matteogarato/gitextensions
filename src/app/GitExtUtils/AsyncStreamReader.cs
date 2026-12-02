@@ -111,7 +111,7 @@ public sealed class AsyncStreamReader : IDisposable
     {
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         // Do not change this code. Put cleanup code in 'Dispose(bool disposing)' method
         Dispose(true);

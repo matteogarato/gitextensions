@@ -86,7 +86,7 @@ public static class OsShellUtil
         }
 
         var result = dialog.ShowDialog(ownerWindow);
-        if (result == DialogResult.Ok)
+        if (result == DialogResult.OK)
         {
             return dialog.SelectedPath;
         }

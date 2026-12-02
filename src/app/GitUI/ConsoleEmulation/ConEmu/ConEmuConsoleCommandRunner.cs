@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
-using ConEmuWinForms;
+using ConEmu.WinForms;
 using GitCommands.Git;
 using GitCommands.Logging;
 using GitExtensions.Extensibility;

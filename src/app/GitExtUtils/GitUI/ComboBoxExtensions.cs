@@ -107,7 +107,7 @@ public static class ComboBoxExtensions
     {
         NativeMethods.Comboboxinfo cboInfo = new() { cbSize = (uint)sizeof(NativeMethods.Comboboxinfo) };
 
-        if (Interops.User32.NativeMethods.GetComboBoxInfo(comboBox.Handle, &cboInfo) != Interop.BOOL.TRUE)
+        if (Interops.User32.NativeMethods.GetComboBoxInfo(comboBox.Handle, &cboInfo) != global::GitUI.Interops.Interop.Bool.True)
         {
             return 0;
         }

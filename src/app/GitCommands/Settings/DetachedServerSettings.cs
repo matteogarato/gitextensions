@@ -7,7 +7,7 @@ internal sealed class DetachedSettings(SettingsSource settingsSource) : IDetache
     private const string _dictionaryDefault = "en-US";
     private const bool _noFastForwardMergeDefault = false;
 
-    string IDetachedSettings.Dictionary
+    public string Dictionary
     {
         get => settingsSource.GetString(nameof(Dictionary).ToLower(), _dictionaryDefault);
         set
@@ -21,7 +21,7 @@ internal sealed class DetachedSettings(SettingsSource settingsSource) : IDetache
         }
     }
 
-    bool IDetachedSettings.NoFastForwardMerge
+    public bool NoFastForwardMerge
     {
         get => settingsSource.GetBool(nameof(NoFastForwardMerge), _noFastForwardMergeDefault);
         set

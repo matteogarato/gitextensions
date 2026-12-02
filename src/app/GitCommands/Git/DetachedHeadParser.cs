@@ -5,8 +5,8 @@ namespace GitCommands.Git;
 
 public static partial class DetachedHeadParser
 {
-    internal const string DetachedBranch = "(no branch)";
-    internal const string UnknownBranchName = "???";
+    public static readonly string DetachedBranch = "(no branch)";
+    public static readonly string UnknownBranchName = "???";
 
     private static readonly string[] _detachedPrefixes = ["(no branch", "(detached from ", "(HEAD detached at "];
 

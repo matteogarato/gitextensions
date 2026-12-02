@@ -98,7 +98,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
     public bool OnlyFirstParent { get; set; }
     public ObjectId HeadId { get; set; }
 
-    IRevisionGraphRow? IRevisionGraphRowProvider.GetSegmentsForRow(int row)
+    public IRevisionGraphRow? GetSegmentsForRow(int row)
     {
         var localOrderedNodesCache = BuildOrderedNodesCache(row);
         if (IsRowCacheDirty(localOrderedNodesCache) || row < 0 || row >= _orderedRowCache.Count)

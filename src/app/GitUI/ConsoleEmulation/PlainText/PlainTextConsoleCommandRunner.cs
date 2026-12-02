@@ -78,7 +78,7 @@ public sealed class PlainTextConsoleCommandRunner : ContainerControl, IPlainText
         remove => CommandProcessExited -= value;
     }
 
-    void IPlainTextConsoleCommandRunner.WriteOutputText(string text)
+    public void WriteOutputText(string text)
     {
         _outputThrottle?.Append(text);
     }
@@ -89,7 +89,7 @@ public sealed class PlainTextConsoleCommandRunner : ContainerControl, IPlainText
         _input.Write(text);
     }
 
-    void IConsoleCommandRunner.KillCommandProcess()
+    public void KillCommandProcess()
     {
         if (InvokeRequired)
         {
@@ -321,7 +321,7 @@ public sealed class PlainTextConsoleCommandRunner : ContainerControl, IPlainText
             _timer.Start();
         }
 
-        void IDisposable.Dispose()
+        public void Dispose()
         {
             Stop(false);
 

@@ -13,7 +13,7 @@ public sealed partial class GitLogLineParser : IGitLogLineParser
     [GeneratedRegex(@"^(?<before>[a-zA-Z0-9]{1,})@(?<after>.*)", RegexOptions.ExplicitCapture)]
     private static partial Regex LogLineRegex { get; }
 
-    LogLine? IGitLogLineParser.Parse(string line)
+    public LogLine? Parse(string line)
     {
         if (string.IsNullOrWhiteSpace(line))
         {
@@ -30,7 +30,7 @@ public sealed partial class GitLogLineParser : IGitLogLineParser
         return logLine;
     }
 
-    IEnumerable<LogLine> IGitLogLineParser.Parse(IEnumerable<string>? lines)
+    public IEnumerable<LogLine> Parse(IEnumerable<string>? lines)
     {
         List<LogLine> resultList = [];
         if (lines is null)

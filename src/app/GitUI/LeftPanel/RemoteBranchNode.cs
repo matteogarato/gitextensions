@@ -11,25 +11,25 @@ internal sealed class RemoteBranchNode(Tree tree, in ObjectId objectId, string f
     : BaseBranchLeafNode(tree, objectId, fullPath, visible, nameof(Images.BranchRemote),
         nameof(Images.BranchRemoteMerged)), IGitRefActions, ICanDelete
 {
-    bool ICanDelete.Delete()
+    public bool Delete()
     {
         var remoteBranchInfo = GetRemoteBranchInfo();
         return UiCommands.StartDeleteRemoteBranchDialog(TreeViewNode.TreeView,
             remoteBranchInfo.Remote + '/' + remoteBranchInfo.BranchName);
     }
 
-    bool IGitRefActions.CreateBranch()
+    public bool CreateBranch()
     {
         return UiCommands.StartCreateBranchDialog(TreeViewNode.TreeView, FullPath);
     }
 
-    bool IGitRefActions.Checkout()
+    public bool Checkout()
     {
         return MessageBoxes.ConfirmBranchCheckout(ParentWindow(), FullPath) &&
                UiCommands.StartCheckoutRemoteBranch(TreeViewNode.TreeView, FullPath);
     }
 
-    bool IGitRefActions.Merge()
+    public bool Merge()
     {
         return UiCommands.StartMergeBranchDialog(TreeViewNode.TreeView, FullPath);
     }

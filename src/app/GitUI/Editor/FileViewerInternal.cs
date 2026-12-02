@@ -6,11 +6,8 @@ using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
 using GitUI.Editor.Diff;
 using GitUI.Theming;
+using ICSharpCode.TextEditor;
 using ICSharpCode.TextEditor.Document;
-using ICSharpCode.TextEditor.Document.HighlightingStrategy;
-using ICSharpCode.TextEditor.Document.LineManager;
-using ICSharpCode.TextEditor.Document.MarkerStrategy;
-using ICSharpCode.TextEditor.Gui;
 using KeyEventHandler = System.Windows.Forms.KeyEventHandler;
 
 namespace GitUI.Editor;
@@ -77,7 +74,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
         TextEditor.ActiveTextAreaControl.Caret.PositionChanged += GutterSelectedLineChanged;
     }
 
-    private Action? OpenWithDifftool { get; set; }
+    public Action? OpenWithDifftool { get; private set; }
 
     public bool ShowGutterAvatars
     {
@@ -140,7 +137,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
         remove => DoubleClick -= value;
     }
 
-    Font IFileViewer.Font
+    public new Font Font
     {
         get => TextEditor.Font;
         set => TextEditor.Font = value;
@@ -155,7 +152,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
     ///     Move the file viewer cursor position to the next TextMarker found in the document that matches the
     ///     AppColor.HighlightAllOccurences.
     /// </summary>
-    void IFileViewer.GoToNextOccurrence()
+    public void GoToNextOccurrence()
     {
         var offset = TextEditor.ActiveTextAreaControl.TextArea.Caret.Offset;
 
@@ -176,7 +173,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
     ///     Move the file viewer cursor position to the previous TextMarker found in the document that matches the
     ///     AppColor.HighlightAllOccurences.
     /// </summary>
-    void IFileViewer.GoToPreviousOccurrence()
+    public void GoToPreviousOccurrence()
     {
         var offset = TextEditor.ActiveTextAreaControl.TextArea.Caret.Offset;
 
@@ -191,13 +188,13 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
         }
     }
 
-    void IFileViewer.Find(bool replace)
+    public void Find(bool replace)
     {
         _findAndReplaceForm.ShowFor(TextEditor, replace && !IsReadOnly);
         OnVScrollPositionChanged(EventArgs.Empty);
     }
 
-    async Task IFileViewer.FindNextAsync(bool searchForwardOrOpenWithDifftool)
+    public async Task FindNextAsync(bool searchForwardOrOpenWithDifftool)
     {
         if (searchForwardOrOpenWithDifftool && OpenWithDifftool is not null &&
             string.IsNullOrEmpty(_findAndReplaceForm.LookFor))
@@ -216,7 +213,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
     /// </summary>
     public event Action? EscapePressed;
 
-    private event EventHandler<SelectedLineEventArgs>? SelectedLineChanged;
+    public event EventHandler<SelectedLineEventArgs>? SelectedLineChanged;
 
     private new event MouseEventHandler? MouseMove;
 
@@ -290,7 +287,8 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
 
                 selectionMarkers.Add(textMarker);
             }
-        } while (indexMatch >= 0 && indexMatch < textContent.Length - 1);
+        }
+        while (indexMatch >= 0 && indexMatch < textContent.Length - 1);
 
         return selectionMarkers;
     }
@@ -513,7 +511,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
 
     #region IFileViewer Members
 
-    private event EventHandler? HScrollPositionChanged;
+    public event EventHandler? HScrollPositionChanged;
 
     event EventHandler? IFileViewer.HScrollPositionChanged
     {
@@ -521,7 +519,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
         remove => HScrollPositionChanged -= value;
     }
 
-    private event EventHandler? VScrollPositionChanged;
+    public event EventHandler? VScrollPositionChanged;
 
     event EventHandler? IFileViewer.VScrollPositionChanged
     {
@@ -547,19 +545,19 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
         _shouldScrollToBottom = true;
     }
 
-    string IFileViewer.GetText()
+    public string GetText()
     {
         return TextEditor.Text;
     }
 
-    bool? IFileViewer.ShowLineNumbers { get; set; }
+    public bool? ShowLineNumbers { get; set; }
 
     /// <summary>
     ///     Set plain text in the editor.
     /// </summary>
     /// <param name="text">The text to set in the editor.</param>
     /// <param name="openWithDifftool">The command to open the difftool.</param>
-    void IFileViewer.SetText(string text, Action? openWithDifftool)
+    public void SetText(string text, Action? openWithDifftool)
     {
         SetText(text, openWithDifftool, ViewMode.Text, false, null);
     }
@@ -664,12 +662,12 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
         }
     }
 
-    void IFileViewer.SetHighlighting(string syntax)
+    public void SetHighlighting(string syntax)
     {
         SetHighlightingStrategy(HighlightingStrategyFactory.CreateHighlightingStrategy(syntax));
     }
 
-    void IFileViewer.SetHighlightingForFile(string filename)
+    public void SetHighlightingForFile(string filename)
     {
         IHighlightingStrategy highlightingStrategy;
         if (filename.EndsWith("git-rebase-todo"))
@@ -697,12 +695,12 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
         TextEditor.Refresh();
     }
 
-    string IFileViewer.GetSelectedText()
+    public string GetSelectedText()
     {
         return TextEditor.ActiveTextAreaControl.SelectionManager.SelectedText;
     }
 
-    int IFileViewer.GetSelectionPosition()
+    public int GetSelectionPosition()
     {
         if (TextEditor.ActiveTextAreaControl.SelectionManager.SelectionCollection.Count > 0)
         {
@@ -712,7 +710,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
         return TextEditor.ActiveTextAreaControl.Caret.Offset;
     }
 
-    int IFileViewer.GetSelectionLength()
+    public int GetSelectionLength()
     {
         if (TextEditor.ActiveTextAreaControl.SelectionManager.SelectionCollection.Count > 0)
         {
@@ -722,7 +720,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
         return 0;
     }
 
-    void IFileViewer.EnableScrollBars(bool enable)
+    public void EnableScrollBars(bool enable)
     {
         TextEditor.ActiveTextAreaControl.VScrollBar.Width = 0;
         TextEditor.ActiveTextAreaControl.VScrollBar.Visible = enable;
@@ -943,7 +941,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
         }
     }
 
-    int IFileViewer.VScrollPosition
+    public int VScrollPosition
     {
         get => TextEditor.ActiveTextAreaControl.VScrollBar?.Value ?? 0;
         set
@@ -960,25 +958,25 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
         }
     }
 
-    EolMarkerStyle IFileViewer.EolMarkerStyle
+    public EolMarkerStyle EolMarkerStyle
     {
         get => TextEditor.EolMarkerStyle;
         set => TextEditor.EolMarkerStyle = value;
     }
 
-    bool IFileViewer.ShowSpaces
+    public bool ShowSpaces
     {
         get => TextEditor.ShowSpaces;
         set => TextEditor.ShowSpaces = value;
     }
 
-    bool IFileViewer.ShowTabs
+    public bool ShowTabs
     {
         get => TextEditor.ShowTabs;
         set => TextEditor.ShowTabs = value;
     }
 
-    int IFileViewer.VRulerPosition
+    public int VRulerPosition
     {
         get => TextEditor.VRulerRow;
         set => TextEditor.VRulerRow = value;
@@ -991,7 +989,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
             TextEditor.ActiveTextAreaControl.HScrollBar.Visible ? 0 : SystemInformation.HorizontalScrollBarHeight);
     }
 
-    int IFileViewer.GetLineFromVisualPosY(int visualPosY)
+    public int GetLineFromVisualPosY(int visualPosY)
     {
         return TextEditor.ActiveTextAreaControl.TextArea.TextView.GetLogicalLine(visualPosY);
     }
@@ -1006,7 +1004,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
         return TextEditor.Document.GetText(TextEditor.Document.GetLineSegment(line));
     }
 
-    void IFileViewer.GoToLine(int lineNumber)
+    public void GoToLine(int lineNumber)
     {
         TextEditor.ActiveTextAreaControl.Caret.Position = new TextLocation(0, GetCaretOffset(lineNumber, true));
         TextEditor.ActiveTextAreaControl.CenterViewOn(TextEditor.ActiveTextAreaControl.Caret.Position.Line, 5);
@@ -1042,7 +1040,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
         return 0;
     }
 
-    int IFileViewer.MaxLineNumber
+    public int MaxLineNumber
     {
         get => TextEditor.ShowLineNumbers ? TotalNumberOfLines : _lineNumbersControl.MaxLineNumber;
     }
@@ -1067,7 +1065,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
             new TextLocation(TextEditor.ActiveTextAreaControl.Caret.Position.Column, value);
     }
 
-    void IFileViewer.HighlightLines(int startLine, int endLine, Color color)
+    public void HighlightLines(int startLine, int endLine, Color color)
     {
         var document = TextEditor.Document;
         if (startLine > endLine || endLine >= document.TotalNumberOfLines)
@@ -1083,24 +1081,24 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
             TextMarkerType.SolidBlock, color));
     }
 
-    void IFileViewer.ClearHighlighting()
+    public void ClearHighlighting()
     {
         var document = TextEditor.Document;
         document.MarkerStrategy.RemoveAll(_ => true);
     }
 
-    int IFileViewer.TotalNumberOfLines
+    public int TotalNumberOfLines
     {
         get => TextEditor.Document.TotalNumberOfLines;
     }
 
-    bool IFileViewer.IsReadOnly
+    public bool IsReadOnly
     {
         get => TextEditor.IsReadOnly;
         set => TextEditor.IsReadOnly = value;
     }
 
-    void IFileViewer.SetFileLoader(GetNextFileFnc fileLoader)
+    public void SetFileLoader(GetNextFileFnc fileLoader)
     {
         _findAndReplaceForm.SetFileLoader(fileLoader);
     }

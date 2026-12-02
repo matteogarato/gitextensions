@@ -56,7 +56,7 @@ public class AnsiEscapeUtilitiesGet8BitColorTests : AnsiEscapeUtilitiesTestBase
         {
             var i = level - 16;
             var blue = Get8BitFrom6Over3Bit(i % 6);
-            var green = Get8BitFrom6Over3Bit(i % 36 / 6);
+            var green = Get8BitFrom6Over3Bit((i % 36) / 6);
             var red = Get8BitFrom6Over3Bit(i / 36);
 
             return Color.FromArgb(red, green, blue);

@@ -1,4 +1,4 @@
-﻿using ConEmuWinForms;
+using ConEmu.WinForms;
 using GitUI.ConsoleEmulation;
 using GitUI.ConsoleEmulation.ConEmu;
 using GitModule = GitCommands.Git.GitModule;

@@ -107,7 +107,8 @@ public static class LinqExtensions
         do
         {
             list.Add(e.Current);
-        } while (e.MoveNext());
+        }
+        while (e.MoveNext());
 
         return list;
     }

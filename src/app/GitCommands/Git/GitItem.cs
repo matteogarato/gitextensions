@@ -17,11 +17,11 @@ public class GitItem : IObjectGitItem
     public string FileName { get; set; }
     public int Mode { get; }
 
-    ObjectId IGitItem.ObjectId { get; }
-    GitObjectType IObjectGitItem.ObjectType { get; }
-    string INamedGitItem.Name { get; }
+    public ObjectId ObjectId { get; }
+    public GitObjectType ObjectType { get; }
+    public string Name { get; }
 
-    string IGitItem.Guid
+    public string Guid
     {
         get => ObjectId.ToString();
     }

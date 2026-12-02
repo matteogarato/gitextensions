@@ -1,4 +1,8 @@
 using System.Diagnostics;
+using Avalonia.Controls;
+using Avalonia.Headless.XUnit;
+using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using GitExtensions.Extensibility.Git;
 using GitUI.CommandsDialogs;
 using NSubstitute;
@@ -54,6 +58,190 @@ public sealed class RebaseWorkflowTests
                 "base")).ToString()
             .Should().Contain("-i").And.Contain("--autosquash").And.Contain("--autostash")
             .And.Contain("--onto main \"base\" \"HEAD\"");
+    }
+
+    [Fact]
+    public void BuildRebase_should_map_merge_and_date_options_and_reject_incompatible_combinations()
+    {
+        RebaseConfiguration configuration = new("main", false, false, false, null);
+        RebaseWorkflow.BuildRebase(configuration with { PreserveMerges = true }).ToString()
+            .Should().Contain("--rebase-merges");
+        RebaseWorkflow.BuildRebase(configuration with { PreserveMerges = true, SupportRebaseMerges = false }).ToString()
+            .Should().Contain("--preserve-merges");
+        RebaseWorkflow.BuildRebase(configuration with { IgnoreDate = true }).ToString().Should().Contain("--ignore-date");
+        RebaseWorkflow.BuildRebase(configuration with { CommitterDateIsAuthorDate = true }).ToString()
+            .Should().Contain("--committer-date-is-author-date");
+
+        Action conflictingDates = () => RebaseWorkflow.BuildRebase(
+            configuration with { IgnoreDate = true, CommitterDateIsAuthorDate = true });
+        Action interactiveDates = () => RebaseWorkflow.BuildRebase(
+            configuration with { Interactive = true, IgnoreDate = true });
+        Action interactiveMerges = () => RebaseWorkflow.BuildRebase(
+            configuration with { Interactive = true, PreserveMerges = true });
+        Action mergesDates = () => RebaseWorkflow.BuildRebase(
+            configuration with { PreserveMerges = true, CommitterDateIsAuthorDate = true });
+        conflictingDates.Should().Throw<ArgumentException>();
+        interactiveDates.Should().Throw<ArgumentException>();
+        interactiveMerges.Should().Throw<ArgumentException>();
+        mergesDates.Should().Throw<ArgumentException>();
+    }
+
+    [AvaloniaFact]
+    public async Task RebaseOptionsWindow_should_prevent_conflicting_options_and_return_selection()
+    {
+        Window owner = new();
+        owner.Show();
+        RebaseOptionsWindow dialog = new("main", false, false);
+        try
+        {
+            Task<RebaseConfiguration?> result = dialog.ShowDialog<RebaseConfiguration?>(owner);
+            var controls = dialog.GetVisualDescendants().ToArray();
+            var interactive = controls.OfType<CheckBox>().Single(control => control.Name == "chkInteractive");
+            var merges = controls.OfType<CheckBox>().Single(control => control.Name == "chkPreserveMerges");
+            var ignoreDate = controls.OfType<CheckBox>().Single(control => control.Name == "chkIgnoreDate");
+            var committerDate = controls.OfType<CheckBox>().Single(control => control.Name == "chkCommitterDate");
+            var rebase = controls.OfType<Button>().Single(control => Equals(control.Content, TranslatedStrings.RebaseExecute));
+
+            interactive.IsChecked = true;
+            merges.IsEnabled.Should().BeFalse();
+            ignoreDate.IsEnabled.Should().BeFalse();
+            committerDate.IsEnabled.Should().BeFalse();
+            interactive.IsChecked = false;
+            merges.IsChecked = true;
+            interactive.IsEnabled.Should().BeFalse();
+            ignoreDate.IsEnabled.Should().BeFalse();
+            merges.IsChecked = false;
+            ignoreDate.IsChecked = true;
+            interactive.IsEnabled.Should().BeFalse();
+            merges.IsEnabled.Should().BeFalse();
+            committerDate.IsEnabled.Should().BeFalse();
+            ignoreDate.IsChecked = false;
+            committerDate.IsChecked = true;
+            ignoreDate.IsEnabled.Should().BeFalse();
+            rebase.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            RebaseConfiguration selected = await result
+                ?? throw new InvalidOperationException("Rebase options were not returned.");
+            selected.CommitterDateIsAuthorDate.Should().BeTrue();
+            selected.IgnoreDate.Should().BeFalse();
+            selected.Interactive.Should().BeFalse();
+            RebaseWorkflow.BuildRebase(selected).ToString().Should().Contain("--committer-date-is-author-date");
+        }
+        finally
+        {
+            dialog.Close();
+            owner.Close();
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData("chkIgnoreDate", true, "--ignore-date")]
+    [InlineData("chkPreserveMerges", true, "--rebase-merges")]
+    [InlineData("chkPreserveMerges", false, "--preserve-merges")]
+    public async Task RebaseOptionsWindow_should_pass_selected_option_to_command(
+        string optionName, bool supportsRebaseMerges, string expectedOption)
+    {
+        Window owner = new();
+        owner.Show();
+        RebaseOptionsWindow dialog = new("main", false, false, supportsRebaseMerges);
+        try
+        {
+            Task<RebaseConfiguration?> result = dialog.ShowDialog<RebaseConfiguration?>(owner);
+            var controls = dialog.GetVisualDescendants().ToArray();
+            controls.OfType<CheckBox>().Single(control => control.Name == optionName).IsChecked = true;
+            controls.OfType<Button>().Single(control => Equals(control.Content, TranslatedStrings.RebaseExecute))
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            RebaseConfiguration selected = await result
+                ?? throw new InvalidOperationException("Rebase options were not returned.");
+            RebaseWorkflow.BuildRebase(selected).ToString().Should().Contain(expectedOption);
+        }
+        finally
+        {
+            dialog.Close();
+            owner.Close();
+        }
+    }
+
+    [Fact]
+    public void BuildRebase_should_preserve_merge_topology_with_real_git()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"ge-rebase-merges-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            Git(directory, "init -q -b main");
+            Git(directory, "config user.name t");
+            Git(directory, "config user.email t@example.com");
+            Git(directory, "commit -q --allow-empty -m base");
+            Git(directory, "branch feature");
+            Git(directory, "checkout -q feature");
+            Git(directory, "checkout -q -b side");
+            Git(directory, "commit -q --allow-empty -m side");
+            Git(directory, "checkout -q feature");
+            Git(directory, "commit -q --allow-empty -m feature");
+            Git(directory, "merge -q --no-ff side -m merge-side");
+            Git(directory, "checkout -q main");
+            Git(directory, "commit -q --allow-empty -m target");
+            Git(directory, "checkout -q feature");
+
+            RebaseConfiguration configuration = new("main", false, false, false, null, PreserveMerges: true);
+            Git(directory, RebaseWorkflow.BuildRebase(configuration).ToString());
+
+            Git(directory, "merge-base --is-ancestor main HEAD");
+            Git(directory, "rev-list --count --merges main..HEAD").Should().Be("1");
+            Git(directory, "log --format=%s main..HEAD").Should().Contain("side").And.Contain("feature");
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void BuildRebase_should_apply_date_options_with_real_git(bool ignoreDate)
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"ge-rebase-date-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            Git(directory, "init -q -b main");
+            Git(directory, "config user.name t");
+            Git(directory, "config user.email t@example.com");
+            Git(directory, "commit -q --allow-empty -m base");
+            Git(directory, "branch feature");
+            Git(directory, "commit -q --allow-empty -m target");
+            Git(directory, "checkout -q feature");
+            Dictionary<string, string> originalDates = new()
+            {
+                ["GIT_AUTHOR_DATE"] = "2001-02-03T04:05:06+00:00",
+                ["GIT_COMMITTER_DATE"] = "2002-03-04T05:06:07+00:00"
+            };
+            Git(directory, "commit -q --allow-empty -m feature", environmentVariables: originalDates);
+            string originalAuthorDate = Git(directory, "show -s --format=%at HEAD");
+            RebaseConfiguration configuration = new("main", false, false, false, null,
+                IgnoreDate: ignoreDate, CommitterDateIsAuthorDate: !ignoreDate);
+
+            Git(directory, RebaseWorkflow.BuildRebase(configuration).ToString());
+
+            string authorDate = Git(directory, "show -s --format=%at HEAD");
+            string committerDate = Git(directory, "show -s --format=%ct HEAD");
+            if (ignoreDate)
+            {
+                authorDate.Should().NotBe(originalAuthorDate);
+            }
+            else
+            {
+                authorDate.Should().Be(originalAuthorDate);
+                committerDate.Should().Be(originalAuthorDate);
+            }
+        }
+        finally
+        {
+            Directory.Delete(directory, true);
+        }
     }
 
     [Fact]

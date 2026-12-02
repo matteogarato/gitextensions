@@ -33,7 +33,7 @@ internal sealed class RevisionDiffController(Func<IGitModule> getModule, IFullPa
     private readonly IFullPathResolver _fullPathResolver = fullPathResolver;
     private readonly Func<IGitModule> _getModule = getModule;
 
-    void IRevisionDiffController.SaveFiles(List<FileStatusItem> files, Func<string, string?> userSelection)
+    public void SaveFiles(List<FileStatusItem> files, Func<string, string?> userSelection)
     {
         ArgumentNullException.ThrowIfNull(files);
 
@@ -136,12 +136,12 @@ internal sealed class RevisionDiffController(Func<IGitModule> getModule, IFullPa
 
     // The enabling of menu items is related to how the actions have been implemented
 
-    bool IRevisionDiffController.ShouldShowDifftoolMenus(ContextMenuSelectionInfo selectionInfo)
+    public bool ShouldShowDifftoolMenus(ContextMenuSelectionInfo selectionInfo)
     {
         return selectionInfo.SelectedGitItemCount > 0 && !selectionInfo.IsDisplayOnlyDiff;
     }
 
-    bool IRevisionDiffController.ShouldShowResetFileMenus(ContextMenuSelectionInfo selectionInfo)
+    public bool ShouldShowResetFileMenus(ContextMenuSelectionInfo selectionInfo)
     {
         return selectionInfo.SelectedGitItemCount > 0
                && !selectionInfo.IsBareRepository
@@ -158,41 +158,41 @@ internal sealed class RevisionDiffController(Func<IGitModule> getModule, IFullPa
 
     #region Main menu items
 
-    bool IRevisionDiffController.ShouldShowMenuSaveAs(ContextMenuSelectionInfo selectionInfo)
+    public bool ShouldShowMenuSaveAs(ContextMenuSelectionInfo selectionInfo)
     {
         return selectionInfo.SelectedGitItemCount > 0 && !selectionInfo.IsAnySubmodule
                                                       && !(selectionInfo.SelectedRevision?.IsArtificial ?? false)
                                                       && !selectionInfo.IsDisplayOnlyDiff;
     }
 
-    bool IRevisionDiffController.ShouldShowMenuCherryPick(ContextMenuSelectionInfo selectionInfo)
+    public bool ShouldShowMenuCherryPick(ContextMenuSelectionInfo selectionInfo)
     {
         return selectionInfo.SupportPatches && !selectionInfo.IsAnyItemWorkTree;
     }
 
     // Stage/unstage must limit the selected items, IsStaged is not reflecting Staged status
-    bool IRevisionDiffController.ShouldShowMenuStage(ContextMenuSelectionInfo selectionInfo)
+    public bool ShouldShowMenuStage(ContextMenuSelectionInfo selectionInfo)
     {
         return selectionInfo.IsAnyItemWorkTree;
     }
 
-    bool IRevisionDiffController.ShouldShowMenuUnstage(ContextMenuSelectionInfo selectionInfo)
+    public bool ShouldShowMenuUnstage(ContextMenuSelectionInfo selectionInfo)
     {
         return selectionInfo.IsAnyItemIndex;
     }
 
-    bool IRevisionDiffController.ShouldShowSubmoduleMenus(ContextMenuSelectionInfo selectionInfo)
+    public bool ShouldShowSubmoduleMenus(ContextMenuSelectionInfo selectionInfo)
     {
         return selectionInfo.IsAnySubmodule && selectionInfo.SelectedRevision?.ObjectId == ObjectId.WorkTreeId &&
                selectionInfo.AllDirectoriesExist;
     }
 
-    bool IRevisionDiffController.ShouldShowMenuEditWorkingDirectoryFile(ContextMenuSelectionInfo selectionInfo)
+    public bool ShouldShowMenuEditWorkingDirectoryFile(ContextMenuSelectionInfo selectionInfo)
     {
         return selectionInfo.SelectedGitItemCount == 1 && selectionInfo.AllFilesExist;
     }
 
-    bool IRevisionDiffController.ShouldShowMenuDeleteFile(ContextMenuSelectionInfo selectionInfo)
+    public bool ShouldShowMenuDeleteFile(ContextMenuSelectionInfo selectionInfo)
     {
         return selectionInfo.AllFilesOrUntrackedDirectoriesExist &&
                (selectionInfo.SelectedRevision?.IsArtificial ?? false);
@@ -204,7 +204,7 @@ internal sealed class RevisionDiffController(Func<IGitModule> getModule, IFullPa
                || selectionInfo.SelectedFolder is not null;
     }
 
-    bool IRevisionDiffController.ShouldShowMenuOpenRevision(ContextMenuSelectionInfo selectionInfo)
+    public bool ShouldShowMenuOpenRevision(ContextMenuSelectionInfo selectionInfo)
     {
         return selectionInfo.SelectedGitItemCount == 1
                && !selectionInfo.IsAnySubmodule
@@ -212,29 +212,29 @@ internal sealed class RevisionDiffController(Func<IGitModule> getModule, IFullPa
                && !(selectionInfo.SelectedRevision?.IsArtificial ?? false);
     }
 
-    bool IRevisionDiffController.ShouldShowMenuCopyFileName(ContextMenuSelectionInfo selectionInfo)
+    public bool ShouldShowMenuCopyFileName(ContextMenuSelectionInfo selectionInfo)
     {
         return selectionInfo.SelectedGitItemCount > 0 && !selectionInfo.IsStatusOnly;
     }
 
-    bool IRevisionDiffController.ShouldShowMenuShowInFolder(ContextMenuSelectionInfo selectionInfo)
+    public bool ShouldShowMenuShowInFolder(ContextMenuSelectionInfo selectionInfo)
     {
         return selectionInfo.SelectedGitItemCount > 0 && !selectionInfo.IsStatusOnly;
     }
 
-    bool IRevisionDiffController.ShouldShowMenuShowInFileTree(ContextMenuSelectionInfo selectionInfo)
+    public bool ShouldShowMenuShowInFileTree(ContextMenuSelectionInfo selectionInfo)
     {
         return (selectionInfo.SelectedGitItemCount == 1 && selectionInfo.IsAnyTracked && !selectionInfo.IsDeleted)
                || selectionInfo.SelectedFolder is not null;
     }
 
-    bool IRevisionDiffController.ShouldShowMenuFileHistory(ContextMenuSelectionInfo selectionInfo)
+    public bool ShouldShowMenuFileHistory(ContextMenuSelectionInfo selectionInfo)
     {
         return (selectionInfo.SelectedGitItemCount == 1 ||
                 !string.IsNullOrEmpty(selectionInfo.SelectedFolder?.Value)) && selectionInfo.IsAnyTracked;
     }
 
-    bool IRevisionDiffController.ShouldShowMenuBlame(ContextMenuSelectionInfo selectionInfo)
+    public bool ShouldShowMenuBlame(ContextMenuSelectionInfo selectionInfo)
     {
         return ShouldShowMenuFileHistory(selectionInfo) && !selectionInfo.IsAnySubmodule &&
                selectionInfo.SelectedFolder is null;

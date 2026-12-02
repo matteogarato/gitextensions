@@ -62,25 +62,25 @@ public partial class ShellExtensionSettingsPage : SettingsPageWithHeader
 
     protected override void PageToSettings()
     {
-        var lCascadeShellMenuItems = "";
+        var cascadeShellMenuItems = "";
 
         for (var i = 0; i < _NO_TRANSLATE_chlMenuEntries.Items.Count; i++)
         {
             switch (_NO_TRANSLATE_chlMenuEntries.GetItemCheckState(i))
             {
                 case CheckState.Indeterminate:
-                    lCascadeShellMenuItems += _indeterminateInSubMenu;
+                    cascadeShellMenuItems += _indeterminateInSubMenu;
                     break;
                 case CheckState.Checked:
-                    lCascadeShellMenuItems += _checkedInMenu;
+                    cascadeShellMenuItems += _checkedInMenu;
                     break;
                 case CheckState.Unchecked:
-                    lCascadeShellMenuItems += _uncheckedNotInMenu;
+                    cascadeShellMenuItems += _uncheckedNotInMenu;
                     break;
             }
         }
 
-        AppSettings.CascadeShellMenuItems = lCascadeShellMenuItems;
+        AppSettings.CascadeShellMenuItems = cascadeShellMenuItems;
         AppSettings.AlwaysShowAllCommands = cbAlwaysShowAllCommands.Checked;
 
         base.PageToSettings();

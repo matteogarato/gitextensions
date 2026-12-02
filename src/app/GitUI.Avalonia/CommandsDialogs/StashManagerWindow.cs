@@ -6,6 +6,7 @@ using Avalonia.Media;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
+using GitUI.Editor;
 
 namespace GitUI.CommandsDialogs;
 
@@ -33,14 +34,7 @@ public sealed class StashManagerWindow : Window
     private readonly Button _apply = new() { Name = "btnStashApply" };
     private readonly Button _clear = new() { Name = "btnStashClear" };
 
-    private readonly TextBox _diff = new()
-    {
-        Name = "txtStashDiff",
-        AcceptsReturn = true,
-        IsReadOnly = true,
-        TextWrapping = TextWrapping.NoWrap,
-        FontFamily = "monospace"
-    };
+    private readonly FileViewer _diff = new() { Name = "stashDiffViewer" };
 
     private readonly CancellationTokenSequence _diffSequence = new();
     private readonly Button _drop = new() { Name = "btnStashDrop" };
@@ -83,6 +77,8 @@ public sealed class StashManagerWindow : Window
             ThreadHelper.FileAndForget(LoadFilesAsync);
         };
         _files.SelectionChanged += (_, _) => ThreadHelper.FileAndForget(LoadDiffAsync);
+        _diff.SetDiffOptionsEnabled(true);
+        _diff.DiffOptionsChanged += (_, _) => ThreadHelper.FileAndForget(LoadDiffAsync);
 
         _apply.Content = TranslatedStrings.StashApplyMenu;
         _pop.Content = TranslatedStrings.StashPopMenu;
@@ -165,7 +161,7 @@ public sealed class StashManagerWindow : Window
         await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
         var cancellationToken = _filesSequence.Next();
         _files.ItemsSource = null;
-        _diff.Text = string.Empty;
+        _diff.ViewPatch(string.Empty);
         if (_stashes.SelectedItem is not GitStash stash)
         {
             return;
@@ -188,7 +184,10 @@ public sealed class StashManagerWindow : Window
         catch (Exception exception)
         {
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-            _diff.Text = exception.ToStringWithData();
+            if (!cancellationToken.IsCancellationRequested)
+            {
+                _diff.ViewPatch(exception.ToStringWithData());
+            }
         }
     }
 
@@ -196,12 +195,13 @@ public sealed class StashManagerWindow : Window
     {
         await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
         var cancellationToken = _diffSequence.Next();
-        _diff.Text = string.Empty;
+        _diff.ViewPatch(string.Empty);
         if (_stashes.SelectedItem is not GitStash stash || _files.SelectedItem is not GitItemStatus file)
         {
             return;
         }
 
+        string extraDiffArguments = _diff.ExtraDiffArguments;
         try
         {
             (var patch, var error) = await Task.Run(
@@ -210,7 +210,7 @@ public sealed class StashManagerWindow : Window
                     _module.RevParse(stash.Name),
                     file.Name,
                     file.OldName,
-                    string.Empty,
+                    extraDiffArguments,
                     _module.FilesEncoding,
                     false,
                     !file.IsNew,
@@ -219,7 +219,7 @@ public sealed class StashManagerWindow : Window
                     cancellationToken),
                 cancellationToken);
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
-            _diff.Text = error ?? patch?.Text ?? string.Empty;
+            _diff.ViewPatch(error ?? patch?.Text ?? string.Empty);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -229,7 +229,7 @@ public sealed class StashManagerWindow : Window
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
             if (!cancellationToken.IsCancellationRequested)
             {
-                _diff.Text = exception.ToStringWithData();
+                _diff.ViewPatch(exception.ToStringWithData());
             }
         }
     }

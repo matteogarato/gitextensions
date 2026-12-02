@@ -20,7 +20,7 @@ public sealed class SystemEncodingReader : ISystemEncodingReader
     private readonly IExecutable _gitExecutable = new Executable(() => AppSettings.GitCommand);
 
     /// <inheritdoc />
-    Encoding ISystemEncodingReader.Read()
+    public Encoding Read()
     {
         try
         {

@@ -24,7 +24,7 @@ public sealed class CommitDataBodyRenderer(Func<IGitModule> getModule, ILinkFact
     /// <summary>
     ///     Render the body of a commit message.
     /// </summary>
-    string ICommitDataBodyRenderer.Render(CommitData commitData, bool showRevisionsAsLinks)
+    public string Render(CommitData commitData, bool showRevisionsAsLinks)
     {
         ArgumentNullException.ThrowIfNull(commitData);
 

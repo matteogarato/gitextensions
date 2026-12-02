@@ -567,7 +567,8 @@ public sealed partial class RevisionDataGridView : DataGridView
 
                 // Wait for background thread to load grid rows
                 await Task.Delay(_backgroundThreadUpdatePeriod);
-            } while (_loadedToBeSelectedRevisionsCount > 0);
+            }
+            while (_loadedToBeSelectedRevisionsCount > 0);
 
             // Scroll to first selected only if selection is not changed
             if (firstGraphIndex >= 0 && firstGraphIndex < rowCount && Rows[firstGraphIndex].Selected)
@@ -830,7 +831,8 @@ public sealed partial class RevisionDataGridView : DataGridView
                 {
                     _backgroundScrollTo = Math.Min(_backgroundScrollTo, RevisionGraph.Count - 1);
                 }
-            } while (curCount <= _backgroundScrollTo);
+            }
+            while (curCount <= _backgroundScrollTo);
 
             cancellationToken.ThrowIfCancellationRequested();
 

@@ -1,5 +1,5 @@
 ﻿using GitExtUtils.GitUI;
-using ICSharpCode.TextEditor.Gui;
+using ICSharpCode.TextEditor;
 
 namespace GitUI.Editor;
 

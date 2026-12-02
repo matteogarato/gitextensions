@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using GitExtensions.Shims.WinForms;
 using GitUI.Hotkey;
+using ResourceManager.Hotkey;
 using TextBox = Avalonia.Controls.TextBox;
 
 namespace GitUI.CommandsDialogs;

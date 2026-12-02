@@ -1,6 +1,6 @@
 ﻿using GitUI.Editor;
 using GitUI.Editor.Diff;
-using ICSharpCode.TextEditor.Document;
+using ICSharpCode.TextEditor;
 
 namespace GitUITests.Editor;
 

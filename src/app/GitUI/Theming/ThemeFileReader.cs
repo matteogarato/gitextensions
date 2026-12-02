@@ -9,7 +9,7 @@ public class ThemeFileReader : IThemeFileReader
 {
     private const int _maxFileSize = 1024 * 1024;
 
-    string IThemeFileReader.ReadThemeFile(string themeFileName)
+    public string ReadThemeFile(string themeFileName)
     {
         FileInfo fileInfo = new(themeFileName);
         if (fileInfo.Exists && fileInfo.Length > _maxFileSize)

@@ -48,7 +48,7 @@ internal sealed class JenkinsAdapter : IBuildServerAdapter
     private HttpClient? _httpClient;
     private Regex? _ignoreBuilds;
 
-    void IBuildServerAdapter.Initialize(IBuildServerWatcher buildServerWatcher, SettingsSource config,
+    public void Initialize(IBuildServerWatcher buildServerWatcher, SettingsSource config,
         Action openSettings, Func<ObjectId, bool>? isCommitInRevisionGrid = null)
     {
         if (_buildServerWatcher is not null)
@@ -91,7 +91,7 @@ internal sealed class JenkinsAdapter : IBuildServerAdapter
     /// <summary>
     ///     Gets a unique key which identifies this build server.
     /// </summary>
-    string IBuildServerAdapter.UniqueKey
+    public string UniqueKey
     {
         get
         {
@@ -100,7 +100,7 @@ internal sealed class JenkinsAdapter : IBuildServerAdapter
         }
     }
 
-    IObservable<BuildInfo> IBuildServerAdapter.GetFinishedBuildsSince(IScheduler scheduler, DateTime? sinceDate = null)
+    public IObservable<BuildInfo> GetFinishedBuildsSince(IScheduler scheduler, DateTime? sinceDate = null)
     {
         // GetBuilds() will return the same builds as for GetRunningBuilds().
         // Multiple calls will fetch same info multiple times and make debugging very confusing
@@ -109,12 +109,12 @@ internal sealed class JenkinsAdapter : IBuildServerAdapter
         return Observable.Empty<BuildInfo>();
     }
 
-    IObservable<BuildInfo> IBuildServerAdapter.GetRunningBuilds(IScheduler scheduler)
+    public IObservable<BuildInfo> GetRunningBuilds(IScheduler scheduler)
     {
         return GetBuilds(scheduler);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _httpClient?.Dispose();
     }

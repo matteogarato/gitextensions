@@ -20,44 +20,30 @@ public class ThemeLoaderTests
 
     private static readonly IReadOnlyCollection<AppColor> _appColorNames = Enum.GetValues<AppColor>();
 
-    public static IEnumerable<object[]> AnyThemableSystemColorCases
-    {
-        get => _themableSystemColorNames.SelectMany(colorName =>
+    public static IEnumerable<object[]> AnyThemableSystemColorCases =>
+        _themableSystemColorNames.SelectMany(colorName =>
             _testColorValues.Select(testColorValue => new object[] { colorName, testColorValue }));
-    }
 
-    public static IEnumerable<object[]> AnyAppColorCases
-    {
-        get => _appColorNames.SelectMany(colorName =>
+    public static IEnumerable<object[]> AnyAppColorCases =>
+        _appColorNames.SelectMany(colorName =>
             _testColorValues.Select(color => new object[] { colorName, color }));
-    }
 
-    public static IEnumerable<object[]> ColorblindSystemColorCases
-    {
-        get => _themableSystemColorNames.Select(colorName => new object[] { colorName });
-    }
+    public static IEnumerable<object[]> ColorblindSystemColorCases =>
+        _themableSystemColorNames.Select(colorName => new object[] { colorName });
 
-    public static IEnumerable<object[]> ColorblindAppColorCases
-    {
-        get => _appColorNames.Select(colorName => new object[] { colorName });
-    }
+    public static IEnumerable<object[]> ColorblindAppColorCases =>
+        _appColorNames.Select(colorName => new object[] { colorName });
 
-    public static IEnumerable<object[]> CssCommentCases
-    {
-        get => _testColorValues.Select(testColorValue => new object[] { KnownColor.Control, testColorValue });
-    }
+    public static IEnumerable<object[]> CssCommentCases =>
+        _testColorValues.Select(testColorValue => new object[] { KnownColor.Control, testColorValue });
 
-    public static IEnumerable<object[]> CssImportCases
-    {
-        get => _testColorValues.Select(baseColor => new object[] { KnownColor.Control, baseColor });
-    }
+    public static IEnumerable<object[]> CssImportCases =>
+        _testColorValues.Select(baseColor => new object[] { KnownColor.Control, baseColor });
 
-    public static IEnumerable<object[]> ImportedColorOverrideCases
-    {
-        get => _testColorValues.SelectMany(baseColor =>
+    public static IEnumerable<object[]> ImportedColorOverrideCases =>
+        _testColorValues.SelectMany(baseColor =>
             _alternativeTestColorValues.Select(colorOverride =>
                 new object[] { KnownColor.Control, baseColor, colorOverride }));
-    }
 
     [Theory]
     [MemberData(nameof(AnyThemableSystemColorCases))]

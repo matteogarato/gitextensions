@@ -47,7 +47,7 @@ public static class InteractiveRebaseWorkflow
     public static IReadOnlyList<RebaseTodoEntry> ListCommits(IGitModule module, string range)
     {
         GitArgumentBuilder args = new("log") { "--reverse", "--no-merges", "--pretty=format:%H%x09%s", range.Quote() };
-        var output = module.GitExecutable.Execute(args).StandardOutput;
+        var output = module.GitExecutable.GetOutput(args);
         return ParseCommits(output);
     }
 

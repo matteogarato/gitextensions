@@ -14,12 +14,12 @@ public static partial class ExportProviderCache
     {
         public static readonly IAssemblyLoader Instance = new SimpleAssemblyLoader();
 
-        Assembly IAssemblyLoader.LoadAssembly(AssemblyName assemblyName)
+        public Assembly LoadAssembly(AssemblyName assemblyName)
         {
             return Assembly.Load(assemblyName);
         }
 
-        Assembly IAssemblyLoader.LoadAssembly(string assemblyFullName, string? codeBasePath)
+        public Assembly LoadAssembly(string assemblyFullName, string? codeBasePath)
         {
             AssemblyName assemblyName = new(assemblyFullName);
             if (!string.IsNullOrEmpty(codeBasePath))

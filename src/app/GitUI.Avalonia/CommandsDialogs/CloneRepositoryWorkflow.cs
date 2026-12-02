@@ -11,7 +11,10 @@ internal static class CloneRepositoryWorkflow
         string source,
         string destination,
         bool bare,
-        bool initializeSubmodules)
+        bool initializeSubmodules,
+        string? branch = "",
+        int? depth = null,
+        bool? singleBranch = null)
     {
         ArgumentNullException.ThrowIfNull(destinationModule);
         ArgumentException.ThrowIfNullOrWhiteSpace(source);
@@ -22,11 +25,19 @@ internal static class CloneRepositoryWorkflow
             throw new ArgumentException("The destination must be an absolute path.", nameof(destination));
         }
 
+        if (depth is <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(depth), "Clone depth must be positive.");
+        }
+
         return Commands.Clone(
             source,
             destination,
             destinationModule.GetPathForGitExecution,
             bare,
-            initializeSubmodules);
+            initializeSubmodules,
+            branch,
+            depth,
+            singleBranch);
     }
 }

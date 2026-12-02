@@ -20,7 +20,7 @@ public class GitRevisionSummaryBuilder : IGitRevisionSummaryBuilder
         (_commitSummaryMaxNumberOfLines * (_commitSummaryMaxLineLength + _lineEllipsisLength)) +
         _commitSummaryEllipsisLength;
 
-    string? IGitRevisionSummaryBuilder.BuildSummary(string? body)
+    public string? BuildSummary(string? body)
     {
         if (string.IsNullOrWhiteSpace(body))
         {

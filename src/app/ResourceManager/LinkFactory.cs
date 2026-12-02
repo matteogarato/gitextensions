@@ -26,7 +26,7 @@ public sealed class LinkFactory : ILinkFactory
     private const string _internalScheme = "gitext";
     private const string _showAll = "showall";
 
-    string ILinkFactory.CreateLink(string? caption, string uri)
+    public string CreateLink(string? caption, string uri)
     {
         var htmlUri = WebUtility.HtmlEncode(uri);
 
@@ -34,7 +34,7 @@ public sealed class LinkFactory : ILinkFactory
         return htmlLink;
     }
 
-    string ILinkFactory.CreateTagLink(string tag)
+    public string CreateTagLink(string tag)
     {
         if (tag != "…")
         {
@@ -44,7 +44,7 @@ public sealed class LinkFactory : ILinkFactory
         return WebUtility.HtmlEncode(tag);
     }
 
-    string ILinkFactory.CreateBranchLink(string noPrefixBranch)
+    public string CreateBranchLink(string noPrefixBranch)
     {
         if (noPrefixBranch != "…")
         {
@@ -55,7 +55,7 @@ public sealed class LinkFactory : ILinkFactory
         return WebUtility.HtmlEncode(noPrefixBranch);
     }
 
-    string ILinkFactory.CreateCommitLink(ObjectId objectId, string? linkText = null,
+    public string CreateCommitLink(ObjectId objectId, string? linkText = null,
         bool preserveGuidInLinkText = false)
     {
         if (linkText is null)
@@ -81,12 +81,12 @@ public sealed class LinkFactory : ILinkFactory
         return CreateLink(linkText, $"{_internalScheme}://gotocommit/" + objectId);
     }
 
-    string ILinkFactory.CreateShowAllLink(string what)
+    public string CreateShowAllLink(string what)
     {
         return CreateLink($"[ {TranslatedStrings.ShowAll} ]", $"{_internalScheme}://{_showAll}/{what}");
     }
 
-    void ILinkFactory.ExecuteLink(string? linkUri, Action<CommandEventArgs>? handleInternalLink = null,
+    public void ExecuteLink(string? linkUri, Action<CommandEventArgs>? handleInternalLink = null,
         Action<string?>? showAll = null)
     {
         if (!TryParseLink(linkUri, out var uri))

@@ -1,4 +1,5 @@
-﻿using System.Diagnostics;
+﻿using System.ComponentModel;
+using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
@@ -6,9 +7,11 @@ using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using GitCommands;
 using GitCommands.Git;
 using GitCommands.Git.Extensions;
+using GitCommands.Settings;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
@@ -22,6 +25,7 @@ using GitUI.Plugin;
 using GitUI.ScriptsEngine;
 using GitUI.UserControls;
 using ResourceManager;
+using ResourceManager.Hotkey;
 using Control = GitExtensions.Shims.WinForms.Control;
 
 namespace GitUI.CommandsDialogs;
@@ -34,12 +38,20 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     private readonly CancellationTokenSequence _recentRepositoriesRequestSequence = new();
     private readonly CancellationTokenSequence _repositoryDataRequestSequence = new();
     private readonly CancellationTokenSequence _revisionFilesRequestSequence = new();
+    private readonly CancellationTokenSequence _signatureRequestSequence = new();
     private readonly CancellationTokenSequence _workingTreeDiffRequestSequence = new();
     private readonly CancellationTokenSequence _workingTreeStatusRequestSequence = new();
     private IReadOnlyList<HotkeyCommand> _browseHotkeys = [];
+    private GridLength _detailsHeight;
+    private GridLength _detailsSplitterHeight;
     private bool _isClosed;
+    private long _commitTemplateLoadVersion;
+    private GridLength _leftPanelWidth;
+    private GridLength _leftSplitterWidth;
     private IGitModule? _lastRepositoryModule;
+    private IGitModule? _autosquashTargetModule;
     private long _repositoryLoadVersion;
+    private long _signatureSelectionVersion;
     private GitItemStatus? _workingTreeDiffItem;
     private bool _workingTreeOperationInProgress;
 
@@ -66,7 +78,23 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             (_, action) => ThreadHelper.FileAndForget(() => HandleFilePathActionAsync(action));
         fileStatusList.BlameRequested += (_, _) => OpenSelectedFileHistory(true);
         workingTreePanel.SelectionChanged += WorkingTreePanel_SelectionChanged;
+        workingTreePanel.CommitTemplatesRequested += (_, _) =>
+            LoadCommitTemplates(Module, _repositoryLoadVersion, preserveSelection: true);
+        workingTreePanel.CommitTemplateResolver = ExpandCommitTemplate;
+        repoObjectsTree.CopyWorktreePathRequested +=
+            (_, path) => ThreadHelper.FileAndForget(() => CopyPathToClipboardAsync(path));
+        repoObjectsTree.OpenWorktreeRequested += (_, path) => UiCommands.WorktreeSwitch(this, path);
+        repoObjectsTree.DeleteWorktreeRequested += (_, path) => UiCommands.WorktreeDelete(this, path);
+        repoObjectsTree.ShowWorktreeInFolderRequested += (_, path) => ShowWorktreeInFolder(path);
+        workingTreePanel.ShowIndexFlaggedFilesChanged += (_, _) =>
+            LoadWorkingTreeStatus(Module, _repositoryLoadVersion);
+        workingTreePanel.ShowIgnoredFilesChanged += (_, _) =>
+            LoadWorkingTreeStatus(Module, _repositoryLoadVersion);
         workingTreePanel.StageRequested += (_, _) => ApplyWorkingTreeChanges(true);
+        workingTreePanel.AssumeUnchangedRequested +=
+            (_, enabled) => SetWorkingTreeFileFlag(WorkingTreeFileFlag.AssumeUnchanged, enabled);
+        workingTreePanel.SkipWorktreeRequested +=
+            (_, enabled) => SetWorkingTreeFileFlag(WorkingTreeFileFlag.SkipWorktree, enabled);
         workingTreePanel.StageSelectedLinesRequested += (_, _) => StageSelectedLines(false);
         workingTreePanel.UnstageSelectedLinesRequested += (_, _) => StageSelectedLines(true);
         workingTreePanel.DiscardSelectedLinesRequested += (_, _) => DiscardSelectedLines();
@@ -119,6 +147,31 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         goToSuperprojectMenuItem.Click += (_, _) => GoToSuperproject();
         commitMenuItem.Header = TranslatedStrings.CommitMenu;
         commitMenuItem.Click += (_, _) => ShowCommitPanel();
+        addFilesMenuItem.Header = TranslatedStrings.AddFilesTitle + "...";
+        addFilesMenuItem.Click += (_, _) => UiCommands.StartAddFilesDialog(this);
+        bisectMenuItem.Header = TranslatedStrings.BisectMenu;
+        bisectStartMenuItem.Header = TranslatedStrings.BisectStartMenu;
+        bisectGoodMenuItem.Header = TranslatedStrings.BisectGoodCurrentMenu;
+        bisectBadMenuItem.Header = TranslatedStrings.BisectBadCurrentMenu;
+        bisectSkipMenuItem.Header = TranslatedStrings.BisectSkipCurrentMenu;
+        bisectStopMenuItem.Header = TranslatedStrings.BisectStopMenu;
+        bisectMenuItem.SubmenuOpened += (_, _) =>
+        {
+            bool inProgress = Module.InTheMiddleOfBisect();
+            bisectStartMenuItem.IsEnabled = !inProgress;
+            bisectGoodMenuItem.IsEnabled = inProgress;
+            bisectBadMenuItem.IsEnabled = inProgress;
+            bisectSkipMenuItem.IsEnabled = inProgress;
+            bisectStopMenuItem.IsEnabled = inProgress;
+        };
+        bisectStartMenuItem.Click += (_, _) => RunBisectCommand(Commands.BeginBisect());
+        bisectGoodMenuItem.Click += (_, _) =>
+            RunBisectCommand(Commands.MarkBisect(GitBisectOption.Good));
+        bisectBadMenuItem.Click += (_, _) =>
+            RunBisectCommand(Commands.MarkBisect(GitBisectOption.Bad));
+        bisectSkipMenuItem.Click += (_, _) =>
+            RunBisectCommand(Commands.MarkBisect(GitBisectOption.Skip));
+        bisectStopMenuItem.Click += (_, _) => RunBisectCommand(Commands.EndBisect());
         undoLastCommitMenuItem.Header = TranslatedStrings.UndoLastCommitMenu;
         undoLastCommitMenuItem.Click += (_, _) => UndoLastCommit();
         workingTreePanel.CommitRequested += (_, request) => CommitStagedChanges(request);
@@ -130,8 +183,18 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         };
         workingTreePanel.IgnoreSelectedFilesRequested += (_, _) => IgnoreSelectedFiles();
         fileListTabs.SelectionChanged += FileListTabs_SelectionChanged;
+        fileViewer.SetDiffOptionsEnabled(fileListTabs.SelectedItem == commitFilesTab);
+        fileViewer.DiffOptionsChanged += FileViewer_DiffOptionsChanged;
+        signatureTab.Header = TranslatedStrings.SignatureTab;
         revisionFileTree.SelectedFileChanged += (_, _) => ShowRevisionTreeFile();
-        revisionFileTree.FileActivated += (_, _) => OpenRevisionTreeFileHistory();
+        revisionFileTree.FileActivated += (_, _) => OpenRevisionTreeFileHistory(false);
+        revisionFileTree.BlameRequested += (_, _) => OpenRevisionTreeFileHistory(true);
+        revisionFileTree.CopyPathRequested += (_, path) => ThreadHelper.FileAndForget(() => CopyPathToClipboardAsync(path));
+        revisionFileTree.CopyFullPathRequested += (_, path) =>
+        {
+            string fullPath = FilePathWorkflow.GetFullPath(Module.WorkingDir, path);
+            ThreadHelper.FileAndForget(() => CopyPathToClipboardAsync(fullPath));
+        };
         repoObjectsTree.SelectionChanged += RepoObjectsTree_SelectionChanged;
         InitializeBranchContextMenu();
         stashChangesMenuItem.Header = TranslatedStrings.StashChangesMenu;
@@ -170,6 +233,16 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         pluginsMenuItem.PointerEntered += (_, _) => RefreshRepositoryPluginMenu();
         fetchAllToolStripMenuItem.Click += fetchAllToolStripMenuItem_Click;
         viewToolStripMenuItem.Header = AvaloniaTranslationUtils.ToAvaloniaMnemonics(TranslatedStrings.View);
+        _leftPanelWidth = repositoryWorkspace.ColumnDefinitions[0].Width;
+        _leftSplitterWidth = repositoryWorkspace.ColumnDefinitions[1].Width;
+        _detailsHeight = revisionWorkspace.RowDefinitions[2].Height;
+        _detailsSplitterHeight = revisionWorkspace.RowDefinitions[1].Height;
+        showLeftPanelMenuItem.Header = TranslatedStrings.ShowLeftPanel;
+        showSplitViewMenuItem.Header = TranslatedStrings.ShowSplitView;
+        showLeftPanelMenuItem.Click += (_, _) => SetLeftPanelVisible(showLeftPanelMenuItem.IsChecked);
+        showSplitViewMenuItem.Click += (_, _) => SetSplitViewVisible(showSplitViewMenuItem.IsChecked);
+        SetLeftPanelVisible(true);
+        SetSplitViewVisible(AppSettings.ShowSplitViewLayout);
         lightThemeMenuItem.Header = TranslatedStrings.LightTheme;
         darkThemeMenuItem.Header = TranslatedStrings.DarkTheme;
         systemThemeMenuItem.Header = TranslatedStrings.SystemTheme;
@@ -181,6 +254,18 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         diffToolWorkingTreeMenuItem.Click += (_, _) => OpenDiffTool(GitRevision.IndexGuid, GitRevision.WorkTreeGuid);
         settingsMenuItem.Header = TranslatedStrings.SettingsMenu;
         settingsMenuItem.Click += (_, _) => ThreadHelper.FileAndForget(ShowSettingsAsync);
+        sparseCheckoutMenuItem.Header = TranslatedStrings.SparseTitle;
+        sparseCheckoutMenuItem.Click += (_, _) => ThreadHelper.FileAndForget(ShowSparseCheckoutAsync);
+        helpMenuItem.Header = AvaloniaTranslationUtils.ToAvaloniaMnemonics(TranslatedStrings.HelpMenu);
+        userManualMenuItem.Header = AvaloniaTranslationUtils.ToAvaloniaMnemonics(TranslatedStrings.UserManualMenu);
+        userManualMenuItem.Click += (_, _) => ThreadHelper.FileAndForget(
+            () => OpenUserManualAsync(Launcher, new Uri(AppSettings.DocumentationBaseUrl)));
+        changeLogMenuItem.Header = TranslatedStrings.ChangeLogTitle;
+        changeLogMenuItem.Click += (_, _) => ThreadHelper.FileAndForget(ShowChangeLogAsync);
+        donateMenuItem.Header = TranslatedStrings.DonateTitle;
+        donateMenuItem.Click += (_, _) => ThreadHelper.FileAndForget(() => OpenDonationPageAsync(Launcher));
+        aboutMenuItem.Header = TranslatedStrings.AboutTitle;
+        aboutMenuItem.Click += (_, _) => ThreadHelper.FileAndForget(ShowAboutAsync);
         userScriptsMenuItem.Header = ResourceManager.TranslatedStrings.ScriptsMenu;
         ReloadUserScriptsMenu();
         lightThemeMenuItem.Click += (_, _) => SetTheme(ThemeId.DefaultLight);
@@ -221,22 +306,22 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         InitializeComplete();
     }
 
-    GitRevision? IBrowseRepo.GetLatestSelectedRevision()
+    public GitRevision? GetLatestSelectedRevision()
     {
         return RevisionGrid.SelectedRevision;
     }
 
-    IReadOnlyList<GitRevision> IBrowseRepo.GetSelectedRevisions()
+    public IReadOnlyList<GitRevision> GetSelectedRevisions()
     {
         return RevisionGrid.SelectedRevisions;
     }
 
-    Point IBrowseRepo.GetQuickItemSelectorLocation()
+    public Point GetQuickItemSelectorLocation()
     {
         return new Point(0, 0);
     }
 
-    void IBrowseRepo.GoToRef(string refName, bool showNoRevisionMsg, bool toggleSelection = false)
+    public void GoToRef(string refName, bool showNoRevisionMsg, bool toggleSelection = false)
     {
         if (RevisionGrid.GoToRef(refName))
         {
@@ -249,7 +334,49 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         }
     }
 
-    void IBrowseRepo.SetWorkingDir(string? path, ObjectId selectedId = default, ObjectId firstId = default)
+    private void ResetSelectedFile(GitItemStatus file, bool toFirstParent)
+    {
+        if (_workingTreeOperationInProgress
+            || RevisionGrid.SelectedRevision is not { } revision
+            || !(toFirstParent
+                ? ResetWorkflow.CanResetFileToParent(revision, file)
+                : ResetWorkflow.CanResetFileToRevision(revision, file)))
+        {
+            return;
+        }
+
+        string destination = toFirstParent
+            ? TranslatedStrings.ResetFileToFirstParentMenu
+            : TranslatedStrings.ResetFileToSelectedRevisionMenu;
+        var confirmation =
+            $"{destination}?{Environment.NewLine}{string.Format(TranslatedStrings.ConfirmDiscardChanges, 1)}";
+        if (MessageBoxes.Show(this, confirmation, TranslatedStrings.ResetChangesCaption, MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes
+            || !ReferenceEquals(RevisionGrid.SelectedRevision, revision)
+            || !ReferenceEquals(fileStatusList.SelectedItem, file))
+        {
+            return;
+        }
+
+        RunWorkingTreeReset(module =>
+        {
+            var resolver = new FullPathResolver(() => module.WorkingDir);
+            bool succeeded;
+            string output;
+            if (toFirstParent)
+            {
+                succeeded = ResetWorkflow.ResetFileToParent(module, revision, file, resolver, out output);
+            }
+            else
+            {
+                succeeded = ResetWorkflow.ResetFileToRevision(module, revision, file, resolver, out output);
+            }
+
+            return succeeded ? string.Empty : string.IsNullOrEmpty(output) ? TranslatedStrings.Error : output;
+        });
+    }
+
+    public void SetWorkingDir(string? path, ObjectId selectedId = default, ObjectId firstId = default)
     {
         if (string.IsNullOrWhiteSpace(path))
         {
@@ -410,6 +537,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         var dataRequestCancellationToken = _repositoryDataRequestSequence.Next();
         _workingTreeStatusRequestSequence.Next();
         _revisionFilesRequestSequence.Next();
+        _signatureRequestSequence.Next();
+        _signatureSelectionVersion++;
         _fileDiffRequestSequence.Next();
         _workingTreeDiffRequestSequence.Next();
         _recentRepositoriesRequestSequence.Next();
@@ -433,6 +562,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         verifyRepositoryMenuItem.IsEnabled = isValidWorkingDir;
         cleanupRepositoryMenuItem.IsEnabled = isValidWorkingDir;
         reflogMenuItem.IsEnabled = isValidWorkingDir;
+        bisectMenuItem.IsEnabled = isValidWorkingDir;
         applyPatchMenuItem.IsEnabled = isValidWorkingDir;
         viewPatchMenuItem.IsEnabled = isValidWorkingDir;
         remoteManagementMenuItem.IsEnabled = isValidWorkingDir;
@@ -440,10 +570,21 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         openToolStripMenuItem.IsEnabled = true;
         UpdateThemeMenu();
         fileStatusList.Clear();
+        fileStatusList.CanOpenWithDifftool = false;
+        fileStatusList.CanResetFileToSelectedRevision = false;
+        fileStatusList.CanResetFileToFirstParent = false;
         fileViewer.ViewPatch(string.Empty);
         _workingTreeDiffItem = null;
         workingTreePanel.SetCanStageSelectedLines(false);
         CommitInfo.Revision = null;
+        lblSignatureStatus.Text = string.Empty;
+        txtSignatureDetails.Text = string.Empty;
+        if (fileListTabs.SelectedItem == signatureTab)
+        {
+            fileListTabs.SelectedItem = commitFilesTab;
+        }
+
+        signatureTab.IsVisible = false;
 
         if (isValidWorkingDir)
         {
@@ -463,6 +604,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
                     var branchName = module.GetSelectedBranch();
                     var refs = module.GetRefs(RefsFilter.NoFilter);
                     var stashes = module.GetStashes(true);
+                    var worktrees = module.GetWorktrees();
 
                     if (dataRequestCancellationToken.IsCancellationRequested)
                     {
@@ -484,7 +626,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
                         ? $"{module.WorkingDir}  —  {branchName}"
                         : module.WorkingDir;
                     Title = appTitleGenerator.Generate(module.WorkingDir, isValidWorkingDir, branchName);
-                    repoObjectsTree.SetRefs(refs, stashes);
+                    repoObjectsTree.SetRefs(refs, stashes, worktrees, module.WorkingDir);
                     LoadWorkingTreeStatus(module, loadVersion);
                 }
                 catch (OperationCanceledException) when (dataRequestCancellationToken.IsCancellationRequested)
@@ -598,7 +740,47 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         SettingsWindow dialog = new(Module);
         if (await dialog.ShowDialog<bool>(this))
         {
+            workingTreePanel.ApplyCommitSettings();
             UiCommands.RepoChangedNotifier.Notify();
+        }
+    }
+
+    private async Task ShowAboutAsync()
+    {
+        AboutWindow dialog = new(Module);
+        await dialog.ShowDialog<bool>(this);
+    }
+
+    private async Task ShowChangeLogAsync()
+    {
+        ChangeLogWindow dialog = new();
+        await dialog.ShowDialog<bool>(this);
+    }
+
+    internal Task OpenUserManualAsync(ILauncher launcher, Uri uri)
+        => OpenExternalLinkAsync(launcher, uri, TranslatedStrings.UserManualOpenFailed);
+
+    internal Task OpenDonationPageAsync(ILauncher launcher)
+        => OpenExternalLinkAsync(launcher, new Uri("https://opencollective.com/gitextensions"), TranslatedStrings.DonateOpenFailed);
+
+    private async Task OpenExternalLinkAsync(ILauncher launcher, Uri uri, string errorFormat)
+    {
+        bool launched;
+        try
+        {
+            launched = await launcher.LaunchUriAsync(uri);
+        }
+        catch (Exception exception) when (exception is IOException or Win32Exception or InvalidOperationException
+                                          or NotSupportedException)
+        {
+            MessageBoxes.ShowError(this, string.Format(errorFormat, uri)
+                                         + Environment.NewLine + exception.Message);
+            return;
+        }
+
+        if (!launched)
+        {
+            MessageBoxes.ShowError(this, string.Format(errorFormat, uri));
         }
     }
 
@@ -623,6 +805,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         goToCommitMenuItem.IsEnabled = isValidWorkingDir;
         goToSuperprojectMenuItem.IsEnabled = isValidWorkingDir && Module.SuperprojectModule is not null;
         commitMenuItem.IsEnabled = isValidWorkingDir && !Module.IsBareRepository();
+        addFilesMenuItem.IsEnabled = isValidWorkingDir && !Module.IsBareRepository();
+        sparseCheckoutMenuItem.IsEnabled = isValidWorkingDir && !Module.IsBareRepository();
         undoLastCommitMenuItem.IsEnabled = isValidWorkingDir && !Module.IsBareRepository();
 
         if (showDashboard)
@@ -779,11 +963,17 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         }
 
         var cancellationToken = _workingTreeStatusRequestSequence.Next();
+        bool showIndexFlaggedFiles = workingTreePanel.ShowIndexFlaggedFiles;
+        bool showIgnoredFiles = workingTreePanel.ShowIgnoredFiles;
         ThreadHelper.FileAndForget(async () =>
         {
             try
             {
-                var status = module.GetAllChangedFilesWithSubmodulesStatus(cancellationToken);
+                var status = module.GetAllChangedFilesWithSubmodulesStatus(excludeIgnoredFiles: !showIgnoredFiles,
+                    excludeAssumeUnchangedFiles: !showIndexFlaggedFiles,
+                    excludeSkipWorktreeFiles: !showIndexFlaggedFiles,
+                    untrackedFiles: UntrackedFilesMode.Default,
+                    cancellationToken: cancellationToken);
                 var operationState = GetRepositoryOperationState(module);
                 var statusText = FormatWorkingTreeStatus(status);
 
@@ -921,7 +1111,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             (RepositoryOperation.Revert, true) when !state.HasUnresolvedConflicts => Commands.ContinueRevert(),
             (RepositoryOperation.CherryPick, false) => Commands.AbortCherryPick(),
             (RepositoryOperation.Revert, false) => Commands.AbortRevert(),
-            _ => null
+            _ => (ArgumentString?)null
         };
         if (command is not { } arguments)
         {
@@ -1269,7 +1459,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         }
 
         RebaseOptionsWindow dialog = new(source.Name, AppSettings.RebaseAutoStash,
-            module.GetEffectiveSetting<bool>("rebase.autosquash") is true);
+            module.GetEffectiveSetting<bool>("rebase.autosquash") is true, module.GitVersion.SupportRebaseMerges);
         var configuration = await dialog.ShowDialog<RebaseConfiguration?>(this);
         if (configuration is null)
         {
@@ -1336,6 +1526,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     {
         MenuItem checkoutRevisionItem = new() { Header = TranslatedStrings.CheckoutRevisionMenu };
         MenuItem resetToRevisionItem = new() { Header = TranslatedStrings.ResetCurrentBranchToRevisionMenu };
+        MenuItem resetOtherBranchItem = new() { Header = TranslatedStrings.ResetOtherBranchMenu };
         MenuItem resetSoftItem = new() { Header = TranslatedStrings.ResetSoftToRevisionMenu };
         MenuItem resetMixedItem = new() { Header = TranslatedStrings.ResetMixedToRevisionMenu };
         MenuItem resetKeepItem = new() { Header = TranslatedStrings.ResetKeepToRevisionMenu };
@@ -1346,6 +1537,12 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         MenuItem diffToolItem = new() { Header = TranslatedStrings.DiffToolRevisionsMenu };
         MenuItem compareItem = new() { Header = TranslatedStrings.CompareRevisionsMenu };
         MenuItem compareToHeadItem = new() { Header = TranslatedStrings.CompareToHeadMenu };
+        MenuItem compareToBranchItem = new() { Header = TranslatedStrings.CompareToBranchMenu };
+        MenuItem compareToWorkingTreeItem = new() { Header = TranslatedStrings.CompareToWorkingTreeMenu };
+        MenuItem fixupItem = new() { Header = TranslatedStrings.CreateFixupCommitMenu };
+        MenuItem squashItem = new() { Header = TranslatedStrings.CreateSquashCommitMenu };
+        MenuItem amendItem = new() { Header = TranslatedStrings.CreateAmendCommitMenu };
+        MenuItem renameRevisionBranchItem = new() { Header = TranslatedStrings.RenameBranchMenu };
         MenuItem copyMenuItem = new() { Header = TranslatedStrings.CopyMenu };
         copyMenuItem.ItemsSource = new[]
         {
@@ -1356,13 +1553,23 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             CreateCopyItem(TranslatedStrings.CopyAuthorMenu, RevisionCopyKind.Author)
         };
         compareToHeadItem.Click += (_, _) => CompareSelectedWithHead();
+        compareToBranchItem.Click += (_, _) => ThreadHelper.FileAndForget(CompareSelectedWithBranchAsync);
+        compareToWorkingTreeItem.Click += (_, _) => CompareSelectedWithWorkingTree();
+        fixupItem.Click += (_, _) => ThreadHelper.FileAndForget(() => PrepareAutosquashCommitAsync(AutosquashCommitKind.Fixup));
+        squashItem.Click += (_, _) => ThreadHelper.FileAndForget(() => PrepareAutosquashCommitAsync(AutosquashCommitKind.Squash));
+        amendItem.Click += (_, _) => ThreadHelper.FileAndForget(() => PrepareAutosquashCommitAsync(AutosquashCommitKind.Amend));
         MenuItem cherryPickOriginItem = new() { Header = TranslatedStrings.CherryPickRecordOriginMenu };
         MenuItem revertNoCommitItem = new() { Header = TranslatedStrings.RevertNoCommitMenu };
         MenuItem cherryPickSelectedItem = new() { Header = TranslatedStrings.CherryPickSelectedMenu };
         MenuItem revertSelectedItem = new() { Header = TranslatedStrings.RevertSelectedMenu };
         MenuItem createTagItem = new() { Header = TranslatedStrings.CreateTagMenu };
         MenuItem archiveRevisionItem = new() { Header = TranslatedStrings.ArchiveRevisionMenu };
+        MenuItem bisectStartRangeItem = new() { Header = TranslatedStrings.BisectStartRangeMenu };
+        MenuItem bisectGoodItem = new() { Header = TranslatedStrings.BisectGoodSelectedMenu };
+        MenuItem bisectBadItem = new() { Header = TranslatedStrings.BisectBadSelectedMenu };
+        MenuItem bisectSkipItem = new() { Header = TranslatedStrings.BisectSkipSelectedMenu };
         checkoutRevisionItem.Click += (_, _) => CheckoutSelectedRevision();
+        resetOtherBranchItem.Click += (_, _) => ThreadHelper.FileAndForget(ResetOtherBranchAsync);
         resetSoftItem.Click += (_, _) => ResetCurrentBranchToSelectedRevision(ResetMode.Soft);
         resetMixedItem.Click += (_, _) => ResetCurrentBranchToSelectedRevision(ResetMode.Mixed);
         resetKeepItem.Click += (_, _) => ResetCurrentBranchToSelectedRevision(ResetMode.Keep);
@@ -1393,14 +1600,20 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             RunSelectedRevisionsSequence(revisions => CommitPickWorkflow.BuildRevertSequence(revisions, true));
         createTagItem.Click += (_, _) => ThreadHelper.FileAndForget(CreateTagAtSelectedRevisionAsync);
         archiveRevisionItem.Click += (_, _) => ArchiveSelectedRevisions();
+        bisectStartRangeItem.Click += (_, _) => StartBisectWithSelectedRevisions();
+        bisectGoodItem.Click += (_, _) => MarkSelectedRevisionForBisect(GitBisectOption.Good);
+        bisectBadItem.Click += (_, _) => MarkSelectedRevisionForBisect(GitBisectOption.Bad);
+        bisectSkipItem.Click += (_, _) => MarkSelectedRevisionForBisect(GitBisectOption.Skip);
 
         ContextMenu menu = new()
         {
             ItemsSource = new[]
             {
-                checkoutRevisionItem, resetToRevisionItem, compareItem, compareToHeadItem, diffToolItem,
-                copyMenuItem, cherryPickItem, cherryPickOriginItem, cherryPickSelectedItem, revertItem,
-                revertNoCommitItem, revertSelectedItem, createTagItem, archiveRevisionItem
+                checkoutRevisionItem, resetToRevisionItem, resetOtherBranchItem, compareItem, compareToHeadItem,
+                compareToBranchItem, compareToWorkingTreeItem, renameRevisionBranchItem, fixupItem, squashItem, amendItem,
+                diffToolItem, copyMenuItem, cherryPickItem, cherryPickOriginItem, cherryPickSelectedItem, revertItem,
+                revertNoCommitItem, revertSelectedItem, createTagItem, archiveRevisionItem,
+                bisectStartRangeItem, bisectGoodItem, bisectBadItem, bisectSkipItem
             }
         };
         AvaloniaTranslationUtils.NormalizeMenuMnemonics(menu);
@@ -1408,12 +1621,31 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         {
             checkoutRevisionItem.IsEnabled = BranchWorkflow.CanCheckoutRevision(RevisionGrid.SelectedRevision);
             resetToRevisionItem.IsEnabled = ResetWorkflow.CanResetTo(RevisionGrid.SelectedRevision);
+            resetOtherBranchItem.IsEnabled = RevisionGrid.SelectedRevisions.Count == 1
+                && RevisionGrid.SelectedRevision is { ObjectId.IsZeroOrArtificial: false };
             var canApply = CommitPickWorkflow.CanApply(RevisionGrid.SelectedRevision);
             var single0 = RevisionGrid.SelectedRevisions.Count == 1;
             compareItem.IsEnabled =
                 ExternalToolWorkflow.ResolveComparison([.. RevisionGrid.SelectedRevisions]) is not null;
             compareToHeadItem.IsEnabled = single0 && !RevisionGrid.SelectedRevisions[0].IsArtificial;
+            compareToBranchItem.IsEnabled = single0 && !RevisionGrid.SelectedRevisions[0].IsArtificial;
+            compareToWorkingTreeItem.IsEnabled = single0 && !RevisionGrid.SelectedRevisions[0].IsArtificial
+                && !Module.IsBareRepository();
+            bool canPrepareCommit = single0 && !RevisionGrid.SelectedRevisions[0].IsArtificial
+                && !Module.IsBareRepository() && !_workingTreeOperationInProgress;
+            fixupItem.IsEnabled = canPrepareCommit;
+            squashItem.IsEnabled = canPrepareCommit;
+            amendItem.IsEnabled = canPrepareCommit && Module.GitVersion.SupportAmendCommits;
             copyMenuItem.IsEnabled = RevisionGrid.SelectedRevisions.Count > 0;
+            IReadOnlyList<IGitRef> renameableBranches =
+                BranchWorkflow.GetRenameableBranches(RevisionGrid.SelectedRevision?.Refs ?? []);
+            renameRevisionBranchItem.ItemsSource = renameableBranches.Select(branch =>
+            {
+                MenuItem item = new() { Header = branch.Name };
+                item.Click += (_, _) => ThreadHelper.FileAndForget(() => RenameBranchAsync(branch));
+                return item;
+            }).ToArray();
+            renameRevisionBranchItem.IsEnabled = renameableBranches.Count > 0;
             diffToolItem.IsEnabled =
                 ExternalToolWorkflow.ResolveComparison([.. RevisionGrid.SelectedRevisions]) is not null;
             var single = RevisionGrid.SelectedRevisions.Count == 1;
@@ -1428,8 +1660,56 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             createTagItem.IsEnabled = RevisionGrid.SelectedRevision is { } revision &&
                                       TagWorkflow.CanCreateTag(revision.ObjectId);
             archiveRevisionItem.IsEnabled = RevisionGrid.SelectedRevisions.Count > 0;
+            bisectStartRangeItem.IsEnabled = CanStartBisectWithSelectedRevisions() && !Module.InTheMiddleOfBisect();
+            bool canMarkBisect = single && RevisionGrid.SelectedRevision is { IsArtificial: false }
+                && Module.InTheMiddleOfBisect();
+            bisectGoodItem.IsEnabled = canMarkBisect;
+            bisectBadItem.IsEnabled = canMarkBisect;
+            bisectSkipItem.IsEnabled = canMarkBisect;
         };
         RevisionGrid.ContextMenu = menu;
+    }
+
+    private bool CanStartBisectWithSelectedRevisions()
+    {
+        IReadOnlyList<GitRevision> revisions = RevisionGrid.SelectedRevisions;
+        return revisions.Count == 2 && revisions.All(revision => !revision.ObjectId.IsZeroOrArtificial)
+            && revisions[0].ObjectId != revisions[1].ObjectId;
+    }
+
+    private void StartBisectWithSelectedRevisions()
+    {
+        if (!CanStartBisectWithSelectedRevisions() || Module.InTheMiddleOfBisect())
+        {
+            return;
+        }
+
+        IReadOnlyList<GitRevision> revisions = RevisionGrid.SelectedRevisions;
+        ObjectId bad = revisions[0].ObjectId;
+        ObjectId good = revisions[1].ObjectId;
+        string confirmation = string.Format(TranslatedStrings.BisectStartRangeConfirmation, bad, good);
+        if (MessageBoxes.Show(this, confirmation, TranslatedStrings.BisectStartMenu, MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes)
+        {
+            RunBisectCommand(Commands.BeginBisect(bad, good));
+        }
+    }
+
+    private void MarkSelectedRevisionForBisect(GitBisectOption option)
+    {
+        if (RevisionGrid.SelectedRevisions.Count == 1
+            && RevisionGrid.SelectedRevision is { IsArtificial: false } revision)
+        {
+            RunBisectCommand(Commands.MarkBisect(option, revision.ObjectId));
+        }
+    }
+
+    private void RunBisectCommand(IGitCommand command)
+    {
+        if (!UiCommands.StartCommandLineProcessDialog(this, command))
+        {
+            UiCommands.RepoChangedNotifier.Notify();
+        }
     }
 
     private MenuItem CreateCopyItem(string header, RevisionCopyKind kind)
@@ -1456,6 +1736,118 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         }
 
         new CompareRevisionsWindow(module, selected, new GitRevision(headId)).Show(this);
+    }
+
+    private async Task CompareSelectedWithBranchAsync()
+    {
+        if (RevisionGrid.SelectedRevisions.Count != 1
+            || RevisionGrid.SelectedRevision is not { ObjectId.IsZeroOrArtificial: false } revision)
+        {
+            return;
+        }
+
+        var module = Module;
+        var loadVersion = _repositoryLoadVersion;
+        var branches = module.GetRefs(RefsFilter.Heads | RefsFilter.Remotes);
+        if (branches.Count == 0)
+        {
+            MessageBoxes.ShowError(this, TranslatedStrings.NoResultsFound);
+            return;
+        }
+
+        CompareBranchWindow dialog = new(branches);
+        var selected = await dialog.ShowDialog<IGitRef?>(this);
+        if (selected is null || !IsCurrentRepositoryLoad(module, loadVersion))
+        {
+            return;
+        }
+
+        var current = module.GetRefs(RefsFilter.Heads | RefsFilter.Remotes)
+            .FirstOrDefault(branch => branch.CompleteName == selected.CompleteName);
+        if (current is null || current.ObjectId.IsZeroOrArtificial)
+        {
+            MessageBoxes.ShowError(this, TranslatedStrings.NoResultsFound);
+            return;
+        }
+
+        new CompareRevisionsWindow(module, new GitRevision(current.ObjectId), revision).Show(this);
+    }
+
+    private void CompareSelectedWithWorkingTree()
+    {
+        if (RevisionGrid.SelectedRevisions.Count == 1
+            && RevisionGrid.SelectedRevision is { ObjectId.IsZeroOrArtificial: false } revision
+            && !Module.IsBareRepository())
+        {
+            new CompareRevisionsWindow(Module, revision).Show(this);
+        }
+    }
+
+    private async Task PrepareAutosquashCommitAsync(AutosquashCommitKind kind)
+    {
+        if (RevisionGrid.SelectedRevisions.Count != 1
+            || RevisionGrid.SelectedRevision is not { ObjectId.IsZeroOrArtificial: false } selected
+            || Module.IsBareRepository() || _workingTreeOperationInProgress
+            || (kind is AutosquashCommitKind.Amend && !Module.GitVersion.SupportAmendCommits))
+        {
+            return;
+        }
+
+        if (!AppSettings.UseFormCommitMessage)
+        {
+            MessageBoxes.ShowError(this, TranslatedStrings.AutosquashRequiresEditor);
+            return;
+        }
+
+        var module = Module;
+        var loadVersion = _repositoryLoadVersion;
+        try
+        {
+            var revision = await Task.Run(() => module.GetRevision(selected.ObjectId));
+            await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+            if (!IsCurrentRepositoryLoad(module, loadVersion))
+            {
+                return;
+            }
+
+            if (!AppSettings.UseFormCommitMessage)
+            {
+                MessageBoxes.ShowError(this, TranslatedStrings.AutosquashRequiresEditor);
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(revision.Subject))
+            {
+                MessageBoxes.ShowError(this, TranslatedStrings.AutosquashEmptySubject);
+                return;
+            }
+
+            string message = CommitWorkflow.CreateAutosquashMessage(revision, kind);
+            if (!string.IsNullOrWhiteSpace(workingTreePanel.CommitMessage)
+                && MessageBoxes.Show(this, TranslatedStrings.AutosquashReplaceMessage,
+                    TranslatedStrings.CommitButton, MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
+                    MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+            {
+                return;
+            }
+
+            if (!IsCurrentRepositoryLoad(module, loadVersion) || _workingTreeOperationInProgress)
+            {
+                return;
+            }
+
+            workingTreePanel.PrepareAutosquashCommit(message);
+            _autosquashTargetModule = module;
+            ShowCommitPanel();
+        }
+        catch (Exception exception)
+        {
+            await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+            if (IsCurrentRepositoryLoad(module, loadVersion))
+            {
+                MessageBoxes.ShowError(this, exception.ToStringWithData());
+            }
+        }
     }
 
     private void ShowCompareRevisions()
@@ -1515,6 +1907,57 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         {
             RunRemoteCommand(ResetWorkflow.BuildResetTo(revision, mode));
         }
+    }
+
+    private async Task ResetOtherBranchAsync()
+    {
+        if (RevisionGrid.SelectedRevisions.Count != 1
+            || RevisionGrid.SelectedRevision is not { ObjectId.IsZeroOrArtificial: false } revision)
+        {
+            return;
+        }
+
+        var module = Module;
+        var loadVersion = _repositoryLoadVersion;
+        var branches = BranchWorkflow.GetResettableBranches(
+            module.GetRefs(RefsFilter.Heads), module.GetWorktrees(), revision.ObjectId);
+        if (branches.Count == 0)
+        {
+            MessageBoxes.ShowError(this, TranslatedStrings.ResetOtherBranchNone);
+            return;
+        }
+
+        ResetOtherBranchWindow dialog = new(branches, revision.ObjectId);
+        var selected = await dialog.ShowDialog<IGitRef?>(this);
+        if (selected is null || !IsCurrentRepositoryLoad(module, loadVersion))
+        {
+            return;
+        }
+
+        if (MessageBoxes.Show(
+                this,
+                string.Format(TranslatedStrings.ResetOtherBranchConfirmation,
+                    selected.Name, selected.ObjectId, revision.ObjectId),
+                TranslatedStrings.ResetOtherBranchMenu,
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning,
+                MessageBoxDefaultButton.Button2) != DialogResult.Yes
+            || !IsCurrentRepositoryLoad(module, loadVersion))
+        {
+            return;
+        }
+
+        var current = BranchWorkflow.GetResettableBranches(
+                module.GetRefs(RefsFilter.Heads), module.GetWorktrees(), revision.ObjectId)
+            .FirstOrDefault(branch =>
+                branch.CompleteName == selected.CompleteName && branch.ObjectId == selected.ObjectId);
+        if (current is null)
+        {
+            MessageBoxes.ShowError(this, TranslatedStrings.ResetOtherBranchChanged);
+            return;
+        }
+
+        RunBranchCommand(Commands.ResetOtherBranch(current.Name, revision.ObjectId));
     }
 
     private void CheckoutSelectedRevision()
@@ -2041,7 +2484,17 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private async Task RenameSelectedBranchAsync()
     {
-        if (repoObjectsTree.SelectedRef is not { } gitRef || !BranchWorkflow.CanRename(gitRef))
+        if (repoObjectsTree.SelectedRef is not { } gitRef)
+        {
+            return;
+        }
+
+        await RenameBranchAsync(gitRef);
+    }
+
+    private async Task RenameBranchAsync(IGitRef gitRef)
+    {
+        if (!BranchWorkflow.CanRename(gitRef))
         {
             return;
         }
@@ -2179,6 +2632,24 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
         try
         {
+            if (workingTreePanel.IsAutosquashCommitPrepared && !ReferenceEquals(_autosquashTargetModule, module))
+            {
+                MessageBoxes.ShowError(this, TranslatedStrings.AutosquashRepositoryChanged);
+                return;
+            }
+
+            if (workingTreePanel.IsAutosquashCommitPrepared && !request.UseExplicitCommitMessage)
+            {
+                MessageBoxes.ShowError(this, TranslatedStrings.AutosquashRequiresEditor);
+                return;
+            }
+
+            if (workingTreePanel.IsAutosquashCommitPrepared && request.Amend)
+            {
+                MessageBoxes.ShowError(this, TranslatedStrings.AutosquashConflictingAmend);
+                return;
+            }
+
             var state = GetRepositoryOperationState(module);
             var error = CommitWorkflow.Validate(request, stagedCount, state.Operation == RepositoryOperation.Merge,
                 state.HasUnresolvedConflicts);
@@ -2230,7 +2701,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
                 return;
             }
 
-            if (request.UseExplicitCommitMessage)
+            if (request.UseExplicitCommitMessage
+                && !(workingTreePanel.IsAutosquashCommitPrepared && CommitWorkflow.IsFixupOrSquashMessage(request.Message)))
             {
                 AppSettings.LastCommitMessage = request.Message;
             }
@@ -2265,6 +2737,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
                 scriptsRunner.RunEventScripts(ScriptEvent.AfterCommit, this);
                 ThreadHelper.JoinableTaskFactory.Run(messageManager.ResetCommitMessageAsync);
                 workingTreePanel.ResetCommitOptions();
+                _autosquashTargetModule = null;
                 LoadCommitOptions(module, loadVersion, false);
                 if (request.PushAfterCommit)
                 {
@@ -2357,8 +2830,49 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
+        SetSplitViewVisible(true);
         fileListTabs.SelectedItem = workingTreeTab;
         workingTreePanel.FocusCommitMessage();
+    }
+
+    private void SetLeftPanelVisible(bool visible)
+    {
+        if (repoObjectsTree.IsVisible != visible)
+        {
+            if (!visible)
+            {
+                _leftPanelWidth = repositoryWorkspace.ColumnDefinitions[0].Width;
+            }
+
+            repoObjectsTree.IsVisible = visible;
+            leftPanelSplitter.IsVisible = visible;
+            repositoryWorkspace.ColumnDefinitions[0].Width = visible ? _leftPanelWidth : new GridLength(0);
+            repositoryWorkspace.ColumnDefinitions[1].Width = visible ? _leftSplitterWidth : new GridLength(0);
+        }
+
+        showLeftPanelMenuItem.IsChecked = visible;
+    }
+
+    private void SetSplitViewVisible(bool visible)
+    {
+        if (detailsPanel.IsVisible != visible)
+        {
+            if (!visible)
+            {
+                _detailsHeight = revisionWorkspace.RowDefinitions[2].Height;
+            }
+
+            detailsPanel.IsVisible = visible;
+            detailsSplitter.IsVisible = visible;
+            revisionWorkspace.RowDefinitions[1].Height = visible ? _detailsSplitterHeight : new GridLength(0);
+            revisionWorkspace.RowDefinitions[2].Height = visible ? _detailsHeight : new GridLength(0);
+        }
+
+        showSplitViewMenuItem.IsChecked = visible;
+        if (AppSettings.ShowSplitViewLayout != visible)
+        {
+            AppSettings.ShowSplitViewLayout = visible;
+        }
     }
 
     private void LoadAmendMessage(bool isAmend)
@@ -2387,6 +2901,11 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void LoadCommitOptions(IGitModule module, long loadVersion, bool loadTemplates)
     {
+        if (loadTemplates)
+        {
+            LoadCommitTemplates(module, loadVersion, preserveSelection: false);
+        }
+
         ThreadHelper.FileAndForget(async () =>
         {
             try
@@ -2398,30 +2917,6 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
                         AppSettings.LastCommitMessage,
                         messageCount)
                     : [];
-                List<CommitTemplateItem>? templates = null;
-                Exception? gitTemplateLoadError = null;
-                if (loadTemplates)
-                {
-                    CommitTemplateManager templateManager = new(() => module);
-                    templates = [.. templateManager.RegisteredTemplates];
-                    templates.AddRange(CommitTemplateItem.LoadFromSettings() ?? []);
-                    string? gitTemplate = null;
-                    try
-                    {
-                        gitTemplate = templateManager.LoadGitCommitTemplate();
-                    }
-                    catch (Exception exception)
-                    {
-                        gitTemplateLoadError = exception;
-                    }
-
-                    if (!string.IsNullOrEmpty(gitTemplate))
-                    {
-                        templates.Insert(0,
-                            new CommitTemplateItem(TranslatedStrings.GitCommitTemplate, gitTemplate, null, false));
-                    }
-                }
-
                 var pendingMessage = string.Empty;
                 if (AppSettings.UseFormCommitMessage)
                 {
@@ -2446,11 +2941,66 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
                 }
 
                 workingTreePanel.SetCommitHistory(messages);
-                if (templates is not null)
+            }
+            catch (Exception exception)
+            {
+                await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+                if (IsCurrentRepositoryLoad(module, loadVersion))
                 {
-                    workingTreePanel.SetCommitTemplates(templates);
+                    MessageBoxes.ShowError(this, exception.ToStringWithData());
+                }
+            }
+        });
+    }
+
+    private string? ExpandCommitTemplate(CommitTemplateItem template)
+    {
+        try
+        {
+            return CommitWorkflow.ExpandTemplate(template, Module.GetSelectedBranch());
+        }
+        catch (Exception exception)
+        {
+            MessageBoxes.ShowError(this, exception.ToStringWithData());
+            return null;
+        }
+    }
+
+    private void LoadCommitTemplates(IGitModule module, long loadVersion, bool preserveSelection)
+    {
+        var templateLoadVersion = ++_commitTemplateLoadVersion;
+        ThreadHelper.FileAndForget(async () =>
+        {
+            try
+            {
+                CommitTemplateManager templateManager = new(() => module);
+                List<CommitTemplateItem> templates = [.. templateManager.RegisteredTemplates];
+                templates.AddRange((CommitTemplateItem.LoadFromSettings() ?? [])
+                    .Where(template => !string.IsNullOrEmpty(template.Name)));
+                Exception? gitTemplateLoadError = null;
+                string? gitTemplate = null;
+                try
+                {
+                    gitTemplate = templateManager.LoadGitCommitTemplate();
+                }
+                catch (Exception exception)
+                {
+                    gitTemplateLoadError = exception;
                 }
 
+                if (!string.IsNullOrEmpty(gitTemplate))
+                {
+                    templates.Insert(0,
+                        new CommitTemplateItem(TranslatedStrings.GitCommitTemplate, gitTemplate, null, false));
+                }
+
+                await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+                if (!IsCurrentRepositoryLoad(module, loadVersion) || templateLoadVersion != _commitTemplateLoadVersion)
+                {
+                    return;
+                }
+
+                workingTreePanel.SetCommitTemplates(templates, preserveSelection);
                 if (gitTemplateLoadError is not null)
                 {
                     MessageBoxes.ShowError(this, gitTemplateLoadError.ToStringWithData());
@@ -2459,7 +3009,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             catch (Exception exception)
             {
                 await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-                if (IsCurrentRepositoryLoad(module, loadVersion))
+                if (IsCurrentRepositoryLoad(module, loadVersion) && templateLoadVersion == _commitTemplateLoadVersion)
                 {
                     MessageBoxes.ShowError(this, exception.ToStringWithData());
                 }
@@ -2484,6 +3034,67 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
                 out var output)
                 ? string.Empty
                 : output);
+    }
+
+    private void SetWorkingTreeFileFlag(WorkingTreeFileFlag flag, bool enabled)
+    {
+        if (_workingTreeOperationInProgress)
+        {
+            return;
+        }
+
+        GitItemStatus[] selectedFiles = [.. IndexFileFlagsWorkflow.GetEligibleFiles(workingTreePanel.SelectedItems)];
+        if (selectedFiles.Length == 0)
+        {
+            return;
+        }
+
+        if (enabled)
+        {
+            workingTreePanel.ShowIndexFlaggedFiles = true;
+        }
+
+        var module = Module;
+        var loadVersion = _repositoryLoadVersion;
+        _workingTreeOperationInProgress = true;
+        workingTreePanel.SetOperationInProgress(true);
+        ThreadHelper.FileAndForget(async () =>
+        {
+            var succeeded = false;
+            string output;
+            try
+            {
+                (succeeded, output) = await Task.Run(
+                    () => IndexFileFlagsWorkflow.Apply(module, selectedFiles, flag, enabled));
+            }
+            catch (Exception exception)
+            {
+                output = exception.ToStringWithData();
+            }
+
+            await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+            if (!ReferenceEquals(Module, module))
+            {
+                return;
+            }
+
+            _workingTreeOperationInProgress = false;
+            workingTreePanel.SetOperationInProgress(false);
+            if (!IsCurrentRepositoryLoad(module, loadVersion))
+            {
+                return;
+            }
+
+            LoadWorkingTreeStatus(module, loadVersion);
+            UiCommands.RepoChangedNotifier.Notify();
+
+            if (!succeeded || !string.IsNullOrWhiteSpace(output))
+            {
+                var errorMessage = string.IsNullOrWhiteSpace(output) ? TranslatedStrings.Error : output;
+                lblStatus.Text = errorMessage;
+                MessageBoxes.ShowError(this, errorMessage);
+            }
+        });
     }
 
     private void ResetAllChanges()
@@ -2716,6 +3327,10 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         {
             RevisionGrid.SelectRevision(gitRef.ObjectId);
         }
+        else if (repoObjectsTree.SelectedWorktree?.Sha1 is { } sha1)
+        {
+            RevisionGrid.SelectRevision(ObjectId.Parse(sha1));
+        }
     }
 
     private void RevisionGrid_SelectionChanged(object? sender, EventArgs e)
@@ -2725,14 +3340,20 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
+        GitRevision? selectedRevision = RevisionGrid.SelectedRevision;
+        fileStatusList.CanOpenWithDifftool = selectedRevision is { } selected
+            && ExternalToolWorkflow.ResolveComparison([selected]) is not null;
+        fileStatusList.CanResetFileToSelectedRevision = false;
+        fileStatusList.CanResetFileToFirstParent = false;
         var fileListCancellationToken = _revisionFilesRequestSequence.Next();
         _fileDiffRequestSequence.Next();
         fileStatusList.Clear();
         fileViewer.ViewPatch(string.Empty);
-        CommitInfo.Revision = RevisionGrid.SelectedRevision;
+        CommitInfo.Revision = selectedRevision;
+        RequestSignatureTabUpdate();
         RefreshRevisionTree();
 
-        if (RevisionGrid.SelectedRevision is not { } revision
+        if (selectedRevision is not { } revision
             || !revision.HasParent)
         {
             return;
@@ -2763,6 +3384,10 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void FileStatusList_SelectedIndexChanged(object? sender, EventArgs e)
     {
+        fileStatusList.CanResetFileToSelectedRevision =
+            ResetWorkflow.CanResetFileToRevision(RevisionGrid.SelectedRevision, fileStatusList.SelectedItem);
+        fileStatusList.CanResetFileToFirstParent =
+            ResetWorkflow.CanResetFileToParent(RevisionGrid.SelectedRevision, fileStatusList.SelectedItem);
         if (_isClosed || fileListTabs.SelectedItem != commitFilesTab)
         {
             return;
@@ -2777,6 +3402,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
         var module = Module;
         var parentId = revision.FirstParentId;
+        string extraDiffArguments = fileViewer.ExtraDiffArguments;
         var diffCancellationToken = _fileDiffRequestSequence.Next();
         ThreadHelper.FileAndForget(async () =>
         {
@@ -2785,7 +3411,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
                 revision.ObjectId,
                 item.Name,
                 item.OldName,
-                "",
+                extraDiffArguments,
                 module.FilesEncoding,
                 true,
                 item.IsTracked,
@@ -2802,6 +3428,35 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
                 fileViewer.ViewPatch(patch?.Text ?? errorMessage);
             }
         });
+    }
+
+    private async Task CopyPathToClipboardAsync(string path)
+    {
+        await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+        if (Clipboard is not { } clipboard)
+        {
+            MessageBoxes.ShowError(this, TranslatedStrings.AboutClipboardUnavailable);
+            return;
+        }
+
+        await clipboard.SetTextAsync(path);
+    }
+
+    private void ShowWorktreeInFolder(string path)
+    {
+        if (!Directory.Exists(path))
+        {
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true })?.Dispose();
+        }
+        catch (Exception exception)
+        {
+            MessageBoxes.ShowError(this, exception.ToStringWithData());
+        }
     }
 
     private async Task HandleFilePathActionAsync(FileListAction action)
@@ -2833,11 +3488,28 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
                 OpenWithShell(fullPath);
                 break;
+            case FileListAction.OpenWithDifftool:
+                OpenSelectedFileWithDifftool(file);
+                break;
+            case FileListAction.ResetFileToSelectedRevision:
+                ResetSelectedFile(file, false);
+                break;
+            case FileListAction.ResetFileToFirstParent:
+                ResetSelectedFile(file, true);
+                break;
             case FileListAction.ShowInFolder:
                 var directory = Path.GetDirectoryName(fullPath);
                 if (directory is not null && Directory.Exists(directory))
                 {
                     OpenWithShell(directory);
+                }
+
+                break;
+            case FileListAction.ShowInFileTree:
+                if (RevisionGrid.SelectedRevision is { IsArtificial: false } revision)
+                {
+                    fileListTabs.SelectedItem = revisionTreeTab;
+                    revisionFileTree.ShowFile(Module, revision.ObjectId, file.Name);
                 }
 
                 break;
@@ -2848,6 +3520,32 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         static void OpenWithShell(string path)
         {
             Process.Start(new ProcessStartInfo(path) { UseShellExecute = true })?.Dispose();
+        }
+    }
+
+    private void OpenSelectedFileWithDifftool(GitItemStatus file)
+    {
+        if (RevisionGrid.SelectedRevision is not { } revision
+            || ExternalToolWorkflow.ResolveComparison([revision]) is not { } comparison)
+        {
+            return;
+        }
+
+        var module = Module;
+        if (ExternalToolWorkflow.GetConfiguredDiffTool(module) is null)
+        {
+            MessageBoxes.ShowError(this, TranslatedStrings.NoDiffToolConfiguredError);
+            return;
+        }
+
+        try
+        {
+            module.OpenWithDifftool(file.Name, file.OldName, comparison.First, comparison.Second,
+                isTracked: file.IsTracked);
+        }
+        catch (Exception exception)
+        {
+            MessageBoxes.ShowError(this, exception.ToStringWithData());
         }
     }
 
@@ -2876,8 +3574,31 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         UpdatePartialStageActionState();
     }
 
+    private void FileViewer_DiffOptionsChanged(object? sender, EventArgs e)
+    {
+        if (fileListTabs.SelectedItem == commitFilesTab)
+        {
+            FileStatusList_SelectedIndexChanged(sender, e);
+        }
+    }
+
     private void FileListTabs_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
+        if (!ReferenceEquals(e.Source, fileListTabs))
+        {
+            return;
+        }
+
+        fileViewer.SetDiffOptionsEnabled(fileListTabs.SelectedItem == commitFilesTab);
+        _fileDiffRequestSequence.Next();
+        fileViewer.ViewPatch(string.Empty);
+        if (fileListTabs.SelectedItem == signatureTab)
+        {
+            LoadCommitSignature();
+            return;
+        }
+
+        _signatureRequestSequence.Next();
         if (fileListTabs.SelectedItem == workingTreeTab)
         {
             LoadWorkingTreeFileDiff();
@@ -2890,6 +3611,84 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         {
             RefreshRevisionTree();
         }
+    }
+
+    private void RequestSignatureTabUpdate()
+    {
+        _signatureRequestSequence.Next();
+        long selectionVersion = ++_signatureSelectionVersion;
+        lblSignatureStatus.Text = string.Empty;
+        txtSignatureDetails.Text = string.Empty;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (selectionVersion == _signatureSelectionVersion && !_isClosed)
+            {
+                UpdateSignatureTab();
+            }
+        });
+    }
+
+    private void UpdateSignatureTab()
+    {
+        bool available = AppSettings.ShowGpgInformation.Value
+                         && RevisionGrid.SelectedRevisions.Count == 1
+                         && RevisionGrid.SelectedRevision is { ObjectId.IsZeroOrArtificial: false };
+        if (!available && fileListTabs.SelectedItem == signatureTab)
+        {
+            fileListTabs.SelectedItem = commitFilesTab;
+        }
+
+        signatureTab.IsVisible = available;
+        if (available && fileListTabs.SelectedItem == signatureTab)
+        {
+            LoadCommitSignature();
+        }
+    }
+
+    private void LoadCommitSignature()
+    {
+        var cancellationToken = _signatureRequestSequence.Next();
+        if (_isClosed || !signatureTab.IsVisible || fileListTabs.SelectedItem != signatureTab
+            || RevisionGrid.SelectedRevisions.Count != 1
+            || RevisionGrid.SelectedRevision is not { ObjectId.IsZeroOrArtificial: false } revision)
+        {
+            return;
+        }
+
+        var module = Module;
+        var loadVersion = _repositoryLoadVersion;
+        lblSignatureStatus.Text = TranslatedStrings.LoadingData;
+        txtSignatureDetails.Text = string.Empty;
+        fileViewer.ViewPatch(string.Empty);
+        ThreadHelper.FileAndForget(async () =>
+        {
+            try
+            {
+                var info = await CommitSignatureWorkflow.LoadAsync(module, revision.ObjectId, cancellationToken);
+                await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
+                if (!cancellationToken.IsCancellationRequested && IsCurrentRepositoryLoad(module, loadVersion)
+                    && fileListTabs.SelectedItem == signatureTab
+                    && ReferenceEquals(RevisionGrid.SelectedRevision, revision))
+                {
+                    lblSignatureStatus.Text = info.Status;
+                    txtSignatureDetails.Text = info.Details;
+                }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+            }
+            catch (Exception exception)
+            {
+                await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+                if (!cancellationToken.IsCancellationRequested && IsCurrentRepositoryLoad(module, loadVersion)
+                    && fileListTabs.SelectedItem == signatureTab
+                    && ReferenceEquals(RevisionGrid.SelectedRevision, revision))
+                {
+                    lblSignatureStatus.Text = TranslatedStrings.SignatureVerificationFailed;
+                    txtSignatureDetails.Text = exception.ToStringWithData();
+                }
+            }
+        });
     }
 
     private void RefreshRevisionTree()
@@ -2918,31 +3717,76 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
+        var cancellationToken = _fileDiffRequestSequence.Next();
+        fileViewer.ViewPatch(string.Empty);
         if (revisionFileTree.SelectedFile is not { } entry)
         {
-            fileViewer.ViewPatch(string.Empty);
             return;
         }
 
         var module = Module;
-        var cancellationToken = _fileDiffRequestSequence.Next();
         ThreadHelper.FileAndForget(async () =>
         {
-            var text = await Task.Run(() => module.GetFileText(entry.ObjectId, module.FilesEncoding, false),
-                cancellationToken);
-            await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
-            if (!cancellationToken.IsCancellationRequested && ReferenceEquals(Module, module))
+            Avalonia.Media.Imaging.Bitmap? image = null;
+            try
             {
-                fileViewer.ViewPatch(text ?? string.Empty);
+                string? text = null;
+                if (FileHelper.IsImage(entry.Path))
+                {
+                    using var stream = await module.GetFileStreamAsync(entry.ObjectId.ToString(), cancellationToken);
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (stream is null)
+                    {
+                        throw new IOException("Git could not load the image blob.");
+                    }
+
+                    image = await Task.Run(() => new Avalonia.Media.Imaging.Bitmap(stream), cancellationToken);
+                }
+                else
+                {
+                    text = await Task.Run(() => module.GetFileText(entry.ObjectId, module.FilesEncoding, false),
+                        cancellationToken);
+                }
+
+                await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
+                if (!cancellationToken.IsCancellationRequested && !_isClosed && ReferenceEquals(Module, module)
+                    && fileListTabs.SelectedItem == revisionTreeTab && ReferenceEquals(revisionFileTree.SelectedFile, entry))
+                {
+                    if (image is not null)
+                    {
+                        fileViewer.ViewImage(image);
+                        image = null;
+                    }
+                    else
+                    {
+                        fileViewer.ViewPatch(text ?? string.Empty);
+                    }
+                }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+            }
+            catch (Exception exception)
+            {
+                await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
+                if (!cancellationToken.IsCancellationRequested && !_isClosed && ReferenceEquals(Module, module)
+                    && fileListTabs.SelectedItem == revisionTreeTab && ReferenceEquals(revisionFileTree.SelectedFile, entry))
+                {
+                    fileViewer.ViewPatch(string.Format(TranslatedStrings.FilePreviewFailed, exception.Message));
+                }
+            }
+            finally
+            {
+                image?.Dispose();
             }
         });
     }
 
-    private void OpenRevisionTreeFileHistory()
+    private void OpenRevisionTreeFileHistory(bool showBlame)
     {
         if (revisionFileTree.SelectedFile is { } entry)
         {
-            new FileHistoryWindow(Module, entry.Path, revisionFileTree.Revision).Show(this);
+            new FileHistoryWindow(Module, entry.Path, revisionFileTree.Revision, showBlame).Show(this);
         }
     }
 
@@ -3040,11 +3884,14 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         fileStatusList.SelectedIndexChanged -= FileStatusList_SelectedIndexChanged;
         workingTreePanel.SelectionChanged -= WorkingTreePanel_SelectionChanged;
         fileViewer.SelectionChanged -= FileViewer_SelectionChanged;
+        fileViewer.DiffOptionsChanged -= FileViewer_DiffOptionsChanged;
+        fileViewer.ViewPatch(string.Empty);
         fileListTabs.SelectionChanged -= FileListTabs_SelectionChanged;
         repoObjectsTree.SelectionChanged -= RepoObjectsTree_SelectionChanged;
         Interlocked.Increment(ref _repositoryLoadVersion);
         _repositoryDataRequestSequence.Dispose();
         _revisionFilesRequestSequence.Dispose();
+        _signatureRequestSequence.Dispose();
         _fileDiffRequestSequence.Dispose();
         _workingTreeStatusRequestSequence.Dispose();
         _workingTreeDiffRequestSequence.Dispose();
@@ -3066,6 +3913,12 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     private void RefreshToolStripMenuItemClick(object? sender, EventArgs e)
     {
         UiCommands.RepoChangedNotifier.Notify();
+    }
+
+    private async Task ShowSparseCheckoutAsync()
+    {
+        SparseCheckoutWindow dialog = new(UiCommands);
+        await dialog.ShowDialog<bool>(this);
     }
 
     private async Task ManageRemotesAsync()

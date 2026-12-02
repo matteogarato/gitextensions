@@ -50,12 +50,12 @@ internal sealed class GitHubPullRequest(PullRequest pullRequest) : IPullRequestI
         return _diffData;
     }
 
-    IHostedRepository IPullRequestInformation.BaseRepo
+    public IHostedRepository BaseRepo
     {
         get => _baseRepo ??= new GitHubRepo(pullRequest.Base.Repo);
     }
 
-    IHostedRepository IPullRequestInformation.HeadRepo
+    public IHostedRepository HeadRepo
     {
         get => _headRepo ??= new GitHubRepo(pullRequest.Head.Repo);
     }
@@ -75,12 +75,12 @@ internal sealed class GitHubPullRequest(PullRequest pullRequest) : IPullRequestI
         get => pullRequest.Base.Ref;
     }
 
-    string IPullRequestInformation.HeadRef
+    public string HeadRef
     {
         get => pullRequest.Head.Ref;
     }
 
-    string IPullRequestInformation.Id
+    public string Id
     {
         get => pullRequest.Number.ToString();
     }

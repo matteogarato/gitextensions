@@ -22,12 +22,12 @@ public class GitModuleForm : GitExtensionsForm, IGitModuleForm, IScriptOptionsFo
         _uiCommands = commands;
     }
 
-    protected IGitUiCommands UiCommands
+    public IGitUiCommands UiCommands
     {
         get => _uiCommands
                ?? throw new InvalidOperationException(
                    $"{nameof(UiCommands)} is null. {GetType().FullName} was constructed incorrectly.");
-        set
+        protected set
         {
             ArgumentNullException.ThrowIfNull(value);
             _uiCommands = value;

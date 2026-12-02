@@ -87,7 +87,7 @@ public class ScriptRunnerTests : IDisposable
     {
         _exampleScript.Command = command;
 
-        var result = ScriptsManager.ScriptRunner.RunScript(_exampleScript, _mockForm, _mockForm.UICommands,
+        var result = ScriptsManager.ScriptRunner.RunScript(_exampleScript, _mockForm, _mockForm.UiCommands,
             ScriptOptionsProviderBase.Default);
 
         result.Should().BeFalse();
@@ -99,7 +99,7 @@ public class ScriptRunnerTests : IDisposable
         _exampleScript.Command = "{git}";
         _exampleScript.Arguments = "";
 
-        var result = ScriptsManager.ScriptRunner.RunScript(_exampleScript, _mockForm, _mockForm.UICommands,
+        var result = ScriptsManager.ScriptRunner.RunScript(_exampleScript, _mockForm, _mockForm.UiCommands,
             ScriptOptionsProviderBase.Default);
 
         result.Should().BeTrue();
@@ -111,7 +111,7 @@ public class ScriptRunnerTests : IDisposable
         _exampleScript.Command = "{git}";
         _exampleScript.Arguments = "--version";
 
-        var result = ScriptsManager.ScriptRunner.RunScript(_exampleScript, _mockForm, _mockForm.UICommands,
+        var result = ScriptsManager.ScriptRunner.RunScript(_exampleScript, _mockForm, _mockForm.UiCommands,
             ScriptOptionsProviderBase.Default);
 
         result.Should().BeTrue();
@@ -126,7 +126,7 @@ public class ScriptRunnerTests : IDisposable
         GitRevision revision = new(ObjectId.IndexId);
         _module.GetRevision(shortFormat: true, loadRefs: true).Returns(x => revision);
 
-        var result = ScriptsManager.ScriptRunner.RunScript(_exampleScript, _mockForm, _mockForm.UICommands,
+        var result = ScriptsManager.ScriptRunner.RunScript(_exampleScript, _mockForm, _mockForm.UiCommands,
             ScriptOptionsProviderBase.Default);
 
         result.Should().BeTrue();
@@ -158,11 +158,11 @@ public class ScriptRunnerTests : IDisposable
         _exampleScript.Command = "cmd";
         _exampleScript.Arguments = "/c echo {sHash}";
 
-        _mockForm.UICommands.BrowseRepo = null;
+        _mockForm.UiCommands.BrowseRepo = null;
 
         var ex =
             ((Action)(() =>
-                ExecuteRunScript(_exampleScript, _mockForm, _mockForm.UICommands, ScriptOptionsProviderBase.Default)))
+                ExecuteRunScript(_exampleScript, _mockForm, _mockForm.UiCommands, ScriptOptionsProviderBase.Default)))
             .Should()
             .Throw<UserExternalOperationException>();
         ex.And.Context.Should()
@@ -255,7 +255,7 @@ public class ScriptRunnerTests : IDisposable
 
     private class MockForm(IGitUiCommands commands) : IWin32Window, IGitModuleForm
     {
-        public IGitUiCommands UICommands { get; } = commands;
+        public IGitUiCommands UiCommands { get; } = commands;
         IntPtr IWin32Window.Handle { get; }
     }
 }

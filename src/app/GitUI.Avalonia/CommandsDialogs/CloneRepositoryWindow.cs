@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -18,7 +19,11 @@ namespace GitUI.CommandsDialogs;
 public sealed class CloneRepositoryWindow : GitExtensionsFormBase
 {
     private readonly CheckBox _bareRepository = new() { Name = "chkBareRepository" };
+    private readonly CheckBox _noCheckout = new() { Name = "chkCloneNoCheckout" };
     private readonly TextBox _destination = new() { Name = "txtRepositoryDirectory", MinWidth = 360 };
+    private readonly TextBox _branch = new() { Name = "txtCloneBranch" };
+    private readonly TextBox _depth = new() { Name = "txtCloneDepth" };
+    private readonly ComboBox _branchScope = new() { Name = "cbxCloneBranchScope" };
 
     private readonly CheckBox _initializeSubmodules = new()
     {
@@ -72,9 +77,23 @@ public sealed class CloneRepositoryWindow : GitExtensionsFormBase
         browse.Margin = new Thickness(8, 0, 0, 0);
 
         _bareRepository.Content = TranslatedStrings.BareRepository;
+        _noCheckout.Content = TranslatedStrings.CloneNoCheckout;
+        _noCheckout.IsCheckedChanged += (_, _) =>
+        {
+            bool checkout = _noCheckout.IsChecked != true;
+            _branch.IsEnabled = checkout;
+            _initializeSubmodules.IsEnabled = checkout;
+        };
         _initializeSubmodules.Content = TranslatedStrings.SubmoduleUpdate;
+        _branchScope.ItemsSource = new[]
+        {
+            TranslatedStrings.CloneBranchScopeDefault,
+            TranslatedStrings.CloneBranchScopeSingle,
+            TranslatedStrings.CloneBranchScopeAll
+        };
+        _branchScope.SelectedIndex = 0;
 
-        Button clone = new() { Content = TranslatedStrings.Ok, IsDefault = true };
+        Button clone = new() { Name = "btnClone", Content = TranslatedStrings.Ok, IsDefault = true };
         clone.Click += (_, _) => ThreadHelper.FileAndForget(CloneAsync);
         Button cancel = new() { Content = TranslatedStrings.Cancel, IsCancel = true };
         cancel.Click += (_, _) => Close(false);
@@ -97,7 +116,15 @@ public sealed class CloneRepositoryWindow : GitExtensionsFormBase
                 _source,
                 new TextBlock { Text = TranslatedStrings.RepositoryDirectory },
                 destinationPicker,
+                new TextBlock { Text = TranslatedStrings.CloneBranch },
+                _branch,
+                new TextBlock { Text = TranslatedStrings.CloneDepth },
+                _depth,
+                new TextBlock { Text = TranslatedStrings.CloneBranchScope },
+                _branchScope,
                 _bareRepository,
+                _noCheckout,
+                new TextBlock { Text = TranslatedStrings.CloneNoCheckoutHint, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
                 _initializeSubmodules,
                 buttons
             }
@@ -153,17 +180,41 @@ public sealed class CloneRepositoryWindow : GitExtensionsFormBase
             return;
         }
 
+        string depthText = _depth.Text?.Trim() ?? string.Empty;
+        int? depth = null;
+        if (depthText.Length > 0)
+        {
+            if (!int.TryParse(depthText, NumberStyles.None, CultureInfo.InvariantCulture, out int parsedDepth)
+                || parsedDepth <= 0)
+            {
+                MessageBoxes.ShowError(this, TranslatedStrings.CloneDepthInvalid);
+                return;
+            }
+
+            depth = parsedDepth;
+        }
+
+        bool? singleBranch = _branchScope.SelectedIndex switch
+        {
+            1 => true,
+            2 => false,
+            _ => null
+        };
         try
         {
             Directory.CreateDirectory(destination);
             AppSettings.CloneInitializeAllSubmodules = _initializeSubmodules.IsChecked == true;
             var destinationCommands = _uiCommands.WithWorkingDirectory(destination);
+            bool noCheckout = _noCheckout.IsChecked == true;
             var arguments = CloneRepositoryWorkflow.BuildCloneCommand(
                 destinationCommands.Module,
                 source,
                 destination,
                 _bareRepository.IsChecked == true,
-                _initializeSubmodules.IsChecked == true);
+                !noCheckout && _initializeSubmodules.IsChecked == true,
+                noCheckout ? null : _branch.Text?.Trim() ?? string.Empty,
+                depth,
+                singleBranch);
 
             if (!destinationCommands.StartGitCommandProcessDialog(this, arguments))
             {

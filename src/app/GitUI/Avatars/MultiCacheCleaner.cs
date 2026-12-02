@@ -25,7 +25,7 @@ public sealed class MultiCacheCleaner : IAvatarCacheCleaner
     }
 
     /// <inheritdoc />
-    async Task IAvatarCacheCleaner.ClearCacheAsync()
+    public async Task ClearCacheAsync()
     {
         foreach (var cacheCleaner in _inner)
         {
@@ -36,5 +36,5 @@ public sealed class MultiCacheCleaner : IAvatarCacheCleaner
     }
 
     /// <inheritdoc />
-    private event EventHandler? CacheCleared;
+    public event EventHandler? CacheCleared;
 }

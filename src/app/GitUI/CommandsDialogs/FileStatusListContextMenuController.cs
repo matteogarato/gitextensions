@@ -37,12 +37,12 @@ public class FileStatusListContextMenuController : IFileStatusListContextMenuCon
                    selectionInfo.SelectedItemParentRevs?.All(parentId => parentId == ObjectId.WorkTreeId) is true);
     }
 
-    bool IFileStatusListContextMenuController.ShouldShowMenuFirstToSelected(ContextMenuDiffToolInfo selectionInfo)
+    public bool ShouldShowMenuFirstToSelected(ContextMenuDiffToolInfo selectionInfo)
     {
         return selectionInfo.SelectedRevision is not null;
     }
 
-    bool IFileStatusListContextMenuController.ShouldShowMenuFirstToLocal(ContextMenuDiffToolInfo selectionInfo)
+    public bool ShouldShowMenuFirstToLocal(ContextMenuDiffToolInfo selectionInfo)
     {
         return selectionInfo.SelectedRevision is not null && selectionInfo.LocalExists
 
@@ -55,7 +55,7 @@ public class FileStatusListContextMenuController : IFileStatusListContextMenuCon
                                                                   ObjectId.WorkTreeId));
     }
 
-    bool IFileStatusListContextMenuController.ShouldShowMenuSelectedToLocal(ContextMenuDiffToolInfo selectionInfo)
+    public bool ShouldShowMenuSelectedToLocal(ContextMenuDiffToolInfo selectionInfo)
     {
         return selectionInfo.SelectedRevision is not null && selectionInfo.LocalExists
 

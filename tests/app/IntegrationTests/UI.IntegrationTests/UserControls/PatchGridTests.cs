@@ -12,7 +12,7 @@ namespace UITests.UserControls;
 public sealed class PatchGridTests : IDisposable
 {
     // Created once for each test
-    private readonly GitUICommands _commands = null!;
+    private readonly GitUiCommands _commands = null!;
 
     // Created once for the fixture
     private readonly ReferenceRepository _referenceRepository = null!;
@@ -21,7 +21,7 @@ public sealed class PatchGridTests : IDisposable
     {
         _referenceRepository = new ReferenceRepository();
 
-        _commands = new GitUICommands(GlobalServiceContainer.CreateDefaultMockServiceContainer(),
+        _commands = new GitUiCommands(GlobalServiceContainer.CreateDefaultMockServiceContainer(),
             _referenceRepository.Module);
     }
 

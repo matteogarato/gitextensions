@@ -12,12 +12,20 @@ namespace GitUI.CommandsDialogs;
 /// <param name="Interactive">Whether Git should open the configured sequence editor.</param>
 /// <param name="AutoSquash">Whether interactive rebase should autosquash fixup commits.</param>
 /// <param name="Upstream">The exclusive lower bound for a range rebase, or <see langword="null" />.</param>
+/// <param name="PreserveMerges">Whether to recreate merge commits.</param>
+/// <param name="IgnoreDate">Whether to use the current date as the author date.</param>
+/// <param name="CommitterDateIsAuthorDate">Whether to use the author date as the committer date.</param>
+/// <param name="SupportRebaseMerges">Whether Git supports the newer rebase-merges option.</param>
 public sealed record RebaseConfiguration(
     string Onto,
     bool AutoStash,
     bool Interactive,
     bool AutoSquash,
-    string? Upstream);
+    string? Upstream,
+    bool PreserveMerges = false,
+    bool IgnoreDate = false,
+    bool CommitterDateIsAuthorDate = false,
+    bool SupportRebaseMerges = true);
 
 /// <summary>
 ///     Validates and builds standard, interactive and range rebases using shared Git commands.
@@ -58,6 +66,14 @@ public static class RebaseWorkflow
     /// </summary>
     public static ArgumentString BuildRebase(RebaseConfiguration configuration)
     {
+        if ((configuration.IgnoreDate && configuration.CommitterDateIsAuthorDate)
+            || ((configuration.IgnoreDate || configuration.CommitterDateIsAuthorDate)
+                && (configuration.Interactive || configuration.PreserveMerges))
+            || (configuration.Interactive && configuration.PreserveMerges))
+        {
+            throw new ArgumentException("Incompatible rebase options.", nameof(configuration));
+        }
+
         return Commands.Rebase(new Commands.RebaseOptions
         {
             OnTo = configuration.Upstream is null ? null : configuration.Onto.Trim(),
@@ -65,6 +81,10 @@ public static class RebaseWorkflow
             Interactive = configuration.Interactive,
             AutoSquash = configuration.AutoSquash,
             AutoStash = configuration.AutoStash,
+            PreserveMerges = configuration.PreserveMerges,
+            IgnoreDate = configuration.IgnoreDate,
+            CommitterDateIsAuthorDate = configuration.CommitterDateIsAuthorDate,
+            SupportRebaseMerges = configuration.SupportRebaseMerges,
             BranchName = configuration.Upstream is null ? configuration.Onto.Trim() : "HEAD"
         });
     }

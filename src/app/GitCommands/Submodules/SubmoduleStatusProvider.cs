@@ -56,13 +56,13 @@ internal sealed class SubmoduleStatusProvider(IGitExecutorProvider executorProvi
         remove => StatusUpdated -= value;
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _submodulesStructureSequence.Dispose();
         _submodulesStatusSequence.Dispose();
     }
 
-    void ISubmoduleStatusProvider.Init()
+    public void Init()
     {
         // Cancel any previous async activities:
         _submodulesStructureSequence.Next();
@@ -70,7 +70,7 @@ internal sealed class SubmoduleStatusProvider(IGitExecutorProvider executorProvi
     }
 
     /// <inheritdoc />
-    async Task ISubmoduleStatusProvider.UpdateSubmodulesStructureAsync(string workingDirectory, string noBranchText,
+    public async Task UpdateSubmodulesStructureAsync(string workingDirectory, string noBranchText,
         bool updateStatus)
     {
         _submoduleInfoResult = null;

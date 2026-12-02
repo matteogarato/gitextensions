@@ -1,5 +1,6 @@
 using GitCommands;
 using GitCommands.Git;
+using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 
@@ -56,6 +57,27 @@ public static class BranchWorkflow
     }
 
     /// <summary>
+    ///     Finds local branches that may be moved to the selected revision.
+    /// </summary>
+    /// <param name="branches">Local branch references.</param>
+    /// <param name="worktrees">Worktrees in the repository.</param>
+    /// <param name="revision">The destination commit.</param>
+    /// <returns>Branches not current, checked out elsewhere, or already at the destination.</returns>
+    public static IReadOnlyList<IGitRef> GetResettableBranches(
+        IEnumerable<IGitRef> branches, IReadOnlyList<GitWorktree> worktrees, ObjectId revision)
+    {
+        ArgumentNullException.ThrowIfNull(branches);
+        ArgumentNullException.ThrowIfNull(worktrees);
+
+        return
+        [
+            .. branches.Where(branch => CanForceDelete(branch)
+                && branch.ObjectId != revision
+                && FindWorktreeUsingBranch(branch, worktrees) is null)
+        ];
+    }
+
+    /// <summary>
     ///     Finds a worktree that currently has the specified local branch checked out.
     /// </summary>
     /// <param name="gitRef">The branch reference to find.</param>
@@ -79,6 +101,17 @@ public static class BranchWorkflow
     public static bool CanRename(IGitRef? gitRef)
     {
         return gitRef is { IsHead: true, IsRemote: false, IsTag: false };
+    }
+
+    /// <summary>
+    ///     Gets local branches that can be renamed from the selected revision.
+    /// </summary>
+    /// <param name="references">The references associated with a revision.</param>
+    /// <returns>The renameable local branches in the original order.</returns>
+    public static IReadOnlyList<IGitRef> GetRenameableBranches(IEnumerable<IGitRef> references)
+    {
+        ArgumentNullException.ThrowIfNull(references);
+        return [.. references.Where(CanRename)];
     }
 
     /// <summary>

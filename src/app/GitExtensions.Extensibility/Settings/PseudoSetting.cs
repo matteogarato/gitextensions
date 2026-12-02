@@ -38,6 +38,6 @@ public class PseudoSetting : ISetting
 
     public Func<TextBox>? TextBoxCreator { get; }
 
-    string ISetting.Name { get; } = "PseudoSetting";
-    string ISetting.Caption { get; }
+    public string Name { get; } = "PseudoSetting";
+    public string Caption { get; }
 }

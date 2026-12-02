@@ -31,7 +31,7 @@ public class ThemeRepository(IThemePersistence persistence, IThemePathProvider t
     {
     }
 
-    Theme IThemeRepository.GetTheme(ThemeId themeId, IReadOnlyList<string> variations)
+    public Theme GetTheme(ThemeId themeId, IReadOnlyList<string> variations)
     {
         var themePath = _themePathProvider.GetThemePath(themeId);
         return _persistence.Load(themePath, themeId, variations);
@@ -43,7 +43,7 @@ public class ThemeRepository(IThemePersistence persistence, IThemePathProvider t
         _persistence.Save(theme, _themePathProvider.GetThemePath(theme.Id));
     }
 
-    Theme IThemeRepository.GetInvariantTheme()
+    public Theme GetInvariantTheme()
     {
         return GetTheme(ThemeId.DefaultLight, variations: []);
     }

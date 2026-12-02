@@ -371,7 +371,8 @@ public class RecentRepoSplitter
                     canShorten = ShortenPath(skipCount);
                     skipCount++;
                     captionSize = TextRenderer.MeasureText(repoInfo.Caption, MeasureFont);
-                } while (captionSize.Width > RecentReposComboMinWidth - 10 && canShorten);
+                }
+                while (captionSize.Width > RecentReposComboMinWidth - 10 && canShorten);
             }
         }
 

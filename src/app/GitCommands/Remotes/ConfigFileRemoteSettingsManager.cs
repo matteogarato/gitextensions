@@ -104,7 +104,7 @@ public class ConfigFileRemoteSettingsManager(Func<IGitModule?> getModule) : ICon
     /// </summary>
     /// <returns>The <see cref="GitRef.Name" /> if found, otherwise <see langword="null" />.</returns>
     // TODO: moved verbatim from FormPush.cs, perhaps needs refactoring
-    string? IConfigFileRemoteSettingsManager.GetDefaultPushRemote(ConfigFileRemote remote, string branch)
+    public string? GetDefaultPushRemote(ConfigFileRemote remote, string branch)
     {
         ArgumentNullException.ThrowIfNull(remote);
 
@@ -147,7 +147,7 @@ public class ConfigFileRemoteSettingsManager(Func<IGitModule?> getModule) : ICon
     /// <summary>
     ///     Retrieves disabled remotes from .git/config file.
     /// </summary>
-    IReadOnlyList<Remote> IConfigFileRemoteSettingsManager.GetDisabledRemotes()
+    public IReadOnlyList<Remote> GetDisabledRemotes()
     {
         var module = GetModule();
 
@@ -162,7 +162,7 @@ public class ConfigFileRemoteSettingsManager(Func<IGitModule?> getModule) : ICon
             .ToList();
     }
 
-    IReadOnlyList<string> IConfigFileRemoteSettingsManager.GetDisabledRemoteNames()
+    public IReadOnlyList<string> GetDisabledRemoteNames()
     {
         var module = GetModule();
 
@@ -184,13 +184,13 @@ public class ConfigFileRemoteSettingsManager(Func<IGitModule?> getModule) : ICon
         }
     }
 
-    IReadOnlyList<string> IConfigFileRemoteSettingsManager.GetEnabledRemoteNames()
+    public IReadOnlyList<string> GetEnabledRemoteNames()
     {
         return GetModule().GetRemoteNames();
     }
 
     // TODO: candidate for Async implementations
-    IEnumerable<ConfigFileRemote> IConfigFileRemoteSettingsManager.LoadRemotes(bool loadDisabled)
+    public IEnumerable<ConfigFileRemote> LoadRemotes(bool loadDisabled)
     {
         List<ConfigFileRemote> remotes = [];
         var module = getModule();
@@ -250,7 +250,7 @@ public class ConfigFileRemoteSettingsManager(Func<IGitModule?> getModule) : ICon
     ///     Output of <see cref="IGitModule.RemoveRemote" /> operation, if the remote is active; otherwise
     ///     <see cref="string.Empty" />.
     /// </returns>
-    string IConfigFileRemoteSettingsManager.RemoveRemote(ConfigFileRemote remote)
+    public string RemoveRemote(ConfigFileRemote remote)
     {
         ArgumentNullException.ThrowIfNull(remote);
 
@@ -265,17 +265,17 @@ public class ConfigFileRemoteSettingsManager(Func<IGitModule?> getModule) : ICon
         return string.Empty;
     }
 
-    bool IConfigFileRemoteSettingsManager.EnabledRemoteExists(string remoteName)
+    public bool EnabledRemoteExists(string remoteName)
     {
         return GetEnabledRemoteNames().Any(r => r == remoteName);
     }
 
-    bool IConfigFileRemoteSettingsManager.DisabledRemoteExists(string remoteName)
+    public bool DisabledRemoteExists(string remoteName)
     {
         return GetDisabledRemoteNames().Any(r => r == remoteName);
     }
 
-    ConfigFileRemoteSaveResult IConfigFileRemoteSettingsManager.SaveRemote(
+    public ConfigFileRemoteSaveResult SaveRemote(
         ConfigFileRemote? remote, string remoteName, string remoteUrl, string? remotePushUrl,
         string remotePuttySshKey, string? remoteColor, string? remotePrefix)
     {
@@ -349,7 +349,7 @@ public class ConfigFileRemoteSettingsManager(Func<IGitModule?> getModule) : ICon
         return new ConfigFileRemoteSaveResult(output, updateRemoteRequired);
     }
 
-    void IConfigFileRemoteSettingsManager.ToggleRemoteState(string remoteName, bool disabled)
+    public void ToggleRemoteState(string remoteName, bool disabled)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(remoteName);
 

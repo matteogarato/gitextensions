@@ -3,6 +3,7 @@
   <PropertyGroup>
     <RootNamespace>GitExtensions.Analyzers</RootNamespace>
     <TargetFramework>netstandard2.0</TargetFramework>
+    <UseWindowsForms>false</UseWindowsForms>
     <LangVersion>Preview</LangVersion>
     <NoWarn>$(NoWarn);RS2007</NoWarn>
     <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>

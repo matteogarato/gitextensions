@@ -1,7 +1,5 @@
 ﻿using GitExtensions.Extensibility.Git;
 using ICSharpCode.TextEditor.Document;
-using ICSharpCode.TextEditor.Document.HighlightingStrategy;
-using ICSharpCode.TextEditor.Document.LineManager;
 
 namespace GitUI.Editor;
 
@@ -55,7 +53,7 @@ internal abstract class GitHighlightingStrategyBase : IHighlightingStrategy
 
     #region IHighlightingStrategy
 
-    string IHighlightingStrategy.Name { get; }
+    public string Name { get; }
 
     string[] IHighlightingStrategy.Extensions
     {

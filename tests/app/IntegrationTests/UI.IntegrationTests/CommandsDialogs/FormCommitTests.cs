@@ -10,7 +10,7 @@ using GitUI.CommandsDialogs;
 using GitUI.Editor;
 using GitUI.ScriptsEngine;
 using GitUI.UserControls;
-using ICSharpCode.TextEditor.Document;
+using ICSharpCode.TextEditor;
 using NSubstitute;
 
 namespace UITests.CommandsDialogs;

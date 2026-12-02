@@ -16,8 +16,8 @@ public class PasswordSetting(string name, string caption, string defaultValue) :
         set => settings.SetString(Name, value);
     }
 
-    string ISetting.Name { get; } = name;
-    string ISetting.Caption { get; } = caption;
+    public string Name { get; } = name;
+    public string Caption { get; } = caption;
 
     public string ValueOrDefault(SettingsSource settings)
     {

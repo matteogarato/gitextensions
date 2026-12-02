@@ -48,23 +48,23 @@ public sealed class RevisionGraphRow(
     /// </summary>
     private Dictionary<RevisionGraphSegment, Lane>? _segmentLanes;
 
-    RevisionGraphRevision IRevisionGraphRow.Revision { get; } = revision;
+    public RevisionGraphRevision Revision { get; } = revision;
 
-    IReadOnlyList<RevisionGraphSegment> IRevisionGraphRow.Segments { get; } = segments;
+    public IReadOnlyList<RevisionGraphSegment> Segments { get; } = segments;
 
-    int IRevisionGraphRow.GetCurrentRevisionLane()
+    public int GetCurrentRevisionLane()
     {
         BuildSegmentLanes();
         return Math.Max(0, _revisionLane);
     }
 
-    int IRevisionGraphRow.GetLaneCount()
+    public int GetLaneCount()
     {
         BuildSegmentLanes();
         return _laneCount;
     }
 
-    IEnumerable<RevisionGraphSegment> IRevisionGraphRow.GetSegmentsForIndex(int index)
+    public IEnumerable<RevisionGraphSegment> GetSegmentsForIndex(int index)
     {
         BuildSegmentLanes();
         foreach (var keyValue in _segmentLanes!)
@@ -76,7 +76,7 @@ public sealed class RevisionGraphRow(
         }
     }
 
-    Lane IRevisionGraphRow.GetLaneForSegment(RevisionGraphSegment revisionGraphRevision)
+    public Lane GetLaneForSegment(RevisionGraphSegment revisionGraphRevision)
     {
         BuildSegmentLanes();
         if (_segmentLanes!.TryGetValue(revisionGraphRevision, out var lane))
@@ -87,7 +87,7 @@ public sealed class RevisionGraphRow(
         return _noLane;
     }
 
-    void IRevisionGraphRow.MoveLanesRight(int fromLane, int by)
+    public void MoveLanesRight(int fromLane, int by)
     {
         for (; by > 0; --by, ++fromLane)
         {
@@ -103,7 +103,7 @@ public sealed class RevisionGraphRow(
     ///     <paramref name="segment" />;
     ///     otherwise, the supplied <paramref name="segment" />.
     /// </returns>
-    RevisionGraphSegment IRevisionGraphRow.FirstParentOrSelf(RevisionGraphSegment segment)
+    public RevisionGraphSegment FirstParentOrSelf(RevisionGraphSegment segment)
     {
         if (segment.Parent != Revision
             || GetLaneForSegment(segment).Sharing != LaneSharing.ExclusiveOrPrimary)

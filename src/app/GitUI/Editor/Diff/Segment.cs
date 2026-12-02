@@ -4,6 +4,6 @@ namespace GitUI.Editor.Diff;
 
 public struct Segment : ISegment
 {
-    int ISegment.Offset { get; set; }
-    int ISegment.Length { get; set; }
+    public int Offset { get; set; }
+    public int Length { get; set; }
 }

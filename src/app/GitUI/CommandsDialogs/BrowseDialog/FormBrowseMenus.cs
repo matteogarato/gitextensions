@@ -43,7 +43,7 @@ internal class FormBrowseMenus : ITranslate, IDisposable
         _toolStripContextMenu.Opening += (s, e) => RefreshToolbarsMenuItemCheckedState(_toolStripContextMenu.Items);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         Dispose(true);
         GC.SuppressFinalize(this);
@@ -175,7 +175,7 @@ internal class FormBrowseMenus : ITranslate, IDisposable
                     SaveVisibilitySetting(group, toolbarItem.Visible, IsVisibleByDefault(toolbarItem.Name!));
                     foreach (ToolStripItem item in senderToolStrip.Items)
                     {
-                        if (item.Tag == group)
+                        if (Equals(item.Tag, group))
                         {
                             item.Visible = toolbarItem.Visible;
                         }

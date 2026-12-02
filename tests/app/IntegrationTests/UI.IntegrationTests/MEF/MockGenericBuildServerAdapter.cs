@@ -19,7 +19,7 @@ internal class MockGenericBuildServerAdapter : IBuildServerAdapter
     {
     }
 
-    IObservable<BuildInfo> IBuildServerAdapter.GetFinishedBuildsSince(IScheduler scheduler, DateTime? sinceDate = null)
+    public IObservable<BuildInfo> GetFinishedBuildsSince(IScheduler scheduler, DateTime? sinceDate = null)
     {
         throw new NotImplementedException();
     }
@@ -29,7 +29,7 @@ internal class MockGenericBuildServerAdapter : IBuildServerAdapter
         throw new NotImplementedException();
     }
 
-    void IBuildServerAdapter.Initialize(IBuildServerWatcher buildServerWatcher, SettingsSource config,
+    public void Initialize(IBuildServerWatcher buildServerWatcher, SettingsSource config,
         Action openSettings, Func<ObjectId, bool>? isCommitInRevisionGrid = null)
     {
     }

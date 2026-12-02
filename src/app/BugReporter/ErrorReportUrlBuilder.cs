@@ -14,7 +14,7 @@ public interface IErrorReportUrlBuilder
 
 public sealed class ErrorReportUrlBuilder : IErrorReportUrlBuilder
 {
-    string IErrorReportUrlBuilder.Build(SerializableException exception, string? exceptionInfo, string? environmentInfo,
+    public string Build(SerializableException exception, string? exceptionInfo, string? environmentInfo,
         string? additionalInfo)
     {
         ArgumentNullException.ThrowIfNull(exception);
@@ -30,7 +30,7 @@ public sealed class ErrorReportUrlBuilder : IErrorReportUrlBuilder
         return sb.ToString();
     }
 
-    string IErrorReportUrlBuilder.CopyText(SerializableException exception, string? exceptionInfo,
+    public string CopyText(SerializableException exception, string? exceptionInfo,
         string? environmentInfo, string? additionalInfo)
     {
         ArgumentNullException.ThrowIfNull(exception);

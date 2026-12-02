@@ -14,12 +14,12 @@ internal sealed class TagNode : BaseRevisionNode, IGitRefActions, ICanDelete
         ObjectId = objectId;
     }
 
-    bool ICanDelete.Delete()
+    public bool Delete()
     {
         return UiCommands.StartDeleteTagDialog(TreeViewNode.TreeView, FullPath);
     }
 
-    bool IGitRefActions.CreateBranch()
+    public bool CreateBranch()
     {
         return UiCommands.StartCreateBranchDialog(TreeViewNode.TreeView, ObjectId);
     }

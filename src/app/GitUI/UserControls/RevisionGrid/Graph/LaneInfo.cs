@@ -31,7 +31,7 @@ public sealed class LaneInfo
     {
         var leftLaneColor = segmentToTheLeft?.LaneInfo?.Color;
         var rightLaneColor = segmentToTheRight?.LaneInfo?.Color;
-        for (;; ++colorSeed)
+        for (; ; ++colorSeed)
         {
             var color = RevisionGraphLaneColor.GetColorForLane(colorSeed);
             if (color != leftLaneColor && color != rightLaneColor && color != derivedFromColor)

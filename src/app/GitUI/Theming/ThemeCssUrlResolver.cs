@@ -11,7 +11,7 @@ public class ThemeCssUrlResolver(IThemePathProvider themePathProvider) : IThemeC
 {
     private const string _cssVariableUserThemesDirectory = "{UserAppData}/";
 
-    string IThemeCssUrlResolver.ResolveCssUrl(string url)
+    public string ResolveCssUrl(string url)
     {
         if (url.EndsWith(themePathProvider.ThemeExtension, StringComparison.OrdinalIgnoreCase))
         {

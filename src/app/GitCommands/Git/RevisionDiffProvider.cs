@@ -38,7 +38,7 @@ public sealed class RevisionDiffProvider : IRevisionDiffProvider
     /// </summary>
     /// <param name="firstRevision">The first revision</param>
     /// <param name="secondRevision">The second "current" revision</param>
-    ArgumentString IRevisionDiffProvider.Get(string? firstRevision, string? secondRevision)
+    public ArgumentString Get(string? firstRevision, string? secondRevision)
     {
         return GetInternal(firstRevision, secondRevision);
     }
@@ -51,7 +51,7 @@ public sealed class RevisionDiffProvider : IRevisionDiffProvider
     /// <param name="fileName">The file to compare</param>
     /// <param name="oldFileName">The old name of the file</param>
     /// <param name="isTracked">The file is tracked</param>
-    ArgumentString IRevisionDiffProvider.Get(string? firstRevision, string? secondRevision, string? fileName,
+    public ArgumentString Get(string? firstRevision, string? secondRevision, string? fileName,
         string? oldFileName, bool isTracked)
     {
         return GetInternal(firstRevision, secondRevision, fileName, oldFileName, isTracked);

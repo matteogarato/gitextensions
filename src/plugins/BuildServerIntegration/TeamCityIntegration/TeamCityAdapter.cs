@@ -54,7 +54,7 @@ internal sealed class TeamCityAdapter : IBuildServerAdapter
 
     public string? LogAsGuestUrlParameter { get; set; }
 
-    void IBuildServerAdapter.Initialize(IBuildServerWatcher buildServerWatcher, SettingsSource config,
+    public void Initialize(IBuildServerWatcher buildServerWatcher, SettingsSource config,
         Action openSettings, Func<ObjectId, bool>? isCommitInRevisionGrid = null)
     {
         if (_buildServerWatcher is not null)
@@ -100,7 +100,7 @@ internal sealed class TeamCityAdapter : IBuildServerAdapter
     /// <summary>
     ///     Gets a unique key which identifies this build server.
     /// </summary>
-    string IBuildServerAdapter.UniqueKey
+    public string UniqueKey
     {
         get
         {
@@ -109,17 +109,17 @@ internal sealed class TeamCityAdapter : IBuildServerAdapter
         }
     }
 
-    IObservable<BuildInfo> IBuildServerAdapter.GetFinishedBuildsSince(IScheduler scheduler, DateTime? sinceDate = null)
+    public IObservable<BuildInfo> GetFinishedBuildsSince(IScheduler scheduler, DateTime? sinceDate = null)
     {
         return GetBuilds(scheduler, sinceDate, false);
     }
 
-    IObservable<BuildInfo> IBuildServerAdapter.GetRunningBuilds(IScheduler scheduler)
+    public IObservable<BuildInfo> GetRunningBuilds(IScheduler scheduler)
     {
         return GetBuilds(scheduler, null, true);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _httpClient?.Dispose();
     }

@@ -3,10 +3,12 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using GitCommands.Git;
+using GitCommands.Settings;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
+using GitExtUtils.GitUI;
 using GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.Compat;
@@ -32,8 +34,9 @@ public class App : Application
             ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
 
             ShimServices.Install(desktop);
-            Shims.WinForms.Application.ThreadException += (_, e)
-                => MessageBoxes.ShowError(null, e.Exception.ToString());
+            UnhandledErrorReporter reporter = new(desktop);
+            reporter.Attach();
+            desktop.Exit += (_, _) => reporter.Dispose();
 
             AppSettings.LoadSettings();
             ManagedExtensibility.Initialise(userPluginsPath: AppSettings.UserPluginsPath);

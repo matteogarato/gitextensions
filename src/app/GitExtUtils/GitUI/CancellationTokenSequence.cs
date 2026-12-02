@@ -38,7 +38,7 @@ public sealed class CancellationTokenSequence : IDisposable
     /// <remarks>
     ///     Only the first call to this method per instance of this class has any effect.
     /// </remarks>
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         var cancellationTokenSource = Interlocked.Exchange(ref _cancellationTokenSource, null);
 

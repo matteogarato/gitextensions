@@ -19,7 +19,7 @@ internal sealed class RepositoryCategoryXmlSerialiser : IRepositorySerialiser<Re
     ///     <paramref name="serialised" /> is <see langword="null" /> or
     ///     <see cref="string.Empty" />.
     /// </exception>
-    IReadOnlyList<RepositoryCategory>? IRepositorySerialiser<RepositoryCategory>.Deserialize(string serialised)
+    public IReadOnlyList<RepositoryCategory>? Deserialize(string serialised)
     {
         ArgumentException.ThrowIfNullOrEmpty(serialised);
 

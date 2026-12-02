@@ -147,9 +147,9 @@ public sealed partial class GitRevision : IGitItem, INotifyPropertyChanged
         get => HasParent ? ParentIds![0] : default;
     }
 
-    ObjectId IGitItem.ObjectId { get; }
+    public ObjectId ObjectId { get; }
 
-    string IGitItem.Guid
+    public string Guid
     {
         get => ObjectId.ToString();
     }
@@ -188,7 +188,7 @@ public sealed partial class GitRevision : IGitItem, INotifyPropertyChanged
 
     #region INotifyPropertyChanged
 
-    private event PropertyChangedEventHandler? PropertyChanged;
+    public event PropertyChangedEventHandler? PropertyChanged;
 
     event PropertyChangedEventHandler? INotifyPropertyChanged.PropertyChanged
     {

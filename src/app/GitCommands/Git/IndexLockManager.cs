@@ -41,7 +41,7 @@ public sealed class IndexLockManager(
     ///     Determines whether the given repository has index.lock file.
     /// </summary>
     /// <returns><see langword="true" /> if index is locked; otherwise <see langword="false" />.</returns>
-    bool IIndexLockManager.IsIndexLocked()
+    public bool IsIndexLocked()
     {
         var indexLockFile = Path.Join(gitDirectoryResolver.Resolve(module.WorkingDir), _indexLock);
         return fileSystem.File.Exists(indexLockFile);
@@ -54,7 +54,7 @@ public sealed class IndexLockManager(
     ///     If <see langword="true" /> all submodules will be scanned for index.lock files and have them delete, if found.
     /// </param>
     /// <exception cref="FileDeleteException">Unable to delete specific index.lock.</exception>
-    void IIndexLockManager.UnlockIndex(bool includeSubmodules = true)
+    public void UnlockIndex(bool includeSubmodules = true)
     {
         var workingFolderIndexLock = Path.Join(gitDirectoryResolver.Resolve(module.WorkingDir), _indexLock);
         if (!includeSubmodules)

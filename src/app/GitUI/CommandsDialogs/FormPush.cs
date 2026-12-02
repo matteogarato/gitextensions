@@ -221,7 +221,7 @@ public partial class FormPush : GitModuleForm
             return false;
         }
 
-        if ( /* PushToRemote.Checked */!CheckIfRemoteExist())
+        if (/* PushToRemote.Checked */!CheckIfRemoteExist())
         {
             return false;
         }

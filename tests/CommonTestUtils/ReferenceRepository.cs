@@ -50,7 +50,7 @@ public class ReferenceRepository : IDisposable
 
     public string? CommitHash { get; private set; }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         Dispose(true);
         GC.SuppressFinalize(this);

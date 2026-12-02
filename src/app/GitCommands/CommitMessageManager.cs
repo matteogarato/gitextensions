@@ -126,7 +126,7 @@ public sealed class CommitMessageManager : ICommitMessageManager
         get => "Exception: \"{0}\" when accessing {1}";
     }
 
-    async Task<bool> ICommitMessageManager.GetAmendStateAsync(CancellationToken cancellationToken = default)
+    public async Task<bool> GetAmendStateAsync(CancellationToken cancellationToken = default)
     {
         var amendState = false;
 
@@ -140,7 +140,7 @@ public sealed class CommitMessageManager : ICommitMessageManager
         return amendState;
     }
 
-    async Task ICommitMessageManager.SetAmendStateAsync(bool amendState, CancellationToken cancellationToken = default)
+    public async Task SetAmendStateAsync(bool amendState, CancellationToken cancellationToken = default)
     {
         await TaskScheduler.Default;
 
@@ -157,16 +157,16 @@ public sealed class CommitMessageManager : ICommitMessageManager
         }
     }
 
-    string ICommitMessageManager.CommitMessagePath { get; }
+    public string CommitMessagePath { get; }
 
-    bool ICommitMessageManager.IsMergeCommit
+    public bool IsMergeCommit
     {
         get => _fileSystem.File.Exists(MergeMessagePath);
     }
 
-    string ICommitMessageManager.MergeMessagePath { get; }
+    public string MergeMessagePath { get; }
 
-    async Task<string> ICommitMessageManager.GetMergeOrCommitMessageAsync(CancellationToken cancellationToken = default)
+    public async Task<string> GetMergeOrCommitMessageAsync(CancellationToken cancellationToken = default)
     {
         if (_overriddenCommitMessage is not null)
         {
@@ -177,7 +177,7 @@ public sealed class CommitMessageManager : ICommitMessageManager
             cancellationToken);
     }
 
-    async Task ICommitMessageManager.ResetCommitMessageAsync()
+    public async Task ResetCommitMessageAsync()
     {
         await TaskScheduler.Default;
 
@@ -186,7 +186,7 @@ public sealed class CommitMessageManager : ICommitMessageManager
         _fileSystem.File.Delete(_amendSaveStatePath);
     }
 
-    async Task ICommitMessageManager.SetMergeOrCommitMessageAsync(string? message,
+    public async Task SetMergeOrCommitMessageAsync(string? message,
         CancellationToken cancellationToken = default)
     {
         await TaskScheduler.Default;
@@ -201,7 +201,7 @@ public sealed class CommitMessageManager : ICommitMessageManager
         }
     }
 
-    async Task ICommitMessageManager.WriteCommitMessageToFileAsync(string commitMessage, CommitMessageType messageType,
+    public async Task WriteCommitMessageToFileAsync(string commitMessage, CommitMessageType messageType,
         bool usingCommitTemplate,
         bool ensureCommitMessageSecondLineEmpty, CancellationToken cancellationToken = default)
     {
@@ -275,7 +275,7 @@ public sealed class CommitMessageManager : ICommitMessageManager
         {
             await _owner.SwitchToMainThreadAsync(cancellationToken);
             MessageBoxes.Show(_owner, string.Format(CannotAccessFile, ex.Message, filePath), errorTitle,
-                MessageBoxButtons.Ok, MessageBoxIcon.Exclamation);
+                MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
             return string.Empty;
         }
     }
@@ -302,7 +302,7 @@ public sealed class CommitMessageManager : ICommitMessageManager
 
             // No need to cancel the other operations in FormCommit - just let the user know that something went wrong
             MessageBoxes.Show(_owner, string.Format(CannotAccessFile, ex.Message, filePath), errorTitle,
-                MessageBoxButtons.Ok, MessageBoxIcon.Exclamation);
+                MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
         }
     }
 }

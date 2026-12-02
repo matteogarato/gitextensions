@@ -20,7 +20,7 @@ public sealed class GitRevisionInfoProvider(Func<IGitModule> getModule) : IGitRe
     /// <returns>The item's children.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="item" /> is <see langword="null" />.</exception>
     /// <exception cref="ArgumentException"><see cref="IGitItem.Guid" /> is not supplied.</exception>
-    IEnumerable<INamedGitItem> IGitRevisionInfoProvider.LoadChildren(IGitItem item)
+    public IEnumerable<INamedGitItem> LoadChildren(IGitItem item)
     {
         ArgumentNullException.ThrowIfNull(item);
 

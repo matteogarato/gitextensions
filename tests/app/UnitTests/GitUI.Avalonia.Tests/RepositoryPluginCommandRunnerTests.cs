@@ -58,7 +58,7 @@ public sealed class RepositoryPluginCommandRunnerTests
 
     private sealed class RepositoryPluginCommand : IRepositoryPluginCommand
     {
-        private bool ChangesRepository { get; init; }
+        public bool ChangesRepository { get; init; }
 
         public bool CanRun { get; init; } = true;
         public Exception? Exception { get; init; }

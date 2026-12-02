@@ -17,7 +17,7 @@ public class ThemeLoader(IThemeCssUrlResolver urlResolver, IThemeFileReader them
 
     private readonly StylesheetParser _parser = new();
 
-    Theme IThemeLoader.LoadTheme(string themeFileName, ThemeId themeId, in IReadOnlyList<string> allowedClasses)
+    public Theme LoadTheme(string themeFileName, ThemeId themeId, in IReadOnlyList<string> allowedClasses)
     {
         ThemeColors themeColors = new();
         LoadThemeColors(themeFileName, [themeFileName], allowedClasses, themeColors);

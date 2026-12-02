@@ -10,12 +10,12 @@ internal sealed class GitExecutorProvider(IGitDirectoryResolver gitDirectoryReso
 {
     private readonly ConcurrentDictionary<string, IGitExecutor> _cache = new(StringComparer.Ordinal);
 
-    IGitExecutor IGitExecutorProvider.GetExecutor(string repositoryPath)
+    public IGitExecutor GetExecutor(string repositoryPath)
     {
         return _cache.GetOrAdd(repositoryPath, path => new GitExecutor(gitDirectoryResolver, path));
     }
 
-    IGitExecutor IGitExecutorProvider.GetNewExecutor(string repositoryPath)
+    public IGitExecutor GetNewExecutor(string repositoryPath)
     {
         _cache.TryRemove(repositoryPath, out _);
         return GetExecutor(repositoryPath);

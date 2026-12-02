@@ -1,6 +1,6 @@
 ﻿using System.Diagnostics;
-using Windows.Win32.Foundation;
 using GitCommands.Logging;
+using Windows.Win32.Foundation;
 
 namespace GitUI.ConsoleEmulation.Mintty;
 
@@ -40,7 +40,7 @@ internal sealed class MinttySession : IDisposable
     // Kills the process and releases its handle. The output reader (if any) holds the
     // stdout stream; killing closes the pipe so it drains and exits, and any read still
     // in flight when the Process is disposed fails into the reader's own try/catch.
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         KillProcess();
         MinttyProcess?.Dispose();

@@ -33,7 +33,7 @@ public sealed class ChainedAvatarProvider : IAvatarProvider
     ///     Gets an avatar images from multiple avatar providers and returns the first hit.
     ///     The providers are queried in the same order that was given during construction.
     /// </summary>
-    async Task<Image?> IAvatarProvider.GetAvatarAsync(string email, string? name, int imageSize)
+    public async Task<Image?> GetAvatarAsync(string email, string? name, int imageSize)
     {
         foreach (var provider in _avatarProviders)
         {

@@ -32,7 +32,7 @@ public sealed class MockExecutable : IExecutable
         get => "";
     }
 
-    IProcess IExecutable.Start(
+    public IProcess Start(
         ArgumentString arguments,
         bool createWindow,
         bool redirectInput,
@@ -140,9 +140,9 @@ public sealed class MockExecutable : IExecutable
             _exitCode = 0;
         }
 
-        StreamWriter IProcess.StandardInput { get; }
-        StreamReader IProcess.StandardOutput { get; }
-        string IProcess.StandardError { get; }
+        public StreamWriter StandardInput { get; }
+        public StreamReader StandardOutput { get; }
+        public string StandardError { get; }
 
         void IProcess.Kill(bool entireProcessTree)
         {
@@ -153,7 +153,7 @@ public sealed class MockExecutable : IExecutable
             return ThreadHelper.JoinableTaskFactory.Run(WaitForExitAsync);
         }
 
-        Task<int> IProcess.WaitForExitAsync()
+        public Task<int> WaitForExitAsync()
         {
             if (_exitCode.HasValue)
             {

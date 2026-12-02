@@ -32,10 +32,8 @@ public class AppColorDefaultsTests : IDisposable
         }
     }
 
-    public static IEnumerable<object[]> AppColorCases
-    {
-        get => Enum.GetValues<AppColor>().Select(value => new object[] { value });
-    }
+    public static IEnumerable<object[]> AppColorCases =>
+        Enum.GetValues<AppColor>().Select(value => new object[] { value });
 
     [Theory]
     [MemberData(nameof(AppColorCases))]

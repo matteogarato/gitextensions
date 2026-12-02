@@ -198,7 +198,7 @@ public static partial class Commands
             { isSingleBranch == false, "--no-single-branch" },
             "--progress",
             { branch is null, "--no-checkout" },
-            { !string.IsNullOrEmpty(branch), $"--branch {branch}" },
+            { !string.IsNullOrEmpty(branch), $"--branch {branch.Quote()}" },
             fromPath.Quote(),
             toPath.Quote()
         };

@@ -35,7 +35,7 @@ public class GitRevisionTester(IFullPathResolver fullPathResolver, IFileSystem? 
     private readonly IFileSystem _fileSystem = fileSystem ?? new FileSystem();
 
     /// <inheritdoc />
-    bool IGitRevisionTester.AllFirstAreParentsToSelected(IEnumerable<ObjectId>? firstSelected,
+    public bool AllFirstAreParentsToSelected(IEnumerable<ObjectId>? firstSelected,
         GitRevision? selectedRevision)
     {
         if (selectedRevision?.ParentIds is null || firstSelected is null)
@@ -55,7 +55,7 @@ public class GitRevisionTester(IFullPathResolver fullPathResolver, IFileSystem? 
     }
 
     /// <inheritdoc />
-    bool IGitRevisionTester.AnyLocalFileExists(IEnumerable<GitItemStatus>? selectedItemsWithParent)
+    public bool AnyLocalFileExists(IEnumerable<GitItemStatus>? selectedItemsWithParent)
     {
         if (selectedItemsWithParent is null)
         {
@@ -82,7 +82,7 @@ public class GitRevisionTester(IFullPathResolver fullPathResolver, IFileSystem? 
     }
 
     /// <inheritdoc />
-    bool IGitRevisionTester.Matches(GitRevision? revision, string criteria)
+    public bool Matches(GitRevision? revision, string criteria)
     {
         if (revision is null || string.IsNullOrWhiteSpace(criteria))
         {

@@ -108,7 +108,7 @@ public abstract partial class SettingsPageBase : TranslatedControl, ISettingsPag
         // to be overridden
     }
 
-    void ISettingsPage.LoadSettings()
+    public void LoadSettings()
     {
         IsLoadingSettings = true;
         SettingsToPage();
@@ -116,7 +116,7 @@ public abstract partial class SettingsPageBase : TranslatedControl, ISettingsPag
         IsSettingsLoaded = true;
     }
 
-    void ISettingsPage.SaveSettings()
+    public void SaveSettings()
     {
         if (!ReadOnly)
         {

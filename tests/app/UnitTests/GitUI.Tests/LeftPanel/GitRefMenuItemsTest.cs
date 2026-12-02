@@ -120,12 +120,12 @@ public class GitRefMenuItemsTest : IDisposable
     {
         public Stack<string> CallStatck { get; } = new();
 
-        bool ICanDelete.Delete()
+        public bool Delete()
         {
             return Trace();
         }
 
-        bool ICanRename.Rename()
+        public bool Rename()
         {
             return Trace();
         }
@@ -135,27 +135,27 @@ public class GitRefMenuItemsTest : IDisposable
             get => throw new NotImplementedException();
         }
 
-        bool IGitRefActions.Checkout()
+        public bool Checkout()
         {
             return Trace();
         }
 
-        bool IGitRefActions.CreateBranch()
+        public bool CreateBranch()
         {
             return Trace();
         }
 
-        bool IGitRefActions.Merge()
+        public bool Merge()
         {
             return Trace();
         }
 
-        bool IGitRefActions.Rebase()
+        public bool Rebase()
         {
             return Trace();
         }
 
-        bool IGitRefActions.Reset()
+        public bool Reset()
         {
             return Trace();
         }

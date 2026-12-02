@@ -105,7 +105,7 @@ public sealed class PatchWorkflowTests
         var outputDirectory = Path.Combine(Path.GetTempPath(), "patch output");
         var module = Substitute.For<IGitModule>();
         module.GetPathForGitExecution(outputDirectory).Returns(outputDirectory);
-        GitUIPluginInterfaces.GitRevision[] revisions =
+        GitExtensions.Extensibility.Git.GitRevision[] revisions =
         [
             new(ObjectId.Parse(firstRevision)) { ParentIds = [ObjectId.Parse(firstParent)] },
             new(ObjectId.Parse(secondRevision)) { ParentIds = [ObjectId.Parse(secondParent)] },
@@ -129,7 +129,7 @@ public sealed class PatchWorkflowTests
         var outputDirectory = Path.Combine(Path.GetTempPath(), "patch output");
         var module = Substitute.For<IGitModule>();
         module.GetPathForGitExecution(outputDirectory).Returns(outputDirectory);
-        GitUIPluginInterfaces.GitRevision[] revisions =
+        GitExtensions.Extensibility.Git.GitRevision[] revisions =
         [
             new(ObjectId.Parse(firstRevision)) { ParentIds = [ObjectId.Parse(firstParent)] },
             new(ObjectId.Parse(secondRevision))

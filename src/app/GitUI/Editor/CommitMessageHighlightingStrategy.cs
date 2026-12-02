@@ -1,10 +1,7 @@
 ﻿using GitExtensions.Extensibility.Git;
 using GitExtUtils.GitUI.Theming;
+using ICSharpCode.TextEditor;
 using ICSharpCode.TextEditor.Document;
-using ICSharpCode.TextEditor.Document.HighlightingStrategy;
-using ICSharpCode.TextEditor.Document.LineManager;
-using ICSharpCode.TextEditor.Document.MarkerStrategy;
-using ICSharpCode.TextEditor.Gui;
 
 namespace GitUI.Editor;
 

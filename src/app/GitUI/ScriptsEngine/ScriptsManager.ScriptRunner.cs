@@ -58,7 +58,7 @@ internal partial class ScriptsManager
             while ((match = UserInputRegex.Match(arguments)).Success)
             {
                 var defaultValueMatch = match.Groups["defaultValue"];
-                var defaultValue = defaultValueMatch is null
+                (string? arguments, bool abort) defaultValue = defaultValueMatch is null
                     ? (string.Empty, false)
                     : ScriptOptionsParser.Parse(defaultValueMatch.Value ?? string.Empty, uiCommands, owner,
                         scriptOptionsProvider);

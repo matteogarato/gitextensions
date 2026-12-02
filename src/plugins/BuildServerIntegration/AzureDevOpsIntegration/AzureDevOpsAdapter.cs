@@ -72,7 +72,7 @@ Detail of the error:");
         }
     }
 
-    void IBuildServerAdapter.Initialize(IBuildServerWatcher buildServerWatcher, SettingsSource config,
+    public void Initialize(IBuildServerWatcher buildServerWatcher, SettingsSource config,
         Action openSettings, Func<ObjectId, bool>? isCommitInRevisionGrid = null)
     {
         if (_buildServerWatcher is not null)
@@ -114,13 +114,13 @@ Detail of the error:");
     /// <summary>
     ///     Gets a unique key which identifies this build server.
     /// </summary>
-    string IBuildServerAdapter.UniqueKey
+    public string UniqueKey
     {
         get => _settings?.ProjectUrl ??
                throw new InvalidOperationException($"{nameof(AzureDevOpsAdapter)} is not yet initialized");
     }
 
-    IObservable<BuildInfo> IBuildServerAdapter.GetFinishedBuildsSince(IScheduler scheduler, DateTime? sinceDate = null)
+    public IObservable<BuildInfo> GetFinishedBuildsSince(IScheduler scheduler, DateTime? sinceDate = null)
     {
         if (!_firstCallForFinishedBuildsWasIgnored)
         {
@@ -131,7 +131,7 @@ Detail of the error:");
         return GetBuilds(sinceDate);
     }
 
-    IObservable<BuildInfo> IBuildServerAdapter.GetRunningBuilds(IScheduler scheduler)
+    public IObservable<BuildInfo> GetRunningBuilds(IScheduler scheduler)
     {
         return GetBuilds(null, true);
     }
@@ -141,7 +141,7 @@ Detail of the error:");
         _buildsCache = null;
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _apiClient?.Dispose();
     }

@@ -44,7 +44,7 @@ public sealed class FileAssociatedIconProvider(IFileSystem fileSystem) : IFileAs
     ///     The method takes two parameters to performance reasons - the full path is established
     ///     only if the file type has not been processed already and the extensions is not cached.
     /// </remarks>
-    Icon? IFileAssociatedIconProvider.Get(string workingDirectory, string relativeFilePath)
+    public Icon? Get(string workingDirectory, string relativeFilePath)
     {
         var extension = Path.GetExtension(relativeFilePath);
         if (string.IsNullOrWhiteSpace(extension))

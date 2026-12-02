@@ -69,7 +69,7 @@ public sealed class IndexWatcher : IDisposable
     private FileSystemWatcher GitIndexWatcher { get; }
     private FileSystemWatcher RefsWatcher { get; }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _enabled = false;
         GitIndexWatcher.EnableRaisingEvents = false;

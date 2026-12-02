@@ -54,7 +54,7 @@ public sealed class CommitTemplateManager(
     /// <summary>
     ///     Gets the collection of all currently registered commit templates provided by plugins.
     /// </summary>
-    IEnumerable<CommitTemplateItem> ICommitTemplateManager.RegisteredTemplates
+    public IEnumerable<CommitTemplateItem> RegisteredTemplates
     {
         get
         {
@@ -77,7 +77,7 @@ public sealed class CommitTemplateManager(
     ///     Template file can be set by the following command:
     ///     <c>$ git config --global commit.template ~/.git_commit_msg.txt</c>
     /// </remarks>
-    string? ICommitTemplateManager.LoadGitCommitTemplate()
+    public string? LoadGitCommitTemplate()
     {
         var fileName = GetModule().GetEffectiveSetting("commit.template");
         if (string.IsNullOrEmpty(fileName))
@@ -100,7 +100,7 @@ public sealed class CommitTemplateManager(
     /// </summary>
     /// <param name="templateName">The name of the template.</param>
     /// <param name="templateText">The body of the template.</param>
-    void ICommitTemplateManager.Register(string templateName, Func<string> templateText, Image? icon,
+    public void Register(string templateName, Func<string> templateText, Image? icon,
         bool isRegex = false)
     {
         lock (_registeredTemplatesStorageSync)
@@ -117,7 +117,7 @@ public sealed class CommitTemplateManager(
     ///     Allows a plugin to unregister a commit template.
     /// </summary>
     /// <param name="templateName">The name of the template.</param>
-    void ICommitTemplateManager.Unregister(string templateName)
+    public void Unregister(string templateName)
     {
         lock (_registeredTemplatesStorageSync)
         {

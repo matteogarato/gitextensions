@@ -4,7 +4,7 @@ namespace GitUI.UserManual;
 
 public class StandardHtmlUserManual(string folder, string anchorName) : IProvideUserManual
 {
-    string IProvideUserManual.GetUrl()
+    public string GetUrl()
     {
         var subFolder = string.IsNullOrEmpty(folder) ? string.Empty : folder + ".html";
 

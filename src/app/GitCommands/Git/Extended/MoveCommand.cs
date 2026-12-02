@@ -7,13 +7,13 @@ namespace GitCommands.Git.Extended;
 public sealed class MoveCommand(IExecutable gitExecutable) : IExtendedCommand<MoveCommand.Arguments>
 #pragma warning restore SA1313 // ParameterNamesMustBeginWithLowerCaseLetter
 {
-    void IExtendedCommand<Arguments>.Execute(Arguments arguments)
+    public void Execute(Arguments arguments)
     {
         CreateDestinationFolder(arguments, gitExecutable.WorkingDir);
         gitExecutable.Execute(GetArgumentString(arguments));
     }
 
-    bool IExtendedCommand<Arguments>.Validate(Arguments arguments)
+    public bool Validate(Arguments arguments)
     {
         if (string.IsNullOrWhiteSpace(arguments.OldName)
             || string.IsNullOrWhiteSpace(arguments.NewName)

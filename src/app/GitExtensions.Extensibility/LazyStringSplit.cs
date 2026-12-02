@@ -59,14 +59,9 @@ public readonly struct LazyStringSplit : IEnumerable<string>
             Current = null!;
         }
 
-        private string Current { get; set; }
+        public string Current { get; private set; }
 
-        string IEnumerator<string>.Current
-        {
-            get => Current;
-        }
-
-        bool IEnumerator.MoveNext()
+        public bool MoveNext()
         {
             while (_index < _input.Length)
             {

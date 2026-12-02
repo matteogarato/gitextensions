@@ -1,4 +1,4 @@
-﻿using ConEmuWinForms;
+﻿using ConEmu.WinForms;
 
 namespace GitUI.Shells;
 
@@ -14,7 +14,7 @@ public class ShellProvider : IShellProvider
         return _shells;
     }
 
-    IShellDescriptor IShellProvider.GetShell(string? name)
+    public IShellDescriptor GetShell(string? name)
     {
         return _shells.FirstOrDefault(s => s.Name == name) ?? _defaultShell;
     }

@@ -6,27 +6,22 @@ using Avalonia.Media;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
+using GitUI.Editor;
 
 namespace GitUI.CommandsDialogs;
 
 /// <summary>
-///     Lists the files that differ between two revisions and shows the patch of the selected file.
+///     Lists the files that differ between two revisions or a revision and the working tree.
 /// </summary>
 public sealed class CompareRevisionsWindow : Window
 {
-    private readonly TextBox _diff = new()
-    {
-        Name = "txtCompareDiff",
-        AcceptsReturn = true,
-        IsReadOnly = true,
-        TextWrapping = TextWrapping.NoWrap,
-        FontFamily = "monospace"
-    };
+    private readonly FileViewer _diff = new() { Name = "compareDiffViewer" };
 
     private readonly CancellationTokenSequence _diffSequence = new();
     private readonly ListBox _files = new() { Name = "lstCompareFiles" };
     private readonly CancellationTokenSequence _filesSequence = new();
     private readonly ObjectId _firstId;
+    private readonly bool _isWorkingTree;
     private readonly IGitModule _module;
     private readonly ObjectId _secondId;
     private readonly ObjectId _secondParentId;
@@ -36,20 +31,35 @@ public sealed class CompareRevisionsWindow : Window
     ///     Initializes a new instance of the <see cref="CompareRevisionsWindow" /> class.
     /// </summary>
     /// <param name="module">The repository containing both revisions.</param>
-    /// <param name="first">The older revision.</param>
-    /// <param name="second">The newer revision.</param>
+    /// <param name="first">The baseline revision.</param>
+    /// <param name="second">The target revision.</param>
     public CompareRevisionsWindow(IGitModule module, GitRevision first, GitRevision second)
+        : this(module, first, second, false)
+    {
+    }
+
+    /// <summary>
+    ///     Initializes a comparison of a committed revision with the current working tree.
+    /// </summary>
+    /// <param name="module">The repository containing the revision and working tree.</param>
+    /// <param name="revision">The committed revision to compare against the working tree.</param>
+    public CompareRevisionsWindow(IGitModule module, GitRevision revision)
+        : this(module, ValidateCommittedRevision(revision), new GitRevision(ObjectId.WorkTreeId), true)
+    {
+    }
+
+    private CompareRevisionsWindow(IGitModule module, GitRevision first, GitRevision second, bool isWorkingTree)
     {
         ArgumentNullException.ThrowIfNull(module);
         ArgumentNullException.ThrowIfNull(first);
         ArgumentNullException.ThrowIfNull(second);
-
         _module = module;
         _firstId = first.ObjectId;
+        _isWorkingTree = isWorkingTree;
         _secondId = second.ObjectId;
         _secondParentId = second.FirstParentId;
         Title = string.Format(TranslatedStrings.CompareRevisionsWindowTitle, _firstId.ToShortString(),
-            _secondId.ToShortString());
+            _isWorkingTree ? TranslatedStrings.WorkingDirectory : _secondId.ToShortString());
         Width = 1000;
         Height = 700;
         MinWidth = 640;
@@ -65,6 +75,8 @@ public sealed class CompareRevisionsWindow : Window
             },
             false);
         _files.SelectionChanged += (_, _) => ThreadHelper.FileAndForget(LoadSelectedDiffAsync);
+        _diff.SetDiffOptionsEnabled(true);
+        _diff.DiffOptionsChanged += (_, _) => ThreadHelper.FileAndForget(LoadSelectedDiffAsync);
 
         Button close = new()
         {
@@ -107,8 +119,20 @@ public sealed class CompareRevisionsWindow : Window
             : $"{status}  {item.OldName} -> {item.Name}";
     }
 
+    private static GitRevision ValidateCommittedRevision(GitRevision revision)
+    {
+        ArgumentNullException.ThrowIfNull(revision);
+        if (revision.ObjectId.IsZeroOrArtificial)
+        {
+            throw new ArgumentException("A committed revision is required.", nameof(revision));
+        }
+
+        return revision;
+    }
+
     private async Task LoadFilesAsync()
     {
+        await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
         var cancellationToken = _filesSequence.Next();
         _status.Text = TranslatedStrings.LoadingData;
         try
@@ -140,7 +164,10 @@ public sealed class CompareRevisionsWindow : Window
         catch (Exception exception)
         {
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-            _status.Text = exception.ToStringWithData();
+            if (!cancellationToken.IsCancellationRequested)
+            {
+                _status.Text = exception.ToStringWithData();
+            }
         }
     }
 
@@ -150,11 +177,12 @@ public sealed class CompareRevisionsWindow : Window
         var cancellationToken = _diffSequence.Next();
         if (_files.SelectedItem is not GitItemStatus file)
         {
-            _diff.Text = string.Empty;
+            _diff.ViewPatch(string.Empty);
             return;
         }
 
-        _diff.Text = string.Empty;
+        _diff.ViewPatch(string.Empty);
+        string extraDiffArguments = _diff.ExtraDiffArguments;
         try
         {
             (var patch, var error) = await Task.Run(
@@ -163,16 +191,16 @@ public sealed class CompareRevisionsWindow : Window
                     _secondId,
                     file.Name,
                     file.OldName,
-                    string.Empty,
+                    extraDiffArguments,
                     _module.FilesEncoding,
                     false,
-                    true,
+                    !_isWorkingTree || file.IsTracked,
                     false,
                     GitCommandConfiguration.Default,
                     cancellationToken),
                 cancellationToken);
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
-            _diff.Text = error ?? patch?.Text ?? patch?.Header ?? string.Empty;
+            _diff.ViewPatch(error ?? patch?.Text ?? patch?.Header ?? string.Empty);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -182,7 +210,7 @@ public sealed class CompareRevisionsWindow : Window
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
             if (!cancellationToken.IsCancellationRequested)
             {
-                _diff.Text = exception.ToStringWithData();
+                _diff.ViewPatch(exception.ToStringWithData());
             }
         }
     }

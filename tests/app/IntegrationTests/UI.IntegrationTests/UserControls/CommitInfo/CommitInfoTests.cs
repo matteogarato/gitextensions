@@ -388,7 +388,7 @@ public class CommitInfoTests : IDisposable
             return _linkFactory.CreateBranchLink(noPrefixBranch);
         }
 
-        string ILinkFactory.CreateCommitLink(ObjectId objectId, string? linkText = null,
+        public string CreateCommitLink(ObjectId objectId, string? linkText = null,
             bool preserveGuidInLinkText = false)
         {
             return _linkFactory.CreateCommitLink(objectId, linkText, preserveGuidInLinkText);
@@ -409,7 +409,7 @@ public class CommitInfoTests : IDisposable
             return _linkFactory.CreateTagLink(tag);
         }
 
-        void ILinkFactory.ExecuteLink(string? linkUri, Action<CommandEventArgs>? handleInternalLink = null,
+        public void ExecuteLink(string? linkUri, Action<CommandEventArgs>? handleInternalLink = null,
             Action<string?>? showAll = null)
         {
             LastExecutedLinkUri = linkUri;

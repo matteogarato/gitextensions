@@ -34,17 +34,17 @@ public class ThemePathProvider : IThemePathProvider
         ThemeExtension = ".css";
     }
 
-    string IThemePathProvider.AppThemesDirectory { get; }
+    public string AppThemesDirectory { get; }
 
-    string? IThemePathProvider.UserThemesDirectory { get; }
+    public string? UserThemesDirectory { get; }
 
-    string IThemePathProvider.ThemeExtension { get; }
+    public string ThemeExtension { get; }
 
     /// <exception cref="InvalidOperationException">
     ///     Attempt to resolve a custom theme from a %UserAppData% folder in a portable version.
     /// </exception>
     /// <exception cref="FileNotFoundException">Theme does not exist.</exception>
-    string IThemePathProvider.GetThemePath(ThemeId id)
+    public string GetThemePath(ThemeId id)
     {
         string path;
         if (id.IsBuiltin)

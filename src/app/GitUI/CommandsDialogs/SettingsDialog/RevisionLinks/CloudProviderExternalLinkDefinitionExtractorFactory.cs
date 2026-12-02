@@ -3,7 +3,7 @@
 public sealed class
     CloudProviderExternalLinkDefinitionExtractorFactory : ICloudProviderExternalLinkDefinitionExtractorFactory
 {
-    ICloudProviderExternalLinkDefinitionExtractor? ICloudProviderExternalLinkDefinitionExtractorFactory.Get(
+    public ICloudProviderExternalLinkDefinitionExtractor? Get(
         CloudProviderKind cloudProviderKind)
     {
         return cloudProviderKind switch

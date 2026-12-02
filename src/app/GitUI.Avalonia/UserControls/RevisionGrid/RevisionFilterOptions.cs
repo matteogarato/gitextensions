@@ -11,7 +11,17 @@ public sealed record RevisionFilterOptions
 
     public string PathFilter { get; init; } = string.Empty;
 
+    public string BranchFilter { get; init; } = string.Empty;
+
     public bool HideMergeCommits { get; init; }
+
+    public bool IgnoreCase { get; init; } = true;
+
+    /// <summary>
+    ///     Gets an override for the commit limit, or <see langword="null" /> to use the configured default.
+    ///     Zero means unlimited.
+    /// </summary>
+    public int? CommitsLimit { get; init; }
 
     public bool ShowOnlyFirstParent { get; init; }
 

@@ -77,7 +77,7 @@ public sealed class LocalRepositoryManager(
     ///     <see cref="string.Empty" />.
     /// </exception>
     /// <exception cref="NotSupportedException"><paramref name="repositoryPath" /> is a URL.</exception>
-    async Task<IList<Repository>> IRepositoryManager.AddAsMostRecentAsync(string repositoryPath)
+    public async Task<IList<Repository>> AddAsMostRecentAsync(string repositoryPath)
     {
         if (string.IsNullOrWhiteSpace(repositoryPath))
         {
@@ -136,7 +136,7 @@ public sealed class LocalRepositoryManager(
     /// <param name="category">The new category, if it is supplied.</param>
     /// <returns>The current version of the list of favourite git repositories after the update.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="repository" /> is <see langword="null" />.</exception>
-    async Task<IList<Repository>> ILocalRepositoryManager.AssignCategoryAsync(Repository repository, string? category)
+    public async Task<IList<Repository>> AssignCategoryAsync(Repository repository, string? category)
     {
         ArgumentNullException.ThrowIfNull(repository);
 
@@ -175,7 +175,7 @@ public sealed class LocalRepositoryManager(
     ///     Loads the list of favourite local git repositories from a persistent storage.
     /// </summary>
     /// <returns>The list of favourite local git repositories.</returns>
-    async Task<IList<Repository>> ILocalRepositoryManager.LoadFavouriteHistoryAsync()
+    public async Task<IList<Repository>> LoadFavouriteHistoryAsync()
     {
         await TaskScheduler.Default;
 
@@ -195,7 +195,7 @@ public sealed class LocalRepositoryManager(
     ///     Loads the list of recently used local git repositories from a persistent storage.
     /// </summary>
     /// <returns>The list of recently used local git repositories.</returns>
-    async Task<IList<Repository>> IRepositoryManager.LoadRecentHistoryAsync()
+    public async Task<IList<Repository>> LoadRecentHistoryAsync()
     {
         await TaskScheduler.Default;
 
@@ -220,7 +220,7 @@ public sealed class LocalRepositoryManager(
     ///     <paramref name="repositoryPath" /> is <see langword="null" /> or
     ///     <see cref="string.Empty" />.
     /// </exception>
-    async Task<IList<Repository>> ILocalRepositoryManager.RemoveFavouriteAsync(string repositoryPath)
+    public async Task<IList<Repository>> RemoveFavouriteAsync(string repositoryPath)
     {
         if (string.IsNullOrWhiteSpace(repositoryPath))
         {
@@ -255,7 +255,7 @@ public sealed class LocalRepositoryManager(
     ///     <paramref name="repositoryPath" /> is <see langword="null" /> or
     ///     <see cref="string.Empty" />.
     /// </exception>
-    async Task<IList<Repository>> IRepositoryManager.RemoveRecentAsync(string repositoryPath)
+    public async Task<IList<Repository>> RemoveRecentAsync(string repositoryPath)
     {
         if (string.IsNullOrWhiteSpace(repositoryPath))
         {
@@ -286,7 +286,7 @@ public sealed class LocalRepositoryManager(
     /// <param name="repositoryHistory">A list of favourite git repositories.</param>
     /// <returns>An awaitable task.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="repositoryHistory" /> is <see langword="null" />.</exception>
-    async Task ILocalRepositoryManager.SaveFavouriteHistoryAsync(IEnumerable<Repository> repositoryHistory)
+    public async Task SaveFavouriteHistoryAsync(IEnumerable<Repository> repositoryHistory)
     {
         ArgumentNullException.ThrowIfNull(repositoryHistory);
 
@@ -304,7 +304,7 @@ public sealed class LocalRepositoryManager(
     ///     <see cref="Settings.AppSettings.RecentRepositoriesHistorySize" /> setting.
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="repositoryHistory" /> is <see langword="null" />.</exception>
-    async Task IRepositoryManager.SaveRecentHistoryAsync(IEnumerable<Repository> repositoryHistory)
+    public async Task SaveRecentHistoryAsync(IEnumerable<Repository> repositoryHistory)
     {
         ArgumentNullException.ThrowIfNull(repositoryHistory);
 
@@ -313,7 +313,7 @@ public sealed class LocalRepositoryManager(
             AdjustHistorySize(repositoryHistory, AppSettings.RecentRepositoriesHistorySize));
     }
 
-    async Task ILocalRepositoryManager.RemoveInvalidRepositoriesAsync(Func<string, bool> predicate)
+    public async Task RemoveInvalidRepositoriesAsync(Func<string, bool> predicate)
     {
         ArgumentNullException.ThrowIfNull(predicate);
 

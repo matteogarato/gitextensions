@@ -274,7 +274,7 @@ public sealed class GitStatusMonitor : IDisposable
 
     private IGitUiCommandsSource? UiCommandsSource { get; set; }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         if (_disposed)
         {

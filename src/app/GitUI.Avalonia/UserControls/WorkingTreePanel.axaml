@@ -27,6 +27,10 @@
                 </WrapPanel>
             </StackPanel>
         </ScrollViewer>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="4" Spacing="8">
+            <CheckBox x:Name="chkShowIndexFlaggedFiles" />
+            <CheckBox x:Name="chkShowIgnoredFiles" />
+        </StackPanel>
         <TabControl x:Name="statusTabs">
             <TabItem x:Name="unstagedTab">
                 <DockPanel Margin="4">

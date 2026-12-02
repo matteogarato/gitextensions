@@ -29,8 +29,8 @@ public class ChoiceSetting : ISetting
         set => settings.SetString(Name, value);
     }
 
-    string ISetting.Name { get; }
-    string ISetting.Caption { get; }
+    public string Name { get; }
+    public string Caption { get; }
 
     public string? ValueOrDefault(SettingsSource settings)
     {

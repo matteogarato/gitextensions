@@ -9,11 +9,11 @@ public sealed class CommitPickWorkflowTests
 {
     private static readonly ObjectId _id = ObjectId.Parse("0123456789abcdef0123456789abcdef01234567");
 
-    private static (IGitModule Module, GitUIPluginInterfaces.GitRevision Revision) Create(bool isMerge)
+    private static (IGitModule Module, GitExtensions.Extensibility.Git.GitRevision Revision) Create(bool isMerge)
     {
         var module = Substitute.For<IGitModule>();
         module.IsMerge(_id).Returns(isMerge);
-        return (module, new GitUIPluginInterfaces.GitRevision(_id));
+        return (module, new GitExtensions.Extensibility.Git.GitRevision(_id));
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public sealed class CommitPickWorkflowTests
 
             Git(directory,
                 CommitPickWorkflow.BuildCherryPick(module,
-                    new GitUIPluginInterfaces.GitRevision(ObjectId.Parse(mergeCommit)), mainlineParent: 2).ToString());
+                    new GitExtensions.Extensibility.Git.GitRevision(ObjectId.Parse(mergeCommit)), mainlineParent: 2).ToString());
 
             File.Exists(Path.Combine(directory, "feature.txt")).Should().BeTrue();
             File.Exists(Path.Combine(directory, "main.txt")).Should().BeTrue();
@@ -98,7 +98,7 @@ public sealed class CommitPickWorkflowTests
             Git(directory, "checkout -q --detach " + mergeCommit);
             Git(directory,
                 CommitPickWorkflow.BuildRevert(module,
-                    new GitUIPluginInterfaces.GitRevision(ObjectId.Parse(mergeCommit)), mainlineParent: 2).ToString());
+                    new GitExtensions.Extensibility.Git.GitRevision(ObjectId.Parse(mergeCommit)), mainlineParent: 2).ToString());
             File.Exists(Path.Combine(directory, "feature.txt")).Should().BeTrue();
             File.Exists(Path.Combine(directory, "main.txt")).Should().BeFalse();
         }
@@ -141,8 +141,8 @@ public sealed class CommitPickWorkflowTests
     public void CanApply_should_reject_missing_and_artificial_revisions()
     {
         CommitPickWorkflow.CanApply(null).Should().BeFalse();
-        CommitPickWorkflow.CanApply(new GitUIPluginInterfaces.GitRevision(ObjectId.WorkTreeId)).Should().BeFalse();
-        CommitPickWorkflow.CanApply(new GitUIPluginInterfaces.GitRevision(_id)).Should().BeTrue();
+        CommitPickWorkflow.CanApply(new GitExtensions.Extensibility.Git.GitRevision(ObjectId.WorkTreeId)).Should().BeFalse();
+        CommitPickWorkflow.CanApply(new GitExtensions.Extensibility.Git.GitRevision(_id)).Should().BeTrue();
     }
 
     [Fact]
@@ -161,8 +161,8 @@ public sealed class CommitPickWorkflowTests
     {
         var newest = ObjectId.Parse("1111111111111111111111111111111111111111");
         var oldest = ObjectId.Parse("2222222222222222222222222222222222222222");
-        GitUIPluginInterfaces.GitRevision[] gridOrder =
-            [new GitUIPluginInterfaces.GitRevision(newest), new GitUIPluginInterfaces.GitRevision(oldest)];
+        GitExtensions.Extensibility.Git.GitRevision[] gridOrder =
+            [new GitExtensions.Extensibility.Git.GitRevision(newest), new GitExtensions.Extensibility.Git.GitRevision(oldest)];
 
         ((string)CommitPickWorkflow.BuildCherryPickSequence(gridOrder, recordOrigin: true)).Should()
             .Be($"cherry-pick -x {oldest} {newest}");
@@ -176,14 +176,14 @@ public sealed class CommitPickWorkflowTests
         var module = Substitute.For<IGitModule>();
         var merge = ObjectId.Parse("3333333333333333333333333333333333333333");
         module.IsMerge(merge).Returns(true);
-        GitUIPluginInterfaces.GitRevision regular = new(_id);
+        GitExtensions.Extensibility.Git.GitRevision regular = new(_id);
 
         CommitPickWorkflow.CanApplySequence(module, [regular]).Should().BeFalse();
-        CommitPickWorkflow.CanApplySequence(module, [regular, new GitUIPluginInterfaces.GitRevision(merge)]).Should()
+        CommitPickWorkflow.CanApplySequence(module, [regular, new GitExtensions.Extensibility.Git.GitRevision(merge)]).Should()
             .BeFalse();
         CommitPickWorkflow.CanApplySequence(module,
         [
-            regular, new GitUIPluginInterfaces.GitRevision(ObjectId.Parse("4444444444444444444444444444444444444444"))
+            regular, new GitExtensions.Extensibility.Git.GitRevision(ObjectId.Parse("4444444444444444444444444444444444444444"))
         ]).Should().BeTrue();
     }
 }

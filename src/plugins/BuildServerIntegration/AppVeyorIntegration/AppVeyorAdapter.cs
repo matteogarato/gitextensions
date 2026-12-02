@@ -41,7 +41,7 @@ internal sealed class AppVeyorAdapter : IBuildServerAdapter
     private Func<ObjectId, bool>? _isCommitInRevisionGrid;
     private bool _shouldLoadTestResults;
 
-    void IBuildServerAdapter.Initialize(
+    public void Initialize(
         IBuildServerWatcher buildServerWatcher,
         SettingsSource config,
         Action openSettings,
@@ -157,7 +157,7 @@ internal sealed class AppVeyorAdapter : IBuildServerAdapter
     /// <summary>
     ///     Gets a unique key which identifies this build server.
     /// </summary>
-    string IBuildServerAdapter.UniqueKey
+    public string UniqueKey
     {
         get
         {
@@ -166,19 +166,19 @@ internal sealed class AppVeyorAdapter : IBuildServerAdapter
         }
     }
 
-    IObservable<BuildInfo> IBuildServerAdapter.GetFinishedBuildsSince(IScheduler scheduler, DateTime? sinceDate = null)
+    public IObservable<BuildInfo> GetFinishedBuildsSince(IScheduler scheduler, DateTime? sinceDate = null)
     {
         // AppVeyor api is different than TeamCity one and all build results are fetch in one call without
         // filter parameters possible (so this call is useless!)
         return Observable.Empty<BuildInfo>();
     }
 
-    IObservable<BuildInfo> IBuildServerAdapter.GetRunningBuilds(IScheduler scheduler)
+    public IObservable<BuildInfo> GetRunningBuilds(IScheduler scheduler)
     {
         return GetBuilds(scheduler);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _httpClientAppVeyor?.Dispose();
     }

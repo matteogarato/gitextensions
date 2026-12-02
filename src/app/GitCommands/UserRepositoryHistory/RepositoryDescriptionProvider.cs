@@ -48,7 +48,7 @@ public sealed class RepositoryDescriptionProvider(IGitDirectoryResolver gitDirec
     /// </summary>
     /// <param name="repositoryDir">Path to repository.</param>
     /// <returns>Short name for repository.</returns>
-    string IRepositoryDescriptionProvider.Get(string repositoryDir, Func<string, bool>? isValidGitWorkingDir)
+    public string Get(string repositoryDir, Func<string, bool>? isValidGitWorkingDir)
     {
         isValidGitWorkingDir ??= GitModule.IsValidGitWorkingDir;
 
@@ -98,7 +98,7 @@ public sealed class RepositoryDescriptionProvider(IGitDirectoryResolver gitDirec
         }
     }
 
-    string IRepositoryDescriptionProvider.GetDescriptiveUnique(string repositoryDir)
+    public string GetDescriptiveUnique(string repositoryDir)
     {
         const int maxDescriptiveLength = 25;
         var descriptive = Get(repositoryDir, isValidGitWorkingDir: default);

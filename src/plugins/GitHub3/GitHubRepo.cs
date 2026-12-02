@@ -7,12 +7,12 @@ public class GitHubRepo(Repository repo) : IHostedRepository
 {
     private Repository _repo = repo;
 
-    string? IHostedRepository.Owner
+    public string? Owner
     {
         get => _repo.Owner?.Login;
     }
 
-    string IHostedRepository.Name
+    public string Name
     {
         get => _repo.Name;
     }
@@ -143,7 +143,7 @@ public class GitHubRepo(Repository repo) : IHostedRepository
         return pullRequest.Number;
     }
 
-    GitProtocol IHostedRepository.CloneProtocol { get; set; } = GitProtocol.Ssh;
+    public GitProtocol CloneProtocol { get; set; } = GitProtocol.Ssh;
 
     IReadOnlyList<GitProtocol> IHostedRepository.SupportedCloneProtocols { get; set; } =
         new[] { GitProtocol.Ssh, GitProtocol.Https };

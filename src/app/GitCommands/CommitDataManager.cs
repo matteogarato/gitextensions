@@ -61,7 +61,7 @@ public sealed class CommitDataManager(Func<IGitModule> getModule) : ICommitDataM
         remove => RevisionDetailsLoaded -= value;
     }
 
-    void ICommitDataManager.InitiateDelayedLoadingOfDetails(GitRevision revision)
+    public void InitiateDelayedLoadingOfDetails(GitRevision revision)
     {
         var cancellationToken = _cancellationTokenSequence.Next();
         ThreadHelper.FileAndForget(async () =>
@@ -75,7 +75,7 @@ public sealed class CommitDataManager(Func<IGitModule> getModule) : ICommitDataM
         });
     }
 
-    void ICommitDataManager.UpdateBodyAndNotes(GitRevision revision)
+    public void UpdateBodyAndNotes(GitRevision revision)
     {
         var appendNotesOnly = revision.Body is not null;
         const string bodyAndNotesFormat = $"%B{RevisionReader.NotesFormat}";
@@ -110,7 +110,7 @@ public sealed class CommitDataManager(Func<IGitModule> getModule) : ICommitDataM
         }
     }
 
-    CommitData? ICommitDataManager.GetCommitData(string commitId, bool includeNotes = false)
+    public CommitData? GetCommitData(string commitId, bool includeNotes = false)
     {
         var revision =
             new RevisionReader(GetModule(), true).GetRevision(commitId, includeNotes, false, default);
@@ -119,7 +119,7 @@ public sealed class CommitDataManager(Func<IGitModule> getModule) : ICommitDataM
             : null;
     }
 
-    CommitData ICommitDataManager.CreateFromRevision(GitRevision revision, IReadOnlyList<ObjectId>? children)
+    public CommitData CreateFromRevision(GitRevision revision, IReadOnlyList<ObjectId>? children)
     {
         ArgumentNullException.ThrowIfNull(revision);
 

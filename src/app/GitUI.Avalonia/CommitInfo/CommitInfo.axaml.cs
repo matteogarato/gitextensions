@@ -1,4 +1,5 @@
-﻿using GitUI.Compat;
+﻿using GitExtensions.Extensibility.Git;
+using GitUI.Compat;
 
 namespace GitUI.CommitInfo;
 

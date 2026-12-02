@@ -36,9 +36,9 @@ public sealed class MouseWheelRedirector : IMessageFilter
 
     bool IMessageFilter.PreFilterMessage(ref Message m)
     {
-        const int wmMousewheel = 0x20a;
-        const int wmMousehwheel = 0x20e;
-        if (m.Msg != wmMousewheel && m.Msg != wmMousehwheel)
+        const int mouseWheelMessage = 0x20a;
+        const int mouseHorizontalWheelMessage = 0x20e;
+        if (m.Msg != mouseWheelMessage && m.Msg != mouseHorizontalWheelMessage)
         {
             return false;
         }

@@ -60,7 +60,7 @@ public static class MessageBoxes
     /// </summary>
     public static void ShowError(IWin32Window? owner, string text, string? caption = null)
     {
-        Show(owner, text, caption ?? "Error", MessageBoxButtons.Ok, MessageBoxIcon.Error);
+        Show(owner, text, caption ?? "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
     }
 
     /// <summary>

@@ -25,7 +25,7 @@ internal class CredentialsManager : ICredentialsManager
 
     private static ConcurrentDictionary<string, NetworkCredential?> Credentials { get; } = new();
 
-    void ICredentialsManager.Save()
+    public void Save()
     {
         List<KeyValuePair<string, NetworkCredential?>> credentials = [.. Credentials];
         if (credentials.Count < 1)

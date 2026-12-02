@@ -6,7 +6,7 @@ partial class FileStatusList
 {
     internal sealed class StatusSorter : IStatusSorter
     {
-        TreeNode IStatusSorter.CreateTreeSortedByPath(IEnumerable<GitItemStatus> statuses, bool flat,
+        public TreeNode CreateTreeSortedByPath(IEnumerable<GitItemStatus> statuses, bool flat,
             bool mergeSingleItemsWithFolder, Func<GitItemStatus, TreeNode> createNode)
         {
             var root = CreateParent(RelativePath.From(""));
@@ -59,7 +59,7 @@ partial class FileStatusList
         {
             var a = $"{relativePathA}/";
             var b = $"{relativePathB}/";
-            for (var commonEnd = 0;; ++commonEnd)
+            for (var commonEnd = 0; ; ++commonEnd)
             {
                 if (commonEnd >= a.Length || commonEnd >= b.Length || a[commonEnd] != b[commonEnd])
                 {
@@ -128,7 +128,7 @@ partial class FileStatusList
 
         private sealed class PathFirstComparer : IComparer<GitItemStatus>
         {
-            int IComparer<GitItemStatus>.Compare(GitItemStatus? l, GitItemStatus? r)
+            public int Compare(GitItemStatus? l, GitItemStatus? r)
             {
                 return (l, r) switch
                 {

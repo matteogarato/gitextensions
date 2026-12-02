@@ -20,6 +20,7 @@
                     <MenuItem x:Name="deleteIndexLockToolStripMenuItem" />
                 </MenuItem>
                 <MenuItem x:Name="cleanupRepositoryMenuItem" />
+                <MenuItem x:Name="sparseCheckoutMenuItem" />
                 <MenuItem x:Name="reflogMenuItem" />
                 <MenuItem x:Name="dashboardMenuItem" />
                 <MenuItem x:Name="goToCommitMenuItem" InputGesture="Ctrl+G" />
@@ -32,7 +33,15 @@
             </MenuItem>
             <MenuItem x:Name="commandsToolStripMenuItem" Header="_Commands">
                 <MenuItem x:Name="commitMenuItem" InputGesture="Ctrl+K" />
+                <MenuItem x:Name="addFilesMenuItem" />
                 <MenuItem x:Name="userScriptsMenuItem" />
+                <MenuItem x:Name="bisectMenuItem">
+                    <MenuItem x:Name="bisectStartMenuItem" />
+                    <MenuItem x:Name="bisectGoodMenuItem" />
+                    <MenuItem x:Name="bisectBadMenuItem" />
+                    <MenuItem x:Name="bisectSkipMenuItem" />
+                    <MenuItem x:Name="bisectStopMenuItem" />
+                </MenuItem>
                 <Separator />
                 <MenuItem x:Name="formatPatchMenuItem" />
                 <MenuItem x:Name="applyPatchMenuItem" />
@@ -52,6 +61,9 @@
                 <MenuItem x:Name="pushOptionsMenuItem" />
             </MenuItem>
             <MenuItem x:Name="viewToolStripMenuItem">
+                <MenuItem x:Name="showLeftPanelMenuItem" ToggleType="CheckBox" />
+                <MenuItem x:Name="showSplitViewMenuItem" ToggleType="CheckBox" />
+                <Separator />
                 <MenuItem x:Name="lightThemeMenuItem" ToggleType="Radio" GroupName="ApplicationTheme" />
                 <MenuItem x:Name="darkThemeMenuItem" ToggleType="Radio" GroupName="ApplicationTheme" />
                 <MenuItem x:Name="systemThemeMenuItem" ToggleType="Radio" GroupName="ApplicationTheme" />
@@ -60,6 +72,12 @@
                 <MenuItem x:Name="settingsMenuItem" />
                 <MenuItem x:Name="commandLogMenuItem" Header="Git Command Log" />
                 <MenuItem x:Name="diffToolWorkingTreeMenuItem" />
+            </MenuItem>
+            <MenuItem x:Name="helpMenuItem">
+                <MenuItem x:Name="userManualMenuItem" />
+                <MenuItem x:Name="changeLogMenuItem" />
+                <MenuItem x:Name="donateMenuItem" />
+                <MenuItem x:Name="aboutMenuItem" />
             </MenuItem>
         </Menu>
         <StackPanel x:Name="repositoryInfoPanel" DockPanel.Dock="Top" Margin="8,6" Spacing="2">
@@ -90,11 +108,11 @@
         <Grid Margin="8,0,8,8">
             <Grid x:Name="repositoryWorkspace" ColumnDefinitions="240,4,*">
                 <leftpanel:RepoObjectsTree x:Name="repoObjectsTree" Grid.Column="0" />
-                <GridSplitter Grid.Column="1" Background="Transparent" ResizeDirection="Columns" />
-                <Grid Grid.Column="2" RowDefinitions="3*,4,2*">
+                <GridSplitter x:Name="leftPanelSplitter" Grid.Column="1" Background="Transparent" ResizeDirection="Columns" />
+                <Grid x:Name="revisionWorkspace" Grid.Column="2" RowDefinitions="3*,4,2*">
                     <revisionGrid:RevisionGridControl x:Name="RevisionGrid" Grid.Row="0" />
-                    <GridSplitter Grid.Row="1" Background="Transparent" ResizeDirection="Rows" />
-                    <Grid Grid.Row="2" ColumnDefinitions="380,4,*">
+                    <GridSplitter x:Name="detailsSplitter" Grid.Row="1" Background="Transparent" ResizeDirection="Rows" />
+                    <Grid x:Name="detailsPanel" Grid.Row="2" ColumnDefinitions="380,4,*">
                         <Grid Grid.Column="0" RowDefinitions="Auto,*">
                             <commitinfo:CommitInfo x:Name="CommitInfo" Grid.Row="0" MaxHeight="180" />
                             <TabControl x:Name="fileListTabs" Grid.Row="1">
@@ -103,6 +121,13 @@
                                 </TabItem>
                                 <TabItem x:Name="revisionTreeTab">
                                     <userControls:RevisionFileTreePanel x:Name="revisionFileTree" />
+                                </TabItem>
+                                <TabItem x:Name="signatureTab" IsVisible="False">
+                                    <Grid RowDefinitions="Auto,*" Margin="4">
+                                        <TextBlock x:Name="lblSignatureStatus" TextWrapping="Wrap" Margin="4" />
+                                        <TextBox x:Name="txtSignatureDetails" Grid.Row="1" IsReadOnly="True"
+                                                 AcceptsReturn="True" TextWrapping="Wrap" />
+                                    </Grid>
                                 </TabItem>
                                 <TabItem x:Name="workingTreeTab">
                                     <userControls:WorkingTreePanel x:Name="workingTreePanel" />

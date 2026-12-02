@@ -1,6 +1,7 @@
 ﻿using CommonTestUtils;
 using CommonTestUtils.MEF;
 using GitExtensions.Extensibility.Settings;
+using GitUI;
 using GitUI.CommandsDialogs.SettingsDialog;
 using GitUI.CommandsDialogs.SettingsDialog.Pages;
 using GitUIPluginInterfaces;
@@ -47,7 +48,7 @@ public class BuildServerIntegrationSettingsPageTestsWithPlugins : IDisposable
             await AsyncTestHelper.JoinPendingOperationsAsync(AsyncTestHelper.UnexpectedTimeout);
 
             _settingsPage.GetTestAccessor().BuildServerType.Items.Count.Should()
-                .Be( /* default None + GenericBuildServerMock */2);
+                .Be(/* default None + GenericBuildServerMock */2);
             _settingsPage.GetTestAccessor().BuildServerType.SelectedIndex.Should().Be(0);
             _settingsPage.GetTestAccessor().BuildServerType.Items[1].Should().Be("GenericBuildServerMock");
         });
@@ -80,7 +81,7 @@ public class BuildServerIntegrationSettingsPageTestsWithPlugins : IDisposable
 
                 _settingsPage =
                     SettingsPageBase.Create<BuildServerIntegrationSettingsPage>(_form,
-                        GitUICommands.EmptyServiceProvider);
+                        GitUiCommands.EmptyServiceProvider);
                 _settingsPage.Dock = DockStyle.Fill;
 
                 _form.Controls.Add(_settingsPage);

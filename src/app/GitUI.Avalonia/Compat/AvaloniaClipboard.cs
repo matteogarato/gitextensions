@@ -14,7 +14,7 @@ public sealed class AvaloniaClipboard(IClassicDesktopStyleApplicationLifetime de
         get => desktop.MainWindow?.Clipboard;
     }
 
-    void IShimClipboard.SetText(string text)
+    public void SetText(string text)
     {
         DispatcherPump.Wait(async () =>
         {
@@ -27,7 +27,7 @@ public sealed class AvaloniaClipboard(IClassicDesktopStyleApplicationLifetime de
         });
     }
 
-    string IShimClipboard.GetText()
+    public string GetText()
     {
         return DispatcherPump.Wait(async () =>
         {
@@ -40,7 +40,7 @@ public sealed class AvaloniaClipboard(IClassicDesktopStyleApplicationLifetime de
         });
     }
 
-    bool IShimClipboard.ContainsText()
+    public bool ContainsText()
     {
         return GetText().Length > 0;
     }

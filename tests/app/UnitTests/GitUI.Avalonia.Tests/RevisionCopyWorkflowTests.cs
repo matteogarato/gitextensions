@@ -10,7 +10,7 @@ public sealed class RevisionCopyWorkflowTests
     [Fact]
     public void Format_should_return_full_and_short_hash()
     {
-        GitUIPluginInterfaces.GitRevision revision = new(_id) { Subject = "Fix" };
+        GitExtensions.Extensibility.Git.GitRevision revision = new(_id) { Subject = "Fix" };
 
         RevisionCopyWorkflow.Format([revision], RevisionCopyKind.FullHash).Should().Be(_id.ToString());
         RevisionCopyWorkflow.Format([revision], RevisionCopyKind.ShortHash).Should().Be(_id.ToShortString());
@@ -21,8 +21,8 @@ public sealed class RevisionCopyWorkflowTests
     [Fact]
     public void Format_should_join_multiple_revisions_one_per_line_and_include_author_email()
     {
-        GitUIPluginInterfaces.GitRevision first = new(_id) { Subject = "A", Author = "Ann", AuthorEmail = "ann@x.org" };
-        GitUIPluginInterfaces.GitRevision second = new(_id) { Subject = "B", Author = "Bob" };
+        GitExtensions.Extensibility.Git.GitRevision first = new(_id) { Subject = "A", Author = "Ann", AuthorEmail = "ann@x.org" };
+        GitExtensions.Extensibility.Git.GitRevision second = new(_id) { Subject = "B", Author = "Bob" };
 
         RevisionCopyWorkflow.Format([first, second], RevisionCopyKind.Subject).Should()
             .Be("A" + Environment.NewLine + "B");

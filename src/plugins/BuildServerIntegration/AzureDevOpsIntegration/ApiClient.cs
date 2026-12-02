@@ -59,7 +59,7 @@ public sealed class ApiClient : IDisposable
         _httpClient.BaseAddress = new Uri(projectUrl.EndsWith('/') ? projectUrl + "_apis/" : projectUrl + "/_apis/");
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _httpClient?.Dispose();
     }

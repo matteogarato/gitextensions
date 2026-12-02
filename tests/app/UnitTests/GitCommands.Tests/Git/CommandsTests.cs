@@ -220,7 +220,7 @@ public partial class CommandsTests
         GitCommands.Git.Commands.Clone("from", "to", PathUtil.ToPosixPath, isSingleBranch: false).Arguments.Should()
             .Be("clone -v --no-single-branch --progress \"from\" \"to\"");
         GitCommands.Git.Commands.Clone("from", "to", PathUtil.ToPosixPath, branch: "branch").Arguments.Should()
-            .Be("clone -v --progress --branch branch \"from\" \"to\"");
+            .Be("clone -v --progress --branch \"branch\" \"from\" \"to\"");
         GitCommands.Git.Commands.Clone("from", "to", PathUtil.ToPosixPath, branch: null).Arguments.Should()
             .Be("clone -v --progress --no-checkout \"from\" \"to\"");
     }

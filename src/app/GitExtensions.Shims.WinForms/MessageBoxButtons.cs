@@ -6,6 +6,7 @@
 public enum MessageBoxButtons
 {
     Ok = 0,
+    OK = Ok,
     OkCancel = 1,
     AbortRetryIgnore = 2,
     YesNoCancel = 3,

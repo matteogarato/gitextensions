@@ -50,9 +50,9 @@ public sealed partial class GitTreeParser : IGitTreeParser
     [GeneratedRegex(@"^(?<mode>\d{6}) (?<objectid>[0-9a-f]{40}) (?:[0-9])\t(?<name>.+)$", RegexOptions.ExplicitCapture)]
     private static partial Regex LsFilesLineRegex { get; }
 
-    string IGitTreeParser.GitTreeFormat { get; } = "%(objectmode) %(objecttype) %(objectname)%x09%(path)";
+    public string GitTreeFormat { get; } = "%(objectmode) %(objecttype) %(objectname)%x09%(path)";
 
-    IEnumerable<GitItem> IGitTreeParser.Parse(string? tree)
+    public IEnumerable<GitItem> Parse(string? tree)
     {
         if (string.IsNullOrWhiteSpace(tree))
         {
@@ -69,7 +69,7 @@ public sealed partial class GitTreeParser : IGitTreeParser
         }
     }
 
-    GitItem? IGitTreeParser.ParseSingle(string? rawItem)
+    public GitItem? ParseSingle(string? rawItem)
     {
         if (rawItem is null)
         {
@@ -80,7 +80,7 @@ public sealed partial class GitTreeParser : IGitTreeParser
         return match.Success ? ParseSingleFromSuccessfulMatch(match) : null;
     }
 
-    IEnumerable<GitItem> IGitTreeParser.ParseLsFiles(string? tree)
+    public IEnumerable<GitItem> ParseLsFiles(string? tree)
     {
         if (string.IsNullOrWhiteSpace(tree))
         {

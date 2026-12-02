@@ -33,13 +33,13 @@ public partial class AheadBehindDataProvider(Func<IExecutable> getGitExecutable)
         RegexOptions.Multiline | RegexOptions.IgnorePatternWhitespace | RegexOptions.ExplicitCapture)]
     private static partial Regex AheadBehindRegex { get; }
 
-    void IAheadBehindDataProvider.ResetCache()
+    public void ResetCache()
     {
         _lazyData = null;
         _branchName = null;
     }
 
-    IReadOnlyDictionary<string, AheadBehindData>? IAheadBehindDataProvider.GetData(string branchName = "")
+    public IReadOnlyDictionary<string, AheadBehindData>? GetData(string branchName = "")
     {
         if (!AppSettings.ShowAheadBehindData)
         {

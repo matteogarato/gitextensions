@@ -91,7 +91,7 @@ public sealed partial class GitModuleTestHelper : IDisposable
     /// </summary>
     public string TemporaryPath { get; }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         try
         {

@@ -41,7 +41,7 @@ public sealed class RepositoryHistoryMigrator(IRepositoryStorage repositoryStora
     ///     <c>changed</c> is <see langword="true" />, if the migration has taken place; otherwise <see langword="false" />.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="currentHistory" /> is <see langword="null" />.</exception>
-    async Task<(IList<Current.Repository> history, bool changed)> IRepositoryHistoryMigrator.MigrateAsync(
+    public async Task<(IList<Current.Repository> history, bool changed)> MigrateAsync(
         IEnumerable<Current.Repository> currentHistory)
     {
         ArgumentNullException.ThrowIfNull(currentHistory);

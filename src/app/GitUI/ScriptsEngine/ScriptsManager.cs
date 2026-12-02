@@ -4,6 +4,7 @@ using System.Xml;
 using System.Xml.Serialization;
 using GitCommands.Settings;
 using GitExtensions.Extensibility.Git;
+using ResourceManager;
 
 namespace GitUI.ScriptsEngine;
 
@@ -13,7 +14,7 @@ internal sealed partial class ScriptsManager : IScriptsManager, IScriptsRunner
     private static readonly XmlSerializer _serializer = new(typeof(BindingList<ScriptInfo>));
     private BindingList<ScriptInfo>? _scripts;
 
-    BindingList<ScriptInfo> IScriptsManager.GetScripts()
+    public BindingList<ScriptInfo> GetScripts()
     {
         if (_scripts is null)
         {
@@ -37,7 +38,7 @@ internal sealed partial class ScriptsManager : IScriptsManager, IScriptsRunner
         }
     }
 
-    ScriptInfo? IScriptsManager.GetScript(int scriptId)
+    public ScriptInfo? GetScript(int scriptId)
     {
         foreach (var script in GetScripts())
         {
@@ -50,7 +51,7 @@ internal sealed partial class ScriptsManager : IScriptsManager, IScriptsRunner
         return null;
     }
 
-    string IScriptsManager.SerializeIntoXml()
+    public string SerializeIntoXml()
     {
         try
         {
@@ -67,7 +68,8 @@ internal sealed partial class ScriptsManager : IScriptsManager, IScriptsRunner
         }
     }
 
-    bool IScriptsRunner.RunEventScripts<THostForm>(ScriptEvent scriptEvent, THostForm form)
+    public bool RunEventScripts<THostForm>(ScriptEvent scriptEvent, THostForm form)
+        where THostForm : IGitModuleForm, IScriptOptionsForm, IWin32Window
     {
         foreach (var script in GetScripts()
                      .Where(scriptInfo => scriptInfo.Enabled && scriptInfo.OnEvent == scriptEvent))
@@ -82,7 +84,7 @@ internal sealed partial class ScriptsManager : IScriptsManager, IScriptsRunner
         return true;
     }
 
-    bool IScriptsRunner.RunScript(ScriptInfo scriptInfo, IWin32Window owner, IGitUiCommands commands,
+    public bool RunScript(ScriptInfo scriptInfo, IWin32Window owner, IGitUiCommands commands,
         IScriptOptionsProvider scriptOptionsProvider)
     {
         return ScriptRunner.RunScript(scriptInfo, owner, commands, scriptOptionsProvider);

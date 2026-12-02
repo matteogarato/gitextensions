@@ -17,7 +17,7 @@ public sealed class FilteredGitRefsProvider : IFilteredGitRefsProvider
     }
 
     /// <inherit />
-    IReadOnlyList<IGitRef> IFilteredGitRefsProvider.GetRefs(RefsFilter filter)
+    public IReadOnlyList<IGitRef> GetRefs(RefsFilter filter)
     {
         if (filter == RefsFilter.NoFilter)
         {

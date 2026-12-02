@@ -1,5 +1,5 @@
 ﻿using System.Diagnostics;
-using ConEmuWinForms;
+using ConEmu.WinForms;
 using GitCommands.Settings;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;

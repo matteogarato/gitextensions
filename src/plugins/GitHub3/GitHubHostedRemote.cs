@@ -27,19 +27,19 @@ internal sealed class GitHubHostedRemote(string name, string owner, string remot
     ///     Owner of the remote repository, in
     ///     git@github.com:mabako/Git.hub.git this is 'mabako'
     /// </summary>
-    string IHostedRemote.Owner { get; } = owner;
+    public string Owner { get; } = owner;
 
     /// <summary>
     ///     Name of the remote repository, in
     ///     git@github.com:mabako/Git.hub.git this is 'Git.hub'
     /// </summary>
-    string IHostedRemote.RemoteRepositoryName { get; } = remoteRepositoryName;
+    public string RemoteRepositoryName { get; } = remoteRepositoryName;
 
     string IHostedRemote.RemoteUrl { get; } = url;
 
-    GitProtocol IHostedRemote.CloneProtocol { get; } = url.IsUrlUsingHttp() ? GitProtocol.Https : GitProtocol.Ssh;
+    public GitProtocol CloneProtocol { get; } = url.IsUrlUsingHttp() ? GitProtocol.Https : GitProtocol.Ssh;
 
-    string IHostedRemote.Data
+    public string Data
     {
         get => Owner + "/" + RemoteRepositoryName;
     }

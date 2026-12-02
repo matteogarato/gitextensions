@@ -74,7 +74,7 @@ public sealed class WindowsJumpListManager(IRepositoryDescriptionProvider reposi
     /// <summary>
     ///     Adds the given working directory to the list of Recent for future quick access.
     /// </summary>
-    void IWindowsJumpListManager.AddToRecent(string workingDir)
+    public void AddToRecent(string workingDir)
     {
         if (!IsSupported)
         {
@@ -133,7 +133,7 @@ public sealed class WindowsJumpListManager(IRepositoryDescriptionProvider reposi
         }, nameof(AddToRecent));
     }
 
-    void IWindowsJumpListManager.UpdateCommitIcon(Image image)
+    public void UpdateCommitIcon(Image image)
     {
         SafeInvoke(() =>
         {
@@ -160,7 +160,7 @@ public sealed class WindowsJumpListManager(IRepositoryDescriptionProvider reposi
     /// </summary>
     /// <param name="windowHandle">The application instance's main window handle.</param>
     /// <param name="buttons">The thumbnail toolbar buttons to be added.</param>
-    void IWindowsJumpListManager.CreateJumpList(IntPtr windowHandle, WindowsThumbnailToolbarButtons buttons)
+    public void CreateJumpList(IntPtr windowHandle, WindowsThumbnailToolbarButtons buttons)
     {
         if (ToolbarButtonsCreated || !IsSupported || windowHandle == IntPtr.Zero)
         {
@@ -210,7 +210,7 @@ public sealed class WindowsJumpListManager(IRepositoryDescriptionProvider reposi
     /// <summary>
     ///     Sets the enabled state of thumbnail toolbar buttons.
     /// </summary>
-    void IWindowsJumpListManager.EnableThumbnailToolbar(bool enable)
+    public void EnableThumbnailToolbar(bool enable)
     {
         if (!ToolbarButtonsCreated)
         {
@@ -331,6 +331,7 @@ public sealed class WindowsJumpListManager(IRepositoryDescriptionProvider reposi
         }
         catch (Exception ex)
             when (
+
                 // reported in https://github.com/gitextensions/gitextensions/issues/6760
                 // reported in https://github.com/gitextensions/gitextensions/issues/8234
                 ex is ShellException ||

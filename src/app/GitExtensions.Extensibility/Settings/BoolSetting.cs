@@ -17,8 +17,8 @@ public class BoolSetting(string name, string caption, bool defaultValue) : ISett
         set => settings.SetBool(Name, value);
     }
 
-    string ISetting.Name { get; } = name;
-    string ISetting.Caption { get; } = caption;
+    public string Name { get; } = name;
+    public string Caption { get; } = caption;
 
     public bool ValueOrDefault(SettingsSource settings)
     {

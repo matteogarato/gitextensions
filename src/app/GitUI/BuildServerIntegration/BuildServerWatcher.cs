@@ -54,7 +54,7 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
 
     internal BuildStatusColumnProvider ColumnProvider { get; }
 
-    async Task IBuildServerWatcher.LaunchBuildServerInfoFetchOperationAsync()
+    public async Task LaunchBuildServerInfoFetchOperationAsync()
     {
         await TaskScheduler.Default;
 
@@ -149,7 +149,7 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
         }
     }
 
-    void IBuildServerWatcher.CancelBuildStatusFetchOperation()
+    public void CancelBuildStatusFetchOperation()
     {
         var cancellationToken = Interlocked.Exchange(ref _buildStatusCancellationToken, null);
 
@@ -292,7 +292,7 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
         return projectNames;
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         CancelBuildStatusFetchOperation();
 

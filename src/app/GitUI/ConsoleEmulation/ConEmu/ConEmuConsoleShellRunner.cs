@@ -1,5 +1,5 @@
 using System.Globalization;
-using ConEmuWinForms;
+using ConEmu.WinForms;
 using GitCommands.Settings;
 using GitExtUtils.GitUI;
 using GitUI.Shells;
@@ -67,7 +67,7 @@ internal sealed class ConEmuConsoleShellRunner(IShellProvider shellProvider, Con
         }
     }
 
-    void IConsoleShellRunner.FocusTerminal()
+    public void FocusTerminal()
     {
         _conEmu.Focus();
     }

@@ -130,11 +130,11 @@ public sealed class CleanupWorkflowTests : IDisposable
         File.Exists(Path.Combine(module.WorkingDir, "keep file.txt")).Should().BeTrue();
     }
 
-    private GitCommands.GitModule CreateRepository()
+    private GitCommands.Git.GitModule CreateRepository()
     {
         var path = Path.Combine(_root, $"repository-{Guid.NewGuid():N}");
         Directory.CreateDirectory(path);
-        GitCommands.GitModule module = new(_executorProvider, path);
+        GitCommands.Git.GitModule module = new(_executorProvider, path);
         module.Init(bare: false, shared: false);
         module.SetSetting("user.name", "Avalonia Test");
         module.SetSetting("user.email", "avalonia@example.com");
@@ -142,18 +142,18 @@ public sealed class CleanupWorkflowTests : IDisposable
         return module;
     }
 
-    private static void WriteFile(GitCommands.GitModule module, string path, string content)
+    private static void WriteFile(GitCommands.Git.GitModule module, string path, string content)
     {
         File.WriteAllText(Path.Combine(module.WorkingDir, path), content);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--all" });
     }
 
-    private static void WriteUntrackedFile(GitCommands.GitModule module, string path, string content)
+    private static void WriteUntrackedFile(GitCommands.Git.GitModule module, string path, string content)
     {
         File.WriteAllText(Path.Combine(module.WorkingDir, path), content);
     }
 
-    private static void Commit(GitCommands.GitModule module, string message)
+    private static void Commit(GitCommands.Git.GitModule module, string message)
     {
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", message.Quote() });
     }

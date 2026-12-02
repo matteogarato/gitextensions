@@ -20,7 +20,7 @@ internal sealed class RepoStateVisualiser : IRepoStateVisualiser
     internal static readonly (Bitmap, Brush) Unknown = (Images.RepoStateUnknown, Brushes.Gray);
     internal static readonly (Bitmap, Brush) UntrackedOnly = (Images.RepoStateUntrackedOnly, Brushes.BlueViolet);
 
-    (Image image, Brush brush) IRepoStateVisualiser.Invoke(IReadOnlyList<GitItemStatus>? allChangedFiles)
+    public (Image image, Brush brush) Invoke(IReadOnlyList<GitItemStatus>? allChangedFiles)
     {
         if (allChangedFiles is null)
         {

@@ -40,8 +40,8 @@ public sealed class ArchiveWorkflowTests : IDisposable
         const string revisionId = "0123456789012345678901234567890123456789";
         var outputPath = Path.Combine(_root, "archive output.zip");
         var path = "folder/path with spaces.txt";
-        GitCommands.GitModule module = new(_executorProvider, _root);
-        GitUIPluginInterfaces.GitRevision revision = new(ObjectId.Parse(revisionId));
+        GitCommands.Git.GitModule module = new(_executorProvider, _root);
+        GitExtensions.Extensibility.Git.GitRevision revision = new(ObjectId.Parse(revisionId));
 
         var arguments =
             ArchiveWorkflow.BuildArchive(module, revision, outputPath, ArchiveFormat.Zip, [path]);
@@ -82,8 +82,8 @@ public sealed class ArchiveWorkflowTests : IDisposable
     [Fact]
     public void BuildArchive_should_reject_an_empty_path_filter()
     {
-        GitCommands.GitModule module = new(_executorProvider, _root);
-        GitUIPluginInterfaces.GitRevision revision = new(ObjectId.Parse("0123456789012345678901234567890123456789"));
+        GitCommands.Git.GitModule module = new(_executorProvider, _root);
+        GitExtensions.Extensibility.Git.GitRevision revision = new(ObjectId.Parse("0123456789012345678901234567890123456789"));
 
         Action buildCommand = () => ArchiveWorkflow.BuildArchive(
             module,
@@ -95,11 +95,47 @@ public sealed class ArchiveWorkflowTests : IDisposable
         buildCommand.Should().Throw<ArgumentException>();
     }
 
-    private GitCommands.GitModule CreateRepository()
+    [Fact]
+    public void AddFiles_should_preview_without_staging_and_force_ignored_files()
+    {
+        var module = CreateRepository();
+        File.WriteAllText(Path.Combine(module.WorkingDir, ".gitignore"), "*.ignored\n");
+        File.WriteAllText(Path.Combine(module.WorkingDir, "file with spaces.txt"), "content");
+        File.WriteAllText(Path.Combine(module.WorkingDir, "-ignored.ignored"), "ignored");
+        IGitCommand preview = Commands.AddFiles(["*.txt"], force: false, dryRun: true);
+        preview.AccessesRemote.Should().BeFalse();
+        preview.ChangesRepoState.Should().BeFalse();
+        module.GitExecutable.Execute(preview.Arguments, cancellationToken: TestContext.Current.CancellationToken)
+            .ThrowIfErrorExit();
+        module.GitExecutable.GetOutput("diff --cached --name-only").Should().BeEmpty();
+
+        IGitCommand withoutForce = Commands.AddFiles(["-ignored.ignored"], force: false, dryRun: false);
+        module.GitExecutable.Execute(withoutForce.Arguments, throwOnErrorExit: false,
+            cancellationToken: TestContext.Current.CancellationToken).ExitedSuccessfully.Should().BeFalse();
+        module.GitExecutable.GetOutput("diff --cached --name-only").Should().BeEmpty();
+
+        IGitCommand add = Commands.AddFiles(["file with spaces.txt", "-ignored.ignored"], force: true, dryRun: false);
+        add.ChangesRepoState.Should().BeTrue();
+        module.GitExecutable.Execute(add.Arguments, cancellationToken: TestContext.Current.CancellationToken)
+            .ThrowIfErrorExit();
+        module.GitExecutable.GetOutput("diff --cached --name-only").Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Should().BeEquivalentTo("-ignored.ignored", "file with spaces.txt");
+    }
+
+    [Fact]
+    public void AddFiles_should_reject_empty_pathspecs()
+    {
+        Action empty = () => Commands.AddFiles([], force: false, dryRun: false);
+        Action blank = () => Commands.AddFiles(["  "], force: false, dryRun: false);
+        empty.Should().Throw<ArgumentException>();
+        blank.Should().Throw<ArgumentException>();
+    }
+
+    private GitCommands.Git.GitModule CreateRepository()
     {
         var path = Path.Combine(_root, "repository");
         Directory.CreateDirectory(path);
-        GitCommands.GitModule module = new(_executorProvider, path);
+        GitCommands.Git.GitModule module = new(_executorProvider, path);
         module.Init(bare: false, shared: false);
         module.SetSetting("user.name", "Avalonia Test");
         module.SetSetting("user.email", "avalonia@example.com");
@@ -107,18 +143,18 @@ public sealed class ArchiveWorkflowTests : IDisposable
         return module;
     }
 
-    private static void WriteFile(GitCommands.GitModule module, string path, string content)
+    private static void WriteFile(GitCommands.Git.GitModule module, string path, string content)
     {
         File.WriteAllText(Path.Combine(module.WorkingDir, path), content);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--all" });
     }
 
-    private static void Commit(GitCommands.GitModule module, string message)
+    private static void Commit(GitCommands.Git.GitModule module, string message)
     {
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", message.Quote() });
     }
 
-    private static GitUIPluginInterfaces.GitRevision ReadHead(GitCommands.GitModule module)
+    private static GitExtensions.Extensibility.Git.GitRevision ReadHead(GitCommands.Git.GitModule module)
     {
         return new(ObjectId.Parse(module.GitExecutable.GetOutput("rev-parse HEAD").Trim()));
     }

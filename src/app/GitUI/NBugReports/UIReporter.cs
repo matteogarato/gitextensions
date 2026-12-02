@@ -87,7 +87,7 @@ internal sealed class UiReporter : IBugReporter
     }
 
     /// <inheritdoc />
-    bool IBugReporter.ReportFailedToLoadAnAssembly(Exception exception, bool isTerminating)
+    public bool ReportFailedToLoadAnAssembly(Exception exception, bool isTerminating)
     {
         if (!HasFailedToLoadAnAssembly(exception))
         {

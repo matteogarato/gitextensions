@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <Using Include="GitExtUtils"/>
     <Compile Include="..\..\app\GitExtUtils\Validates.cs" Link="Validates.cs"/>
   </ItemGroup>
 

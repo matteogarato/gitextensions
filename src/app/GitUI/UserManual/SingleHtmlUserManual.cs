@@ -21,7 +21,7 @@ public class SingleHtmlUserManual(string anchorName) : IProvideUserManual
         }
     }
 
-    string IProvideUserManual.GetUrl()
+    public string GetUrl()
     {
         return string.Format("{0}/index.html{1}{2}",
             Location, string.IsNullOrEmpty(anchorName) ? "" : "#", anchorName);

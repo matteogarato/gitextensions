@@ -18,7 +18,7 @@ public sealed class AsyncLoader : IDisposable
     /// </remarks>
     public TimeSpan Delay { get; set; }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         if (Interlocked.CompareExchange(ref _disposed, 1, 0) != 0)
         {

@@ -29,6 +29,7 @@ public sealed class FileHistoryWindow : Window
     };
 
     private readonly CancellationTokenSequence _detailsSequence = new();
+    private readonly bool _exactRenameMatch;
     private readonly string _fileName;
     private readonly ListBox _history = new() { Name = "lstFileHistoryRevisions" };
     private readonly CancellationTokenSequence _historySequence = new();
@@ -69,6 +70,7 @@ public sealed class FileHistoryWindow : Window
 
         _module = module;
         _fileName = fileName.ToPosixPath();
+        _exactRenameMatch = AppSettings.FollowRenamesInFileHistoryExactOnly;
         _initialRevision = initialRevision;
         _showBlameWhenLoaded = showBlame;
         Title = string.Format(TranslatedStrings.FileHistoryWindowTitle, _fileName);
@@ -148,10 +150,19 @@ public sealed class FileHistoryWindow : Window
         {
             RevisionReader reader = new(_module);
             RevisionObserver observer = new(this, cancellationToken);
+            ArgumentBuilder revisionFilter = new()
+            {
+                "--all",
+                "--follow",
+                { _exactRenameMatch, "--find-renames=100%" },
+                { !_exactRenameMatch, "--find-renames" },
+                { _exactRenameMatch, "--find-copies=100%" },
+                { !_exactRenameMatch, "--find-copies" }
+            };
             await Task.Run(
                 () => reader.GetLog(
                     observer,
-                    "--all --follow",
+                    revisionFilter.ToString(),
                     _fileName.Quote(),
                     false,
                     TranslatedStrings.AutostashRevision,
@@ -178,6 +189,11 @@ public sealed class FileHistoryWindow : Window
             return;
         }
 
+        await LoadBlameAsync(revision.ObjectId, null);
+    }
+
+    private async Task LoadBlameAsync(ObjectId revisionId, string? exactPath)
+    {
         var cancellationToken = _detailsSequence.Next();
         _detailsStatusActive = true;
         _details.Text = string.Empty;
@@ -186,7 +202,9 @@ public sealed class FileHistoryWindow : Window
         try
         {
             var blame = await Task.Run(
-                () => LoadBlameForRevision(revision, cancellationToken),
+                () => exactPath is null
+                    ? LoadBlameForRevision(revisionId, cancellationToken)
+                    : LoadExactBlame(revisionId, exactPath, cancellationToken),
                 cancellationToken);
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
@@ -287,23 +305,35 @@ public sealed class FileHistoryWindow : Window
             cancellationToken);
     }
 
-    private GitBlame LoadBlameForRevision(GitRevision revision, CancellationToken cancellationToken)
+    private GitBlame LoadBlameForRevision(ObjectId revisionId, CancellationToken cancellationToken)
     {
         var fileNamesByRevision =
             _fileNamesByRevision ??= LoadFileNamesByRevision(cancellationToken);
-        if (!fileNamesByRevision.TryGetValue(revision.ObjectId, out var fileName))
+        if (!fileNamesByRevision.TryGetValue(revisionId, out var fileName))
         {
             throw new FileNotFoundException(
-                $"Could not find '{_fileName}' at revision '{revision.ObjectId}'.",
+                $"Could not find '{_fileName}' at revision '{revisionId}'.",
                 _fileName);
         }
 
-        return _module.Blame(fileName, revision.ObjectId.ToString(), _module.FilesEncoding, null, cancellationToken);
+        return _module.Blame(fileName, revisionId.ToString(), _module.FilesEncoding, null, cancellationToken);
+    }
+
+    private GitBlame LoadExactBlame(ObjectId revisionId, string fileName, CancellationToken cancellationToken)
+    {
+        if (!_module.GetTree(revisionId, true, ":(literal)" + fileName, cancellationToken)
+                .Any(item => item.ObjectType == GitObjectType.Blob && item.Name == fileName))
+        {
+            throw new FileNotFoundException(
+                $"Could not find '{fileName}' at revision '{revisionId}'.",
+                fileName);
+        }
+
+        return _module.Blame(fileName, revisionId.ToString(), _module.FilesEncoding, null, cancellationToken);
     }
 
     private Dictionary<ObjectId, string> LoadFileNamesByRevision(CancellationToken cancellationToken)
     {
-        var exactRenameMatch = AppSettings.FollowRenamesInFileHistoryExactOnly;
         GitArgumentBuilder arguments = new("log")
         {
             "--all",
@@ -312,10 +342,10 @@ public sealed class FileHistoryWindow : Window
             "--name-only",
             "--follow",
             "--diff-merges=separate",
-            { exactRenameMatch, "--find-renames=100%" },
-            { !exactRenameMatch, "--find-renames" },
-            { exactRenameMatch, "--find-copies=100%" },
-            { !exactRenameMatch, "--find-copies" },
+            { _exactRenameMatch, "--find-renames=100%" },
+            { !_exactRenameMatch, "--find-renames" },
+            { _exactRenameMatch, "--find-copies=100%" },
+            { !_exactRenameMatch, "--find-copies" },
             "--",
             _fileName.Quote()
         };
@@ -390,13 +420,19 @@ public sealed class FileHistoryWindow : Window
                 var selectedIndex = owner._initialRevision is { } initialRevision
                     ? owner._revisions.FindIndex(revision => revision.ObjectId == initialRevision)
                     : -1;
+                bool hasExactBlameRevision = owner._showBlameWhenLoaded
+                    && owner._initialRevision is { IsArtificial: false, IsZero: false };
                 owner._history.SelectedIndex = selectedIndex >= 0
                     ? selectedIndex
-                    : owner._revisions.Count > 0
+                    : owner._revisions.Count > 0 && !hasExactBlameRevision
                         ? 0
                         : -1;
 
-                if (owner._showBlameWhenLoaded && owner._history.SelectedItem is GitRevision)
+                if (hasExactBlameRevision && owner._initialRevision is { } exactRevision)
+                {
+                    ThreadHelper.FileAndForget(() => owner.LoadBlameAsync(exactRevision, owner._fileName));
+                }
+                else if (owner._showBlameWhenLoaded && owner._history.SelectedItem is GitRevision)
                 {
                     ThreadHelper.FileAndForget(owner.LoadSelectedBlameAsync);
                 }

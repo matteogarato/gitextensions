@@ -2,7 +2,7 @@
 
 namespace GitUI.Interops;
 
-internal static class NativeMethods
+internal static partial class NativeMethods
 {
     [StructLayout(LayoutKind.Sequential)]
     public struct Rect(int left, int top, int right, int bottom)

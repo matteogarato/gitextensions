@@ -25,7 +25,7 @@ public class GitPluginSettingsContainer(Guid pluginId, string pluginName) : Sett
         return this;
     }
 
-    void IGitPluginSettingsContainer.SetSettingsSource(SettingsSource? settingsSource)
+    public void SetSettingsSource(SettingsSource? settingsSource)
     {
         _settingsSource = settingsSource;
     }

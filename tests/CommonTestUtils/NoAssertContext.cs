@@ -101,6 +101,7 @@ public sealed class NoAssertContext : IDisposable
             }
         }
     }
+
     // For any given thread we don't need to lock to decide how to route messages, as any messages for that
     // given thread will not happen while we're in the constructor or dispose method on that thread. That
     // means we can safely check to see if we've hooked our thread without locking (outside of using a

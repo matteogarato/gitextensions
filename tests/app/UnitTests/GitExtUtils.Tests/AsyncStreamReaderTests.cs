@@ -102,7 +102,7 @@ public sealed class AsyncStreamReaderTests
         private string _buffer = "";
         private bool _endOfStream;
 
-        private bool EndOfStream
+        public bool EndOfStream
         {
             get => _endOfStream;
             set

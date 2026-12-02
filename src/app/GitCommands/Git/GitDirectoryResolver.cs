@@ -54,7 +54,7 @@ public sealed class GitDirectoryResolver(IFileSystem fileSystem) : IGitDirectory
     ///     </list>
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="repositoryPath" /> is <see langword="null" />.</exception>
-    string IGitDirectoryResolver.Resolve(string repositoryPath)
+    public string Resolve(string repositoryPath)
     {
         ArgumentNullException.ThrowIfNull(repositoryPath);
 

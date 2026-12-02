@@ -5,6 +5,7 @@ using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
+using GitUI;
 using GitUI.ScriptsEngine;
 using NSubstitute;
 using GitModule = GitCommands.Git.GitModule;
@@ -380,7 +381,7 @@ public class ScriptOptionsParserTests
         ServiceContainer serviceContainer = new();
         serviceContainer.AddService(repositoryDescriptionProvider);
 
-        _commands = new GitUICommands(serviceContainer,
+        _commands = new GitUiCommands(serviceContainer,
             new GitModule(new GitExecutorProvider(new GitDirectoryResolver()), ""));
 
         var result = ScriptOptionsParser.GetTestAccessor().ParseScriptArguments(

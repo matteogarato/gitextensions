@@ -19,7 +19,7 @@ internal sealed class FormDefaultConstructorGenerator : IIncrementalGenerator
 
         context.RegisterSourceOutput(
             compilationAndTypes,
-            (context, source) => Execute(context, source.Item1, source.Item2));
+            (context, source) => Execute(context, source.Left, source.Right));
     }
 
     private static void Execute(SourceProductionContext context, Compilation compilation,

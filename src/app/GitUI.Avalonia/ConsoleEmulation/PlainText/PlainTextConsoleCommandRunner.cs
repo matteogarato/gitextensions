@@ -61,7 +61,7 @@ public sealed class PlainTextConsoleCommandRunner : UserControl, IPlainTextConso
         }
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         KillCommandProcess();
         _isDisposed = true;
@@ -73,7 +73,7 @@ public sealed class PlainTextConsoleCommandRunner : UserControl, IPlainTextConso
         _input = null;
     }
 
-    Control IConsoleCommandRunner.Control
+    public Control Control
     {
         get => this;
     }
@@ -90,18 +90,18 @@ public sealed class PlainTextConsoleCommandRunner : UserControl, IPlainTextConso
         remove => CommandProcessExited -= value;
     }
 
-    void IPlainTextConsoleCommandRunner.WriteOutputText(string text)
+    public void WriteOutputText(string text)
     {
         _outputThrottle?.Append(text);
     }
 
-    void IConsoleCommandRunner.WriteCommandProcessInput(string text)
+    public void WriteCommandProcessInput(string text)
     {
         Validates.NotNull(_input);
         _input.Write(text);
     }
 
-    void IConsoleCommandRunner.KillCommandProcess()
+    public void KillCommandProcess()
     {
         if (!Dispatcher.UIThread.CheckAccess())
         {
@@ -131,7 +131,7 @@ public sealed class PlainTextConsoleCommandRunner : UserControl, IPlainTextConso
         CommandProcessExited?.Invoke(this, new ConsoleProcessExitEventArgs(-1));
     }
 
-    void IConsoleCommandRunner.ResetConsole()
+    public void ResetConsole()
     {
         KillCommandProcess();
         _outputThrottle?.Clear();
@@ -139,7 +139,7 @@ public sealed class PlainTextConsoleCommandRunner : UserControl, IPlainTextConso
         _editbox.IsVisible = false;
     }
 
-    void IConsoleCommandRunner.StartCommand(string command, string arguments, string workDir,
+    public void StartCommand(string command, string arguments, string workDir,
         Dictionary<string, string> envVariables)
     {
         var operation = CommandLog.LogProcessStart(command, arguments, workDir);
@@ -302,7 +302,7 @@ public sealed class PlainTextConsoleCommandRunner : UserControl, IPlainTextConso
             _timer.Start();
         }
 
-        void IDisposable.Dispose()
+        public void Dispose()
         {
             Stop(false);
 

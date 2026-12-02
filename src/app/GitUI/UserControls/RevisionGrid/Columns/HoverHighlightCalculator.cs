@@ -25,7 +25,7 @@ internal sealed class HoverHighlightCalculator(RevisionGraph revisionGraph, Func
     /// </summary>
     public bool IsDirty { get; private set; }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _sequence.Dispose();
     }

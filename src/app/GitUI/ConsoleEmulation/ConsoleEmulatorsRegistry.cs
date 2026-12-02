@@ -12,7 +12,7 @@ internal sealed class ConsoleEmulatorsRegistry(
     Func<Font?> consoleFont)
     : IConsoleEmulatorsRegistry
 {
-    IReadOnlyCollection<IConsoleEmulator> IConsoleEmulatorsRegistry.AvailableConsoleEmulators { get; } =
+    public IReadOnlyCollection<IConsoleEmulator> AvailableConsoleEmulators { get; } =
         consoleEmulators.Where(x => x.IsSupportedInCurrentEnvironment).ToArray();
 
     /// <summary>

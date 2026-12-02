@@ -2,9 +2,8 @@
 using GitExtUtils.GitUI.Theming;
 using GitUI.Editor.Diff;
 using GitUI.Theming;
+using ICSharpCode.TextEditor;
 using ICSharpCode.TextEditor.Document;
-using ICSharpCode.TextEditor.Document.MarkerStrategy;
-using ICSharpCode.TextEditor.Gui;
 
 namespace GitUITests.Editor.Diff;
 

@@ -15,7 +15,7 @@ internal sealed class Nodes(Tree? tree) : IReadOnlyCollection<Node>
 
     public Node this[int index] => _nodesList[index];
 
-    int IReadOnlyCollection<Node>.Count
+    public int Count
     {
         get => _nodesList.Count;
     }

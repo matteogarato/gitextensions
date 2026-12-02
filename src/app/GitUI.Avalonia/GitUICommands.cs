@@ -1,6 +1,7 @@
 ﻿using Avalonia.Controls;
 using GitCommands;
 using GitCommands.Git;
+using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Plugins;
@@ -20,6 +21,7 @@ namespace GitUI;
 /// <summary>Contains methods to invoke Git Extensions forms, dialogs, etc.</summary>
 public sealed class GitUiCommands : IGitUiCommands
 {
+    private readonly CommitTemplateManager _commitTemplateManager;
     private readonly IServiceProvider _serviceProvider;
 
     public GitUiCommands(IServiceProvider serviceProvider, IGitModule module)
@@ -29,37 +31,48 @@ public sealed class GitUiCommands : IGitUiCommands
 
         _serviceProvider = serviceProvider;
         Module = module;
+        _commitTemplateManager = new CommitTemplateManager(() => Module);
 
         RepoChangedNotifier = new ActionNotifier(() => InvokeEvent(null, PostRepositoryChanged));
     }
 
-    private IGitModule Module { get; }
+    public IGitModule Module { get; }
 
     IGitModule IGitUiCommands.Module
     {
         get => Module;
     }
 
-    ILockableNotifier IGitUiCommands.RepoChangedNotifier { get; }
-    IBrowseRepo? IGitUiCommands.BrowseRepo { get; set; }
+    public ILockableNotifier RepoChangedNotifier { get; }
+    public IBrowseRepo? BrowseRepo { get; set; }
 
-    object? IServiceProvider.GetService(Type serviceType)
+    public object? GetService(Type serviceType)
     {
         return _serviceProvider.GetService(serviceType);
     }
 
-    IGitUiCommands IGitUiCommands.WithGitModule(IGitModule module)
+    public IGitUiCommands WithGitModule(IGitModule module)
     {
         return new GitUiCommands(_serviceProvider, module);
     }
 
-    IGitUiCommands IGitUiCommands.WithWorkingDirectory(string? workingDirectory)
+    public IGitUiCommands WithWorkingDirectory(string? workingDirectory)
     {
         return new GitUiCommands(_serviceProvider,
             new GitModule(this.GetRequiredService<IGitExecutorProvider>(), workingDirectory));
     }
 
-    bool IGitUiCommands.StartCommandLineProcessDialog(IWin32Window? owner, IGitCommand command)
+    public void AddCommitTemplate(string key, Func<string> addingText, Image? icon, bool isRegex = false)
+    {
+        _commitTemplateManager.Register(key, addingText, icon, isRegex);
+    }
+
+    public void RemoveCommitTemplate(string key)
+    {
+        _commitTemplateManager.Unregister(key);
+    }
+
+    public bool StartCommandLineProcessDialog(IWin32Window? owner, IGitCommand command)
     {
         // TODO(avalonia-port): use FormRemoteProcess for remote commands once it is ported.
         var success = FormProcess.ShowDialog(owner, this, command.Arguments, Module.WorkingDir, null, true);
@@ -72,32 +85,32 @@ public sealed class GitUiCommands : IGitUiCommands
         return success;
     }
 
-    bool IGitUiCommands.StartCommandLineProcessDialog(IWin32Window? owner, string? command, ArgumentString arguments)
+    public bool StartCommandLineProcessDialog(IWin32Window? owner, string? command, ArgumentString arguments)
     {
         return FormProcess.ShowDialog(owner, this, arguments, Module.WorkingDir, null, true, command);
     }
 
-    bool IGitUiCommands.StartGitCommandProcessDialog(IWin32Window? owner, ArgumentString arguments)
+    public bool StartGitCommandProcessDialog(IWin32Window? owner, ArgumentString arguments)
     {
         return FormProcess.ShowDialog(owner, this, arguments, Module.WorkingDir, null, true);
     }
 
-    bool IGitUiCommands.StashApply(IWin32Window? owner, string stashName)
+    public bool StashApply(IWin32Window? owner, string stashName)
     {
         return RunStashCommand(owner, new GitArgumentBuilder("stash") { "apply", stashName.Quote() });
     }
 
-    bool IGitUiCommands.StashDrop(IWin32Window? owner, string stashName)
+    public bool StashDrop(IWin32Window? owner, string stashName)
     {
         return RunStashCommand(owner, new GitArgumentBuilder("stash") { "drop", stashName.Quote() });
     }
 
-    bool IGitUiCommands.StashPop(IWin32Window? owner, string stashName = "")
+    public bool StashPop(IWin32Window? owner, string stashName = "")
     {
         return RunStashCommand(owner, new GitArgumentBuilder("stash") { "pop", stashName.QuoteNe() });
     }
 
-    bool IGitUiCommands.StashSave(IWin32Window? owner, bool includeUntrackedFiles, bool keepIndex = false,
+    public bool StashSave(IWin32Window? owner, bool includeUntrackedFiles, bool keepIndex = false,
         string message = "", IReadOnlyList<string>? selectedFiles = null)
     {
         return RunStashCommand(owner, Commands.StashSave(includeUntrackedFiles, keepIndex, message, selectedFiles));
@@ -133,7 +146,7 @@ public sealed class GitUiCommands : IGitUiCommands
 
     // Raised like WinForms as the corresponding actions get ported.
 #pragma warning disable CS0067 // The event is never used
-    private event EventHandler<GitUiEventArgs>? PreCheckoutRevision;
+    public event EventHandler<GitUiEventArgs>? PreCheckoutRevision;
 
     event EventHandler<GitUiEventArgs>? IGitUiCommands.PreCheckoutRevision
     {
@@ -141,7 +154,7 @@ public sealed class GitUiCommands : IGitUiCommands
         remove => PreCheckoutRevision -= value;
     }
 
-    private event EventHandler<GitUiPostActionEventArgs>? PostCheckoutRevision;
+    public event EventHandler<GitUiPostActionEventArgs>? PostCheckoutRevision;
 
     event EventHandler<GitUiPostActionEventArgs>? IGitUiCommands.PostCheckoutRevision
     {
@@ -149,7 +162,7 @@ public sealed class GitUiCommands : IGitUiCommands
         remove => PostCheckoutRevision -= value;
     }
 
-    private event EventHandler<GitUiEventArgs>? PreCheckoutBranch;
+    public event EventHandler<GitUiEventArgs>? PreCheckoutBranch;
 
     event EventHandler<GitUiEventArgs>? IGitUiCommands.PreCheckoutBranch
     {
@@ -157,7 +170,7 @@ public sealed class GitUiCommands : IGitUiCommands
         remove => PreCheckoutBranch -= value;
     }
 
-    private event EventHandler<GitUiPostActionEventArgs>? PostCheckoutBranch;
+    public event EventHandler<GitUiPostActionEventArgs>? PostCheckoutBranch;
 
     event EventHandler<GitUiPostActionEventArgs>? IGitUiCommands.PostCheckoutBranch
     {
@@ -165,7 +178,7 @@ public sealed class GitUiCommands : IGitUiCommands
         remove => PostCheckoutBranch -= value;
     }
 
-    private event EventHandler<GitUiEventArgs>? PreCommit;
+    public event EventHandler<GitUiEventArgs>? PreCommit;
 
     event EventHandler<GitUiEventArgs>? IGitUiCommands.PreCommit
     {
@@ -173,7 +186,7 @@ public sealed class GitUiCommands : IGitUiCommands
         remove => PreCommit -= value;
     }
 
-    private event EventHandler<GitUiPostActionEventArgs>? PostCommit;
+    public event EventHandler<GitUiPostActionEventArgs>? PostCommit;
 
     event EventHandler<GitUiPostActionEventArgs>? IGitUiCommands.PostCommit
     {
@@ -181,7 +194,7 @@ public sealed class GitUiCommands : IGitUiCommands
         remove => PostCommit -= value;
     }
 
-    private event EventHandler<GitUiPostActionEventArgs>? PostEditGitIgnore;
+    public event EventHandler<GitUiPostActionEventArgs>? PostEditGitIgnore;
 
     event EventHandler<GitUiPostActionEventArgs>? IGitUiCommands.PostEditGitIgnore
     {
@@ -189,7 +202,7 @@ public sealed class GitUiCommands : IGitUiCommands
         remove => PostEditGitIgnore -= value;
     }
 
-    private event EventHandler<GitUiPostActionEventArgs>? PostSettings;
+    public event EventHandler<GitUiPostActionEventArgs>? PostSettings;
 
     event EventHandler<GitUiPostActionEventArgs>? IGitUiCommands.PostSettings
     {
@@ -197,7 +210,7 @@ public sealed class GitUiCommands : IGitUiCommands
         remove => PostSettings -= value;
     }
 
-    private event EventHandler<GitUiPostActionEventArgs>? PostUpdateSubmodules;
+    public event EventHandler<GitUiPostActionEventArgs>? PostUpdateSubmodules;
 
     event EventHandler<GitUiPostActionEventArgs>? IGitUiCommands.PostUpdateSubmodules
     {
@@ -205,7 +218,7 @@ public sealed class GitUiCommands : IGitUiCommands
         remove => PostUpdateSubmodules -= value;
     }
 
-    private event EventHandler<GitUiEventArgs>? PostBrowseInitialize;
+    public event EventHandler<GitUiEventArgs>? PostBrowseInitialize;
 
     event EventHandler<GitUiEventArgs>? IGitUiCommands.PostBrowseInitialize
     {
@@ -216,7 +229,7 @@ public sealed class GitUiCommands : IGitUiCommands
     /// <summary>
     ///     listeners for changes being made to repository
     /// </summary>
-    private event EventHandler<GitUiEventArgs>? PostRepositoryChanged;
+    public event EventHandler<GitUiEventArgs>? PostRepositoryChanged;
 
     /// <summary>
     ///     listeners for changes being made to repository
@@ -227,7 +240,7 @@ public sealed class GitUiCommands : IGitUiCommands
         remove => PostRepositoryChanged -= value;
     }
 
-    private event EventHandler<GitUiEventArgs>? PostRegisterPlugin;
+    public event EventHandler<GitUiEventArgs>? PostRegisterPlugin;
     event EventHandler<GitUiEventArgs>? IGitUiCommands.PostRegisterPlugin
     {
         add => PostRegisterPlugin += value;
@@ -239,80 +252,82 @@ public sealed class GitUiCommands : IGitUiCommands
 
     #region Not ported yet
 
-    void IGitUiCommands.AddCommitTemplate(string key, Func<string> addingText, Image? icon, bool isRegex = false)
-    {
-        throw NotPorted(nameof(AddCommitTemplate));
-    }
-
-    void IGitUiCommands.AddUpstreamRemote(IWin32Window? owner, IRepositoryHostPlugin gitHoster)
+    public void AddUpstreamRemote(IWin32Window? owner, IRepositoryHostPlugin gitHoster)
     {
         throw NotPorted(nameof(AddUpstreamRemote));
     }
 
-    IGitRemoteCommand IGitUiCommands.CreateRemoteCommand()
+    public IGitRemoteCommand CreateRemoteCommand()
     {
         throw NotPorted(nameof(CreateRemoteCommand));
     }
 
-    bool IGitUiCommands.DoActionOnRepo(Func<bool> action)
+    public bool DoActionOnRepo(Func<bool> action)
     {
         throw NotPorted(nameof(DoActionOnRepo));
     }
 
-    void IGitUiCommands.OpenWithDifftool(IWin32Window? owner, IReadOnlyList<GitRevision?> revisions, string fileName,
+    public void OpenWithDifftool(IWin32Window? owner, IReadOnlyList<GitRevision?> revisions, string fileName,
         string? oldFileName, RevisionDiffKind diffKind, bool isTracked, string? customTool = null)
     {
         throw NotPorted(nameof(OpenWithDifftool));
     }
 
-    void IGitUiCommands.RaisePostBrowseInitialize(IWin32Window? owner)
+    public void RaisePostBrowseInitialize(IWin32Window? owner)
     {
         InvokeEvent(owner, PostBrowseInitialize);
     }
 
-    void IGitUiCommands.RaisePostRegisterPlugin(IWin32Window? owner)
+    public void RaisePostRegisterPlugin(IWin32Window? owner)
     {
         InvokeEvent(owner, PostRegisterPlugin);
     }
 
-    void IGitUiCommands.RemoveCommitTemplate(string key)
-    {
-        throw NotPorted(nameof(RemoveCommitTemplate));
-    }
-
-    bool IGitUiCommands.RunCommand(IReadOnlyList<string> args)
+    public bool RunCommand(IReadOnlyList<string> args)
     {
         throw NotPorted(nameof(RunCommand));
     }
 
-    void IGitUiCommands.ShowModelessForm(IWin32Window? owner, bool requiresValidWorkingDir,
+    public void ShowModelessForm(IWin32Window? owner, bool requiresValidWorkingDir,
         EventHandler<GitUiEventArgs>? preEvent, EventHandler<GitUiPostActionEventArgs>? postEvent,
         Func<Form> provideForm)
     {
         throw NotPorted(nameof(ShowModelessForm));
     }
 
-    bool IGitUiCommands.StartAddFilesDialog(IWin32Window? owner, string? addFiles = null)
+    public bool StartAddFilesDialog(IWin32Window? owner, string? addFiles = null)
     {
-        throw NotPorted(nameof(StartAddFilesDialog));
+        AddFilesWindow dialog = new(this, addFiles);
+        if (owner is Window ownerWindow)
+        {
+            return ThreadHelper.JoinableTaskFactory.Run(async () => await dialog.ShowDialog<bool>(ownerWindow));
+        }
+
+        if (owner is null)
+        {
+            dialog.Show();
+            return true;
+        }
+
+        throw new ArgumentException("The add files dialog owner must be an Avalonia window.", nameof(owner));
     }
 
-    bool IGitUiCommands.StartAddToGitIgnoreDialog(IWin32Window? owner, bool localExclude, params string[] filePattern)
+    public bool StartAddToGitIgnoreDialog(IWin32Window? owner, bool localExclude, params string[] filePattern)
     {
         throw NotPorted(nameof(StartAddToGitIgnoreDialog));
     }
 
-    bool IGitUiCommands.StartAmendCommitDialog(IWin32Window? owner, GitRevision revision)
+    public bool StartAmendCommitDialog(IWin32Window? owner, GitRevision revision)
     {
         throw NotPorted(nameof(StartAmendCommitDialog));
     }
 
-    bool IGitUiCommands.StartApplyPatchDialog(IWin32Window? owner, string? patchFile = null)
+    public bool StartApplyPatchDialog(IWin32Window? owner, string? patchFile = null)
     {
         throw NotPorted(nameof(StartApplyPatchDialog));
     }
 
-    bool IGitUiCommands.StartArchiveDialog(IWin32Window? owner = null, GitRevision? revision = null,
+    public bool StartArchiveDialog(IWin32Window? owner = null, GitRevision? revision = null,
         GitRevision? revision2 = null, string? path = null)
     {
         if (revision is null)
@@ -335,48 +350,48 @@ public sealed class GitUiCommands : IGitUiCommands
         throw new ArgumentException("The archive dialog owner must be an Avalonia window.", nameof(owner));
     }
 
-    void IGitUiCommands.StartBatchFileProcessDialog(string batchFile)
+    public void StartBatchFileProcessDialog(string batchFile)
     {
         throw NotPorted(nameof(StartBatchFileProcessDialog));
     }
 
-    bool IGitUiCommands.StartBrowseDialog(IWin32Window? owner, BrowseArguments? args = null)
+    public bool StartBrowseDialog(IWin32Window? owner, BrowseArguments? args = null)
     {
         throw NotPorted(nameof(StartBrowseDialog));
     }
 
-    bool IGitUiCommands.StartCheckoutBranch(IWin32Window? owner, IReadOnlyList<ObjectId>? containObjectIds)
+    public bool StartCheckoutBranch(IWin32Window? owner, IReadOnlyList<ObjectId>? containObjectIds)
     {
         throw NotPorted(nameof(StartCheckoutBranch));
     }
 
-    bool IGitUiCommands.StartCheckoutBranch(IWin32Window? owner, string branch = "", bool remote = false,
+    public bool StartCheckoutBranch(IWin32Window? owner, string branch = "", bool remote = false,
         IReadOnlyList<ObjectId>? containObjectIds = null)
     {
         throw NotPorted(nameof(StartCheckoutBranch));
     }
 
-    bool IGitUiCommands.StartCheckoutRemoteBranch(IWin32Window? owner, string branch)
+    public bool StartCheckoutRemoteBranch(IWin32Window? owner, string branch)
     {
         throw NotPorted(nameof(StartCheckoutRemoteBranch));
     }
 
-    bool IGitUiCommands.StartCheckoutRevisionDialog(IWin32Window? owner, string? revision = null)
+    public bool StartCheckoutRevisionDialog(IWin32Window? owner, string? revision = null)
     {
         throw NotPorted(nameof(StartCheckoutRevisionDialog));
     }
 
-    bool IGitUiCommands.StartCherryPickDialog(IWin32Window? owner = null, GitRevision? revision = null)
+    public bool StartCherryPickDialog(IWin32Window? owner = null, GitRevision? revision = null)
     {
         throw NotPorted(nameof(StartCherryPickDialog));
     }
 
-    bool IGitUiCommands.StartCherryPickDialog(IWin32Window? owner, IEnumerable<GitRevision> revisions)
+    public bool StartCherryPickDialog(IWin32Window? owner, IEnumerable<GitRevision> revisions)
     {
         throw NotPorted(nameof(StartCherryPickDialog));
     }
 
-    bool IGitUiCommands.StartCleanupRepositoryDialog(IWin32Window? owner = null, string? path = null)
+    public bool StartCleanupRepositoryDialog(IWin32Window? owner = null, string? path = null)
     {
         CleanupRepositoryWindow dialog = new(this, path);
         if (owner is Window ownerWindow)
@@ -393,13 +408,13 @@ public sealed class GitUiCommands : IGitUiCommands
         throw new ArgumentException("The cleanup dialog owner must be an Avalonia window.", nameof(owner));
     }
 
-    bool IGitUiCommands.StartCloneDialog(IWin32Window? owner, string url,
+    public bool StartCloneDialog(IWin32Window? owner, string url,
         EventHandler<GitModuleEventArgs> gitModuleChanged)
     {
         return StartCloneDialog(owner, url, openedFromProtocolHandler: false, gitModuleChanged);
     }
 
-    bool IGitUiCommands.StartCloneDialog(IWin32Window? owner, string? url = null,
+    public bool StartCloneDialog(IWin32Window? owner, string? url = null,
         bool openedFromProtocolHandler = false, EventHandler<GitModuleEventArgs>? gitModuleChanged = null)
     {
         CloneRepositoryWindow dialog = new(
@@ -422,220 +437,220 @@ public sealed class GitUiCommands : IGitUiCommands
         throw new ArgumentException("The clone dialog owner must be an Avalonia window.", nameof(owner));
     }
 
-    void IGitUiCommands.StartCloneForkFromHoster(IWin32Window? owner, IRepositoryHostPlugin gitHoster,
+    public void StartCloneForkFromHoster(IWin32Window? owner, IRepositoryHostPlugin gitHoster,
         EventHandler<GitModuleEventArgs>? gitModuleChanged)
     {
         throw NotPorted(nameof(StartCloneForkFromHoster));
     }
 
-    bool IGitUiCommands.StartCommitDialog(IWin32Window? owner, string? commitMessage = null,
+    public bool StartCommitDialog(IWin32Window? owner, string? commitMessage = null,
         bool showOnlyWhenChanges = false)
     {
         throw NotPorted(nameof(StartCommitDialog));
     }
 
-    bool IGitUiCommands.StartCompareRevisionsDialog(IWin32Window? owner = null)
+    public bool StartCompareRevisionsDialog(IWin32Window? owner = null)
     {
         throw NotPorted(nameof(StartCompareRevisionsDialog));
     }
 
-    bool IGitUiCommands.StartCreateBranchDialog(IWin32Window? owner = null, ObjectId objectId = default,
+    public bool StartCreateBranchDialog(IWin32Window? owner = null, ObjectId objectId = default,
         string? newBranchNamePrefix = null)
     {
         throw NotPorted(nameof(StartCreateBranchDialog));
     }
 
-    bool IGitUiCommands.StartCreateBranchDialog(IWin32Window? owner, string? branch)
+    public bool StartCreateBranchDialog(IWin32Window? owner, string? branch)
     {
         throw NotPorted(nameof(StartCreateBranchDialog));
     }
 
-    void IGitUiCommands.StartCreatePullRequest(IWin32Window? owner)
+    public void StartCreatePullRequest(IWin32Window? owner)
     {
         throw NotPorted(nameof(StartCreatePullRequest));
     }
 
-    void IGitUiCommands.StartCreatePullRequest(IWin32Window? owner, IRepositoryHostPlugin gitHoster,
+    public void StartCreatePullRequest(IWin32Window? owner, IRepositoryHostPlugin gitHoster,
         string? chooseRemote = null, string? chooseBranch = null)
     {
         throw NotPorted(nameof(StartCreatePullRequest));
     }
 
-    bool IGitUiCommands.StartCreateTagDialog(IWin32Window? owner = null, GitRevision? revision = null)
+    public bool StartCreateTagDialog(IWin32Window? owner = null, GitRevision? revision = null)
     {
         throw NotPorted(nameof(StartCreateTagDialog));
     }
 
-    bool IGitUiCommands.StartDeleteBranchDialog(IWin32Window? owner, IEnumerable<string> branches)
+    public bool StartDeleteBranchDialog(IWin32Window? owner, IEnumerable<string> branches)
     {
         throw NotPorted(nameof(StartDeleteBranchDialog));
     }
 
-    bool IGitUiCommands.StartDeleteBranchDialog(IWin32Window? owner, string branch)
+    public bool StartDeleteBranchDialog(IWin32Window? owner, string branch)
     {
         throw NotPorted(nameof(StartDeleteBranchDialog));
     }
 
-    bool IGitUiCommands.StartDeleteRemoteBranchDialog(IWin32Window? owner, string remoteBranch)
+    public bool StartDeleteRemoteBranchDialog(IWin32Window? owner, string remoteBranch)
     {
         throw NotPorted(nameof(StartDeleteRemoteBranchDialog));
     }
 
-    bool IGitUiCommands.StartDeleteTagDialog(IWin32Window? owner, string? tag)
+    public bool StartDeleteTagDialog(IWin32Window? owner, string? tag)
     {
         throw NotPorted(nameof(StartDeleteTagDialog));
     }
 
-    bool IGitUiCommands.StartEditGitAttributesDialog(IWin32Window? owner = null)
+    public bool StartEditGitAttributesDialog(IWin32Window? owner = null)
     {
         throw NotPorted(nameof(StartEditGitAttributesDialog));
     }
 
-    bool IGitUiCommands.StartEditGitIgnoreDialog(IWin32Window? owner, bool localExcludes)
+    public bool StartEditGitIgnoreDialog(IWin32Window? owner, bool localExcludes)
     {
         throw NotPorted(nameof(StartEditGitIgnoreDialog));
     }
 
-    bool IGitUiCommands.StartFileEditorDialog(string? filename, bool showWarning = false, int? lineNumber = null)
+    public bool StartFileEditorDialog(string? filename, bool showWarning = false, int? lineNumber = null)
     {
         throw NotPorted(nameof(StartFileEditorDialog));
     }
 
-    void IGitUiCommands.StartFileHistoryDialog(IWin32Window? owner, string fileName, GitRevision? revision = null,
+    public void StartFileHistoryDialog(IWin32Window? owner, string fileName, GitRevision? revision = null,
         bool filterByRevision = false, bool showBlame = false)
     {
         throw NotPorted(nameof(StartFileHistoryDialog));
     }
 
-    bool IGitUiCommands.StartFixupCommitDialog(IWin32Window? owner, GitRevision revision)
+    public bool StartFixupCommitDialog(IWin32Window? owner, GitRevision revision)
     {
         throw NotPorted(nameof(StartFixupCommitDialog));
     }
 
-    bool IGitUiCommands.StartFormCommitDiff(ObjectId objectId)
+    public bool StartFormCommitDiff(ObjectId objectId)
     {
         throw NotPorted(nameof(StartFormCommitDiff));
     }
 
-    bool IGitUiCommands.StartFormatPatchDialog(IWin32Window? owner = null)
+    public bool StartFormatPatchDialog(IWin32Window? owner = null)
     {
         throw NotPorted(nameof(StartFormatPatchDialog));
     }
 
-    bool IGitUiCommands.StartGeneralSettingsDialog(IWin32Window? owner)
+    public bool StartGeneralSettingsDialog(IWin32Window? owner)
     {
         throw NotPorted(nameof(StartGeneralSettingsDialog));
     }
 
-    bool IGitUiCommands.StartInitializeDialog(IWin32Window? owner = null, string? dir = null,
+    public bool StartInitializeDialog(IWin32Window? owner = null, string? dir = null,
         EventHandler<GitModuleEventArgs>? gitModuleChanged = null)
     {
         throw NotPorted(nameof(StartInitializeDialog));
     }
 
-    bool IGitUiCommands.StartInteractiveRebase(IWin32Window? owner, string onto)
+    public bool StartInteractiveRebase(IWin32Window? owner, string onto)
     {
         throw NotPorted(nameof(StartInteractiveRebase));
     }
 
-    bool IGitUiCommands.StartMailMapDialog(IWin32Window? owner = null)
+    public bool StartMailMapDialog(IWin32Window? owner = null)
     {
         throw NotPorted(nameof(StartMailMapDialog));
     }
 
-    bool IGitUiCommands.StartMergeBranchDialog(IWin32Window? owner, string? branch)
+    public bool StartMergeBranchDialog(IWin32Window? owner, string? branch)
     {
         throw NotPorted(nameof(StartMergeBranchDialog));
     }
 
-    bool IGitUiCommands.StartPluginSettingsDialog(IWin32Window? owner)
+    public bool StartPluginSettingsDialog(IWin32Window? owner)
     {
         throw NotPorted(nameof(StartPluginSettingsDialog));
     }
 
-    bool IGitUiCommands.StartPullDialog(IWin32Window? owner = null, string? remoteBranch = null, string? remote = null,
+    public bool StartPullDialog(IWin32Window? owner = null, string? remoteBranch = null, string? remote = null,
         GitPullAction pullAction = GitPullAction.None)
     {
         throw NotPorted(nameof(StartPullDialog));
     }
 
-    bool IGitUiCommands.StartPullDialogAndPullImmediately(IWin32Window? owner = null, string? remoteBranch = null,
+    public bool StartPullDialogAndPullImmediately(IWin32Window? owner = null, string? remoteBranch = null,
         string? remote = null, GitPullAction pullAction = GitPullAction.None)
     {
         throw NotPorted(nameof(StartPullDialogAndPullImmediately));
     }
 
-    bool IGitUiCommands.StartPullDialogAndPullImmediately(out bool pullCompleted, IWin32Window? owner = null,
+    public bool StartPullDialogAndPullImmediately(out bool pullCompleted, IWin32Window? owner = null,
         string? remoteBranch = null, string? remote = null, GitPullAction pullAction = GitPullAction.None)
     {
         throw NotPorted(nameof(StartPullDialogAndPullImmediately));
     }
 
-    void IGitUiCommands.StartPullRequestsDialog(IWin32Window? owner, IRepositoryHostPlugin gitHoster)
+    public void StartPullRequestsDialog(IWin32Window? owner, IRepositoryHostPlugin gitHoster)
     {
         throw NotPorted(nameof(StartPullRequestsDialog));
     }
 
-    bool IGitUiCommands.StartPushDialog(IWin32Window? owner, bool pushOnShow)
+    public bool StartPushDialog(IWin32Window? owner, bool pushOnShow)
     {
         throw NotPorted(nameof(StartPushDialog));
     }
 
-    bool IGitUiCommands.StartPushDialog(IWin32Window? owner, bool pushOnShow, bool forceWithLease,
+    public bool StartPushDialog(IWin32Window? owner, bool pushOnShow, bool forceWithLease,
         out bool pushCompleted, string? branchName = null)
     {
         throw NotPorted(nameof(StartPushDialog));
     }
 
-    bool IGitUiCommands.StartRebase(IWin32Window? owner, string onto)
+    public bool StartRebase(IWin32Window? owner, string onto)
     {
         throw NotPorted(nameof(StartRebase));
     }
 
-    bool IGitUiCommands.StartRebaseDialog(IWin32Window? owner, string? from, string? to, string? onto,
+    public bool StartRebaseDialog(IWin32Window? owner, string? from, string? to, string? onto,
         bool interactive = false, bool startRebaseImmediately = true)
     {
         throw NotPorted(nameof(StartRebaseDialog));
     }
 
-    bool IGitUiCommands.StartRebaseDialog(IWin32Window? owner, string? onto)
+    public bool StartRebaseDialog(IWin32Window? owner, string? onto)
     {
         throw NotPorted(nameof(StartRebaseDialog));
     }
 
-    bool IGitUiCommands.StartRebaseDialogWithAdvOptions(IWin32Window? owner, string onto, string from = "")
+    public bool StartRebaseDialogWithAdvOptions(IWin32Window? owner, string onto, string from = "")
     {
         throw NotPorted(nameof(StartRebaseDialogWithAdvOptions));
     }
 
-    bool IGitUiCommands.StartRemotesDialog(IWin32Window? owner, string? preselectRemote = null,
+    public bool StartRemotesDialog(IWin32Window? owner, string? preselectRemote = null,
         string? preselectLocal = null)
     {
         throw NotPorted(nameof(StartRemotesDialog));
     }
 
-    bool IGitUiCommands.StartRenameDialog(IWin32Window? owner, string branch)
+    public bool StartRenameDialog(IWin32Window? owner, string branch)
     {
         throw NotPorted(nameof(StartRenameDialog));
     }
 
-    bool IGitUiCommands.StartRepoSettingsDialog(IWin32Window? owner)
+    public bool StartRepoSettingsDialog(IWin32Window? owner)
     {
         throw NotPorted(nameof(StartRepoSettingsDialog));
     }
 
-    bool IGitUiCommands.StartResetChangesDialog(IWin32Window? owner, IReadOnlyCollection<GitItemStatus> workTreeFiles,
+    public bool StartResetChangesDialog(IWin32Window? owner, IReadOnlyCollection<GitItemStatus> workTreeFiles,
         bool onlyWorkTree)
     {
         throw NotPorted(nameof(StartResetChangesDialog));
     }
 
-    bool IGitUiCommands.StartResetCurrentBranchDialog(IWin32Window? owner, string branch)
+    public bool StartResetCurrentBranchDialog(IWin32Window? owner, string branch)
     {
         throw NotPorted(nameof(StartResetCurrentBranchDialog));
     }
 
-    bool IGitUiCommands.StartResolveConflictsDialog(IWin32Window? owner = null, bool offerCommit = true)
+    public bool StartResolveConflictsDialog(IWin32Window? owner = null, bool offerCommit = true)
     {
         ConflictResolutionWindow dialog = new(Module, offerCommit);
         if (owner is Window ownerWindow)
@@ -658,69 +673,69 @@ public sealed class GitUiCommands : IGitUiCommands
         return true;
     }
 
-    bool IGitUiCommands.StartRevertCommitDialog(IWin32Window? owner, GitRevision revision)
+    public bool StartRevertCommitDialog(IWin32Window? owner, GitRevision revision)
     {
         throw NotPorted(nameof(StartRevertCommitDialog));
     }
 
-    bool IGitUiCommands.StartSettingsDialog(IGitPlugin gitPlugin)
+    public bool StartSettingsDialog(IGitPlugin gitPlugin)
     {
         throw NotPorted(nameof(StartSettingsDialog));
     }
 
-    bool IGitUiCommands.StartSettingsDialog(IWin32Window? owner, SettingsPageReference? initialPage = null)
+    public bool StartSettingsDialog(IWin32Window? owner, SettingsPageReference? initialPage = null)
     {
         throw NotPorted(nameof(StartSettingsDialog));
     }
 
-    bool IGitUiCommands.StartSettingsDialog(Type pageType)
+    public bool StartSettingsDialog(Type pageType)
     {
         throw NotPorted(nameof(StartSettingsDialog));
     }
 
-    bool IGitUiCommands.StartSparseWorkingCopyDialog(IWin32Window? owner)
+    public bool StartSparseWorkingCopyDialog(IWin32Window? owner)
     {
         throw NotPorted(nameof(StartSparseWorkingCopyDialog));
     }
 
-    bool IGitUiCommands.StartSquashCommitDialog(IWin32Window? owner, GitRevision revision)
+    public bool StartSquashCommitDialog(IWin32Window? owner, GitRevision revision)
     {
         throw NotPorted(nameof(StartSquashCommitDialog));
     }
 
-    bool IGitUiCommands.StartStashDialog(IWin32Window? owner = null, bool manageStashes = true,
+    public bool StartStashDialog(IWin32Window? owner = null, bool manageStashes = true,
         string? initialStash = null)
     {
         throw NotPorted(nameof(StartStashDialog));
     }
 
-    bool IGitUiCommands.StartSubmodulesDialog(IWin32Window? owner)
+    public bool StartSubmodulesDialog(IWin32Window? owner)
     {
         throw NotPorted(nameof(StartSubmodulesDialog));
     }
 
-    bool IGitUiCommands.StartSyncSubmodulesDialog(IWin32Window? owner)
+    public bool StartSyncSubmodulesDialog(IWin32Window? owner)
     {
         throw NotPorted(nameof(StartSyncSubmodulesDialog));
     }
 
-    bool IGitUiCommands.StartTheContinueRebaseDialog(IWin32Window? owner)
+    public bool StartTheContinueRebaseDialog(IWin32Window? owner)
     {
         throw NotPorted(nameof(StartTheContinueRebaseDialog));
     }
 
-    bool IGitUiCommands.StartUpdateSubmoduleDialog(IWin32Window? owner, string submoduleLocalPath,
+    public bool StartUpdateSubmoduleDialog(IWin32Window? owner, string submoduleLocalPath,
         string submoduleParentPath)
     {
         throw NotPorted(nameof(StartUpdateSubmoduleDialog));
     }
 
-    bool IGitUiCommands.StartUpdateSubmodulesDialog(IWin32Window? owner, string submoduleLocalPath = "")
+    public bool StartUpdateSubmodulesDialog(IWin32Window? owner, string submoduleLocalPath = "")
     {
         throw NotPorted(nameof(StartUpdateSubmodulesDialog));
     }
 
-    bool IGitUiCommands.StartVerifyDatabaseDialog(IWin32Window? owner = null)
+    public bool StartVerifyDatabaseDialog(IWin32Window? owner = null)
     {
         VerifyRepositoryWindow dialog = new(this);
         if (owner is Window ownerWindow)
@@ -737,39 +752,119 @@ public sealed class GitUiCommands : IGitUiCommands
         throw new ArgumentException("The verify dialog owner must be an Avalonia window.", nameof(owner));
     }
 
-    bool IGitUiCommands.StartViewPatchDialog(IWin32Window? owner, string? patchFile = null)
+    public bool StartViewPatchDialog(IWin32Window? owner, string? patchFile = null)
     {
         throw NotPorted(nameof(StartViewPatchDialog));
     }
 
-    bool IGitUiCommands.StartViewPatchDialog(string patchFile)
+    public bool StartViewPatchDialog(string patchFile)
     {
         throw NotPorted(nameof(StartViewPatchDialog));
     }
 
-    bool IGitUiCommands.StashStaged(IWin32Window? owner)
+    public bool StashStaged(IWin32Window? owner)
     {
         throw NotPorted(nameof(StashStaged));
     }
 
-    void IGitUiCommands.UpdateSubmodules(IWin32Window? owner)
+    public void UpdateSubmodules(IWin32Window? owner)
     {
         throw NotPorted(nameof(UpdateSubmodules));
     }
 
-    bool IGitUiCommands.WorktreeCreate(IWin32Window? owner, string mainWorktreePath)
+    public bool WorktreeCreate(IWin32Window? owner, string mainWorktreePath)
     {
         throw NotPorted(nameof(WorktreeCreate));
     }
 
-    bool IGitUiCommands.WorktreeDelete(IWin32Window? owner, string worktreePath)
+    public bool WorktreeDelete(IWin32Window? owner, string worktreePath)
     {
-        throw NotPorted(nameof(WorktreeDelete));
+        ArgumentException.ThrowIfNullOrWhiteSpace(worktreePath);
+        StringComparison comparison = OperatingSystem.IsWindows()
+            ? StringComparison.OrdinalIgnoreCase
+            : StringComparison.Ordinal;
+        string targetPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(worktreePath));
+        var worktree = Module.GetWorktrees().FirstOrDefault(candidate =>
+            string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(candidate.Path)), targetPath, comparison));
+        if (worktree is null || worktree.IsDeleted || !Directory.Exists(targetPath))
+        {
+            MessageBoxes.ShowError(owner, TranslatedStrings.WorktreeNotFound);
+            return false;
+        }
+
+        if (worktree.IsMain || Directory.Exists(Path.Combine(targetPath, ".git")))
+        {
+            MessageBoxes.ShowError(owner, string.Format(TranslatedStrings.DeleteMainWorktreeRefused, targetPath));
+            return false;
+        }
+
+        string currentPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(Module.WorkingDir));
+        bool isCurrent = string.Equals(currentPath, targetPath, comparison);
+        string currentGitPath = Path.Combine(Module.WorkingDir, ".git");
+        string targetGitPath = Path.Combine(targetPath, ".git");
+        bool isBare = string.Equals(currentPath,
+            Path.TrimEndingDirectorySeparator(Path.GetFullPath(Module.WorkingDirGitDir)), comparison);
+        if (!isCurrent && !Directory.Exists(currentGitPath) && !isBare)
+        {
+            try
+            {
+                if (!File.Exists(currentGitPath) || !File.Exists(targetGitPath))
+                {
+                    MessageBoxes.ShowError(owner, TranslatedStrings.WorktreeNotFound);
+                    return false;
+                }
+
+                // Aliases of the same linked worktree read the same .git file even through symlinks.
+                isCurrent = string.Equals(File.ReadAllText(currentGitPath), File.ReadAllText(targetGitPath),
+                    StringComparison.Ordinal);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                MessageBoxes.ShowError(owner, exception.Message);
+                return false;
+            }
+        }
+
+        if (isCurrent)
+        {
+            MessageBoxes.ShowError(owner, TranslatedStrings.DeleteCurrentWorktreeRefused);
+            return false;
+        }
+
+        string confirmation = $"{string.Format(TranslatedStrings.DeleteWorktreeConfirmation, targetPath)}"
+            + $"{Environment.NewLine}{Environment.NewLine}{TranslatedStrings.CannotBeUndone}";
+        if (MessageBoxes.Show(owner, confirmation, TranslatedStrings.DeleteWorktreeCaption, MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+        {
+            return false;
+        }
+
+        return StartCommandLineProcessDialog(owner, Commands.RemoveWorktree(targetPath));
     }
 
-    bool IGitUiCommands.WorktreeSwitch(IWin32Window? owner, string worktreePath)
+    public bool WorktreeSwitch(IWin32Window? owner, string worktreePath)
     {
-        throw NotPorted(nameof(WorktreeSwitch));
+        ArgumentException.ThrowIfNullOrWhiteSpace(worktreePath);
+        if (BrowseRepo is not FormBrowse browse)
+        {
+            throw new InvalidOperationException("A repository browser is required to switch worktrees.");
+        }
+
+        if (!Directory.Exists(worktreePath) || !GitModule.IsValidGitWorkingDir(worktreePath))
+        {
+            MessageBoxes.ShowError(owner, TranslatedStrings.DirectoryInvalidRepository);
+            return false;
+        }
+
+        if (!AppSettings.DontConfirmSwitchWorktree.Value
+            && MessageBoxes.Show(owner, string.Format(TranslatedStrings.SwitchWorktreeConfirmation, worktreePath),
+                TranslatedStrings.SwitchWorktreeCaption, MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
+                MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+        {
+            return false;
+        }
+
+        return browse.OpenRepository(worktreePath);
     }
 
     #endregion

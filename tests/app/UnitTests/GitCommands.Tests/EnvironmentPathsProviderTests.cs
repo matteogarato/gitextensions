@@ -62,6 +62,7 @@ public class EnvironmentPathsProviderTests
             yield return "\"c:\\word\t\\\"";
             yield return @".c:\Programs\";
         }
+
         // I am not able to figure out any invalid (giving exception) path under mono
     }
 

@@ -1,5 +1,7 @@
 ﻿using System.Runtime.InteropServices;
 
+using static GitUI.Interops.NativeMethods;
+
 namespace GitUI.Theming;
 
 internal sealed class SystemBrushesCache : IDisposable

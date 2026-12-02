@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace GitUI.Interops.User32;
+namespace GitUI.Interops;
 
 internal static partial class NativeMethods
 {

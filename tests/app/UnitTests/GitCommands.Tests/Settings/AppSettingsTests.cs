@@ -182,7 +182,7 @@ public sealed class AppSettingsTests
             }
 
             propertyType = Nullable.GetUnderlyingType(propertyType!) ?? propertyType;
-            Validates.NotNull(propertyType);
+            ArgumentNullException.ThrowIfNull(propertyType);
 
             foreach (var value in Values())
             {

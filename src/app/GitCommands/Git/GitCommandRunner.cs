@@ -7,7 +7,7 @@ namespace GitCommands.Git;
 
 public sealed class GitCommandRunner(IExecutable gitExecutable, Func<Encoding> defaultEncoding) : IGitCommandRunner
 {
-    IProcess IGitCommandRunner.RunDetached(
+    public IProcess RunDetached(
         CancellationToken cancellationToken,
         ArgumentString arguments = default,
         bool createWindow = false,
@@ -25,7 +25,7 @@ public sealed class GitCommandRunner(IExecutable gitExecutable, Func<Encoding> d
             throwOnErrorExit, cancellationToken);
     }
 
-    void IGitCommandRunner.RunDetached(
+    public void RunDetached(
         ArgumentString arguments = default,
         bool createWindow = false,
         bool redirectInput = false,

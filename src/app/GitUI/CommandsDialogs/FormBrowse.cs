@@ -46,7 +46,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     private readonly IAppTitleGenerator _appTitleGenerator;
 
     private readonly uint _closeAllMessage =
-        System.Windows.Forms.NativeMethods.RegisterWindowMessageW("Global.GitExtensions.CloseAllInstances");
+        NativeMethods.RegisterWindowMessageW("Global.GitExtensions.CloseAllInstances");
 
     private readonly ICommitDataManager _commitDataManager;
     private readonly IConsoleEmulatorsRegistry _consoleEmulatorsRegistry;
@@ -93,7 +93,6 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         : base(commands)
     {
         _commitDataManager = new CommitDataManager(() => Module);
-        _commitDataManager.RevisionDetailsLoaded += (_, _) => RevisionGridControl.Invalidate(true);
 
         _splitterManager = new SplitterManager(settingsSource);
 
@@ -101,6 +100,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
         _isFileHistoryMode = args.IsFileHistoryMode;
         InitializeComponent();
+        _commitDataManager.RevisionDetailsLoaded += (_, _) => RevisionGridControl.Invalidate(true);
 
         _repositoryHistoryUiService = commands.GetRequiredService<IRepositoryHistoryUiService>();
 
@@ -306,7 +306,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     public RevisionGridControl RevisionGridControl { get; private set; }
 
-    void IBrowseRepo.SetWorkingDir(string? path, ObjectId selectedId = default, ObjectId firstId = default)
+    public void SetWorkingDir(string? path, ObjectId selectedId = default, ObjectId firstId = default)
     {
         RevisionGridControl.SelectedId = selectedId;
         RevisionGridControl.FirstId = firstId;
@@ -440,8 +440,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
                     new WindowsThumbnailToolbarButton(toolStripButtonPull.Text!, toolStripButtonPull.Image!,
                         PullToolStripMenuItemClick),
                     new WindowsThumbnailToolbarButton(_closeAll.Text, Images.DeleteFile,
-                        (s, e) => System.Windows.Forms.NativeMethods.PostMessageW(
-                            System.Windows.Forms.NativeMethods.HWND_BROADCAST, _closeAllMessage))));
+                        (s, e) => NativeMethods.PostMessageW(
+                            NativeMethods.HwndBroadcast, _closeAllMessage))));
         }
 
         _windowsJumpListManager.EnableThumbnailToolbar(_dashboard?.Visible is not true &&
@@ -510,7 +510,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     {
         if (m.Msg == _closeAllMessage || m is
             {
-                Msg: System.Windows.Forms.NativeMethods.WmSyscommand, WParam: System.Windows.Forms.NativeMethods.ScClose
+                Msg: NativeMethods.WmSyscommand, WParam: NativeMethods.ScClose
             })
         {
             // Application close is requested, e.g. using the Taskbar context menu.
@@ -2591,22 +2591,22 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     #region IBrowseRepo
 
-    GitRevision? IBrowseRepo.GetLatestSelectedRevision()
+    public GitRevision? GetLatestSelectedRevision()
     {
         return RevisionGridControl.LatestSelectedRevision;
     }
 
-    IReadOnlyList<GitRevision> IBrowseRepo.GetSelectedRevisions()
+    public IReadOnlyList<GitRevision> GetSelectedRevisions()
     {
         return RevisionGridControl.GetSelectedRevisions();
     }
 
-    Point IBrowseRepo.GetQuickItemSelectorLocation()
+    public Point GetQuickItemSelectorLocation()
     {
         return RevisionGridControl.GetQuickItemSelectorLocation();
     }
 
-    void IBrowseRepo.GoToRef(string refName, bool showNoRevisionMsg, bool toggleSelection = false)
+    public void GoToRef(string refName, bool showNoRevisionMsg, bool toggleSelection = false)
     {
         RevisionGridControl.GoToRef(refName, showNoRevisionMsg, toggleSelection);
     }

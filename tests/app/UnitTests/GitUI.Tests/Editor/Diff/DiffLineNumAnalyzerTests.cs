@@ -3,7 +3,7 @@ using GitCommands.Settings;
 using GitExtUtils.GitUI.Theming;
 using GitUI.Editor.Diff;
 using GitUI.Theming;
-using ICSharpCode.TextEditor.Gui;
+using ICSharpCode.TextEditor;
 using AppSettings = GitCommands.Settings.AppSettings;
 
 namespace GitUITests.Editor.Diff;

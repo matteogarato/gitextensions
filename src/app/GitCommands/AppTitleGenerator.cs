@@ -31,7 +31,7 @@ public sealed class AppTitleGenerator(IRepositoryDescriptionProvider description
 #endif
 
     /// <inheritdoc />
-    string IAppTitleGenerator.Generate(string? workingDir = null, bool isValidWorkingDir = false,
+    public string Generate(string? workingDir = null, bool isValidWorkingDir = false,
         string? branchName = null, string defaultBranchName = "", string? pathName = null)
     {
         if (string.IsNullOrWhiteSpace(workingDir) || !isValidWorkingDir)

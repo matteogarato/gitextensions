@@ -33,27 +33,18 @@ public class ToolStripItem : IComponent
     /// </summary>
     public bool IsDisposed { get; private set; }
 
-    ISite? IComponent.Site { get; set; }
+    public ISite? Site { get; set; }
 
     /// <summary>
     ///     Occurs when the item is disposed.
     /// </summary>
-    event EventHandler? IComponent.Disposed
-    {
-        add => Disposed += value;
-        remove => Disposed -= value;
-    }
+    public event EventHandler? Disposed;
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         Dispose(true);
         GC.SuppressFinalize(this);
     }
-
-    /// <summary>
-    ///     Occurs when the item is disposed.
-    /// </summary>
-    private event EventHandler? Disposed;
 
     protected virtual void Dispose(bool disposing)
     {

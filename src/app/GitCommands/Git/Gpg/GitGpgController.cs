@@ -79,7 +79,7 @@ public partial class GitGpgController : IGitGpgController
     ///     Obtain the commit signature status on current revision.
     /// </summary>
     /// <returns>Enum value that indicate the gpg status for current git revision.</returns>
-    async Task<CommitStatus> IGitGpgController.GetRevisionCommitSignatureStatusAsync(GitRevision revision)
+    public async Task<CommitStatus> GetRevisionCommitSignatureStatusAsync(GitRevision revision)
     {
         ArgumentNullException.ThrowIfNull(revision);
 
@@ -125,7 +125,7 @@ public partial class GitGpgController : IGitGpgController
     ///     Enum value that indicate if current git revision has one tag with good signature, one tag with bad signature
     ///     or more than one tag.
     /// </returns>
-    async Task<TagStatus> IGitGpgController.GetRevisionTagSignatureStatusAsync(GitRevision revision)
+    public async Task<TagStatus> GetRevisionTagSignatureStatusAsync(GitRevision revision)
     {
         ArgumentNullException.ThrowIfNull(revision);
 
@@ -176,7 +176,7 @@ public partial class GitGpgController : IGitGpgController
     ///     Obtain the commit verification message, coming from --pretty="format:%GG"
     /// </summary>
     /// <returns>Full string coming from GPG analysis on current revision.</returns>
-    string IGitGpgController.GetCommitVerificationMessage(GitRevision revision)
+    public string GetCommitVerificationMessage(GitRevision revision)
     {
         ArgumentNullException.ThrowIfNull(revision);
 
@@ -189,7 +189,7 @@ public partial class GitGpgController : IGitGpgController
     ///     Obtain the tag verification message for all the tag on the revision
     /// </summary>
     /// <returns>Full string coming from GPG analysis on current revision.</returns>
-    string? IGitGpgController.GetTagVerifyMessage(GitRevision revision)
+    public string? GetTagVerifyMessage(GitRevision revision)
     {
         ArgumentNullException.ThrowIfNull(revision);
 

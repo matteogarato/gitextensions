@@ -157,11 +157,11 @@ public static class Setting
         Func<T, string?> store)
         : ISetting<T>
     {
-        string ISetting<T>.Name { get; } = name;
+        public string Name { get; } = name;
 
-        T ISetting<T>.Default { get; } = defaultValue;
+        public T Default { get; } = defaultValue;
 
-        T ISetting<T>.Value
+        public T Value
         {
             get
             {
@@ -182,7 +182,7 @@ public static class Setting
             }
         }
 
-        string ISetting<T>.FullPath
+        public string FullPath
         {
             get => settingsSource.PathFor(Name);
         }

@@ -46,7 +46,7 @@ public sealed class ExternalToolWorkflowTests
         ExternalToolWorkflow.ResolveComparison([Revision(newer, older), Revision(older)]).Should().Be((older, newer));
         ExternalToolWorkflow.ResolveComparison([Revision(root)]).Should().BeNull();
         ExternalToolWorkflow.ResolveComparison([]).Should().BeNull();
-        ExternalToolWorkflow.ResolveComparison([new GitUIPluginInterfaces.GitRevision(ObjectId.WorkTreeId)]).Should()
+        ExternalToolWorkflow.ResolveComparison([new GitExtensions.Extensibility.Git.GitRevision(ObjectId.WorkTreeId)]).Should()
             .BeNull();
     }
 
@@ -75,7 +75,7 @@ public sealed class ExternalToolWorkflowTests
             Git(directory, "commit -q -am two");
             Git(directory, "config diff.tool marker");
             Git(directory, "config difftool.marker.cmd \"touch '" + marker + "'\"");
-            GitCommands.GitModule module = new(services.GetRequiredService<IGitExecutorProvider>(), directory);
+            GitCommands.Git.GitModule module = new(services.GetRequiredService<IGitExecutorProvider>(), directory);
 
             ExternalToolWorkflow.GetConfiguredDiffTool(module).Should().Be("marker");
             module.OpenWithDifftoolDirDiff("HEAD~1", "HEAD", customTool: null);

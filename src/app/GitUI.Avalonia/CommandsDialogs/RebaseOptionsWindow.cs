@@ -5,13 +5,16 @@ using Avalonia.Media;
 namespace GitUI.CommandsDialogs;
 
 /// <summary>
-///     Collects the interactive, range and auto-stash options for rebasing the current branch.
+///     Collects the options for rebasing the current branch.
 /// </summary>
 public sealed class RebaseOptionsWindow : OptionsWindow
 {
     private readonly CheckBox _autoSquash = new() { Content = TranslatedStrings.RebaseAutosquash, IsEnabled = false };
     private readonly CheckBox _autoStash = new() { Content = TranslatedStrings.RebaseAutoStash };
-    private readonly CheckBox _interactive = new() { Content = TranslatedStrings.RebaseInteractive };
+    private readonly CheckBox _committerDate = new() { Name = "chkCommitterDate", Content = TranslatedStrings.RebaseCommitterDateIsAuthorDate };
+    private readonly CheckBox _ignoreDate = new() { Name = "chkIgnoreDate", Content = TranslatedStrings.RebaseIgnoreDate };
+    private readonly CheckBox _interactive = new() { Name = "chkInteractive", Content = TranslatedStrings.RebaseInteractive };
+    private readonly CheckBox _preserveMerges = new() { Name = "chkPreserveMerges", Content = TranslatedStrings.RebasePreserveMerges };
     private readonly CheckBox _specificRange = new() { Content = TranslatedStrings.RebaseSpecificRange };
 
     private readonly TextBox _upstream =
@@ -28,12 +31,16 @@ public sealed class RebaseOptionsWindow : OptionsWindow
     /// <param name="branchName">The selected branch to rebase onto.</param>
     /// <param name="autoStash">Whether auto-stash is enabled by default.</param>
     /// <param name="autoSquash">Whether autosquash is enabled by default.</param>
-    public RebaseOptionsWindow(string branchName, bool autoStash, bool autoSquash)
+    /// <param name="supportRebaseMerges">Whether Git supports the newer rebase-merges option.</param>
+    public RebaseOptionsWindow(string branchName, bool autoStash, bool autoSquash, bool supportRebaseMerges = true)
         : base(TranslatedStrings.RebaseOptionsTitle, 440, 380)
     {
         _autoStash.IsChecked = autoStash;
         _autoSquash.IsChecked = autoSquash;
-        _interactive.Click += (_, _) => _autoSquash.IsEnabled = _interactive.IsChecked == true;
+        _interactive.IsCheckedChanged += (_, _) => UpdateOptionState();
+        _preserveMerges.IsCheckedChanged += (_, _) => UpdateOptionState();
+        _ignoreDate.IsCheckedChanged += (_, _) => UpdateOptionState();
+        _committerDate.IsCheckedChanged += (_, _) => UpdateOptionState();
         _specificRange.Click += (_, _) => _upstream.IsEnabled = _specificRange.IsChecked == true;
         _upstream.TextChanged += (_, _) => _validationError.IsVisible = false;
 
@@ -50,6 +57,9 @@ public sealed class RebaseOptionsWindow : OptionsWindow
                 },
                 _interactive,
                 _autoSquash,
+                _preserveMerges,
+                _ignoreDate,
+                _committerDate,
                 _specificRange,
                 _upstream,
                 _validationError,
@@ -72,7 +82,24 @@ public sealed class RebaseOptionsWindow : OptionsWindow
                 _autoStash.IsChecked == true,
                 _interactive.IsChecked == true,
                 _autoSquash.IsChecked == true,
-                upstream));
+                upstream,
+                _preserveMerges.IsChecked == true,
+                _ignoreDate.IsChecked == true,
+                _committerDate.IsChecked == true,
+                supportRebaseMerges));
         }
+    }
+
+    private void UpdateOptionState()
+    {
+        bool interactive = _interactive.IsChecked == true;
+        bool preserveMerges = _preserveMerges.IsChecked == true;
+        bool ignoreDate = _ignoreDate.IsChecked == true;
+        bool committerDate = _committerDate.IsChecked == true;
+        _interactive.IsEnabled = !preserveMerges && !ignoreDate && !committerDate;
+        _preserveMerges.IsEnabled = !interactive && !ignoreDate && !committerDate;
+        _ignoreDate.IsEnabled = !interactive && !preserveMerges && !committerDate;
+        _committerDate.IsEnabled = !interactive && !preserveMerges && !ignoreDate;
+        _autoSquash.IsEnabled = interactive;
     }
 }

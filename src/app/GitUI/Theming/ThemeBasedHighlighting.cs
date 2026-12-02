@@ -1,6 +1,4 @@
 ﻿using ICSharpCode.TextEditor.Document;
-using ICSharpCode.TextEditor.Document.HighlightingStrategy;
-using ICSharpCode.TextEditor.Document.LineManager;
 
 namespace GitUI.Theming;
 

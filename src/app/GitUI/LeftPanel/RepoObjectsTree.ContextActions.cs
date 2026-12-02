@@ -34,8 +34,10 @@ partial class RepoObjectsTree : IMenuItemFactory
     private MenuItemsGenerator<TagNode> _tagNodeMenuItems;
 
     /// <inheritdoc />
-    TMenuItem IMenuItemFactory.CreateMenuItem<TMenuItem, TNode>(Action<TNode> onClick, TranslationString text,
+    public TMenuItem CreateMenuItem<TMenuItem, TNode>(Action<TNode> onClick, TranslationString text,
         TranslationString toolTip, Bitmap? icon = null)
+        where TMenuItem : ToolStripItem, new()
+        where TNode : class, INode
     {
         TMenuItem result = new() { Image = icon, Text = text.Text, ToolTipText = toolTip.Text };
         RegisterClick(result, onClick);

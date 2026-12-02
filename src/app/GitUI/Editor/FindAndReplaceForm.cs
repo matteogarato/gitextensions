@@ -2,10 +2,8 @@
 using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
 using GitUI.UserControls;
+using ICSharpCode.TextEditor;
 using ICSharpCode.TextEditor.Document;
-using ICSharpCode.TextEditor.Document.MarkerStrategy;
-using ICSharpCode.TextEditor.Document.Selection;
-using ICSharpCode.TextEditor.Gui;
 using ResourceManager;
 
 namespace GitUI.Editor;
@@ -219,7 +217,8 @@ public partial class FindAndReplaceForm : GitExtensionsForm
                     break;
                 }
             }
-        } while (range is null && startItem != currentItem && currentItem is not null);
+        }
+        while (range is null && startItem != currentItem && currentItem is not null);
 
         if (range is null && messageIfNotFound is not null)
         {
@@ -271,7 +270,7 @@ public partial class FindAndReplaceForm : GitExtensionsForm
             _search.MatchWholeWordOnly = chkMatchWholeWord.Checked;
 
             int offset = 0, count = 0;
-            for (;;)
+            for (; ;)
             {
                 var range = _search.FindNext(offset, false, out var looped);
                 if (range is null || looped)
@@ -555,7 +554,7 @@ public sealed class TextEditorSearcher : IDisposable
 
     #region IDisposable Members
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         ClearScanRegion();
         GC.SuppressFinalize(this);
@@ -758,7 +757,7 @@ public sealed class HighlightGroup(TextEditorControl editor) : IDisposable
 
     #region IDisposable Members
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         ClearMarkers();
         GC.SuppressFinalize(this);

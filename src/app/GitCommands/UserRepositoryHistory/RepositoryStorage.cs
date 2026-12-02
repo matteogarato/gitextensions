@@ -41,7 +41,7 @@ public sealed class RepositoryStorage(IRepositorySerialiser<Repository> reposito
     ///     otherwise an empty list, if the setting does not exist or the persisted value cannot be deserialised.
     /// </returns>
     /// <exception cref="ArgumentException"><paramref name="key" /> is <see langword="null" /> or <see cref="string.Empty" />.</exception>
-    IReadOnlyList<Repository> IRepositoryStorage.Load(string key)
+    public IReadOnlyList<Repository> Load(string key)
     {
         if (string.IsNullOrWhiteSpace(key))
         {
@@ -70,7 +70,7 @@ public sealed class RepositoryStorage(IRepositorySerialiser<Repository> reposito
     /// <param name="repositories">A collection of user's git repositories.</param>
     /// <exception cref="ArgumentException"><paramref name="key" /> is <see langword="null" /> or <see cref="string.Empty" />.</exception>
     /// <exception cref="ArgumentNullException"><paramref name="repositories" /> is <see langword="null" />.</exception>
-    void IRepositoryStorage.Save(string key, IEnumerable<Repository> repositories)
+    public void Save(string key, IEnumerable<Repository> repositories)
     {
         if (string.IsNullOrWhiteSpace(key))
         {

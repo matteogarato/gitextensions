@@ -27,7 +27,7 @@ public sealed class RemoteRepositoryManager(IRepositoryStorage repositoryStorage
     ///     <paramref name="repositoryPathUrl" /> is <see langword="null" /> or
     ///     <see cref="string.Empty" />.
     /// </exception>
-    async Task<IList<Repository>> IRepositoryManager.AddAsMostRecentAsync(string repositoryPathUrl)
+    public async Task<IList<Repository>> AddAsMostRecentAsync(string repositoryPathUrl)
     {
         if (string.IsNullOrWhiteSpace(repositoryPathUrl))
         {
@@ -69,7 +69,7 @@ public sealed class RemoteRepositoryManager(IRepositoryStorage repositoryStorage
     ///     Loads the list of recently used remote git repositories from a persistent storage.
     /// </summary>
     /// <returns>The list of recently used remote git repositories.</returns>
-    async Task<IList<Repository>> IRepositoryManager.LoadRecentHistoryAsync()
+    public async Task<IList<Repository>> LoadRecentHistoryAsync()
     {
         await TaskScheduler.Default;
 
@@ -87,7 +87,7 @@ public sealed class RemoteRepositoryManager(IRepositoryStorage repositoryStorage
     ///     <paramref name="repositoryPath" /> is <see langword="null" /> or
     ///     <see cref="string.Empty" />.
     /// </exception>
-    async Task<IList<Repository>> IRepositoryManager.RemoveRecentAsync(string repositoryPath)
+    public async Task<IList<Repository>> RemoveRecentAsync(string repositoryPath)
     {
         if (string.IsNullOrWhiteSpace(repositoryPath))
         {
@@ -122,7 +122,7 @@ public sealed class RemoteRepositoryManager(IRepositoryStorage repositoryStorage
     ///     <see cref="Settings.AppSettings.RecentRepositoriesHistorySize" /> setting.
     /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="repositoryHistory" /> is <see langword="null" />.</exception>
-    async Task IRepositoryManager.SaveRecentHistoryAsync(IEnumerable<Repository> repositoryHistory)
+    public async Task SaveRecentHistoryAsync(IEnumerable<Repository> repositoryHistory)
     {
         ArgumentNullException.ThrowIfNull(repositoryHistory);
 

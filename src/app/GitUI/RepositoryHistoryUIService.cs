@@ -63,7 +63,7 @@ internal sealed class RepositoryHistoryUiService : IRepositoryHistoryUiService
         remove => GitModuleChanged -= value;
     }
 
-    void IRepositoryHistoryUiService.PopulateFavouriteRepositoriesMenu(ToolStripDropDownItem container)
+    public void PopulateFavouriteRepositoriesMenu(ToolStripDropDownItem container)
     {
         var branchCacheUpdateTask = _branchCacheUpdateTask;
         if (branchCacheUpdateTask is not null && branchCacheUpdateTask.IsCompleted)
@@ -91,7 +91,7 @@ internal sealed class RepositoryHistoryUiService : IRepositoryHistoryUiService
         PopulateFavouriteRepositoriesMenu(container, repositoryHistory);
     }
 
-    void IRepositoryHistoryUiService.PopulateRecentRepositoriesMenu(ToolStripDropDownItem container)
+    public void PopulateRecentRepositoriesMenu(ToolStripDropDownItem container)
     {
         var branchCacheUpdateTask = _branchCacheUpdateTask;
         if (branchCacheUpdateTask is not null && branchCacheUpdateTask.IsCompleted)
@@ -141,7 +141,7 @@ internal sealed class RepositoryHistoryUiService : IRepositoryHistoryUiService
         }
     }
 
-    void IRepositoryHistoryUiService.TriggerBranchNameCacheUpdate(bool onlyIfEmpty = false)
+    public void TriggerBranchNameCacheUpdate(bool onlyIfEmpty = false)
     {
         // Race condition for OnLoad vs OnRevisionsLoaded
         // (onlyIfEmpty: true by OnLoad, false by OnRevisionsLoaded)

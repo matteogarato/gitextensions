@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text;
 using GitUI.Editor.Diff;
-using ICSharpCode.TextEditor.Document.MarkerStrategy;
+using ICSharpCode.TextEditor.Document;
 
 namespace GitUI.Models;
 
@@ -19,7 +19,7 @@ internal sealed class OutputHistoryModel(in int historyDepth) : IOutputHistoryPr
         remove => HistoryChanged -= value;
     }
 
-    bool IOutputHistoryProvider.Enabled
+    public bool Enabled
     {
         get => _outputHistory.Capacity > 0;
     }
@@ -53,18 +53,18 @@ internal sealed class OutputHistoryModel(in int historyDepth) : IOutputHistoryPr
         HistoryChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    void IOutputHistoryRecorder.RecordHistory(in string message)
+    public void RecordHistory(in string message)
     {
         var time = DateTime.Now.ToShortTimeString();
         Add(new StringBuilder(time, time.Length + 1 + message.Length).Append(' ').AppendLine(message));
     }
 
-    void IOutputHistoryRecorder.RecordHistory(in Exception exception)
+    public void RecordHistory(in Exception exception)
     {
         RecordHistory(exception.ToStringDemystified());
     }
 
-    void IOutputHistoryRecorder.RecordHistory(in RunProcessInfo runProcess)
+    public void RecordHistory(in RunProcessInfo runProcess)
     {
         Add(Format(runProcess));
 

@@ -25,7 +25,7 @@ public sealed class ExternalLinksStorage : IExternalLinksStorage
     /// <summary>
     ///     Loads external link definitions from the settings.
     /// </summary>
-    IReadOnlyList<ExternalLinkDefinition>? IExternalLinksStorage.Load(DistributedSettings settings)
+    public IReadOnlyList<ExternalLinkDefinition>? Load(DistributedSettings settings)
     {
         var xml = settings.GetString(_settingName, null);
         return LoadFromXmlString(xml);
@@ -34,7 +34,7 @@ public sealed class ExternalLinksStorage : IExternalLinksStorage
     /// <summary>
     ///     Saves the provided external link definitions to the settings.
     /// </summary>
-    void IExternalLinksStorage.Save(DistributedSettings settings, IReadOnlyList<ExternalLinkDefinition> definitions)
+    public void Save(DistributedSettings settings, IReadOnlyList<ExternalLinkDefinition> definitions)
     {
         try
         {

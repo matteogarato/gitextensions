@@ -23,7 +23,7 @@ public sealed class EnvironmentPathsProvider(IEnvironmentAbstraction environment
     ///     Gets the list of paths defined under %PATH% environment variable.
     /// </summary>
     /// <returns>The list of paths defined under %PATH% environment variable.</returns>
-    IEnumerable<string> IEnvironmentPathsProvider.GetEnvironmentPaths()
+    public IEnumerable<string> GetEnvironmentPaths()
     {
         var pathVariable = environment.GetEnvironmentVariable("PATH");
 
@@ -52,7 +52,7 @@ public sealed class EnvironmentPathsProvider(IEnvironmentAbstraction environment
     ///     Gets the list of valid paths defined under %PATH% environment variable.
     /// </summary>
     /// <returns>The list of valid paths defined under %PATH% environment variable.</returns>
-    IEnumerable<string> IEnvironmentPathsProvider.GetEnvironmentValidPaths()
+    public IEnumerable<string> GetEnvironmentValidPaths()
     {
         var envPaths = GetEnvironmentPaths();
         return envPaths.Where(IsValidPath);

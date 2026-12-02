@@ -2,9 +2,13 @@ using GitExtensions.Extensibility.Settings;
 
 namespace GitUI.CommandsDialogs.SettingsDialog;
 
-public partial class GitConfigBaseSettingsPage(IServiceProvider serviceProvider)
-    : SettingsPageWithHeader(serviceProvider), IGitConfigSettingsPage
+public partial class GitConfigBaseSettingsPage : SettingsPageWithHeader, IGitConfigSettingsPage
 {
+    public GitConfigBaseSettingsPage(IServiceProvider serviceProvider)
+        : base(serviceProvider)
+    {
+    }
+
     protected GitConfigSettingsSet GitConfigSettingsSet
     {
         get => CommonLogic.GitConfigSettingsSet;

@@ -2,11 +2,40 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:avaloniaEdit="https://github.com/avaloniaui/avaloniaedit"
              x:Class="GitUI.Editor.FileViewer">
-    <avaloniaEdit:TextEditor x:Name="TextEditor"
-                             IsReadOnly="True"
-                             FontFamily="monospace"
-                             FontSize="12"
-                             ShowLineNumbers="True"
-                             HorizontalScrollBarVisibility="Auto"
-                             VerticalScrollBarVisibility="Auto" />
+    <DockPanel>
+        <StackPanel x:Name="textActions" DockPanel.Dock="Top" Spacing="6">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <Button x:Name="btnFind" />
+                <Button x:Name="btnPreviousHunk" />
+                <Button x:Name="btnNextHunk" />
+                <Button x:Name="btnCopyPatch" IsVisible="False" />
+            </StackPanel>
+            <StackPanel x:Name="diffOptions" Spacing="6" IsVisible="False">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock x:Name="lblDiffWhitespace" VerticalAlignment="Center" />
+                    <ComboBox x:Name="cbxDiffWhitespace" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock x:Name="lblDiffContext" VerticalAlignment="Center" />
+                    <TextBox x:Name="txtDiffContext" Width="80" />
+                    <Button x:Name="btnApplyDiffContext" />
+                </StackPanel>
+                <TextBlock x:Name="lblDiffContextError" TextWrapping="Wrap" IsVisible="False" />
+            </StackPanel>
+            <TextBlock x:Name="lblCopyPatchError" TextWrapping="Wrap" IsVisible="False" />
+        </StackPanel>
+        <Grid>
+            <avaloniaEdit:TextEditor x:Name="TextEditor"
+                                     IsReadOnly="True"
+                                     FontFamily="monospace"
+                                     FontSize="12"
+                                     ShowLineNumbers="True"
+                                     HorizontalScrollBarVisibility="Auto"
+                                     VerticalScrollBarVisibility="Auto" />
+            <ScrollViewer x:Name="imageScrollViewer" IsVisible="False"
+                          HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                <Image x:Name="imagePreview" Stretch="Uniform" />
+            </ScrollViewer>
+        </Grid>
+    </DockPanel>
 </UserControl>

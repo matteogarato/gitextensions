@@ -1,8 +1,16 @@
 ﻿using System.ComponentModel;
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Styling;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using AvaloniaEdit;
+using AvaloniaEdit.Search;
 using GitCommands;
 using GitCommands.Logging;
 using GitExtensions.Extensibility;
@@ -40,6 +48,58 @@ public sealed class ViewConstructionTests
     {
         FormBrowse form = new();
         form.Should().NotBeNull();
+    }
+
+    [AvaloniaFact]
+    public void AddFilesWindow_should_submit_selected_pathspecs_and_force_option()
+    {
+        var commands = Substitute.For<IGitUiCommands>();
+        commands.StartCommandLineProcessDialog(Arg.Any<IWin32Window>(), Arg.Any<IGitCommand>()).Returns(false);
+        AddFilesWindow window = new(commands);
+        window.Show();
+        try
+        {
+            var input = window.GetVisualDescendants().OfType<TextBox>().Single(control => control.Name == "pathspecs");
+            var force = window.GetVisualDescendants().OfType<CheckBox>().Single(control => control.Name == "force");
+            var add = window.GetVisualDescendants().OfType<Button>().Single(control => control.Name == "add");
+            input.Text = "file with spaces.txt\n*.ignored";
+            force.IsChecked = true;
+            add.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            commands.Received(1).StartCommandLineProcessDialog(window, Arg.Is<IGitCommand>(command =>
+                command.ChangesRepoState && command.Arguments.ToString().Contains("--force")
+                && command.Arguments.ToString().Contains("\"file with spaces.txt\"")
+                && command.Arguments.ToString().Contains("\"*.ignored\"")));
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void FormBrowse_add_files_menu_should_open_the_dialog()
+    {
+        var module = Substitute.For<IGitModule>();
+        module.WorkingDir.Returns(Path.GetTempPath());
+        var commands = Substitute.For<IGitUiCommands>();
+        commands.Module.Returns(module);
+        var appTitleGenerator = Substitute.For<IAppTitleGenerator>();
+        appTitleGenerator.Generate(Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<string>()).Returns("Git Extensions");
+        commands.GetService(typeof(IAppTitleGenerator)).Returns(appTitleGenerator);
+        AddHotkeySettingsLoader(commands);
+        FormBrowse form = new(commands);
+        try
+        {
+            var menu = form.FindControl<MenuItem>("addFilesMenuItem")
+                       ?? throw new InvalidOperationException("Add files menu was not created.");
+            menu.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            commands.Received(1).StartAddFilesDialog(form);
+        }
+        finally
+        {
+            form.Close();
+        }
     }
 
     [AvaloniaFact]
@@ -543,7 +603,7 @@ public sealed class ViewConstructionTests
 
             darkTheme.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
 
-            AssertionExtensions.Should().Be(ThemeId.DefaultDark);
+            AppSettings.ThemeId.Should().Be(ThemeId.DefaultDark);
             Application.Current?.RequestedThemeVariant.Should().Be(ThemeVariant.Dark);
             GitExtensions.Shims.WinForms.Application.SystemColorMode.Should().Be(SystemColorMode.Dark);
             darkTheme.IsChecked.Should().BeTrue();
@@ -594,6 +654,231 @@ public sealed class ViewConstructionTests
     }
 
     [AvaloniaFact]
+    public void FileViewer_Find_should_search_the_current_read_only_patch()
+    {
+        FileViewer control = new();
+        Window window = new() { Content = control };
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            const string patch = "@@ -1 +1 @@\n-foo\n+foo\n";
+            control.ViewPatch(patch);
+            TextEditor editor = control.FindControl<TextEditor>("TextEditor")
+                ?? throw new InvalidOperationException("The file viewer editor was not created.");
+            Button find = control.FindControl<Button>("btnFind")
+                ?? throw new InvalidOperationException("The find button was not created.");
+
+            editor.Select(patch.IndexOf("foo", StringComparison.Ordinal), 3);
+            find.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            SearchPanel panel = editor.SearchPanel;
+            panel.IsOpened.Should().BeTrue();
+            window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            var searchBox = panel.GetVisualDescendants().OfType<TextBox>()
+                .Single(box => box.Name == "PART_searchTextBox");
+            searchBox.IsFocused.Should().BeTrue();
+            panel.SearchPattern.Should().Be("foo");
+            panel.FindNext();
+            control.SelectionPosition.Should().Be(patch.LastIndexOf("foo", StringComparison.Ordinal));
+            control.SelectionLength.Should().Be(3);
+            panel.FindPrevious();
+            control.SelectionPosition.Should().Be(patch.IndexOf("foo", StringComparison.Ordinal));
+
+            panel.SearchPattern = "missing";
+            control.SelectionLength.Should().Be(0);
+            panel.FindNext();
+            control.SelectionLength.Should().Be(0);
+
+            panel.SearchPattern = "foo";
+            control.ViewPatch("@@ -1 +1 @@\n-foo\n+bar\n");
+            panel.FindNext();
+            control.SelectionPosition.Should().Be(control.Text.IndexOf("foo", StringComparison.Ordinal));
+            panel.IsReplaceMode = true;
+            panel.IsReplaceMode.Should().BeFalse();
+            panel.ReplacePattern = "changed";
+            panel.ReplaceAll();
+            control.Text.Should().Be("@@ -1 +1 @@\n-foo\n+bar\n");
+
+            control.ViewPatch("@@ -1 +1 @@\n-old\n+new\n");
+            panel.FindNext();
+            control.SelectionLength.Should().Be(0);
+
+            panel.Close();
+            editor.Select(0, control.Text.Length);
+            find.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            control.SelectionPosition.Should().Be(0);
+            control.SelectionLength.Should().Be(control.Text.Length);
+            panel.SearchPattern.Should().Be("foo");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void FileViewer_should_expose_whitespace_options_only_when_enabled()
+    {
+        FileViewer control = new();
+        var options = control.FindControl<Avalonia.Controls.ComboBox>("cbxDiffWhitespace")
+                      ?? throw new InvalidOperationException("The diff options were not created.");
+        var container = control.FindControl<StackPanel>("diffOptions")
+                        ?? throw new InvalidOperationException("The diff options container was not created.");
+        container.IsVisible.Should().BeFalse();
+        control.SetDiffOptionsEnabled(true);
+        container.IsVisible.Should().BeTrue();
+        string[] expected = [string.Empty, "--ignore-space-at-eol", "--ignore-space-change", "--ignore-all-space"];
+        int changes = 0;
+        control.DiffOptionsChanged += (_, _) => changes++;
+        for (int i = 0; i < expected.Length; i++)
+        {
+            options.SelectedIndex = i;
+            control.ExtraDiffArguments.Should().Be(expected[i]);
+        }
+
+        changes.Should().Be(3);
+        control.SetDiffOptionsEnabled(false);
+        container.IsVisible.Should().BeFalse();
+    }
+
+    [AvaloniaFact]
+    public void FileViewer_should_validate_and_apply_context_without_losing_whitespace_options()
+    {
+        FileViewer control = new();
+        var whitespace = control.FindControl<Avalonia.Controls.ComboBox>("cbxDiffWhitespace")
+                         ?? throw new InvalidOperationException("The whitespace selector was not created.");
+        var context = control.FindControl<TextBox>("txtDiffContext")
+                      ?? throw new InvalidOperationException("The context editor was not created.");
+        var apply = control.FindControl<Button>("btnApplyDiffContext")
+                    ?? throw new InvalidOperationException("The context apply button was not created.");
+        var error = control.FindControl<TextBlock>("lblDiffContextError")
+                    ?? throw new InvalidOperationException("The context error was not created.");
+        int changes = 0;
+        control.DiffOptionsChanged += (_, _) => changes++;
+        whitespace.SelectedIndex = 1;
+        context.Text = "0";
+        apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        control.ExtraDiffArguments.Should().Be("--ignore-space-at-eol --unified=0");
+        changes.Should().Be(2);
+        foreach (string invalid in new[] { "-1", "abc", "2147483648" })
+        {
+            context.Text = invalid;
+            apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            error.IsVisible.Should().BeTrue();
+            error.Text.Should().Be(TranslatedStrings.DiffContextInvalid);
+            control.ExtraDiffArguments.Should().Be("--ignore-space-at-eol --unified=0");
+            changes.Should().Be(2);
+        }
+
+        context.Text = " ";
+        context.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
+        error.IsVisible.Should().BeFalse();
+        control.ExtraDiffArguments.Should().Be("--ignore-space-at-eol");
+        changes.Should().Be(3);
+    }
+
+    [AvaloniaFact]
+    public async Task FileViewer_should_copy_selected_or_complete_patch()
+    {
+        AvaloniaSynchronizationContext.InstallIfNeeded();
+        ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
+        FileViewer control = new();
+        Window window = new() { Content = control };
+        try
+        {
+            window.Show();
+            var clipboard = window.Clipboard ?? throw new InvalidOperationException("The clipboard was not created.");
+            var button = control.FindControl<Button>("btnCopyPatch")
+                         ?? throw new InvalidOperationException("The copy patch button was not created.");
+            var editor = control.FindControl<TextEditor>("TextEditor")
+                         ?? throw new InvalidOperationException("The editor was not created.");
+            const string patch = "diff --git a/a b/a\n@@ -1 +1 @@\n-old\n+new\n";
+            control.ViewPatch(patch);
+            button.IsVisible.Should().BeTrue();
+            await clipboard.SetTextAsync(string.Empty);
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            for (int i = 0; i < 500 && await clipboard.TryGetTextAsync() != patch; i++)
+            {
+                await Task.Delay(10);
+            }
+
+            (await clipboard.TryGetTextAsync()).Should().Be(patch);
+            editor.Select(patch.IndexOf("-old", StringComparison.Ordinal), 4);
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            for (int i = 0; i < 500 && await clipboard.TryGetTextAsync() != "-old"; i++)
+            {
+                await Task.Delay(10);
+            }
+
+            (await clipboard.TryGetTextAsync()).Should().Be("-old");
+            control.ViewPatch("ordinary file contents");
+            button.IsVisible.Should().BeFalse();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void FileViewer_should_report_unavailable_clipboard()
+    {
+        AvaloniaSynchronizationContext.InstallIfNeeded();
+        ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
+        FileViewer control = new();
+        control.ViewPatch("diff --git a/a b/a\n");
+        var button = control.FindControl<Button>("btnCopyPatch")
+                     ?? throw new InvalidOperationException("The copy patch button was not created.");
+        var error = control.FindControl<TextBlock>("lblCopyPatchError")
+                    ?? throw new InvalidOperationException("The copy patch error was not created.");
+        button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+        error.IsVisible.Should().BeTrue();
+        error.Text.Should().Be(TranslatedStrings.AboutClipboardUnavailable);
+    }
+
+    [AvaloniaFact]
+    public void FileViewer_should_navigate_hunks_and_reset_navigation_for_new_content()
+    {
+        FileViewer control = new();
+        Window window = new() { Content = control };
+        try
+        {
+            window.Show();
+            const string patch = "diff --git a/a b/a\n@@ -1 +1 @@\n-old\n+new\n@@ -10,2 +10,2 @@ section\n-old2\n+new2\n";
+            control.ViewPatch(patch);
+            TextEditor editor = control.FindControl<TextEditor>("TextEditor")
+                                ?? throw new InvalidOperationException("The file viewer editor was not created.");
+            Button next = control.FindControl<Button>("btnNextHunk")
+                          ?? throw new InvalidOperationException("The next hunk button was not created.");
+            Button previous = control.FindControl<Button>("btnPreviousHunk")
+                              ?? throw new InvalidOperationException("The previous hunk button was not created.");
+            previous.IsEnabled.Should().BeFalse();
+            next.IsEnabled.Should().BeTrue();
+            next.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            editor.CaretOffset.Should().Be(patch.IndexOf("@@ -1", StringComparison.Ordinal));
+            previous.IsEnabled.Should().BeFalse();
+            next.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            editor.CaretOffset.Should().Be(patch.IndexOf("@@ -10", StringComparison.Ordinal));
+            next.IsEnabled.Should().BeFalse();
+            previous.IsEnabled.Should().BeTrue();
+            previous.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            editor.CaretOffset.Should().Be(patch.IndexOf("@@ -1", StringComparison.Ordinal));
+            control.SelectionLength.Should().Be(0);
+            control.Text.Should().Be(patch);
+
+            control.ViewPatch("ordinary text\n@@ -not a patch\n");
+            next.IsEnabled.Should().BeFalse();
+            previous.IsEnabled.Should().BeFalse();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public void CommitInfo_should_construct()
     {
         CommitInfo.CommitInfo control = new();
@@ -606,6 +891,262 @@ public sealed class ViewConstructionTests
         RepoObjectsTree control = new();
         control.SetRefs([]);
         control.SelectedRef.Should().BeNull();
+    }
+
+    [AvaloniaFact]
+    public void RepoObjectsTree_SetRefs_should_add_worktree_nodes()
+    {
+        string worktreePath = Path.Combine(Path.GetTempPath(), "main-repository");
+        GitWorktree worktree = new(worktreePath, GitWorktreeHeadType.Branch,
+            new string('a', 40), "main", false) { IsMain = true };
+        RepoObjectsTree control = new();
+
+        control.SetRefs([], worktrees: [worktree], currentWorkingDir: worktreePath);
+
+        TreeView tree = control.FindControl<TreeView>("treeMain")
+            ?? throw new InvalidOperationException("The repository tree was not created.");
+        var roots = (IEnumerable<TreeViewItem>)tree.ItemsSource!;
+        TreeViewItem worktreesNode = roots.Single(node => Equals(node.Header, $"{TranslatedStrings.Worktrees} (1)"));
+        worktreesNode.Header.Should().Be($"{TranslatedStrings.Worktrees} (1)");
+        TreeViewItem worktreeNode = ((IEnumerable<TreeViewItem>)worktreesNode.ItemsSource!).Single();
+        worktreeNode.Header.Should().Be("* main-repository (main)");
+        worktreeNode.Tag.Should().Be(worktree);
+
+        tree.SelectedItem = worktreeNode;
+        control.SelectedWorktree.Should().Be(worktree);
+    }
+
+    [AvaloniaFact]
+    public void RepoObjectsTree_should_filter_nodes_and_preserve_actions_and_expansion()
+    {
+        string worktreePath = Path.Combine(Path.GetTempPath(), "searchable-repo", "worktree");
+        GitWorktree worktree = new(worktreePath, GitWorktreeHeadType.Branch, new string('a', 40), "topic", false);
+        IGitRef branch = Substitute.For<IGitRef>();
+        branch.Name.Returns("feature/alpha");
+        branch.IsHead.Returns(true);
+        RepoObjectsTree control = new();
+        Window window = new() { Content = control };
+        try
+        {
+            window.Show();
+            control.SetRefs([branch], worktrees: [worktree]);
+            TreeView tree = control.FindControl<TreeView>("treeMain")
+                            ?? throw new InvalidOperationException("The repository tree was not created.");
+            TextBox search = control.FindControl<TextBox>("txtTreeSearch")
+                             ?? throw new InvalidOperationException("The tree filter was not created.");
+            TreeViewItem[] groups = ((IEnumerable<TreeViewItem>)tree.ItemsSource!).ToArray();
+            TreeViewItem branchGroup = groups[0];
+            TreeViewItem branchNode = ((IEnumerable<TreeViewItem>)branchGroup.ItemsSource!).Single();
+            TreeViewItem worktreeGroup = groups[3];
+            TreeViewItem worktreeNode = ((IEnumerable<TreeViewItem>)worktreeGroup.ItemsSource!).Single();
+            branchGroup.IsExpanded = false;
+            tree.SelectedItem = branchNode;
+            search.Text = "ALPHA";
+            Dispatcher.UIThread.RunJobs();
+            branchGroup.IsVisible.Should().BeTrue();
+            branchGroup.IsExpanded.Should().BeTrue();
+            worktreeGroup.IsVisible.Should().BeFalse();
+            control.SelectedRef.Should().Be(branch);
+            search.Text = "searchable-repo";
+            Dispatcher.UIThread.RunJobs();
+            control.SelectedRef.Should().BeNull();
+            branchGroup.IsVisible.Should().BeFalse();
+            worktreeNode.IsVisible.Should().BeTrue();
+            string? copiedPath = null;
+            control.CopyWorktreePathRequested += (_, path) => copiedPath = path;
+            ContextMenu menu = worktreeNode.ContextMenu
+                               ?? throw new InvalidOperationException("The worktree context menu was not created.");
+            MenuItem copyPath = ((IEnumerable<MenuItem>)menu.ItemsSource!)
+                .Single(item => Equals(item.Header, TranslatedStrings.CopyFullPathMenu));
+            copyPath.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            copiedPath.Should().Be(worktreePath);
+            tree.SelectedItem = worktreeGroup;
+            search.Text = "no matches";
+            Dispatcher.UIThread.RunJobs();
+            tree.SelectedItem.Should().BeNull();
+            groups.Should().OnlyContain(group => !group.IsVisible);
+            search.Text = "searchable-repo";
+            Dispatcher.UIThread.RunJobs();
+            control.SetRefs([branch], worktrees: [worktree]);
+            groups = ((IEnumerable<TreeViewItem>)tree.ItemsSource!).ToArray();
+            groups[0].IsVisible.Should().BeFalse();
+            groups[3].IsVisible.Should().BeTrue();
+            search.Text = string.Empty;
+            Dispatcher.UIThread.RunJobs();
+            groups.Should().OnlyContain(group => group.IsVisible);
+
+            branchGroup = groups[0];
+            branchGroup.IsExpanded = false;
+            search.Text = "alpha";
+            Dispatcher.UIThread.RunJobs();
+            search.Text = string.Empty;
+            Dispatcher.UIThread.RunJobs();
+            branchGroup.IsExpanded.Should().BeFalse();
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void RepoObjectsTree_worktree_context_menu_should_raise_copy_path_request()
+    {
+        string worktreePath = Path.Combine(Path.GetTempPath(), "feature-worktree");
+        GitWorktree worktree = new(worktreePath, GitWorktreeHeadType.Branch,
+            new string('a', 40), "feature", false);
+        RepoObjectsTree control = new();
+        Window window = new() { Content = control };
+        window.Show();
+        control.SetRefs([], worktrees: [worktree]);
+        string? requestedPath = null;
+        control.CopyWorktreePathRequested += (_, path) => requestedPath = path;
+
+        TreeView tree = control.FindControl<TreeView>("treeMain")
+            ?? throw new InvalidOperationException("The repository tree was not created.");
+        TreeViewItem worktreesNode = ((IEnumerable<TreeViewItem>)tree.ItemsSource!)
+            .Single(node => Equals(node.Header, $"{TranslatedStrings.Worktrees} (1)"));
+        TreeViewItem worktreeNode = ((IEnumerable<TreeViewItem>)worktreesNode.ItemsSource!).Single();
+        ContextMenu menu = worktreeNode.ContextMenu
+            ?? throw new InvalidOperationException("The worktree context menu was not created.");
+        MenuItem copyPathItem = ((IEnumerable<MenuItem>)menu.ItemsSource!)
+            .Single(item => Equals(item.Header, TranslatedStrings.CopyFullPathMenu));
+        copyPathItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
+        requestedPath.Should().Be(worktreePath);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void RepoObjectsTree_worktree_context_menu_should_raise_show_in_folder_request()
+    {
+        string worktreePath = Path.GetTempPath();
+        GitWorktree worktree = new(worktreePath, GitWorktreeHeadType.Branch,
+            new string('a', 40), "feature", false);
+        RepoObjectsTree control = new();
+        Window window = new() { Content = control };
+        window.Show();
+        control.SetRefs([], worktrees: [worktree]);
+        string? requestedPath = null;
+        control.ShowWorktreeInFolderRequested += (_, path) => requestedPath = path;
+
+        TreeView tree = control.FindControl<TreeView>("treeMain")
+            ?? throw new InvalidOperationException("The repository tree was not created.");
+        TreeViewItem worktreesNode = ((IEnumerable<TreeViewItem>)tree.ItemsSource!)
+            .Single(node => Equals(node.Header, $"{TranslatedStrings.Worktrees} (1)"));
+        TreeViewItem worktreeNode = ((IEnumerable<TreeViewItem>)worktreesNode.ItemsSource!).Single();
+        ContextMenu menu = worktreeNode.ContextMenu
+            ?? throw new InvalidOperationException("The worktree context menu was not created.");
+        MenuItem showInFolderItem = ((IEnumerable<MenuItem>)menu.ItemsSource!)
+            .Single(item => Equals(item.Header, TranslatedStrings.ShowInFolderMenu));
+        showInFolderItem.IsEnabled.Should().BeTrue();
+        showInFolderItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+
+        requestedPath.Should().Be(worktreePath);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void RepoObjectsTree_worktree_context_menu_should_disable_show_in_folder_for_missing_path()
+    {
+        string worktreePath = Path.Combine(Path.GetTempPath(), $"missing-worktree-{Guid.NewGuid():N}");
+        GitWorktree worktree = new(worktreePath, GitWorktreeHeadType.Branch,
+            new string('a', 40), "feature", false);
+        RepoObjectsTree control = new();
+        control.SetRefs([], worktrees: [worktree]);
+
+        TreeView tree = control.FindControl<TreeView>("treeMain")
+            ?? throw new InvalidOperationException("The repository tree was not created.");
+        TreeViewItem worktreesNode = ((IEnumerable<TreeViewItem>)tree.ItemsSource!)
+            .Single(node => Equals(node.Header, $"{TranslatedStrings.Worktrees} (1)"));
+        TreeViewItem worktreeNode = ((IEnumerable<TreeViewItem>)worktreesNode.ItemsSource!).Single();
+        ContextMenu menu = worktreeNode.ContextMenu
+            ?? throw new InvalidOperationException("The worktree context menu was not created.");
+        MenuItem showInFolderItem = ((IEnumerable<MenuItem>)menu.ItemsSource!)
+            .Single(item => Equals(item.Header, TranslatedStrings.ShowInFolderMenu));
+
+        showInFolderItem.IsEnabled.Should().BeFalse();
+    }
+
+    [AvaloniaFact]
+    public void RepoObjectsTree_worktree_context_menu_should_disable_open_for_current_deleted_or_missing_worktrees()
+    {
+        string currentPath = Path.GetTempPath();
+        string missingPath = Path.Combine(currentPath, $"missing-worktree-{Guid.NewGuid():N}");
+        GitWorktree current = new(currentPath, GitWorktreeHeadType.Branch, new string('a', 40), "main", false);
+        string deletedPath = Directory.GetParent(currentPath)?.FullName
+                             ?? throw new InvalidOperationException("The temporary directory has no parent.");
+        GitWorktree deleted = new(deletedPath, GitWorktreeHeadType.Branch, new string('b', 40), "deleted", true);
+        GitWorktree missing = new(missingPath, GitWorktreeHeadType.Branch, new string('c', 40), "missing", false);
+        RepoObjectsTree control = new();
+        control.SetRefs([], worktrees: [current, deleted, missing], currentWorkingDir: currentPath);
+        TreeView tree = control.FindControl<TreeView>("treeMain")
+                        ?? throw new InvalidOperationException("The repository tree was not created.");
+        TreeViewItem group = ((IEnumerable<TreeViewItem>)tree.ItemsSource!)
+            .Single(node => Equals(node.Header, $"{TranslatedStrings.Worktrees} (3)"));
+        foreach (TreeViewItem node in (IEnumerable<TreeViewItem>)group.ItemsSource!)
+        {
+            ContextMenu menu = node.ContextMenu
+                               ?? throw new InvalidOperationException("The worktree context menu was not created.");
+            ((IEnumerable<MenuItem>)menu.ItemsSource!)
+                .Single(item => Equals(item.Header, TranslatedStrings.SwitchWorktreeCaption))
+                .IsEnabled.Should().BeFalse();
+        }
+    }
+
+    [AvaloniaFact]
+    public void RepoObjectsTree_worktree_context_menu_should_not_delete_the_main_worktree()
+    {
+        string mainPath = Path.GetTempPath();
+        string currentPath = Directory.GetParent(mainPath)?.FullName
+                             ?? throw new InvalidOperationException("The temporary directory has no parent.");
+        GitWorktree main = new(mainPath, GitWorktreeHeadType.Branch, new string('a', 40), "main", false) { IsMain = true };
+        RepoObjectsTree control = new();
+        control.SetRefs([], worktrees: [main], currentWorkingDir: currentPath);
+        TreeView tree = control.FindControl<TreeView>("treeMain")
+                        ?? throw new InvalidOperationException("The repository tree was not created.");
+        TreeViewItem group = ((IEnumerable<TreeViewItem>)tree.ItemsSource!)
+            .Single(node => Equals(node.Header, $"{TranslatedStrings.Worktrees} (1)"));
+        TreeViewItem node = ((IEnumerable<TreeViewItem>)group.ItemsSource!).Single();
+        ContextMenu menu = node.ContextMenu
+                           ?? throw new InvalidOperationException("The worktree context menu was not created.");
+        ((IEnumerable<MenuItem>)menu.ItemsSource!)
+            .Single(item => Equals(item.Header, TranslatedStrings.DeleteWorktreeMenu))
+            .IsEnabled.Should().BeFalse();
+    }
+
+    [AvaloniaFact]
+    public void RepoObjectsTree_worktree_should_open_on_double_click()
+    {
+        string worktreePath = Path.GetTempPath();
+        GitWorktree worktree = new(worktreePath, GitWorktreeHeadType.Branch, new string('a', 40), "feature", false);
+        RepoObjectsTree control = new();
+        Window window = new() { Content = control, Width = 600, Height = 500 };
+        try
+        {
+            control.SetRefs([], worktrees: [worktree]);
+            string? requestedPath = null;
+            control.OpenWorktreeRequested += (_, path) => requestedPath = path;
+            window.Show();
+            window.UpdateLayout();
+            TreeView tree = control.FindControl<TreeView>("treeMain")
+                            ?? throw new InvalidOperationException("The repository tree was not created.");
+            TreeViewItem group = ((IEnumerable<TreeViewItem>)tree.ItemsSource!)
+                .Single(node => Equals(node.Header, $"{TranslatedStrings.Worktrees} (1)"));
+            TreeViewItem node = ((IEnumerable<TreeViewItem>)group.ItemsSource!).Single();
+            Point position = node.TranslatePoint(new Point(node.Bounds.Width / 2, node.Bounds.Height / 2), window)
+                             ?? throw new InvalidOperationException("The worktree node is not visible.");
+            window.MouseDown(position, MouseButton.Left, RawInputModifiers.None);
+            window.MouseUp(position, MouseButton.Left, RawInputModifiers.None);
+            window.MouseDown(position, MouseButton.Left, RawInputModifiers.None);
+            window.MouseUp(position, MouseButton.Left, RawInputModifiers.None);
+
+            requestedPath.Should().Be(worktreePath);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     private static void AddHotkeySettingsLoader(IGitUiCommands commands)

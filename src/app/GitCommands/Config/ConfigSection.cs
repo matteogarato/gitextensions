@@ -59,21 +59,21 @@ public class ConfigSection : IConfigSection
 
     public bool SubSectionCaseSensitive { get; }
 
-    string IConfigSection.SectionName { get; set; }
-    string? IConfigSection.SubSection { get; set; }
+    public string SectionName { get; set; }
+    public string? SubSection { get; set; }
 
-    IDictionary<string, IReadOnlyList<string>> IConfigSection.AsDictionary()
+    public IDictionary<string, IReadOnlyList<string>> AsDictionary()
     {
         return _configKeys.ToDictionary(kv => kv.Key, kv => (IReadOnlyList<string>)kv.Value,
             StringComparer.OrdinalIgnoreCase);
     }
 
-    bool IConfigSection.HasValue(string key)
+    public bool HasValue(string key)
     {
         return _configKeys.ContainsKey(key);
     }
 
-    void IConfigSection.SetValue(string key, string? value)
+    public void SetValue(string key, string? value)
     {
         if (string.IsNullOrEmpty(value))
         {
@@ -85,7 +85,7 @@ public class ConfigSection : IConfigSection
         }
     }
 
-    void IConfigSection.AddValue(string key, string value)
+    public void AddValue(string key, string value)
     {
         if (!_configKeys.TryGetValue(key, out var list))
         {
@@ -96,7 +96,7 @@ public class ConfigSection : IConfigSection
         list.Add(value);
     }
 
-    string IConfigSection.GetValue(string key, string defaultValue)
+    public string GetValue(string key, string defaultValue)
     {
         if (_configKeys.TryGetValue(key, out var list))
         {
@@ -109,12 +109,12 @@ public class ConfigSection : IConfigSection
         return defaultValue;
     }
 
-    IReadOnlyList<string> IConfigSection.GetValues(string key)
+    public IReadOnlyList<string> GetValues(string key)
     {
         return _configKeys.TryGetValue(key, out var configKey) ? configKey : [];
     }
 
-    bool IConfigSection.Equals(IConfigSection other)
+    public bool Equals(IConfigSection other)
     {
         var sc = SubSectionCaseSensitive
             ? StringComparison.Ordinal

@@ -1,6 +1,7 @@
 ﻿using System.ComponentModel.Design;
 using Avalonia;
 using GitCommands;
+using GitCommands.Settings;
 
 namespace GitExtensions;
 

@@ -11,6 +11,7 @@ public class MenuItemsStrings : Translate
     internal readonly TranslationString Merge = new("&Merge into current branch...");
 
     internal readonly TranslationString Reset = new("Re&set current branch to here...");
+
     // the name of the members act as keys for the generated entries in the translation files (xlf)
 
     /// <see cref="IGitRefActions" />

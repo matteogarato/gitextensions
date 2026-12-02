@@ -1089,7 +1089,7 @@ public sealed partial class FileStatusList : GitModuleControl
 
     protected override void WndProc(ref Message m)
     {
-        if (m.Msg == System.Windows.Forms.NativeMethods.WmMouseactivate)
+        if (m.Msg == NativeMethods.WmMouseactivate)
         {
             _mouseEntered = !Focused;
         }

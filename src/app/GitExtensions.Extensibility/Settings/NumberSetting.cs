@@ -28,8 +28,8 @@ public class NumberSetting<T>(string name, string caption, T defaultValue) : ISe
         set => settings.SetValue(Name, value?.ToString());
     }
 
-    string ISetting.Name { get; } = name;
-    string ISetting.Caption { get; } = caption;
+    public string Name { get; } = name;
+    public string Caption { get; } = caption;
 
     // TODO: honestly, NumericUpDownBinding might be a better choice than TextBox in general since its internal type is `decimal`.
     //       We would just need to appropriately choose an increment based on NumberSetting's type.

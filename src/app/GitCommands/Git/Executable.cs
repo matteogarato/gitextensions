@@ -3,6 +3,7 @@ using System.Text;
 using GitCommands.Logging;
 using GitExtensions.Extensibility;
 using GitExtUtils.GitUI;
+using Microsoft.VisualStudio.Threading;
 
 namespace GitCommands.Git;
 
@@ -37,19 +38,19 @@ public sealed class Executable : IExecutable
         PrefixArguments = prefixArguments;
     }
 
-    string IExecutable.WorkingDir
+    public string WorkingDir
     {
         get => _workingDir;
     }
 
-    string IExecutable.Command
+    public string Command
     {
         get => _fileNameProvider();
     }
 
-    string IExecutable.PrefixArguments { get; }
+    public string PrefixArguments { get; }
 
-    IProcess IExecutable.Start(ArgumentString arguments = default,
+    public IProcess Start(ArgumentString arguments = default,
         bool createWindow = false,
         bool redirectInput = false,
         bool redirectOutput = false,
@@ -189,7 +190,7 @@ public sealed class Executable : IExecutable
             }
         }
 
-        StreamWriter IProcess.StandardInput
+        public StreamWriter StandardInput
         {
             get
             {
@@ -202,7 +203,7 @@ public sealed class Executable : IExecutable
             }
         }
 
-        StreamReader IProcess.StandardOutput
+        public StreamReader StandardOutput
         {
             get
             {
@@ -215,7 +216,7 @@ public sealed class Executable : IExecutable
             }
         }
 
-        string IProcess.StandardError
+        public string StandardError
         {
             get
             {
@@ -228,34 +229,34 @@ public sealed class Executable : IExecutable
             }
         }
 
-        void IProcess.Kill(bool entireProcessTree)
+        public void Kill(bool entireProcessTree)
         {
             _process.Kill(entireProcessTree);
         }
 
-        void IProcess.WaitForInputIdle()
+        public void WaitForInputIdle()
         {
             _process.WaitForInputIdle();
         }
 
 #pragma warning disable VSTHRD003 // Avoid awaiting foreign Tasks
-        Task<int> IProcess.WaitForExitAsync()
+        public Task<int> WaitForExitAsync()
         {
             return _exitTaskCompletionSource.Task;
         }
 #pragma warning restore VSTHRD003 // Avoid awaiting foreign Tasks
 
-        Task<int> IProcess.WaitForExitAsync(CancellationToken token)
+        public Task<int> WaitForExitAsync(CancellationToken token)
         {
             return WaitForExitAsync().WithCancellation(token);
         }
 
-        int IProcess.WaitForExit()
+        public int WaitForExit()
         {
             return ThreadHelper.JoinableTaskFactory.Run(WaitForExitAsync);
         }
 
-        void IDisposable.Dispose()
+        public void Dispose()
         {
             lock (_lock)
             {

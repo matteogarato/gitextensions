@@ -77,11 +77,11 @@ public sealed class VerifyWorkflowTests : IDisposable
             .Contain(item => item.Type == "blob" && item.ObjectId.ToString() == objectId);
     }
 
-    private GitCommands.GitModule CreateRepository()
+    private GitCommands.Git.GitModule CreateRepository()
     {
         var path = Path.Combine(_root, "repository");
         Directory.CreateDirectory(path);
-        GitCommands.GitModule module = new(_executorProvider, path);
+        GitCommands.Git.GitModule module = new(_executorProvider, path);
         module.Init(bare: false, shared: false);
         module.SetSetting("user.name", "Avalonia Test");
         module.SetSetting("user.email", "avalonia@example.com");

@@ -43,7 +43,7 @@ internal sealed class RevisionGraphColumnProvider : ColumnProvider, IDisposable
 
     public RevisionGraphDrawStyle RevisionGraphDrawStyle { get; set; }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _hoverHighlight.Dispose();
     }

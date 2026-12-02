@@ -24,7 +24,7 @@ public class DiffListSortService : IDiffListSortService
         remove => DiffListSortingChanged -= value;
     }
 
-    DiffListSortType IDiffListSortService.DiffListSorting
+    public DiffListSortType DiffListSorting
     {
         get => _diffListSorting;
         set
@@ -39,7 +39,7 @@ public class DiffListSortService : IDiffListSortService
         }
     }
 
-    private event EventHandler? DiffListSortingChanged;
+    public event EventHandler? DiffListSortingChanged;
 
     private static DiffListSortType GetSettingValueOrDefault()
     {

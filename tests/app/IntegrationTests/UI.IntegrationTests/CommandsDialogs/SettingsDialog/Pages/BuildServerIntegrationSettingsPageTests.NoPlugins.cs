@@ -1,6 +1,7 @@
 ﻿using CommonTestUtils;
 using CommonTestUtils.MEF;
 using GitExtensions.Extensibility.Settings;
+using GitUI;
 using GitUI.CommandsDialogs.SettingsDialog;
 using GitUI.CommandsDialogs.SettingsDialog.Pages;
 using GitUIPluginInterfaces;
@@ -56,7 +57,7 @@ public class BuildServerIntegrationSettingsPageTestsNoPlugins : IDisposable
 
                 _settingsPage =
                     SettingsPageBase.Create<BuildServerIntegrationSettingsPage>(_form,
-                        GitUICommands.EmptyServiceProvider);
+                        GitUiCommands.EmptyServiceProvider);
                 _settingsPage.Dock = DockStyle.Fill;
 
                 _form.Controls.Add(_settingsPage);

@@ -1,7 +1,7 @@
 ﻿using System.ComponentModel;
 using System.Reflection;
 using GitExtUtils.GitUI;
-using GitUI.Interops.User32;
+using GitUI.Interops;
 
 namespace GitUI.UserControls;
 
@@ -45,7 +45,7 @@ public class ToolStripEx : ToolStrip, IToolStripEx
     /// <inheritdoc />
     [Category("Appearance")]
     [DefaultValue(true)]
-    bool IToolStripEx.DrawBorder { get; set; } = true;
+    public bool DrawBorder { get; set; } = true;
 
     protected override void OnItemAdded(ToolStripItemEventArgs e)
     {

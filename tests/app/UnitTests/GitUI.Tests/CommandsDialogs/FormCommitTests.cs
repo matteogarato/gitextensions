@@ -1,6 +1,7 @@
 ﻿using System.ComponentModel.Design;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
+using GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.Hotkey;
 using GitUI.ScriptsEngine;
@@ -20,7 +21,7 @@ public class FormCommitTests : IDisposable
         serviceContainer.AddService(Substitute.For<IHotkeySettingsManager>());
         serviceContainer.AddService(Substitute.For<IHotkeySettingsLoader>());
         serviceContainer.AddService(Substitute.For<IScriptsRunner>());
-        GitUICommands commands = new(serviceContainer, _gitModule);
+        GitUiCommands commands = new(serviceContainer, _gitModule);
         _formCommit = new FormCommit(commands);
     }
 

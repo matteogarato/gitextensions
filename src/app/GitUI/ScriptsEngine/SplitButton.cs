@@ -675,19 +675,19 @@ public class SplitButton : Button
         Rectangle finalTextRect;
         Rectangle finalImageRect;
 
-        var hText = GetHorizontalAlignment(TextAlign);
-        var hImage = GetHorizontalAlignment(ImageAlign);
+        var horizontalTextAlignment = GetHorizontalAlignment(TextAlign);
+        var horizontalImageAlignment = GetHorizontalAlignment(ImageAlign);
 
-        if (hImage == HorizontalAlignment.Left)
+        if (horizontalImageAlignment == HorizontalAlignment.Left)
         {
             offset = 0;
         }
-        else if (hImage == HorizontalAlignment.Right && hText == HorizontalAlignment.Right)
+        else if (horizontalImageAlignment == HorizontalAlignment.Right && horizontalTextAlignment == HorizontalAlignment.Right)
         {
             offset = excessWidth;
         }
-        else if (hImage == HorizontalAlignment.Center &&
-                 hText is HorizontalAlignment.Left or HorizontalAlignment.Center)
+        else if (horizontalImageAlignment == HorizontalAlignment.Center &&
+                 horizontalTextAlignment is HorizontalAlignment.Left or HorizontalAlignment.Center)
         {
             offset += excessWidth / 3;
         }
@@ -744,18 +744,18 @@ public class SplitButton : Button
         Rectangle finalTextRect;
         Rectangle finalImageRect;
 
-        var vText = GetVerticalAlignment(TextAlign);
-        var vImage = GetVerticalAlignment(ImageAlign);
+        var verticalTextAlignment = GetVerticalAlignment(TextAlign);
+        var verticalImageAlignment = GetVerticalAlignment(ImageAlign);
 
-        if (vImage == VerticalAlignment.Top)
+        if (verticalImageAlignment == VerticalAlignment.Top)
         {
             offset = 0;
         }
-        else if (vImage == VerticalAlignment.Bottom && vText == VerticalAlignment.Bottom)
+        else if (verticalImageAlignment == VerticalAlignment.Bottom && verticalTextAlignment == VerticalAlignment.Bottom)
         {
             offset = excessHeight;
         }
-        else if (vImage == VerticalAlignment.Center && vText is VerticalAlignment.Top or VerticalAlignment.Center)
+        else if (verticalImageAlignment == VerticalAlignment.Center && verticalTextAlignment is VerticalAlignment.Top or VerticalAlignment.Center)
         {
             offset += excessHeight / 3;
         }

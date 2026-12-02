@@ -294,7 +294,7 @@ public partial class ImpactControl : UserControl
 
     private void UpdatePathsAndLabels()
     {
-        var hMax = 0;
+        var maximumHeight = 0;
         var x = 0;
         Dictionary<string, List<(Rectangle, int changeCount)>> authorPointsDict = [];
 
@@ -341,7 +341,7 @@ public partial class ImpactControl : UserControl
                 }
 
                 // Remember total height of largest week
-                hMax = Math.Max(hMax, y);
+                maximumHeight = Math.Max(maximumHeight, y);
 
                 // Add week date label
                 var formatedWeekDate = weekDate.ToShortDateString();
@@ -353,7 +353,7 @@ public partial class ImpactControl : UserControl
             }
 
             // Pre-calculate height scale factor
-            var heightFactor = hMax > 0 ? 0.9 * Height / hMax : 1.0;
+            var heightFactor = maximumHeight > 0 ? 0.9 * Height / maximumHeight : 1.0;
 
             // Scale week label coordinates
             for (var i = 0; i < _weekLabels.Count; i++)

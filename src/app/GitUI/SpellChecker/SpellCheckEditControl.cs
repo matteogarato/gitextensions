@@ -25,7 +25,7 @@ public sealed class SpellCheckEditControl : NativeWindow, IDisposable
     public List<TextPos> IllFormedLines { get; } = [];
     public List<TextPos> Lines { get; } = [];
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         ReleaseHandle();
 
@@ -36,8 +36,8 @@ public sealed class SpellCheckEditControl : NativeWindow, IDisposable
 
     protected override void WndProc(ref Message m)
     {
-        const int wmImeStartcomposition = 0x010D;
-        const int wmImeEndcomposition = 0x010E;
+        const int imeStartCompositionMessage = 0x010D;
+        const int imeEndCompositionMessage = 0x010E;
 
         switch (m.Msg)
         {
@@ -52,11 +52,11 @@ public sealed class SpellCheckEditControl : NativeWindow, IDisposable
                 CustomPaint();
 
                 break;
-            case wmImeStartcomposition:
+            case imeStartCompositionMessage:
                 IsImeStartingComposition = true;
                 base.WndProc(ref m);
                 break;
-            case wmImeEndcomposition:
+            case imeEndCompositionMessage:
                 base.WndProc(ref m);
                 IsImeStartingComposition = false;
                 break;

@@ -361,13 +361,13 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         remove => FilterChanged -= value;
     }
 
-    void IRevisionGridFilter.ResetAllFiltersAndRefresh()
+    public void ResetAllFiltersAndRefresh()
     {
         CurrentFilter.ResetAllFilters();
         PerformRefreshRevisions();
     }
 
-    void IRevisionGridFilter.SetAndApplyPathFilter(string filter)
+    public void SetAndApplyPathFilter(string filter)
     {
         CurrentFilter.ByPathFilter = !string.IsNullOrWhiteSpace(filter);
         if (CurrentFilter.ByPathFilter)
@@ -378,7 +378,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         PerformRefreshRevisions();
     }
 
-    void IRevisionGridFilter.SetAndApplyBranchFilter(string filter)
+    public void SetAndApplyBranchFilter(string filter)
     {
         CurrentFilter.SetBranchFilter(filter);
         PerformRefreshRevisions();
@@ -389,7 +389,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
     /// </summary>
     /// <param name="filter">The filter to apply.</param>
     /// <exception cref="InvalidOperationException">Invalid 'diff contains' filter.</exception>
-    void IRevisionGridFilter.SetAndApplyRevisionFilter(RevisionFilter filter)
+    public void SetAndApplyRevisionFilter(RevisionFilter filter)
     {
         var changed = CurrentFilter.Apply(filter);
         if (!changed)
@@ -400,7 +400,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         PerformRefreshRevisions();
     }
 
-    void IRevisionGridFilter.ShowReflog()
+    public void ShowReflog()
     {
         if (CurrentFilter.ShowReflogReferences)
         {
@@ -412,7 +412,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         PerformRefreshRevisions();
     }
 
-    void IRevisionGridFilter.ShowAllBranches()
+    public void ShowAllBranches()
     {
         if (CurrentFilter.IsShowAllBranchesChecked)
         {
@@ -425,7 +425,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         PerformRefreshRevisions();
     }
 
-    void IRevisionGridFilter.ShowFilteredBranches()
+    public void ShowFilteredBranches()
     {
         if (CurrentFilter.IsShowFilteredBranchesChecked)
         {
@@ -439,7 +439,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         PerformRefreshRevisions();
     }
 
-    void IRevisionGridFilter.ShowCurrentBranchOnly()
+    public void ShowCurrentBranchOnly()
     {
         if (CurrentFilter.IsShowCurrentBranchOnlyChecked)
         {
@@ -452,7 +452,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         PerformRefreshRevisions();
     }
 
-    void IRevisionGridFilter.ShowRevisionFilterDialog()
+    public void ShowRevisionFilterDialog()
     {
         using FormRevisionFilter form = new(UiCommands, CurrentFilter);
         if (form.ShowDialog(ParentForm) == DialogResult.OK)
@@ -461,24 +461,24 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
         }
     }
 
-    void IRevisionGridFilter.ToggleShowReflogReferences()
+    public void ToggleShowReflogReferences()
     {
         CurrentFilter.ShowReflogReferences = !CurrentFilter.ShowReflogReferences;
         PerformRefreshRevisions();
     }
 
-    void IRevisionGridFilter.ToggleShowOnlyFirstParent()
+    public void ToggleShowOnlyFirstParent()
     {
         CurrentFilter.ShowOnlyFirstParent = !CurrentFilter.ShowOnlyFirstParent;
         PerformRefreshRevisions();
     }
 
-    GitRevision IRevisionGridInfo.GetRevision(ObjectId objectId)
+    public GitRevision GetRevision(ObjectId objectId)
     {
         return _gridView.GetRevision(objectId)!;
     }
 
-    string IRevisionGridInfo.DescribeRevision(GitRevision revision, int maxLength = 0)
+    public string DescribeRevision(GitRevision revision, int maxLength = 0)
     {
         var description = revision.IsArtificial
             ? string.Empty
@@ -506,7 +506,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
     ///     Get the actual GitRevision from grid or use GitModule if parents may be rewritten or the commit is not in the grid.
     /// </summary>
     /// <returns>The GitRevision or null if not found</returns>
-    GitRevision? IRevisionGridInfo.GetActualRevision(ObjectId objectId)
+    public GitRevision? GetActualRevision(ObjectId objectId)
     {
         var revision = GetRevision(objectId);
         if (revision is not null)
@@ -523,7 +523,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
     /// </summary>
     /// <param name="revision">The revision, likely from the grid.</param>
     /// <returns>The input GitRevision if no changes and a clone with actual parents if parents are rewritten.</returns>
-    GitRevision IRevisionGridInfo.GetActualRevision(GitRevision revision)
+    public GitRevision GetActualRevision(GitRevision revision)
     {
         // Index commits must have HEAD as parent already
         if (ParentsAreRewritten && !revision.IsArtificial)
@@ -543,7 +543,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
     /// <param name="commitId">Id of the revision to select.</param>
     /// <param name="toggleSelection">Toggle if the selected state for the revision.</param>
     /// <returns><c>true</c> if the required revision was found and selected, otherwise <c>false</c>.</returns>
-    bool IRevisionGridUpdate.SetSelectedRevision(ObjectId commitId, bool toggleSelection = false,
+    public bool SetSelectedRevision(ObjectId commitId, bool toggleSelection = false,
         bool updateNavigationHistory = true)
     {
         _gridView.ClearToBeSelected();
@@ -621,6 +621,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
             }
         }
     }
+
     // Mnemonics:
     // A manipulateCommitToolStripMenuItem
     // B openBuildReportToolStripMenuItem
@@ -650,7 +651,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
     // Z
 
     public event EventHandler<DoubleClickRevisionEventArgs>? DoubleClickRevision;
-    private event EventHandler<FilterChangedEventArgs>? FilterChanged;
+    public event EventHandler<FilterChangedEventArgs>? FilterChanged;
 
     public event EventHandler? SelectionChanged;
     public event EventHandler? ArtificialChanged;
@@ -1885,7 +1886,8 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
             }
 
             revision = prevRev;
-        } while (!revision.Refs.Any(r => r.IsHead || r.IsRemote) && GetRevisionChildren(revision.ObjectId).Count == 1);
+        }
+        while (!revision.Refs.Any(r => r.IsHead || r.IsRemote) && GetRevisionChildren(revision.ObjectId).Count == 1);
 
         SetSelectedRevision(revision.ObjectId, toggleSelection: false, updateNavigationHistory: false);
         foreach (var selectedRevision in revisions.Take(Math.Max(1, revisions.Count - 1)))
@@ -3689,7 +3691,7 @@ public sealed partial class RevisionGridControl : GitModuleControl, ICheckRefs, 
 
     #region IRevisionGridInfo
 
-    IReadOnlyList<GitRevision> IRevisionGridInfo.GetSelectedRevisions()
+    public IReadOnlyList<GitRevision> GetSelectedRevisions()
     {
         return GetSelectedRevisions();
     }

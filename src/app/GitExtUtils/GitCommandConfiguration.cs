@@ -30,7 +30,7 @@ public sealed class GitCommandConfiguration : IGitCommandConfiguration
     /// </summary>
     public static GitCommandConfiguration Default { get; }
 
-    void IGitCommandConfiguration.Add(GitConfigItem configItem, params string[] commands)
+    public void Add(GitConfigItem configItem, params string[] commands)
     {
         foreach (var command in commands)
         {
@@ -41,7 +41,7 @@ public sealed class GitCommandConfiguration : IGitCommandConfiguration
         }
     }
 
-    IReadOnlyList<GitConfigItem> IGitCommandConfiguration.Get(string command)
+    public IReadOnlyList<GitConfigItem> Get(string command)
     {
         return _configByCommand.TryGetValue(command, out var items)
             ? items

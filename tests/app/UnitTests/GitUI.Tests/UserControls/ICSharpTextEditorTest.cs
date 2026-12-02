@@ -1,6 +1,6 @@
 ﻿using System.Reflection;
 using System.Xml.Linq;
-using ICSharpCode.TextEditor.Document.HighlightingStrategy.SyntaxModes;
+using ICSharpCode.TextEditor.Document;
 
 namespace GitUITests.UserControls;
 

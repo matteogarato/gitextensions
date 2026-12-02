@@ -55,7 +55,7 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
         get => settingsTreeView.SettingsPages;
     }
 
-    CheckSettingsLogic ISettingsPageHost.CheckSettingsLogic { get; }
+    public CheckSettingsLogic CheckSettingsLogic { get; }
 
     void ISettingsPageHost.GotoPage(SettingsPageReference settingsPageReference)
     {
@@ -208,7 +208,7 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
 
             foreach (var entry in pluginEntries)
             {
-                settingsTreeView.AddSettingsPage(entry.page, pluginsPageRef, entry.plugin.Icon as Bitmap);
+                settingsTreeView.AddSettingsPage(entry.Page, pluginsPageRef, entry.Plugin.Icon as Bitmap);
             }
         }
 

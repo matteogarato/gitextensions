@@ -10,27 +10,27 @@ public sealed class NestledVirtualRef(IGitRef gitRef, string completeName, bool 
         get => trackingBranchIsGone;
     }
 
-    string INamedGitItem.Name { get; } = GitRef.ParseName(completeName);
+    public string Name { get; } = GitRef.ParseName(completeName);
 
     /// <summary>
     ///     <see cref="ObjectId" /> of a nestled ref is always default/zero.
     /// </summary>
-    ObjectId IGitItem.ObjectId
+    public ObjectId ObjectId
     {
         get => default;
     }
 
-    string? IGitItem.Guid
+    public string? Guid
     {
         get => null;
     }
 
-    string IGitRef.CompleteName
+    public string CompleteName
     {
         get => completeName;
     }
 
-    string IGitRef.LocalName
+    public string LocalName
     {
         get => GitRef.ComputeLocalName(IsRemote, Remote, Name);
     }
@@ -39,72 +39,72 @@ public sealed class NestledVirtualRef(IGitRef gitRef, string completeName, bool 
     ///     The tracked local branch name as on the remote for <see cref="IsHead" />,
     ///     or the tracking local branch for <see cref="IsRemote" />.
     /// </summary>
-    string IGitRef.MergeWith
+    public string MergeWith
     {
         get => gitRef.LocalName;
         set => throw new NotSupportedException();
     }
 
-    string IGitRef.Remote
+    public string Remote
     {
         get => gitRef.TrackingRemote;
     }
 
-    string IGitRef.TrackingRemote
+    public string TrackingRemote
     {
         get => gitRef.Remote;
         set => throw new NotSupportedException();
     }
 
-    bool IGitRef.IsHead
+    public bool IsHead
     {
         get => gitRef.IsRemote;
     }
 
-    bool IGitRef.IsRemote
+    public bool IsRemote
     {
         get => gitRef.IsHead;
     }
 
-    bool IGitRef.IsTag
+    public bool IsTag
     {
         get => false;
     }
 
-    bool IGitRef.IsStash
+    public bool IsStash
     {
         get => false;
     }
 
-    bool IGitRef.IsDereference
+    public bool IsDereference
     {
         get => false;
     }
 
-    bool IGitRef.IsSelected { get; set; }
-    bool IGitRef.IsSelectedHeadMergeSource { get; set; }
+    public bool IsSelected { get; set; }
+    public bool IsSelectedHeadMergeSource { get; set; }
 
-    bool IGitRef.IsBisect
+    public bool IsBisect
     {
         get => false;
     }
 
-    bool IGitRef.IsBisectGood
+    public bool IsBisectGood
     {
         get => false;
     }
 
-    bool IGitRef.IsBisectBad
+    public bool IsBisectBad
     {
         get => false;
     }
 
-    IGitModule IGitRef.Module
+    public IGitModule Module
     {
         get => gitRef.Module;
     }
 
-    bool IGitRef.IsTrackingRemote(IGitRef? remote)
+    public bool IsTrackingRemote(IGitRef? remote)
     {
         return remote is not null && IsHead && remote.IsRemote
                && MergeWith == remote.LocalName && TrackingRemote == remote.Remote;

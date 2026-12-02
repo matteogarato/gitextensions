@@ -13,13 +13,13 @@ public static partial class Commands
         : IGitCommand
     {
         /// <value>Gets whether this command accesses a remote repository.</value>
-        bool IGitCommand.AccessesRemote { get; } = accessesRemote;
+        public bool AccessesRemote { get; } = accessesRemote;
 
         /// <value>The arguments for the git command.</value>
-        string IGitCommand.Arguments { get; } = arguments.ToString();
+        public string Arguments { get; } = arguments.ToString();
 
         /// <value>Gets whether executing this command will change the repo state.</value>
-        bool IGitCommand.ChangesRepoState { get; } = changesRepoState;
+        public bool ChangesRepoState { get; } = changesRepoState;
 
         public override string ToString()
         {

@@ -37,7 +37,7 @@ public sealed class GitConfigSettings : GitConfigSettingsBase, IGitConfigSetting
             $"{{ {GitSettingLevel}, {(IsValid ? "" : "in")}valid, {UniqueValueSettings.Count} + {_modifiedSettings.Count}! + {_multiValueSettings.Count}* }}";
     }
 
-    IEnumerable<(string Setting, string Value)> IGitConfigSettingsGetter.GetAllValues()
+    public IEnumerable<(string Setting, string Value)> GetAllValues()
     {
         Update();
 
@@ -86,7 +86,7 @@ public sealed class GitConfigSettings : GitConfigSettingsBase, IGitConfigSetting
         return _multiValueSettings.TryGetValue(name, out var values) ? values[^1] : null;
     }
 
-    IReadOnlyList<string> IGitConfigSettingsGetter.GetValues(string name)
+    public IReadOnlyList<string> GetValues(string name)
     {
         name = NormalizeSettingName(name);
         Update();
@@ -97,7 +97,7 @@ public sealed class GitConfigSettings : GitConfigSettingsBase, IGitConfigSetting
                 : [];
     }
 
-    void IPersistentConfigValueStore.Save()
+    public void Save()
     {
         foreach ((var name, var value) in _modifiedSettings)
         {
@@ -116,7 +116,7 @@ public sealed class GitConfigSettings : GitConfigSettingsBase, IGitConfigSetting
         _modifiedSettings.Clear();
     }
 
-    void IConfigValueStore.SetValue(string name, string? value)
+    public void SetValue(string name, string? value)
     {
         name = NormalizeSettingName(name);
 

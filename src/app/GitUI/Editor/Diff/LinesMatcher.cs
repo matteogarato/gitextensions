@@ -112,7 +112,7 @@ internal static class LinesMatcher
     internal static (string? CommonWord, int StartIndexRemoved, int StartIndexAdded) FindBestMatch(string textRemoved,
         string textAdded)
     {
-        var notFound = ("", -1);
+        (string Word, int StartIndex) notFound = ("", -1);
         (string Word, int StartIndex)[] wordsRemoved = [.. GetWords(textRemoved)];
         (string Word, int StartIndex)[] wordsAdded = [.. GetWords(textAdded)];
         (var commonWord, var startIndexOfCommonWordAdded) = wordsAdded
@@ -236,7 +236,7 @@ internal static class LinesMatcher
         var start = 0;
         while (true)
         {
-            for (;; ++start)
+            for (; ; ++start)
             {
                 if (start >= length)
                 {
@@ -252,7 +252,7 @@ internal static class LinesMatcher
 
             // start of word found
 
-            for (var end = start + 1;; ++end)
+            for (var end = start + 1; ; ++end)
             {
                 if (end >= length || !isWordChar(text[end]))
                 {

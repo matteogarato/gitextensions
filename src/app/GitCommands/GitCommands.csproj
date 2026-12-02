@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <Compile Include="..\GitExtUtils\Validates.cs" Link="Validates.cs"/>
+    <Using Include="GitExtUtils"/>
   </ItemGroup>
 
   <ItemGroup>

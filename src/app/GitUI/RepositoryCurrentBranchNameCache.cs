@@ -57,14 +57,14 @@ internal sealed class RepositoryCurrentBranchNameCache(IRepositoryCurrentBranchN
             : GetUpdatedBranchName(repositoryPath);
     }
 
-    string IRepositoryCurrentBranchNameCache.GetUpdatedBranchName(string repositoryPath)
+    public string GetUpdatedBranchName(string repositoryPath)
     {
         var branchName = inner.GetCurrentBranchName(repositoryPath);
         UpdateCache(repositoryPath, branchName);
         return branchName;
     }
 
-    void IRepositoryCurrentBranchNameCache.UpdateCache(string repositoryPath, string branchName)
+    public void UpdateCache(string repositoryPath, string branchName)
     {
         if (string.IsNullOrWhiteSpace(branchName) || branchName == DetachedHeadParser.UnknownBranchName)
         {

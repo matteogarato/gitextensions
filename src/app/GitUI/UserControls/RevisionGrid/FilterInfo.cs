@@ -397,7 +397,7 @@ public record FilterInfo
 
         if (ByDiffContent && !string.IsNullOrWhiteSpace(DiffContent))
         {
-            filter.Add($"-G\"{DiffContent}\"");
+            filter.Add($"-G{QuoteDiffContent(DiffContent)}");
         }
 
         if (ByMessage && !string.IsNullOrWhiteSpace(Message))
@@ -425,6 +425,29 @@ public record FilterInfo
                 }
             }
         }
+    }
+
+    private static string QuoteDiffContent(string pattern)
+    {
+        StringBuilder quoted = new("\"");
+        int backslashes = 0;
+        foreach (char character in pattern)
+        {
+            if (character == '\\')
+            {
+                backslashes++;
+                continue;
+            }
+
+            // Command-line parsing doubles backslashes before quotes and at the end of a quoted argument.
+            quoted.Append('\\', character == '"' ? (backslashes * 2) + 1 : backslashes);
+            quoted.Append(character);
+            backslashes = 0;
+        }
+
+        quoted.Append('\\', backslashes * 2);
+        quoted.Append('"');
+        return quoted.ToString();
     }
 
     /// <summary>

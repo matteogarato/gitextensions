@@ -52,7 +52,7 @@ internal sealed class GitExecutor : IGitExecutor
     /// <remarks>
     ///     Setter is needed for tests that need to replace the GitExecutable with a mock.
     /// </remarks>
-    private IExecutable GitExecutable { get; set; }
+    public IExecutable GitExecutable { get; private set; }
 
     /// <summary>
     ///     Gets the system encoding.
@@ -70,9 +70,9 @@ internal sealed class GitExecutor : IGitExecutor
     /// <remarks>
     ///     Setter is needed for tests that need to replace the GitWindowsExecutable with a mock.
     /// </remarks>
-    private IExecutable GitWindowsExecutable { get; set; }
+    public IExecutable GitWindowsExecutable { get; private set; }
 
-    bool IGitExecutor.IsReftableRepo { get; set; }
+    public bool IsReftableRepo { get; set; }
 
     /// <inheritdoc />
     /// <remarks>
@@ -108,9 +108,9 @@ internal sealed class GitExecutor : IGitExecutor
         get => GitWindowsExecutable;
     }
 
-    IGitCommandRunner IGitExecutor.GitWindowsCommandRunner { get; }
+    public IGitCommandRunner GitWindowsCommandRunner { get; }
 
-    string IGitExecutor.WslDistro { get; }
+    public string WslDistro { get; }
 
     /// <summary>
     ///     Gets the ".git" directory path.

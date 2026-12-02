@@ -20,7 +20,7 @@ public sealed class SshPathLocator(IFileSystem fileSystem) : ISshPathLocator
     /// </summary>
     /// <param name="gitBinDirectory">Git installation directory.</param>
     /// <returns>Path to ssh.exe or null.</returns>
-    string? ISshPathLocator.GetSshFromGitDir(string gitBinDirectory)
+    public string? GetSshFromGitDir(string gitBinDirectory)
     {
         if (string.IsNullOrEmpty(gitBinDirectory))
         {

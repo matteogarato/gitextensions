@@ -1,10 +1,10 @@
 ﻿using System.Diagnostics;
 using System.Text;
+using GitExtUtils.GitUI;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.Input.KeyboardAndMouse;
 using Windows.Win32.UI.WindowsAndMessaging;
-using GitExtUtils.GitUI;
 
 namespace GitUI.ConsoleEmulation.Mintty;
 

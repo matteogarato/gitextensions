@@ -10,7 +10,7 @@ public abstract class SettingsCache : IDisposable
     private readonly ConcurrentDictionary<string, string?> _byNameMap = new();
     private readonly Lock _byNameMapLock = new();
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         Dispose(true);
         GC.SuppressFinalize(this);

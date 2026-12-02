@@ -51,7 +51,7 @@ public static class ControlThreadingExtensions
             get => _awaiter.IsCompleted;
         }
 
-        void INotifyCompletion.OnCompleted(Action continuation)
+        public void OnCompleted(Action continuation)
         {
             _awaiter.OnCompleted(continuation);
         }

@@ -36,13 +36,13 @@ public sealed class EnvironmentAbstraction : IEnvironmentAbstraction
     }
 
     /// <inheritdoc />
-    string? IEnvironmentAbstraction.GetEnvironmentVariable(string variable)
+    public string? GetEnvironmentVariable(string variable)
     {
         return Environment.GetEnvironmentVariable(variable);
     }
 
     /// <inheritdoc />
-    string? IEnvironmentAbstraction.GetEnvironmentVariable(string variable, EnvironmentVariableTarget target)
+    public string? GetEnvironmentVariable(string variable, EnvironmentVariableTarget target)
     {
         return Environment.GetEnvironmentVariable(variable, target);
     }
@@ -54,7 +54,7 @@ public sealed class EnvironmentAbstraction : IEnvironmentAbstraction
     }
 
     /// <inheritdoc />
-    void IEnvironmentAbstraction.SetEnvironmentVariable(string variable, string? value)
+    public void SetEnvironmentVariable(string variable, string? value)
     {
         Environment.SetEnvironmentVariable(variable, value);
     }

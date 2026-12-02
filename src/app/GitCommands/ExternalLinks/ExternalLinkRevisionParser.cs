@@ -12,7 +12,7 @@ public interface IExternalLinkRevisionParser
 public sealed class ExternalLinkRevisionParser(IConfigFileRemoteSettingsManager remotesManager)
     : IExternalLinkRevisionParser
 {
-    IEnumerable<ExternalLink> IExternalLinkRevisionParser.Parse(GitRevision revision, ExternalLinkDefinition definition)
+    public IEnumerable<ExternalLink> Parse(GitRevision revision, ExternalLinkDefinition definition)
     {
         var remoteMatches = ParseRemotes(definition);
         return remoteMatches.SelectMany(remoteMatch => ParseRevision(revision, definition, remoteMatch));

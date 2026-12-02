@@ -74,7 +74,7 @@ public class BlameControlTests : IDisposable
             "1\nb\nc\nd\ne\n6\n7\n8\n", _fileName2);
 
         var uiCommandsSource = Substitute.For<IGitUiCommandsSource>();
-        GitUICommands uiCommands = new(GitUICommands.EmptyServiceProvider, _referenceRepository.Module);
+        GitUiCommands uiCommands = new(GitUiCommands.EmptyServiceProvider, _referenceRepository.Module);
         uiCommandsSource.UiCommands.Returns(x => uiCommands);
         _blameControl.UiCommandsSource = uiCommandsSource;
     }

@@ -18,7 +18,7 @@ public sealed class RepositoryXmlSerialiser : IRepositorySerialiser<Repository>
     ///     <paramref name="serialised" /> is <see langword="null" /> or
     ///     <see cref="string.Empty" />.
     /// </exception>
-    IReadOnlyList<Repository>? IRepositorySerialiser<Repository>.Deserialize(string serialised)
+    public IReadOnlyList<Repository>? Deserialize(string serialised)
     {
         ArgumentException.ThrowIfNullOrEmpty(serialised);
 
@@ -45,7 +45,7 @@ public sealed class RepositoryXmlSerialiser : IRepositorySerialiser<Repository>
     /// <param name="repositories">A list of user's git repositories.</param>
     /// <returns>A serialised list of user's git repositories, if successful; otherwise <see langword="null" />.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="repositories" /> is <see langword="null" />.</exception>
-    string? IRepositorySerialiser<Repository>.Serialize(IEnumerable<Repository> repositories)
+    public string? Serialize(IEnumerable<Repository> repositories)
     {
         ArgumentNullException.ThrowIfNull(repositories);
 

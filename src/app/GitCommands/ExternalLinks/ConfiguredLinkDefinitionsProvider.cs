@@ -24,7 +24,7 @@ public sealed class ConfiguredLinkDefinitionsProvider(IExternalLinksStorage exte
     /// <summary>
     ///     Loads all persisted external link definitions across all setting layers.
     /// </summary>
-    IReadOnlyList<ExternalLinkDefinition> IConfiguredLinkDefinitionsProvider.Get(DistributedSettings settings)
+    public IReadOnlyList<ExternalLinkDefinition> Get(DistributedSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
 

@@ -19,6 +19,9 @@ public sealed class RevisionFilterOptionsTests
     {
         new RevisionFilterOptions().IsActive.Should().BeFalse();
         new RevisionFilterOptions { HideMergeCommits = true }.IsActive.Should().BeTrue();
+        new RevisionFilterOptions { IgnoreCase = false }.IsActive.Should().BeTrue();
+        new RevisionFilterOptions { CommitsLimit = 0 }.IsActive.Should().BeTrue();
         new RevisionFilterOptions { DateFrom = new DateTime(2024, 1, 1) }.IsActive.Should().BeTrue();
+        new RevisionFilterOptions { BranchFilter = "refs/heads/main" }.IsActive.Should().BeTrue();
     }
 }

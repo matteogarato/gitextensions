@@ -25,7 +25,7 @@ public sealed class GitHubActionsApiClient : IGitHubActionsApiClient
         _httpClient = CreateHttpClient(apiToken);
     }
 
-    string IGitHubActionsApiClient.BaseUrl { get; }
+    public string BaseUrl { get; }
 
     async Task<GitHubActionsWorkflowRunsResponse> IGitHubActionsApiClient.GetWorkflowRunsAsync(
         bool running,

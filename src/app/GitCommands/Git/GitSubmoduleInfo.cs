@@ -21,15 +21,15 @@ public sealed class GitSubmoduleInfo : IGitSubmoduleInfo
         IsUpToDate = isUpToDate;
     }
 
-    string IGitSubmoduleInfo.Name { get; }
-    string IGitSubmoduleInfo.LocalPath { get; }
-    string IGitSubmoduleInfo.RemotePath { get; }
-    ObjectId IGitSubmoduleInfo.CurrentCommitId { get; }
-    string IGitSubmoduleInfo.Branch { get; }
-    bool IGitSubmoduleInfo.IsInitialized { get; }
-    bool IGitSubmoduleInfo.IsUpToDate { get; }
+    public string Name { get; }
+    public string LocalPath { get; }
+    public string RemotePath { get; }
+    public ObjectId CurrentCommitId { get; }
+    public string Branch { get; }
+    public bool IsInitialized { get; }
+    public bool IsUpToDate { get; }
 
-    string IGitSubmoduleInfo.Status
+    public string Status
     {
         get
         {

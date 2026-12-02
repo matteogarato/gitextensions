@@ -10,12 +10,12 @@ public class XmlSerializableDictionary<TKey, TValue> : Dictionary<TKey, TValue>,
 {
     #region IXmlSerializable Members
 
-    XmlSchema? IXmlSerializable.GetSchema()
+    public XmlSchema? GetSchema()
     {
         return null;
     }
 
-    void IXmlSerializable.ReadXml(XmlReader reader)
+    public void ReadXml(XmlReader reader)
     {
         XmlSerializer keySerializer = new(typeof(TKey));
         XmlSerializer valueSerializer = new(typeof(TValue));
@@ -57,7 +57,7 @@ public class XmlSerializableDictionary<TKey, TValue> : Dictionary<TKey, TValue>,
         reader.ReadEndElement();
     }
 
-    void IXmlSerializable.WriteXml(XmlWriter writer)
+    public void WriteXml(XmlWriter writer)
     {
         XmlSerializer keySerializer = new(typeof(TKey));
         XmlSerializer valueSerializer = new(typeof(TValue));

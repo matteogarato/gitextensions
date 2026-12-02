@@ -43,7 +43,7 @@ public sealed class ImpactLoader : IDisposable
         }
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _closingPluginCancellationToken.Cancel();
         Stop();

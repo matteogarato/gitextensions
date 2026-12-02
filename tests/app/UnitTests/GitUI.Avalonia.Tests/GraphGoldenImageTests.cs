@@ -80,7 +80,7 @@ public sealed class GraphGoldenImageTests
         return ObjectId.Parse(new string(hexDigit, ObjectId.Sha1CharCount));
     }
 
-    private static GitUIPluginInterfaces.GitRevision Commit(ObjectId objectId, params ObjectId[] parentIds)
+    private static GitExtensions.Extensibility.Git.GitRevision Commit(ObjectId objectId, params ObjectId[] parentIds)
     {
         return new(objectId) { ParentIds = parentIds };
     }
@@ -89,7 +89,7 @@ public sealed class GraphGoldenImageTests
     ///     Feeds the revisions (in the topo order the log would emit them) through the same
     ///     sequence RevisionGridControl uses: add, highlight the head branch, complete, cache.
     /// </summary>
-    private static RevisionGraph BuildGraph(ObjectId headId, params GitUIPluginInterfaces.GitRevision[] revisions)
+    private static RevisionGraph BuildGraph(ObjectId headId, params GitExtensions.Extensibility.Git.GitRevision[] revisions)
     {
         RevisionGraph graph = new() { HeadId = headId };
 

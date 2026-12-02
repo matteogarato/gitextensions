@@ -7,7 +7,7 @@ namespace ResourceManager.CommitDataRenders;
 /// </summary>
 public sealed class MonospacedHeaderLabelFormatter : IHeaderLabelFormatter
 {
-    string IHeaderLabelFormatter.FormatLabel(string label, int desiredLength)
+    public string FormatLabel(string label, int desiredLength)
     {
         return (WebUtility.HtmlEncode(label) + ":").PadRight(desiredLength);
     }

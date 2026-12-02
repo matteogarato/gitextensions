@@ -1,4 +1,6 @@
-﻿namespace GitUI.UserControls;
+﻿using static GitUI.Interops.NativeMethods;
+
+namespace GitUI.UserControls;
 
 public class NativeTreeView : TreeView
 {

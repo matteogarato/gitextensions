@@ -12,7 +12,7 @@ public abstract partial class AutoLayoutSettingsPage : DistributedSettingsPage, 
     {
     }
 
-    void ISettingsLayout.AddSettingControl(ISettingControlBinding controlBinding)
+    public void AddSettingControl(ISettingControlBinding controlBinding)
     {
         GetSettingsLayout().AddSettingControl(controlBinding);
     }
@@ -74,12 +74,12 @@ public abstract class BaseSettingsLayout(ISettingsLayout parentLayout) : ISettin
 {
     public readonly ISettingsLayout ParentLayout = parentLayout;
 
-    void ISettingsLayout.AddControlBinding(ISettingControlBinding aControlBinding)
+    public void AddControlBinding(ISettingControlBinding aControlBinding)
     {
         ParentLayout.AddControlBinding(aControlBinding);
     }
 
-    void ISettingsLayout.AddSettingControl(ISettingControlBinding aControlBinding)
+    public void AddSettingControl(ISettingControlBinding aControlBinding)
     {
         AddControlBinding(aControlBinding);
         AddSettingControlImpl(aControlBinding);

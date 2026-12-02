@@ -2,14 +2,116 @@ using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
+using GitCommands;
+using GitExtensions.Extensibility.Git;
 using GitUI.CommandsDialogs;
 using GitUI.UserControls;
+using NSubstitute;
 
 namespace GitUI.AvaloniaTests;
 
 public sealed class CommitWorkflowTests
 {
     private static readonly CommitRequest _request = new("message", false, false, false);
+
+    [Fact]
+    public void CreateAutosquashMessage_should_preserve_subject_and_full_amend_message()
+    {
+        GitRevision revision = new(ObjectId.Parse("0123456789012345678901234567890123456789"))
+        {
+            Subject = "feature",
+            Body = "feature\n\nbody",
+            HasMultiLineMessage = true
+        };
+
+        CommitWorkflow.CreateAutosquashMessage(revision, AutosquashCommitKind.Fixup).Should().Be("fixup! feature");
+        CommitWorkflow.CreateAutosquashMessage(revision, AutosquashCommitKind.Squash).Should().Be("squash! feature");
+        CommitWorkflow.CreateAutosquashMessage(revision, AutosquashCommitKind.Amend)
+            .Should().Be($"amend! feature{Environment.NewLine}{Environment.NewLine}feature\n\nbody");
+        revision.Subject = "fixup! feature";
+        CommitWorkflow.CreateAutosquashMessage(revision, AutosquashCommitKind.Fixup).Should().Be("fixup! feature");
+        revision.Body = null;
+        Action build = () => CommitWorkflow.CreateAutosquashMessage(revision, AutosquashCommitKind.Amend);
+        build.Should().Throw<InvalidOperationException>();
+    }
+
+    [AvaloniaFact]
+    public void PrepareAutosquashCommit_should_clear_head_amend_and_template_selection()
+    {
+        WorkingTreePanel panel = new();
+        var amend = panel.FindControl<CheckBox>("chkAmend")
+                    ?? throw new InvalidOperationException("Amend option was not created.");
+        panel.SetCommitTemplates([new CommitTemplateItem("template", "template text", null, false)]);
+        var templates = panel.FindControl<ComboBox>("cbxCommitTemplates")
+                        ?? throw new InvalidOperationException("Template selector was not created.");
+        templates.SelectedIndex = 0;
+        amend.IsChecked = true;
+
+        panel.PrepareAutosquashCommit("fixup! selected");
+
+        var request = panel.GetCommitRequest();
+        request.Message.Should().Be("fixup! selected");
+        request.Amend.Should().BeFalse();
+        request.UsingCommitTemplate.Should().BeFalse();
+        templates.SelectedItem.Should().BeNull();
+        panel.IsAutosquashCommitPrepared.Should().BeTrue();
+        panel.SetCommitMessage("ordinary message");
+        panel.IsAutosquashCommitPrepared.Should().BeFalse();
+    }
+
+    [Fact]
+    public void AddCommitTemplate_and_RemoveCommitTemplate_should_share_registered_templates_across_command_instances()
+    {
+        var module = Substitute.For<IGitModule>();
+        var serviceProvider = Substitute.For<IServiceProvider>();
+        GitUiCommands commands = new(serviceProvider, module);
+        IGitUiCommands otherCommands = commands.WithGitModule(Substitute.For<IGitModule>());
+        CommitTemplateManager manager = new(() => module);
+        string key = $"test-{Guid.NewGuid():N}";
+        string text = "first";
+
+        try
+        {
+            commands.AddCommitTemplate(key, () => text, null, isRegex: true);
+            otherCommands.AddCommitTemplate(key, () => "duplicate", null);
+            text = "updated";
+
+            var template = manager.RegisteredTemplates.Single(item => item.Name == key);
+            template.Text.Should().Be("updated");
+            template.IsRegex.Should().BeTrue();
+
+            otherCommands.RemoveCommitTemplate(key);
+            manager.RegisteredTemplates.Should().NotContain(item => item.Name == key);
+        }
+        finally
+        {
+            commands.RemoveCommitTemplate(key);
+        }
+    }
+
+    [Theory]
+    [InlineData("{{feature/(\\w+)}}", "feature/ABC", "ABC")]
+    [InlineData("{{(feature)/(\\w+)}}[0] {{(feature)/(\\w+)}}[2]", "feature/ABC", "feature/ABC ABC")]
+    [InlineData("{{(missing)}} {{(feature)}}[3]", "feature/ABC", " ")]
+    [InlineData("{{(feature)}} {{(feature)}}", "feature/ABC", "feature feature")]
+    [InlineData("{{feature}}", "feature/ABC", "")]
+    public void ExpandTemplate_should_expand_regex_groups(string text, string branch, string expected)
+    {
+        CommitTemplateItem template = new("test", text, null, true);
+
+        CommitWorkflow.ExpandTemplate(template, branch).Should().Be(expected);
+    }
+
+    [Fact]
+    public void ExpandTemplate_should_preserve_literal_templates_and_report_invalid_patterns()
+    {
+        CommitTemplateItem template = new("test", "{{(}}", null, false);
+        CommitWorkflow.ExpandTemplate(template, "branch").Should().Be("{{(}}");
+
+        template.IsRegex = true;
+        Action expand = () => CommitWorkflow.ExpandTemplate(template, "branch");
+        expand.Should().Throw<ArgumentException>();
+    }
 
     [Fact]
     public void Validate_should_accept_message_with_staged_files()
@@ -178,10 +280,10 @@ public sealed class CommitWorkflowTests
     [AvaloniaFact]
     public void WorkingTreePanel_commit_button_should_raise_request_with_options()
     {
-        var originalLastCommitMessage = GitCommands.AppSettings.LastCommitMessage;
-        var originalUseFormCommitMessage = GitCommands.AppSettings.UseFormCommitMessage;
-        GitCommands.AppSettings.LastCommitMessage = "previous commit";
-        GitCommands.AppSettings.UseFormCommitMessage = true;
+        var originalLastCommitMessage = GitCommands.Settings.AppSettings.LastCommitMessage;
+        var originalUseFormCommitMessage = GitCommands.Settings.AppSettings.UseFormCommitMessage;
+        GitCommands.Settings.AppSettings.LastCommitMessage = "previous commit";
+        GitCommands.Settings.AppSettings.UseFormCommitMessage = true;
         try
         {
             WorkingTreePanel panel = new();
@@ -211,8 +313,46 @@ public sealed class CommitWorkflowTests
         }
         finally
         {
-            GitCommands.AppSettings.LastCommitMessage = originalLastCommitMessage;
-            GitCommands.AppSettings.UseFormCommitMessage = originalUseFormCommitMessage;
+            GitCommands.Settings.AppSettings.LastCommitMessage = originalLastCommitMessage;
+            GitCommands.Settings.AppSettings.UseFormCommitMessage = originalUseFormCommitMessage;
+        }
+    }
+
+    [AvaloniaFact]
+    public void WorkingTreePanel_should_validate_against_the_expanded_template_and_preserve_message_on_error()
+    {
+        WorkingTreePanel panel = new();
+        Window window = new() { Content = panel };
+        try
+        {
+            window.Show();
+            CommitTemplateItem template = new("regex", "{{(feature)}}", null, true);
+            CommitTemplateItem invalid = new("invalid", "{{(}}", null, true);
+            panel.CommitTemplateResolver = item => item == template ? "feature" : null;
+            panel.SetCommitTemplates([template, invalid]);
+            var selector = panel.FindControl<ComboBox>("cbxCommitTemplates")
+                           ?? throw new InvalidOperationException("Template selector was not created.");
+            var button = panel.FindControl<Button>("btnCommit")
+                         ?? throw new InvalidOperationException("Commit button was not created.");
+            CommitRequest? received = null;
+            panel.CommitRequested += (_, request) => received = request;
+
+            selector.SelectedItem = template;
+            button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+            CommitRequest request = received ?? throw new InvalidOperationException("Commit was not requested.");
+            request.Message.Should().Be("feature");
+            request.TemplateText.Should().Be("feature");
+            CommitWorkflow.Validate(request, 1, false, false).Should().Be(TranslatedStrings.EnterCommitMessageError);
+
+            panel.SetCommitMessage("edited message");
+            selector.SelectedItem = invalid;
+            panel.CommitMessage.Should().Be("edited message");
+            selector.SelectedItem.Should().BeNull();
+        }
+        finally
+        {
+            window.Close();
         }
     }
 }

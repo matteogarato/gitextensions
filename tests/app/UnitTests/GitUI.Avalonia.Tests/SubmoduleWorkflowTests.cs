@@ -164,7 +164,7 @@ public sealed class SubmoduleWorkflowTests : IDisposable
         ((string)parent.GetSetting("submodule.libraries/child.url")).Should().BeEmpty();
         File.ReadAllText(Path.Combine(parent.WorkingDir, ".gitmodules")).Should().BeEmpty();
         Directory.Exists(parent.GetSubmoduleFullPath(submodulePath)).Should().BeTrue();
-        ((string)GitCommands.GitModule.TryFindGitWorkingDir(parent.GetSubmoduleFullPath(submodulePath))).Should()
+        ((string?)GitCommands.Git.GitModule.TryFindGitWorkingDir(parent.GetSubmoduleFullPath(submodulePath))).Should()
             .NotBeNull();
     }
 
@@ -200,10 +200,10 @@ public sealed class SubmoduleWorkflowTests : IDisposable
         Directory.Exists(parent.GetSubmoduleFullPath(firstPath)).Should().BeTrue();
     }
 
-    private GitCommands.GitModule CreateRepository(string path)
+    private GitCommands.Git.GitModule CreateRepository(string path)
     {
         Directory.CreateDirectory(path);
-        GitCommands.GitModule module = new(_executorProvider, path);
+        GitCommands.Git.GitModule module = new(_executorProvider, path);
         module.Init(bare: false, shared: false);
         module.SetSetting("user.name", "Avalonia Test");
         module.SetSetting("user.email", "avalonia@example.com");
@@ -211,7 +211,7 @@ public sealed class SubmoduleWorkflowTests : IDisposable
         return module;
     }
 
-    private static void Commit(GitCommands.GitModule module, string message)
+    private static void Commit(GitCommands.Git.GitModule module, string message)
     {
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit")
         {
@@ -219,7 +219,7 @@ public sealed class SubmoduleWorkflowTests : IDisposable
         });
     }
 
-    private static void AddSubmodule(GitCommands.GitModule parent, GitCommands.GitModule child, string path)
+    private static void AddSubmodule(GitCommands.Git.GitModule parent, GitCommands.Git.GitModule child, string path)
     {
         var result = parent.GitExecutable.Execute(SubmoduleWorkflow.BuildAdd(
             child.WorkingDir,

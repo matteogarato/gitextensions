@@ -75,7 +75,7 @@ public class GitHub3Plugin : GitPluginBase, IRepositoryHostPlugin, IGitPluginFor
     public static string UpstreamConventionName = "upstream";
 
     internal static GitHub3Plugin Instance = null!;
-    internal static Client? GitHub;
+    internal static Client? _gitHub;
 
     internal static GitHubRemoteParser GitHubRemoteParser = new();
     public readonly StringSetting GitHubHost = new("GitHub (Enterprise) hostname", "github.com");
@@ -246,7 +246,7 @@ public class GitHub3Plugin : GitPluginBase, IRepositoryHostPlugin, IGitPluginFor
     /// <summary>
     ///     Returns all relevant github-remotes for the current working directory
     /// </summary>
-    IReadOnlyList<IHostedRemote> IRepositoryHostPlugin.GetHostedRemotesForModule()
+    public IReadOnlyList<IHostedRemote> GetHostedRemotesForModule()
     {
         return _currentGitUiCommands?.Module is null ? [] : GetHostedRemotes().ToArray();
     }

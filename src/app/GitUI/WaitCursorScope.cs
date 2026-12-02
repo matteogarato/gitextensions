@@ -45,7 +45,7 @@ public readonly struct WaitCursorScope : IDisposable
     /// <summary>
     ///     Restores <see cref="Cursor.Current" /> to the value captured in the constructor.
     /// </summary>
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         Cursor.Current = _cursorAtStartOfScope;
     }

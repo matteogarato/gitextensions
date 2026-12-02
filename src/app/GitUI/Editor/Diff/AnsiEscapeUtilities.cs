@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 using GitExtensions.Extensibility;
 using GitExtUtils.GitUI.Theming;
 using GitUI.Theming;
-using ICSharpCode.TextEditor.Document.MarkerStrategy;
+using ICSharpCode.TextEditor.Document;
 
 namespace GitUI.Editor.Diff;
 
@@ -535,7 +535,7 @@ public partial class AnsiEscapeUtilities
         {
             var i = level - 16; // 2 * _boldOffset
             var blue = Get8BitFrom6Over3Bit(i % 6);
-            var green = Get8BitFrom6Over3Bit(i % 36 / 6);
+            var green = Get8BitFrom6Over3Bit((i % 36) / 6);
             var red = Get8BitFrom6Over3Bit(i / 36);
 
             return Color.FromArgb(red, green, blue);

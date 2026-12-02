@@ -117,7 +117,7 @@ internal class MenuItemsGenerator<TNode> : IMenuItemsGenerator<TNode>
 
     #region IEnumerable
 
-    IEnumerator<ToolStripItemWithKey> IEnumerable<ToolStripItemWithKey>.GetEnumerator()
+    public IEnumerator<ToolStripItemWithKey> GetEnumerator()
     {
         return _items.Value.GetEnumerator();
     }

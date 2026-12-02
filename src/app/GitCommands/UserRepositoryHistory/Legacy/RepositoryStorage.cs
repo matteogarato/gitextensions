@@ -38,7 +38,7 @@ public sealed class RepositoryStorage(IRepositorySerialiser<RepositoryCategory> 
     ///     Loads a collection of categorised user's git repositories (legacy).
     /// </summary>
     /// <returns>A collection of categorised user's git repositories.</returns>
-    IReadOnlyList<RepositoryCategory> IRepositoryStorage.Load()
+    public IReadOnlyList<RepositoryCategory> Load()
     {
         var legacySetting = AppSettings.GetString(_keyHistory, null);
         if (string.IsNullOrWhiteSpace(legacySetting))
@@ -61,7 +61,7 @@ public sealed class RepositoryStorage(IRepositorySerialiser<RepositoryCategory> 
     /// <summary>
     ///     Removes the legacy collection of user's git repositories.
     /// </summary>
-    void IRepositoryStorage.Save()
+    public void Save()
     {
         // remove the legacy setting
         AppSettings.SetString(_keyHistory, "");

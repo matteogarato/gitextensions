@@ -5,7 +5,6 @@ using GitCommands;
 using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using ICSharpCode.TextEditor.Document;
-using ICSharpCode.TextEditor.Document.MarkerStrategy;
 
 namespace GitUI.Editor.Diff;
 

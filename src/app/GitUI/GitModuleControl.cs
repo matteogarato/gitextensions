@@ -75,7 +75,7 @@ public class GitModuleControl : GitExtensionsControl, IGitModuleControl
         }
     }
 
-    IGitUiCommands IGitModuleControl.UICommands
+    public IGitUiCommands UiCommands
     {
         get => UiCommandsSource.UiCommands;
     }

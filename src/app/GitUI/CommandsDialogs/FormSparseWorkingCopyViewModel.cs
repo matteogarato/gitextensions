@@ -208,7 +208,7 @@ public class FormSparseWorkingCopyViewModel : INotifyPropertyChanged
     /// <summary>
     ///     Fires on any prop change. Lightweight reactive.
     /// </summary>
-    private event PropertyChangedEventHandler? PropertyChanged;
+    public event PropertyChangedEventHandler? PropertyChanged;
 
     /// <summary>
     ///     Make sure WC gets unsparsed when turning off sparse.

@@ -34,19 +34,19 @@ public sealed class GitRef : IGitRef
         Name = ParseName(completeName, _type, IsDereference);
     }
 
-    IGitModule IGitRef.Module { get; }
+    public IGitModule Module { get; }
 
-    string IGitRef.CompleteName { get; }
+    public string CompleteName { get; }
 
-    string INamedGitItem.Name { get; }
+    public string Name { get; }
 
-    string IGitRef.LocalName
+    public string LocalName
     {
         get => _localName ??= ComputeLocalName(IsRemote, Remote, Name);
     }
 
     [AllowNull]
-    string IGitRef.MergeWith
+    public string MergeWith
     {
         get => _mergeWith ??= IsHead
             ? Module.GetEffectiveSetting(string.Format(SettingKeyString.BranchMerge, LocalName))
@@ -73,10 +73,10 @@ public sealed class GitRef : IGitRef
         }
     }
 
-    string IGitRef.Remote { get; }
+    public string Remote { get; }
 
     [AllowNull]
-    string IGitRef.TrackingRemote
+    public string TrackingRemote
     {
         get => _trackingRemote ??=
             IsHead ? Module.GetEffectiveSetting(string.Format(SettingKeyString.BranchRemote, LocalName)) : "";
@@ -106,41 +106,41 @@ public sealed class GitRef : IGitRef
         }
     }
 
-    bool IGitRef.IsHead
+    public bool IsHead
     {
         get => _type == GitRefType.Head;
     }
 
-    bool IGitRef.IsRemote
+    public bool IsRemote
     {
         get => _type == GitRefType.Remote;
     }
 
-    bool IGitRef.IsTag
+    public bool IsTag
     {
         get => _type == GitRefType.Tag;
     }
 
-    bool IGitRef.IsStash
+    public bool IsStash
     {
         get => _type == GitRefType.Stash;
     }
 
-    bool IGitRef.IsDereference { get; }
-    bool IGitRef.IsSelected { get; set; }
-    bool IGitRef.IsSelectedHeadMergeSource { get; set; }
+    public bool IsDereference { get; }
+    public bool IsSelected { get; set; }
+    public bool IsSelectedHeadMergeSource { get; set; }
 
-    bool IGitRef.IsBisect
+    public bool IsBisect
     {
         get => _type == GitRefType.Bisect;
     }
 
-    bool IGitRef.IsBisectGood
+    public bool IsBisectGood
     {
         get => _type == GitRefType.BisectGood;
     }
 
-    bool IGitRef.IsBisectBad
+    public bool IsBisectBad
     {
         get => _type == GitRefType.BisectBad;
     }
@@ -229,14 +229,14 @@ public sealed class GitRef : IGitRef
 
     #region IGitItem Members
 
-    ObjectId IGitItem.ObjectId { get; }
+    public ObjectId ObjectId { get; }
 
-    string? IGitItem.Guid
+    public string? Guid
     {
         get => ObjectId.IsZero ? null : ObjectId.ToString();
     }
 
-    bool IGitRef.IsTrackingRemote(IGitRef? remote)
+    public bool IsTrackingRemote(IGitRef? remote)
     {
         return remote is not null && IsHead && remote.IsRemote
                && MergeWith == remote.LocalName && TrackingRemote == remote.Remote;

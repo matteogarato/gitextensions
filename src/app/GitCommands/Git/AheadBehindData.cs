@@ -5,8 +5,8 @@ namespace GitCommands.Git;
 public readonly record struct AheadBehindData(string Branch, string RemoteRef, string AheadCount, string BehindCount)
 {
     // gone: "plumbing" expression, see https://git-scm.com/docs/git-for-each-ref#Documentation/git-for-each-ref.txt-upstream
-    internal const string Gone = "gone";
-    internal const string GoneSymbol = "✗";
+    public static readonly string Gone = "gone";
+    public static readonly string GoneSymbol = "✗";
 
     /// <summary>
     ///     Returns a string representation of the ahead/behind data, with arrows indicating the direction.

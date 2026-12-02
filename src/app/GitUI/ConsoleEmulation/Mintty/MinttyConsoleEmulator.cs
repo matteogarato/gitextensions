@@ -20,12 +20,12 @@ internal sealed class MinttyConsoleEmulator : IConsoleEmulator
         get => "Mintty";
     }
 
-    bool IConsoleEmulator.IsSupportedInCurrentEnvironment
+    public bool IsSupportedInCurrentEnvironment
     {
         get => OperatingSystem.IsWindows() && TryResolvePaths(out _, out _);
     }
 
-    IReadOnlyCollection<string> IConsoleEmulator.AvailableThemes
+    public IReadOnlyCollection<string> AvailableThemes
     {
         get => _availableThemes ??= LoadAvailableThemes();
     }

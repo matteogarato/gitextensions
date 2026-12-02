@@ -20,6 +20,9 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Using Include="GitCommands.Settings"/>
+    <Using Include="GitExtUtils.GitUI"/>
+    <Using Include="ResourceManager.Hotkey"/>
     <Using Include="Xunit"/>
   </ItemGroup>
 

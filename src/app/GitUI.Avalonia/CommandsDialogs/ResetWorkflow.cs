@@ -20,6 +20,31 @@ public static class ResetWorkflow
     }
 
     /// <summary>
+    ///     Indicates whether a tracked, non-submodule file can be reset to the first parent of a revision.
+    /// </summary>
+    /// <param name="revision">The selected revision.</param>
+    /// <param name="item">The selected file.</param>
+    /// <returns><see langword="true" /> if the file can be reset; otherwise, <see langword="false" />.</returns>
+    public static bool CanResetFileToParent(GitRevision? revision, GitItemStatus? item)
+    {
+        return revision is { IsArtificial: false, HasParent: true }
+            && !revision.FirstParentId.IsZeroOrArtificial
+            && item is { IsTracked: true, IsNew: false, IsSubmodule: false };
+    }
+
+    /// <summary>
+    ///     Indicates whether a tracked, non-submodule file present in a revision can be reset to that revision.
+    /// </summary>
+    /// <param name="revision">The selected revision.</param>
+    /// <param name="item">The selected file.</param>
+    /// <returns><see langword="true" /> if the file can be reset; otherwise, <see langword="false" />.</returns>
+    public static bool CanResetFileToRevision(GitRevision? revision, GitItemStatus? item)
+    {
+        return revision is { IsArtificial: false }
+            && item is { IsTracked: true, IsDeleted: false, IsSubmodule: false };
+    }
+
+    /// <summary>
     ///     Builds a soft reset to the parent of HEAD, preserving the undone commit's changes in the index.
     /// </summary>
     /// <returns>A command that moves HEAD back one commit and keeps the changes staged.</returns>
@@ -75,6 +100,61 @@ public static class ResetWorkflow
         var resetAndDelete = items.Any(item => item.IsNew);
         var succeeded =
             module.ResetChanges(default, items, resetAndDelete, fullPathResolver, out var log, null);
+        output = log.ToString();
+        return succeeded && output.Length == 0;
+    }
+
+    /// <summary>
+    ///     Resets one tracked file to the first parent of a revision without deleting new files.
+    /// </summary>
+    /// <param name="module">The repository module.</param>
+    /// <param name="revision">The selected revision.</param>
+    /// <param name="item">The selected file.</param>
+    /// <param name="fullPathResolver">Resolves repository-relative paths.</param>
+    /// <param name="output">Git output, including any reset errors.</param>
+    /// <returns><see langword="true" /> if the reset completed without output; otherwise, <see langword="false" />.</returns>
+    public static bool ResetFileToParent(IGitModule module, GitRevision revision, GitItemStatus item,
+        IFullPathResolver fullPathResolver, out string output)
+    {
+        ArgumentNullException.ThrowIfNull(module);
+        ArgumentNullException.ThrowIfNull(revision);
+        ArgumentNullException.ThrowIfNull(item);
+        ArgumentNullException.ThrowIfNull(fullPathResolver);
+        if (!CanResetFileToParent(revision, item))
+        {
+            throw new ArgumentException("A revision with a parent and a tracked non-submodule file are required.");
+        }
+
+        var succeeded = module.ResetChanges(revision.FirstParentId, [item], false, fullPathResolver, out var log,
+            null);
+        output = log.ToString();
+        return succeeded && output.Length == 0;
+    }
+
+    /// <summary>
+    ///     Resets one tracked file to a revision without deleting files absent from that revision.
+    /// </summary>
+    /// <param name="module">The repository module.</param>
+    /// <param name="revision">The selected revision.</param>
+    /// <param name="item">The selected file.</param>
+    /// <param name="fullPathResolver">Resolves repository-relative paths.</param>
+    /// <param name="output">Git output, including any reset errors.</param>
+    /// <returns><see langword="true" /> if the reset completed without output; otherwise, <see langword="false" />.</returns>
+    public static bool ResetFileToRevision(IGitModule module, GitRevision revision, GitItemStatus item,
+        IFullPathResolver fullPathResolver, out string output)
+    {
+        ArgumentNullException.ThrowIfNull(module);
+        ArgumentNullException.ThrowIfNull(revision);
+        ArgumentNullException.ThrowIfNull(item);
+        ArgumentNullException.ThrowIfNull(fullPathResolver);
+        if (!CanResetFileToRevision(revision, item))
+        {
+            throw new ArgumentException("A real revision and a tracked non-submodule file present in it are required.");
+        }
+
+        var resetItem = item.InvertStatus();
+        var succeeded = module.ResetChanges(revision.ObjectId, [resetItem], false, fullPathResolver, out var log,
+            null);
         output = log.ToString();
         return succeeded && output.Length == 0;
     }

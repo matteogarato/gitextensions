@@ -565,7 +565,7 @@ public sealed partial class BlameControl : GitModuleControl
         if (_lastBlameLine is not null
             && TryGetRevision(_lastBlameLine.Commit, out var blameInfo))
         {
-            BlameRevision(_lastBlameLine.Commit.ObjectId, blameInfo.Filename!, _lastBlameLine);
+            BlameRevision(_lastBlameLine.Commit.ObjectId, blameInfo.filename!, _lastBlameLine);
         }
     }
 
@@ -610,14 +610,14 @@ public sealed partial class BlameControl : GitModuleControl
 
         // Get parent for the actual revision, the selected revision may have rewritten parents.
         // The menu will be slightly slower in this situation.
-        if (RevisionHasParent(_revisionGridInfo?.GetActualRevision(blameinfo.SelectedRevision!)))
+        if (RevisionHasParent(_revisionGridInfo?.GetActualRevision(blameinfo.selectedRevision!)))
         {
             blamePreviousRevisionToolStripMenuItem.Enabled = true;
             blamePreviousRevisionToolStripMenuItem.Text = _blameActualPreviousRevision.Text;
         }
         else
         {
-            blamePreviousRevisionToolStripMenuItem.Enabled = RevisionHasParent(blameinfo.SelectedRevision);
+            blamePreviousRevisionToolStripMenuItem.Enabled = RevisionHasParent(blameinfo.selectedRevision);
             blamePreviousRevisionToolStripMenuItem.Text = _blameVisiblePreviousRevision.Text;
         }
 
@@ -689,7 +689,7 @@ public sealed partial class BlameControl : GitModuleControl
             return;
         }
 
-        BlameRevision(blameInfo.SelectedRevision!.ObjectId, blameInfo.Filename!, _lastBlameLine!);
+        BlameRevision(blameInfo.selectedRevision!.ObjectId, blameInfo.filename!, _lastBlameLine!);
     }
 
     private void blamePreviousRevisionToolStripMenuItem_Click(object sender, EventArgs e)
@@ -699,7 +699,7 @@ public sealed partial class BlameControl : GitModuleControl
             return;
         }
 
-        GitRevision? selectedRevision = blameInfo.SelectedRevision;
+        GitRevision? selectedRevision = blameInfo.selectedRevision;
         if (blamePreviousRevisionToolStripMenuItem.Text == _blameActualPreviousRevision.Text)
         {
             // Try get actual parent revision, get popup if it does not exist.
@@ -710,12 +710,12 @@ public sealed partial class BlameControl : GitModuleControl
         // Origin line of commit selected is final line of the previous blame commit
         var finalLineNumberOfPreviousBlame = _lastBlameLine!.OriginLineNumber;
         var originalLineNumberOfPreviousBlame = _gitBlameParser.GetOriginalLineInPreviousCommit(selectedRevision!,
-            blameInfo.Filename!, finalLineNumberOfPreviousBlame);
+            blameInfo.filename!, finalLineNumberOfPreviousBlame);
 
         GitBlameLine blameLine = new(_lastBlameLine.Commit, finalLineNumberOfPreviousBlame,
             originalLineNumberOfPreviousBlame,
             "Dummy Git blame line used only to store the good 'originLineNumber' value to display and select it");
-        BlameRevision(selectedRevision!.FirstParentId, blameInfo.Filename!, blameLine);
+        BlameRevision(selectedRevision!.FirstParentId, blameInfo.filename!, blameLine);
     }
 
     /// <summary>

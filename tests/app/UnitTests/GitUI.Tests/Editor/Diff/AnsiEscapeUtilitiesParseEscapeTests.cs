@@ -1,6 +1,6 @@
 ﻿using System.Text;
 using GitUI.Editor.Diff;
-using ICSharpCode.TextEditor.Document.MarkerStrategy;
+using ICSharpCode.TextEditor.Document;
 
 namespace GitUITests.Editor.Diff;
 

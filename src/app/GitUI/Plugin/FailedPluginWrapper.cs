@@ -36,7 +36,7 @@ internal partial class FailedPluginWrapper : IGitPlugin
     [GeneratedRegex(@"""GitExtensions.([^""]+)""", RegexOptions.ExplicitCapture)]
     private static partial Regex PluginNameRegex { get; }
 
-    private string? Name { get; } = TranslatedStrings.FailedToLoadPlugin;
+    public string? Name { get; } = TranslatedStrings.FailedToLoadPlugin;
 
     Guid IGitPlugin.Id { get; } = Guid.NewGuid();
 
