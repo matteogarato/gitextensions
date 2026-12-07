@@ -17,7 +17,7 @@ public class SortDiffListContextMenuItemTests : IDisposable
         _itemUnderTest = new SortDiffListContextMenuItem(_testingSortService);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _itemUnderTest.Dispose();
     }
@@ -62,7 +62,7 @@ public class SortDiffListContextMenuItemTests : IDisposable
     [Fact]
     public void Clicking_an_item_sets_sort_in_service()
     {
-        foreach (var item in _itemUnderTest.DropDownItems.Cast<ToolStripMenuItem>())
+        foreach (ToolStripMenuItem item in _itemUnderTest.DropDownItems.Cast<ToolStripMenuItem>())
         {
             item.PerformClick();
             _testingSortService.Received(1).DiffListSorting = (DiffListSortType)item.Tag!;
@@ -71,11 +71,11 @@ public class SortDiffListContextMenuItemTests : IDisposable
 
     private void AssertOnlyCheckedItemIs(DiffListSortType sortType)
     {
-        var matchingSubItem =
+        ToolStripMenuItem matchingSubItem =
             _itemUnderTest.DropDownItems.Cast<ToolStripMenuItem>().Single(i => i!.Tag!.Equals(sortType));
         matchingSubItem.Checked.Should().BeTrue();
 
-        foreach (var otherItem in _itemUnderTest.DropDownItems.Cast<ToolStripMenuItem>()
+        foreach (ToolStripMenuItem otherItem in _itemUnderTest.DropDownItems.Cast<ToolStripMenuItem>()
                      .Except(new[] { matchingSubItem }))
         {
             otherItem.Checked.Should().BeFalse();

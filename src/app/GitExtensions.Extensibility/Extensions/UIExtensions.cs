@@ -29,11 +29,11 @@ public static class UiExtensions
     public static bool IsFixedWidth(this Font ft, Graphics g)
     {
         ReadOnlySpan<char> charSizes = ['i', 'a', 'Z', '%', '#', 'a', 'B', 'l', 'm', ',', '.'];
-        var charWidth = g.MeasureString("I", ft).Width;
+        float charWidth = Graphics.MeasureString("I", ft).Width;
 
-        foreach (var c in charSizes)
+        foreach (char c in charSizes)
         {
-            if (Math.Abs(g.MeasureString(c.ToString(), ft).Width - charWidth) > float.Epsilon)
+            if (Math.Abs(Graphics.MeasureString(c.ToString(), ft).Width - charWidth) > float.Epsilon)
             {
                 return false;
             }
@@ -66,8 +66,8 @@ public static class UiExtensions
 
         sb.AppendLine().AppendLine(notesPrefix);
 
-        var notesAsSpan = notes.AsSpan();
-        foreach (var range in notesAsSpan.Split('\n'))
+        ReadOnlySpan<char> notesAsSpan = notes.AsSpan();
+        foreach (Range range in notesAsSpan.Split('\n'))
         {
             sb.Append(indent).Append(notesAsSpan[range]).Append('\n');
         }

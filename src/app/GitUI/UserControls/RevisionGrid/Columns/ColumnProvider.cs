@@ -14,7 +14,7 @@ internal abstract class ColumnProvider(string name)
     public int ColumnLeftMargin { get; } = DpiUtil.Scale(6);
 
     /// <summary>The DataGrid column object that models this column.</summary>
-    public DataGridViewColumn Column { get; init; } = null!;
+    public DataGridViewColumn Column { get; set; } = null!;
 
     /// <summary>The display friendly name of this column.</summary>
     public string Name { get; } = name;

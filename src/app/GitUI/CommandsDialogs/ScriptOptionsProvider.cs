@@ -1,5 +1,4 @@
-﻿using GitUI.ScriptsEngine;
-using GitUI.UserControls;
+﻿using GitUI.UserControls;
 
 namespace GitUI.CommandsDialogs;
 
@@ -29,16 +28,12 @@ internal sealed class ScriptOptionsProvider(
 
     public override IEnumerable<string> GetValues(string option)
     {
-        switch (option)
+        return option switch
         {
-            case _selectedRelativePaths:
-                return getSelectedRelativePaths().Select(item => item.EscapeForCommandLine());
-            case LineNumber:
-                return getCurrentLineNumber() is { } lineNumber ? [lineNumber.ToString()] : [];
-            case _columnNumber:
-                return getCurrentColumnNumber() is { } columnNumber ? [columnNumber.ToString()] : [];
-            default:
-                return base.GetValues(option);
-        }
+            _selectedRelativePaths => getSelectedRelativePaths().Select(item => item.EscapeForCommandLine()),
+            LineNumber => getCurrentLineNumber() is { } lineNumber ? [lineNumber.ToString()] : [],
+            _columnNumber => getCurrentColumnNumber() is { } columnNumber ? [columnNumber.ToString()] : [],
+            _ => base.GetValues(option)
+        };
     }
 }

@@ -7,25 +7,25 @@ public record BrowseArguments
     /// <summary>
     ///     Gets the revision filter to apply to browse.
     /// </summary>
-    public string? RevFilter { get; init; }
+    public string? RevFilter { get; set; }
 
     /// <summary>
     ///     Gets the path filter to apply to browse.
     /// </summary>
-    public string? PathFilter { get; init; }
+    public string? PathFilter { get; set; }
 
     /// <summary>
     ///     Gets the currently (last) selected commit id.
     /// </summary>
-    public ObjectId SelectedId { get; init; }
+    public ObjectId SelectedId { get; set; }
 
     /// <summary>
     ///     Gets the first selected commit id (as in a diff).
     /// </summary>
-    public ObjectId FirstId { get; init; }
+    public ObjectId FirstId { get; set; }
 
     /// <summary>
     ///     If to start in "FileHistory mode", hiding left panel.
     /// </summary>
-    public bool IsFileHistoryMode { get; init; }
+    public bool IsFileHistoryMode { get; set; }
 }

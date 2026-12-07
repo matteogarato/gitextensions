@@ -42,7 +42,7 @@ public sealed class WindowsJumpListManager(IRepositoryDescriptionProvider reposi
     {
         if (TaskbarManager.IsPlatformSupported)
         {
-            var id = AppSettings.ApplicationId;
+            string id = AppSettings.ApplicationId;
             TaskbarManager.Instance.ApplicationId = AppSettings.IsPortable()
                 ? $"{id}.{Convert.ToBase64String(SHA1.HashData(Encoding.UTF8.GetBytes(Application.ExecutablePath)))}"
                 : id;
@@ -65,7 +65,7 @@ public sealed class WindowsJumpListManager(IRepositoryDescriptionProvider reposi
     }
 
     // MEF will dispose instantiated parts when the container is disposed. There is no need to include a finalizer here.
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         Dispose(true);
         GC.SuppressFinalize(this);
@@ -91,13 +91,13 @@ public sealed class WindowsJumpListManager(IRepositoryDescriptionProvider reposi
 
         SafeInvoke(() =>
         {
-            var repositoryDescription = repositoryDescriptionProvider.GetDescriptiveUnique(workingDir);
+            string repositoryDescription = repositoryDescriptionProvider.GetDescriptiveUnique(workingDir);
             if (string.IsNullOrWhiteSpace(repositoryDescription))
             {
                 return;
             }
 
-            var baseFolder = Path.Join(AppSettings.ApplicationDataPath.Value!, "Recent");
+            string baseFolder = Path.Join(AppSettings.ApplicationDataPath.Value!, "Recent");
             if (!Directory.Exists(baseFolder))
             {
                 Directory.CreateDirectory(baseFolder);
@@ -106,12 +106,12 @@ public sealed class WindowsJumpListManager(IRepositoryDescriptionProvider reposi
             // sanitise
             StringBuilder sb = new(repositoryDescription);
             sb.Replace(@"\\wsl$\", "").Replace(@":\", "_");
-            foreach (var c in Path.GetInvalidFileNameChars())
+            foreach (char c in Path.GetInvalidFileNameChars())
             {
                 sb.Replace(c, '_');
             }
 
-            var path = Path.Join(baseFolder, $"{sb}.gitext");
+            string path = Path.Join(baseFolder, $"{sb}.gitext");
             File.WriteAllText(path, workingDir);
             JumpList.AddToRecent(path);
             UpdateJumpList(); // in order to refresh at once
@@ -148,7 +148,7 @@ public sealed class WindowsJumpListManager(IRepositoryDescriptionProvider reposi
     /// <summary>
     ///     Indicates if the JumpList creation is still needed.
     /// </summary>
-    bool IWindowsJumpListManager.NeedsJumpListCreation
+    public bool NeedsJumpListCreation
     {
         get => IsSupported && !ToolbarButtonsCreated;
     }
@@ -176,7 +176,7 @@ public sealed class WindowsJumpListManager(IRepositoryDescriptionProvider reposi
 
         if (ToolbarButtonsCreated && _deferredAddToRecent is not null)
         {
-            var recentRepoAddToRecent = _deferredAddToRecent;
+            string recentRepoAddToRecent = _deferredAddToRecent;
             _deferredAddToRecent = null;
             AddToRecent(recentRepoAddToRecent);
         }
@@ -249,7 +249,7 @@ public sealed class WindowsJumpListManager(IRepositoryDescriptionProvider reposi
     /// </summary>
     private static void UpdateJumpList()
     {
-        var jumpList = JumpList.CreateJumpList();
+        JumpList jumpList = JumpList.CreateJumpList();
         jumpList.ClearAllUserTasks();
         jumpList.KnownCategoryToDisplay = JumpListKnownCategoryType.Recent;
         jumpList.Refresh();
@@ -271,13 +271,13 @@ public sealed class WindowsJumpListManager(IRepositoryDescriptionProvider reposi
     /// <returns>An icon!!.</returns>
     private static Icon MakeIcon(Image img, int size, bool keepAspectRatio)
     {
-        if (_iconByImage.TryGetValue(img, out var icon))
+        if (_iconByImage.TryGetValue(img, out Icon? icon))
         {
             return icon;
         }
 
         using Bitmap square = new(size, size); // create new bitmap
-        using var g = Graphics.FromImage(square); // allow drawing to it
+        using Graphics g = Graphics.FromImage(square); // allow drawing to it
 
         int x, y, w, h; // dimensions for new image
 
@@ -290,7 +290,7 @@ public sealed class WindowsJumpListManager(IRepositoryDescriptionProvider reposi
         else
         {
             // work out the aspect ratio
-            var r = img.Width / (float)img.Height;
+            float r = img.Width / (float)img.Height;
 
             // set dimensions accordingly to fit inside size^2 square
             if (r > 1)
@@ -331,7 +331,6 @@ public sealed class WindowsJumpListManager(IRepositoryDescriptionProvider reposi
         }
         catch (Exception ex)
             when (
-
                 // reported in https://github.com/gitextensions/gitextensions/issues/6760
                 // reported in https://github.com/gitextensions/gitextensions/issues/8234
                 ex is ShellException ||

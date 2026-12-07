@@ -4,7 +4,6 @@ using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Translations;
-using GitExtensions.Extensibility.Translations.Xliff;
 using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
@@ -42,7 +41,10 @@ public class GitExtensionsFormBase : Form, ITranslate
 
     protected bool IsDesignMode
     {
-        get => _initialiser.IsDesignMode;
+        get
+        {
+            return GitExtensionsControlInitialiser.IsDesignMode;
+        }
     }
 
     /// <summary>

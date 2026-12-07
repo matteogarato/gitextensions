@@ -12,7 +12,7 @@ public sealed class GitHubRemoteParser : GitHostingRemoteParser
     public bool TryExtractGitHubDataFromRemoteUrl(string remoteUrl, [NotNullWhen(true)] out string? owner,
         [NotNullWhen(true)] out string? repository)
     {
-        return TryExtractGitHostingDataFromRemoteUrl(remoteUrl, out var gitHosting, out owner, out repository) &&
+        return TryExtractGitHostingDataFromRemoteUrl(remoteUrl, out string? gitHosting, out owner, out repository) &&
                gitHosting == "github.com";
     }
 }

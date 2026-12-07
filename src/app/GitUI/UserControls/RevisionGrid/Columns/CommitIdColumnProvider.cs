@@ -41,8 +41,8 @@ internal sealed class CommitIdColumnProvider : ColumnProvider
 
     private int GetCharLengthForColumnWidth(int width)
     {
-        var monospaceFont = AppSettings.MonospaceFont;
-        if (!_widthByLengthByFont.TryGetValue(monospaceFont, out var widthByLength))
+        Font monospaceFont = AppSettings.MonospaceFont;
+        if (!_widthByLengthByFont.TryGetValue(monospaceFont, out int[]? widthByLength))
         {
             widthByLength =
             [
@@ -53,19 +53,14 @@ internal sealed class CommitIdColumnProvider : ColumnProvider
             _widthByLengthByFont[monospaceFont] = widthByLength;
         }
 
-        var i = Array.FindIndex(widthByLength, w => w > width);
+        int i = Array.FindIndex(widthByLength, w => w > width);
 
-        if (i == -1 && width >= widthByLength[^1])
+        return i switch
         {
-            return ObjectId.Sha1CharCount;
-        }
-
-        if (i > 1)
-        {
-            return i - 1;
-        }
-
-        return 0;
+            -1 when width >= widthByLength[^1] => ObjectId.Sha1CharCount,
+            > 1 => i - 1,
+            _ => 0
+        };
     }
 
     public override void OnCellPainting(DataGridViewCellPaintingEventArgs e, GitRevision revision, int rowHeight,

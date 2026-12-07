@@ -22,7 +22,7 @@ internal class NumberSettingNumericUpDownBinding(NumberSetting<int> setting, Num
 
     public override void LoadSetting(SettingsSource settings, NumericUpDown control)
     {
-        var value = Setting[settings];
+        object? value = Setting[settings];
         if (value is null)
         {
             if (settings.SettingLevel != SettingLevel.Effective)
@@ -48,7 +48,7 @@ internal class NumberSettingNumericUpDownBinding(NumberSetting<int> setting, Num
             return;
         }
 
-        var controlValue = (int)control.Value;
+        int controlValue = (int)control.Value;
 
         if (settings.SettingLevel == SettingLevel.Effective && Setting.ValueOrDefault(settings) == controlValue)
         {

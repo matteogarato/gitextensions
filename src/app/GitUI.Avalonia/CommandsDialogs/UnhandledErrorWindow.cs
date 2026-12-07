@@ -3,7 +3,6 @@ using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.Layout;
 using Avalonia.Media;
-using GitExtUtils.GitUI;
 using GitUI.Compat;
 
 namespace GitUI.CommandsDialogs;
@@ -22,7 +21,10 @@ internal sealed class UnhandledErrorWindow : GitExtensionsFormBase
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         _details = new TextBox
         {
-            Name = "txtErrorDetails", IsReadOnly = true, AcceptsReturn = true, Text = exception.ToString(),
+            Name = "txtErrorDetails",
+            IsReadOnly = true,
+            AcceptsReturn = true,
+            Text = exception.ToString(),
             TextWrapping = TextWrapping.Wrap
         };
         Button copy = new() { Name = "btnCopyError", Content = TranslatedStrings.CommandLogCopy };
@@ -31,7 +33,9 @@ internal sealed class UnhandledErrorWindow : GitExtensionsFormBase
         close.Click += (_, _) => Close();
         StackPanel buttons = new()
         {
-            Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = 8,
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Spacing = 8,
             Children = { copy, close }
         };
         Grid.SetRow(_details, 1);
@@ -44,8 +48,13 @@ internal sealed class UnhandledErrorWindow : GitExtensionsFormBase
             RowDefinitions = new RowDefinitions("Auto,*,Auto,Auto"),
             Children =
             {
-                new TextBlock { Text = TranslatedStrings.UnhandledErrorWarning, TextWrapping = TextWrapping.Wrap },
-                _details, _status, buttons
+                new TextBlock
+                {
+                    Text = TranslatedStrings.UnhandledErrorWarning, TextWrapping = TextWrapping.Wrap
+                },
+                _details,
+                _status,
+                buttons
             }
         };
     }
@@ -55,7 +64,8 @@ internal sealed class UnhandledErrorWindow : GitExtensionsFormBase
         try
         {
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-            IClipboard clipboard = Clipboard ?? throw new InvalidOperationException(TranslatedStrings.AboutClipboardUnavailable);
+            IClipboard clipboard = Clipboard ??
+                                   throw new InvalidOperationException(TranslatedStrings.AboutClipboardUnavailable);
             await clipboard.SetTextAsync(_details.Text ?? string.Empty);
             _status.Text = TranslatedStrings.UnhandledErrorCopied;
         }

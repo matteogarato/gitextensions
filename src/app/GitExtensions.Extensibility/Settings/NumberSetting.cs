@@ -14,14 +14,14 @@ public class NumberSetting<T>(string name, string caption, T defaultValue) : ISe
     {
         get
         {
-            var stringValue = settings.GetValue(Name);
+            string? stringValue = settings.GetValue(Name);
 
             if (string.IsNullOrEmpty(stringValue))
             {
                 return null;
             }
 
-            _ = TryConvertFromString(stringValue, out var result);
+            _ = TryConvertFromString(stringValue, out object? result);
             return result;
         }
 
@@ -35,26 +35,26 @@ public class NumberSetting<T>(string name, string caption, T defaultValue) : ISe
     //       We would just need to appropriately choose an increment based on NumberSetting's type.
     internal static bool TryConvertFromString(string value, out object? result)
     {
-        var type = typeof(T);
-        if (type == typeof(int) && int.TryParse(value, out var intResult))
+        Type type = typeof(T);
+        if (type == typeof(int) && int.TryParse(value, out int intResult))
         {
             result = intResult;
             return true;
         }
 
-        if (type == typeof(float) && float.TryParse(value, out var floatResult))
+        if (type == typeof(float) && float.TryParse(value, out float floatResult))
         {
             result = floatResult;
             return true;
         }
 
-        if (type == typeof(double) && double.TryParse(value, out var doubleResult))
+        if (type == typeof(double) && double.TryParse(value, out double doubleResult))
         {
             result = doubleResult;
             return true;
         }
 
-        if (type == typeof(long) && long.TryParse(value, out var longResult))
+        if (type == typeof(long) && long.TryParse(value, out long longResult))
         {
             result = longResult;
             return true;
@@ -66,7 +66,7 @@ public class NumberSetting<T>(string name, string caption, T defaultValue) : ISe
 
     public T ValueOrDefault(SettingsSource settings)
     {
-        var settingVal = this[settings];
+        object? settingVal = this[settings];
         if (settingVal is null)
         {
             return DefaultValue;

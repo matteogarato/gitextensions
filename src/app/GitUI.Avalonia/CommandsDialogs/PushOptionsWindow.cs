@@ -1,6 +1,5 @@
 using Avalonia.Controls;
 using Avalonia.Layout;
-using GitCommands.Git;
 
 namespace GitUI.CommandsDialogs;
 
@@ -85,9 +84,9 @@ public sealed class PushOptionsWindow : OptionsWindow
             return null;
         }
 
-        var scope = _tags.IsChecked == true ? PushScope.Tags :
+        PushScope scope = _tags.IsChecked == true ? PushScope.Tags :
             _allBranches.IsChecked == true ? PushScope.AllBranches : PushScope.CurrentBranch;
-        var force = _force.SelectedIndex switch
+        ForcePushOptions force = _force.SelectedIndex switch
         {
             1 => ForcePushOptions.ForceWithLease,
             2 => ForcePushOptions.Force,

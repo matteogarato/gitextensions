@@ -13,19 +13,19 @@ public class ThemePathProviderInstalledAppTests : IDisposable
 
     public ThemePathProviderInstalledAppTests()
     {
-        var testAccessor = AppSettings.GetTestAccessor();
-        _originalAppExecutablePath = testAccessor.ApplicationExecutablePath;
-        testAccessor.ApplicationExecutablePath = Path.Combine(_mockAppInstallPath, "gitextensions.exe");
+        AppSettings.TestAccessor testAccessor = AppSettings.GetTestAccessor();
+        _originalAppExecutablePath = AppSettings.TestAccessor.ApplicationExecutablePath;
+        AppSettings.TestAccessor.ApplicationExecutablePath = Path.Combine(_mockAppInstallPath, "gitextensions.exe");
 
-        _originalAppDataPath = testAccessor.ApplicationDataPath;
-        testAccessor.ApplicationDataPath = new Lazy<string?>(() => _mockAppDataPath);
+        _originalAppDataPath = AppSettings.TestAccessor.ApplicationDataPath;
+        AppSettings.TestAccessor.ApplicationDataPath = new Lazy<string?>(() => _mockAppDataPath);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
-        var testAccessor = AppSettings.GetTestAccessor();
-        testAccessor.ApplicationExecutablePath = _originalAppExecutablePath;
-        testAccessor.ApplicationDataPath = _originalAppDataPath;
+        AppSettings.TestAccessor testAccessor = AppSettings.GetTestAccessor();
+        AppSettings.TestAccessor.ApplicationExecutablePath = _originalAppExecutablePath;
+        AppSettings.TestAccessor.ApplicationDataPath = _originalAppDataPath;
     }
 
     [Fact]

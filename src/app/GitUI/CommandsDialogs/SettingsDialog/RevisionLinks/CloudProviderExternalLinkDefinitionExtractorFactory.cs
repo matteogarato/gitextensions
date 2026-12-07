@@ -14,7 +14,7 @@ public sealed class
         };
     }
 
-    public IEnumerable<ICloudProviderExternalLinkDefinitionExtractor> GetAllExtractor()
+    public static IEnumerable<ICloudProviderExternalLinkDefinitionExtractor> GetAllExtractor()
     {
         IEnumerable<CloudProviderKind> cloudProviderKinds = Enum.GetValues<CloudProviderKind>();
         CloudProviderExternalLinkDefinitionExtractorFactory cloudProviderExternalLinkDefinitionExtractorFactory = new();

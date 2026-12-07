@@ -12,7 +12,7 @@ public class BrushScope : IDisposable
 
     public Brush Brush { get; }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         if (!_isSystemBrush)
         {

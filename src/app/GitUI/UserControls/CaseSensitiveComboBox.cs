@@ -24,7 +24,7 @@ public class CaseSensitiveComboBox : ComboBox
     {
         if (SystemAutoCompleteEnabled)
         {
-            var text = Text;
+            string text = Text;
             if (text == _lastTextChangedValue)
             {
                 return;
@@ -38,7 +38,7 @@ public class CaseSensitiveComboBox : ComboBox
 
     private int FindStringExactCase(string s)
     {
-        for (var i = 0; i < Items.Count; i++)
+        for (int i = 0; i < Items.Count; i++)
         {
             if (GetItemText(Items[i])!.Equals(s, StringComparison.Ordinal))
             {
@@ -51,9 +51,9 @@ public class CaseSensitiveComboBox : ComboBox
 
     private void NotifyAutoComplete()
     {
-        var text = Text;
-        var textChanged = text != _lastTextChangedValue;
-        var selectedIndexSet = false;
+        string text = Text;
+        bool textChanged = text != _lastTextChangedValue;
+        bool selectedIndexSet = false;
         int index;
         if (textChanged && text.Equals(_lastTextChangedValue, StringComparison.OrdinalIgnoreCase))
         {

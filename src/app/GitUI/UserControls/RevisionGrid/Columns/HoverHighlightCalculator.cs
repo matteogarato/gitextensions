@@ -35,7 +35,7 @@ internal sealed class HoverHighlightCalculator(RevisionGraph revisionGraph, Func
     /// </summary>
     public bool ConsumeIsDirty()
     {
-        var dirty = IsDirty;
+        bool dirty = IsDirty;
         IsDirty = false;
         return dirty;
     }
@@ -67,7 +67,7 @@ internal sealed class HoverHighlightCalculator(RevisionGraph revisionGraph, Func
     /// </param>
     public async Task SetAsync(IGitRef? gitRef, int rowIndex = -1)
     {
-        var cancellationToken = _sequence.Next();
+        CancellationToken cancellationToken = _sequence.Next();
         await Task.Delay(_debounceMs, cancellationToken);
         Compute(gitRef, rowIndex, cancellationToken);
     }
@@ -85,7 +85,7 @@ internal sealed class HoverHighlightCalculator(RevisionGraph revisionGraph, Func
             return;
         }
 
-        var visibleRange = getCachedVisibleRange();
+        VisibleRowRange visibleRange = getCachedVisibleRange();
         HashSet<ObjectId> ancestorIds = [];
 
         // Build the set of currently visible ObjectIds below current row (and some parents/children).
@@ -94,22 +94,22 @@ internal sealed class HoverHighlightCalculator(RevisionGraph revisionGraph, Func
             throw new OperationCanceledException();
         }
 
-        var maxChildrenAbove = Math.Max(50, visibleRange.Count);
+        int maxChildrenAbove = Math.Max(50, visibleRange.Count);
         HashSet<ObjectId> visibleIds = new(maxChildrenAbove + (2 * visibleRange.Count));
 
         // Add visible ids and their parents, find if a tracked branch is in the set
         AddIdAndParents(revisionGraph, rowIndex, visibleIds);
 
-        var checkOtherRefs = gitRef is NestledVirtualRef nestledRef
+        bool checkOtherRefs = gitRef is NestledVirtualRef nestledRef
             ? !nestledRef.TrackingBranchIsGone
             : (gitRef.IsRemote || (gitRef.IsHead && !string.IsNullOrEmpty(gitRef.MergeWith)))
               && !hoveredRevision.GitRevision?.Refs.Any(r => IsInBranchGroup(r, gitRef)) is true;
 
         RevisionGraphRevision? belowRev = null;
-        var visibleTo = visibleRange.FromIndex + visibleRange.Count - 1;
-        for (var row = rowIndex + 1; row <= visibleTo; row++)
+        int visibleTo = visibleRange.FromIndex + visibleRange.Count - 1;
+        for (int row = rowIndex + 1; row <= visibleTo; row++)
         {
-            var rev = AddIdAndParents(revisionGraph, row, visibleIds);
+            RevisionGraphRevision rev = AddIdAndParents(revisionGraph, row, visibleIds);
             if (checkOtherRefs && rev.GitRevision?.Refs.Any(r => IsInBranchGroup(r, gitRef)) is true)
             {
                 belowRev = rev;
@@ -125,10 +125,10 @@ internal sealed class HoverHighlightCalculator(RevisionGraph revisionGraph, Func
         else if (checkOtherRefs)
         {
             // Rows above rowIndex are only needed for the upward search
-            var searchFrom = Math.Max(0, visibleRange.FromIndex - maxChildrenAbove);
-            for (var row = rowIndex - 1; row >= searchFrom; row--)
+            int searchFrom = Math.Max(0, visibleRange.FromIndex - maxChildrenAbove);
+            for (int row = rowIndex - 1; row >= searchFrom; row--)
             {
-                var rev = AddIdAndParents(revisionGraph, row, visibleIds);
+                RevisionGraphRevision rev = AddIdAndParents(revisionGraph, row, visibleIds);
                 if (rev.GitRevision?.Refs.Any(r => IsInBranchGroup(r, gitRef)) is true)
                 {
                     WalkAncestors(rev, ancestorIds, visibleIds);
@@ -156,7 +156,7 @@ internal sealed class HoverHighlightCalculator(RevisionGraph revisionGraph, Func
 
         static RevisionGraphRevision AddIdAndParents(RevisionGraph revisionGraph, int row, HashSet<ObjectId> visibleIds)
         {
-            var rev = revisionGraph.GetNodeForRow(row);
+            RevisionGraphRevision? rev = revisionGraph.GetNodeForRow(row);
             if (rev is null)
             {
                 throw new OperationCanceledException();
@@ -172,7 +172,7 @@ internal sealed class HoverHighlightCalculator(RevisionGraph revisionGraph, Func
                 return rev;
             }
 
-            foreach (var segment in graphRow.Segments)
+            foreach (RevisionGraphSegment segment in graphRow.Segments)
             {
                 visibleIds.Add(segment.Parent.Objectid);
             }
@@ -196,7 +196,7 @@ internal sealed class HoverHighlightCalculator(RevisionGraph revisionGraph, Func
             stack.Push(revision);
             while (stack.Count > 0)
             {
-                var current = stack.Pop();
+                RevisionGraphRevision current = stack.Pop();
                 if (!visited.Add(current.Objectid))
                 {
                     continue;
@@ -217,7 +217,7 @@ internal sealed class HoverHighlightCalculator(RevisionGraph revisionGraph, Func
                     result.Add(current.Objectid);
                 }
 
-                foreach (var parent in current.Parents)
+                foreach (RevisionGraphRevision parent in current.Parents)
                 {
                     stack.Push(parent);
                 }

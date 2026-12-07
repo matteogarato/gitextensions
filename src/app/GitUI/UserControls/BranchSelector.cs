@@ -87,7 +87,7 @@ public partial class BranchSelector : GitModuleControl
 
             if (_containObjectIds.Count > 0)
             {
-                var branches =
+                IEnumerable<string> branches =
                     Module.GetAllBranchesWhichContainGivenCommit(_containObjectIds[0],
                             LocalBranch.Checked,
                             !LocalBranch.Checked,
@@ -97,10 +97,10 @@ public partial class BranchSelector : GitModuleControl
                 result.UnionWith(branches);
             }
 
-            for (var index = 1; index < _containObjectIds.Count; index++)
+            for (int index = 1; index < _containObjectIds.Count; index++)
             {
-                var containObjectId = _containObjectIds[index];
-                var branches =
+                ObjectId containObjectId = _containObjectIds[index];
+                IEnumerable<string> branches =
                     Module.GetAllBranchesWhichContainGivenCommit(containObjectId,
                             LocalBranch.Checked,
                             !LocalBranch.Checked,
@@ -125,8 +125,8 @@ public partial class BranchSelector : GitModuleControl
         }
         else
         {
-            var branchName = SelectedBranchName;
-            var currentCheckout = CommitToCompare.IsZero ? Module.GetCurrentCheckout() : CommitToCompare;
+            string branchName = SelectedBranchName;
+            ObjectId currentCheckout = CommitToCompare.IsZero ? Module.GetCurrentCheckout() : CommitToCompare;
 
             if (currentCheckout.IsZero)
             {
@@ -136,7 +136,7 @@ public partial class BranchSelector : GitModuleControl
 
             ThreadHelper.FileAndForget(async () =>
             {
-                var text = Module.GetCommitCountString(currentCheckout, branchName);
+                string text = Module.GetCommitCountString(currentCheckout, branchName);
                 await this.SwitchToMainThreadAsync();
                 lbChanges.Text = text;
             });

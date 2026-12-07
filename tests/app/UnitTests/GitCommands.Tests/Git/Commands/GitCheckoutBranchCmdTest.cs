@@ -9,7 +9,7 @@ public sealed class GitCheckoutBranchCmdTest
     [Fact]
     public void TestConstructor()
     {
-        var cmd = GitCommands.Git.Commands.CheckoutBranch("branchName", true);
+        IGitCommand cmd = GitCommands.Git.Commands.CheckoutBranch("branchName", true);
 
         cmd.Should().NotBeNull();
     }
@@ -17,7 +17,7 @@ public sealed class GitCheckoutBranchCmdTest
     [Fact]
     public void TestConstructorRemoteIsFalse()
     {
-        var cmd = GitCommands.Git.Commands.CheckoutBranch("branchName", false);
+        IGitCommand cmd = GitCommands.Git.Commands.CheckoutBranch("branchName", false);
 
         cmd.Should().NotBeNull();
     }
@@ -25,7 +25,7 @@ public sealed class GitCheckoutBranchCmdTest
     [Fact]
     public void TestAccessesRemoteIsFalse()
     {
-        var cmd = GitCommands.Git.Commands.CheckoutBranch("branchName", true);
+        IGitCommand cmd = GitCommands.Git.Commands.CheckoutBranch("branchName", true);
 
         cmd.AccessesRemote.Should().BeFalse();
     }

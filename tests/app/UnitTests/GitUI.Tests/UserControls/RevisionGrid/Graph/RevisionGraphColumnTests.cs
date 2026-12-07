@@ -15,7 +15,7 @@ public class RevisionGraphColumnTests
     public void RenderGraphToCache_should_start_cache_with_single_line()
     {
         const int rowCount = 2;
-        Setup(rowCount, out var testAccessor);
+        Setup(rowCount, out RevisionGraphColumnProvider.TestAccessor testAccessor);
 
         const int rowIndex = 1;
         testAccessor.RenderRowToCache(rowIndex, _rowHeight);
@@ -28,7 +28,7 @@ public class RevisionGraphColumnTests
     [Fact]
     public void RenderGraphToCache_should_draw_from_cache()
     {
-        Setup(2, out var testAccessor);
+        Setup(2, out RevisionGraphColumnProvider.TestAccessor testAccessor);
 
         const int rowIndex = 1;
         testAccessor.RenderRowToCache(rowIndex, _rowHeight);
@@ -45,9 +45,9 @@ public class RevisionGraphColumnTests
     [Fact]
     public void RenderGraphToCache_should_fill_forward_then_restart()
     {
-        Setup(10, 2, out var testAccessor);
+        Setup(10, 2, out RevisionGraphColumnProvider.TestAccessor testAccessor);
 
-        var rowIndex = 0;
+        int rowIndex = 0;
         testAccessor.RenderRowToCache(rowIndex, _rowHeight);
         testAccessor.GraphCache.Head.Should().Be(0); // not really mandatory, but Head is reset in Clear()
         testAccessor.GraphCache.HeadRow.Should().Be(0);
@@ -69,9 +69,9 @@ public class RevisionGraphColumnTests
     [Fact]
     public void RenderGraphToCache_should_scroll_forward()
     {
-        Setup(10, 2, out var testAccessor);
+        Setup(10, 2, out RevisionGraphColumnProvider.TestAccessor testAccessor);
 
-        var rowIndex = 0;
+        int rowIndex = 0;
         testAccessor.RenderRowToCache(rowIndex, _rowHeight);
         testAccessor.GraphCache.Head.Should().Be(0); // not really mandatory, but Head is reset in Clear()
         testAccessor.GraphCache.HeadRow.Should().Be(0);
@@ -124,9 +124,9 @@ public class RevisionGraphColumnTests
     public void RenderGraphToCache_should_scroll_backward_then_restart()
     {
         const int rowCount = 10;
-        Setup(rowCount, 2, out var testAccessor);
+        Setup(rowCount, 2, out RevisionGraphColumnProvider.TestAccessor testAccessor);
 
-        var rowIndex = rowCount - 1;
+        int rowIndex = rowCount - 1;
         testAccessor.RenderRowToCache(rowIndex, _rowHeight);
         testAccessor.GraphCache.Head.Should().Be(0); // not really mandatory, but Head is reset in Clear()
         testAccessor.GraphCache.HeadRow.Should().Be(rowIndex);
@@ -155,14 +155,14 @@ public class RevisionGraphColumnTests
         out RevisionGraphColumnProvider.TestAccessor testAccessor)
     {
         RevisionGraph revisionGraph = new();
-        for (var rowIndex = 0; rowIndex < rowCount; ++rowIndex)
+        for (int rowIndex = 0; rowIndex < rowCount; ++rowIndex)
         {
             revisionGraph.Add(new GitRevision(ObjectId.Random()));
         }
 
         revisionGraph.CacheTo(visibleRowCount, visibleRowCount, TestContext.Current.CancellationToken);
 
-        var gitRevisionSummaryBuilder = Substitute.For<IGitRevisionSummaryBuilder>();
+        IGitRevisionSummaryBuilder gitRevisionSummaryBuilder = Substitute.For<IGitRevisionSummaryBuilder>();
 
         RevisionGraphColumnProvider revisionGraphColumnProvider = new(revisionGraph, gitRevisionSummaryBuilder);
         testAccessor = revisionGraphColumnProvider.GetTestAccessor();
@@ -171,7 +171,7 @@ public class RevisionGraphColumnTests
 
         VisibleRowRange range = new(0, visibleRowCount);
         testAccessor.RenderGraphToCache(range, rowCount - 1, _rowHeight);
-        var expectedCapacity = 3 * visibleRowCount;
+        int expectedCapacity = 3 * visibleRowCount;
         testAccessor.GraphCache.Capacity.Should().Be(expectedCapacity);
         testAccessor.GraphCache.Count.Should().Be(Math.Min(rowCount, expectedCapacity));
 

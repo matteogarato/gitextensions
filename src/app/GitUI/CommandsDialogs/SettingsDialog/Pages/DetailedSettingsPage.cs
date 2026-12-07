@@ -36,7 +36,7 @@ public partial class DetailedSettingsPage : DistributedSettingsPage
         chkRenderGraphWithDiagonals.Checked = AppSettings.RenderGraphWithDiagonals.Value;
         chkStraightenGraphDiagonals.Checked = AppSettings.StraightenGraphDiagonals.Value;
 
-        foreach (var controlBinding in _controlBindings)
+        foreach (ISettingControlBinding controlBinding in _controlBindings)
         {
             controlBinding.LoadSetting(GetCurrentSettings());
         }
@@ -50,7 +50,7 @@ public partial class DetailedSettingsPage : DistributedSettingsPage
         AppSettings.RenderGraphWithDiagonals.Value = chkRenderGraphWithDiagonals.Checked;
         AppSettings.StraightenGraphDiagonals.Value = chkStraightenGraphDiagonals.Checked;
 
-        foreach (var controlBinding in _controlBindings)
+        foreach (ISettingControlBinding controlBinding in _controlBindings)
         {
             controlBinding.SaveSetting(GetCurrentSettings());
         }

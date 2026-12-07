@@ -10,7 +10,7 @@ public sealed class MergeWorkflowTests
     private static IGitRef CreateRef(string name, bool isHead = false, bool isRemote = false, bool isSelected = false,
         bool isTag = false)
     {
-        var gitRef = Substitute.For<IGitRef>();
+        IGitRef gitRef = Substitute.For<IGitRef>();
         gitRef.Name.Returns(name);
         gitRef.IsHead.Returns(isHead);
         gitRef.IsRemote.Returns(isRemote);
@@ -38,7 +38,7 @@ public sealed class MergeWorkflowTests
     [Fact]
     public void BuildMerge_should_use_the_default_fast_forward_merge_options()
     {
-        var module = Substitute.For<IGitModule>();
+        IGitModule module = Substitute.For<IGitModule>();
 
         MergeWorkflow.BuildMerge(module, CreateRef("feature", true), MergeOptions.Default)
             .ToString().Should().Be("merge --ff --no-edit feature");
@@ -47,7 +47,7 @@ public sealed class MergeWorkflowTests
     [Fact]
     public void BuildMerge_should_apply_squash_no_commit_and_unrelated_history_options()
     {
-        var module = Substitute.For<IGitModule>();
+        IGitModule module = Substitute.For<IGitModule>();
 
         MergeWorkflow.BuildMerge(module, CreateRef("feature", true), new MergeOptions(false, true, true, true))
             .ToString().Should().Be("merge --no-ff --squash --no-commit --allow-unrelated-histories --no-edit feature");
@@ -56,7 +56,7 @@ public sealed class MergeWorkflowTests
     [Fact]
     public void BuildMerge_should_merge_a_branch_in_a_real_repository()
     {
-        var directory = Path.Combine(Path.GetTempPath(), $"ge-merge-{Guid.NewGuid():N}");
+        string directory = Path.Combine(Path.GetTempPath(), $"ge-merge-{Guid.NewGuid():N}");
         Directory.CreateDirectory(directory);
         try
         {
@@ -70,7 +70,7 @@ public sealed class MergeWorkflowTests
             Git(directory, "config user.name t");
             Git(directory, "config user.email t@example.com");
 
-            var module = Substitute.For<IGitModule>();
+            IGitModule module = Substitute.For<IGitModule>();
             module.GetPathForGitExecution(Arg.Any<string?>()).Returns(call => call.Arg<string?>());
 
             Git(directory,
@@ -81,7 +81,7 @@ public sealed class MergeWorkflowTests
         }
         finally
         {
-            foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+            foreach (string file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
             {
                 File.SetAttributes(file, FileAttributes.Normal);
             }
@@ -93,11 +93,11 @@ public sealed class MergeWorkflowTests
 
         static string Git(string workingDirectory, string arguments)
         {
-            using var process = Process.Start(new ProcessStartInfo("git", arguments)
+            using Process process = Process.Start(new ProcessStartInfo("git", arguments)
             {
                 WorkingDirectory = workingDirectory, RedirectStandardOutput = true, RedirectStandardError = true
             })!;
-            var output = process.StandardOutput.ReadToEnd().Trim();
+            string output = process.StandardOutput.ReadToEnd().Trim();
             process.WaitForExit();
             process.ExitCode.Should().Be(0, process.StandardError.ReadToEnd());
             return output;

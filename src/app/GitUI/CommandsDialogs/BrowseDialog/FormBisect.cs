@@ -26,7 +26,7 @@ public sealed partial class FormBisect : GitModuleForm
 
     private void UpdateButtonsState()
     {
-        var inTheMiddleOfBisect = Module.InTheMiddleOfBisect();
+        bool inTheMiddleOfBisect = Module.InTheMiddleOfBisect();
         Start.Enabled = !inTheMiddleOfBisect;
         Good.Enabled = inTheMiddleOfBisect;
         Bad.Enabled = inTheMiddleOfBisect;
@@ -40,7 +40,7 @@ public sealed partial class FormBisect : GitModuleForm
 
         UpdateButtonsState();
 
-        var revisions = _revisionGridInfo.GetSelectedRevisions();
+        IReadOnlyList<GitRevision> revisions = _revisionGridInfo.GetSelectedRevisions();
         if (revisions.Count > 1)
         {
             if (MessageBoxes.Show(this, _bisectStart.Text, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) ==
@@ -55,8 +55,8 @@ public sealed partial class FormBisect : GitModuleForm
 
         void BisectRange(ObjectId startObjectId, ObjectId endObjectId)
         {
-            var command = Commands.ContinueBisect(GitBisectOption.Good, startObjectId);
-            var success = FormProcess.ShowDialog(this, UiCommands, command, Module.WorkingDir, null, true);
+            ArgumentString command = Commands.ContinueBisect(GitBisectOption.Good, startObjectId);
+            bool success = FormProcess.ShowDialog(this, UiCommands, command, Module.WorkingDir, null, true);
             if (!success)
             {
                 return;

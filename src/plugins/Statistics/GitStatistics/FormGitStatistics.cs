@@ -95,7 +95,7 @@ public partial class FormGitStatistics : GitExtensionsFormBase
     {
         ThreadHelper.FileAndForget(async () =>
         {
-            var (totalCommits, commitsPerUser) = _module.GetCommitsByContributor();
+            (int totalCommits, Dictionary<string, int> commitsPerUser) = _module.GetCommitsByContributor();
 
             await this.SwitchToMainThreadAsync();
 
@@ -103,10 +103,10 @@ public partial class FormGitStatistics : GitExtensionsFormBase
 
             StringBuilder builder = new();
 
-            var commitCountValues = new decimal[commitsPerUser.Count];
-            var commitCountLabels = new string[commitsPerUser.Count];
-            var n = 0;
-            foreach ((var user, var commits) in commitsPerUser)
+            decimal[] commitCountValues = new decimal[commitsPerUser.Count];
+            string[] commitCountLabels = new string[commitsPerUser.Count];
+            int n = 0;
+            foreach ((string user, int commits) in commitsPerUser)
             {
                 builder.AppendLine($"{commits:N0} {user}");
 
@@ -164,12 +164,12 @@ public partial class FormGitStatistics : GitExtensionsFormBase
 
             if (_countSubmodules)
             {
-                var submodules = _module.GetSubmodulesInfo()
+                IEnumerable<GitModule> submodules = _module.GetSubmodulesInfo()
                     .WhereNotNull()
                     .Select(submodule =>
                         new GitModule(_executorProvider, Path.Combine(_module.WorkingDir, submodule.LocalPath)));
 
-                foreach (var submodule in submodules)
+                foreach (GitModule submodule in submodules)
                 {
                     LoadLinesOfCodeForModule(submodule);
                 }
@@ -199,18 +199,18 @@ public partial class FormGitStatistics : GitExtensionsFormBase
         Validates.NotNull(_lineCounter);
 
         // Must do this synchronously because lineCounter.LinesOfCodePerExtension might change while we are iterating over it otherwise.
-        var extensionValues = new decimal[_lineCounter.LinesOfCodePerExtension.Count];
-        var extensionLabels = new string[_lineCounter.LinesOfCodePerExtension.Count];
+        decimal[] extensionValues = new decimal[_lineCounter.LinesOfCodePerExtension.Count];
+        string[] extensionLabels = new string[_lineCounter.LinesOfCodePerExtension.Count];
 
         List<KeyValuePair<string, int>> linesOfCodePerExtension = [.. _lineCounter.LinesOfCodePerExtension];
         linesOfCodePerExtension.Sort((first, next) => -first.Value.CompareTo(next.Value));
 
-        var n = 0;
+        int n = 0;
         StringBuilder linesOfCodePerLanguageText = new();
-        foreach ((var extension, var loc) in linesOfCodePerExtension)
+        foreach ((string extension, int loc) in linesOfCodePerExtension)
         {
-            var percent = (double)loc / _lineCounter.CodeLineCount;
-            var line = string.Format(_linesOfCodeInFiles.Text, loc, extension, percent);
+            double percent = (double)loc / _lineCounter.CodeLineCount;
+            string line = string.Format(_linesOfCodeInFiles.Text, loc, extension, percent);
             linesOfCodePerLanguageText.AppendLine(line);
             extensionValues[n] = loc;
             extensionLabels[n] = line;
@@ -233,9 +233,9 @@ public partial class FormGitStatistics : GitExtensionsFormBase
             lineCounter.CodeLineCount - lineCounter.TestCodeLineCount
         ]);
 
-        var percentTest = (double)lineCounter.TestCodeLineCount / lineCounter.CodeLineCount;
-        var percentProd = (double)(lineCounter.CodeLineCount - lineCounter.TestCodeLineCount) /
-                          lineCounter.CodeLineCount;
+        double percentTest = (double)lineCounter.TestCodeLineCount / lineCounter.CodeLineCount;
+        double percentProd = (double)(lineCounter.CodeLineCount - lineCounter.TestCodeLineCount) /
+                             lineCounter.CodeLineCount;
         TestCodePie.ToolTips =
         [
             string.Format(_linesOfTestCodeP.Text, lineCounter.TestCodeLineCount, percentTest),
@@ -248,10 +248,10 @@ public partial class FormGitStatistics : GitExtensionsFormBase
                             string.Format(_linesOfProductionCodeP.Text,
                                 lineCounter.CodeLineCount - lineCounter.TestCodeLineCount, percentProd);
 
-        var percentBlank = (double)lineCounter.BlankLineCount / lineCounter.TotalLineCount;
-        var percentComments = (double)lineCounter.CommentLineCount / lineCounter.TotalLineCount;
-        var percentCode = (double)lineCounter.CodeLineCount / lineCounter.TotalLineCount;
-        var percentDesigner = (double)lineCounter.DesignerLineCount / lineCounter.TotalLineCount;
+        double percentBlank = (double)lineCounter.BlankLineCount / lineCounter.TotalLineCount;
+        double percentComments = (double)lineCounter.CommentLineCount / lineCounter.TotalLineCount;
+        double percentCode = (double)lineCounter.CodeLineCount / lineCounter.TotalLineCount;
+        double percentDesigner = (double)lineCounter.DesignerLineCount / lineCounter.TotalLineCount;
         LinesOfCodePie.SetValues(
         [
             lineCounter.BlankLineCount,

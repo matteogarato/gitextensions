@@ -11,13 +11,13 @@ public static class Rfc2047Decoder
         StringBuilder sb = new();
         StringBuilder currentWord = new();
         StringBuilder currentSurroundingText = new();
-        var readingWord = false;
-        var hasSeenAtLeastOneWord = false;
-        var wordQuestionMarkCount = 0;
-        var i = 0;
+        bool readingWord = false;
+        bool hasSeenAtLeastOneWord = false;
+        int wordQuestionMarkCount = 0;
+        int i = 0;
         while (i < input.Length)
         {
-            var currentChar = input[i];
+            char currentChar = input[i];
             char peekAhead;
             switch (currentChar)
             {
@@ -87,27 +87,27 @@ public static class Rfc2047Decoder
         }
 
         // Get the name of the encoding but skip the leading =?
-        var encodingName = input[2..input.IndexOf('?', 2)];
-        var enc = Encoding.ASCII;
+        string encodingName = input[2..input.IndexOf('?', 2)];
+        Encoding enc = Encoding.ASCII;
         if (!string.IsNullOrEmpty(encodingName))
         {
             enc = Encoding.GetEncoding(encodingName);
         }
 
         // Get the type of the encoding
-        var type = input[encodingName.Length + 3];
+        char type = input[encodingName.Length + 3];
 
         // Start after the name of the encoding and the other required parts
-        var startPosition = encodingName.Length + 5;
+        int startPosition = encodingName.Length + 5;
         switch (char.ToLowerInvariant(type))
         {
             case 'q':
                 sb.Append(ParseQuotedPrintable(enc, input, startPosition, true));
                 break;
             case 'b':
-                var baseString = input.Substring(startPosition, input.Length - startPosition - 2);
-                var baseDecoded = Convert.FromBase64String(baseString);
-                var intermediate = enc.GetString(baseDecoded);
+                string baseString = input.Substring(startPosition, input.Length - startPosition - 2);
+                byte[] baseDecoded = Convert.FromBase64String(baseString);
+                string intermediate = enc.GetString(baseDecoded);
                 sb.Append(intermediate);
                 break;
         }
@@ -122,17 +122,17 @@ public static class Rfc2047Decoder
 
     private static string ParseQuotedPrintable(Encoding enc, string input, int startPos, bool skipQuestionEquals)
     {
-        var workingBytes = Encoding.ASCII.GetBytes(input);
-        var i = startPos;
-        var outputPos = i;
+        byte[] workingBytes = Encoding.ASCII.GetBytes(input);
+        int i = startPos;
+        int outputPos = i;
         Span<char> peekAhead = stackalloc char[2];
         while (i < workingBytes.Length)
         {
-            var currentByte = workingBytes[i];
+            byte currentByte = workingBytes[i];
             switch (currentByte)
             {
                 case (byte)'=':
-                    var canPeekAhead = i < workingBytes.Length - 2;
+                    bool canPeekAhead = i < workingBytes.Length - 2;
                     if (!canPeekAhead)
                     {
                         workingBytes[outputPos] = workingBytes[i];
@@ -141,11 +141,11 @@ public static class Rfc2047Decoder
                         break;
                     }
 
-                    var skipNewLineCount = 0;
-                    for (var j = 0; j < 2; ++j)
+                    int skipNewLineCount = 0;
+                    for (int j = 0; j < 2; ++j)
                     {
-                        var c = (char)workingBytes[i + j + 1];
-                        if (c == '\r' || c == '\n')
+                        char c = (char)workingBytes[i + j + 1];
+                        if (c is '\r' or '\n')
                         {
                             ++skipNewLineCount;
                         }
@@ -163,7 +163,7 @@ public static class Rfc2047Decoder
                         {
                             peekAhead[0] = (char)workingBytes[i + 1];
                             peekAhead[1] = (char)workingBytes[i + 2];
-                            var decodedByte = byte.Parse(peekAhead, NumberStyles.HexNumber);
+                            byte decodedByte = byte.Parse(peekAhead, NumberStyles.HexNumber);
                             workingBytes[outputPos] = decodedByte;
                             ++outputPos;
                             i += 3;
@@ -197,8 +197,8 @@ public static class Rfc2047Decoder
             }
         }
 
-        var output = string.Empty;
-        var numBytes = outputPos - startPos;
+        string output = string.Empty;
+        int numBytes = outputPos - startPos;
         if (numBytes > 0)
         {
             output = enc.GetString(workingBytes, startPos, numBytes);

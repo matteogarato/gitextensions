@@ -26,7 +26,7 @@ public sealed partial class ObjectIdTests
     [InlineData("0123456789abcdef0123456789abcdef01234567")]
     public void TryParse_handles_valid_hashes(string sha1)
     {
-        ObjectId.TryParse(sha1, out var id).Should().BeTrue();
+        ObjectId.TryParse(sha1, out ObjectId id).Should().BeTrue();
         id.ToString().Should().Be(sha1.ToLower());
     }
 
@@ -51,7 +51,7 @@ public sealed partial class ObjectIdTests
     [InlineData("__0102030405060708091011121314151617181920__", 2)]
     public void TryParse_with_offset_handles_valid_hashes(string sha1, int offset)
     {
-        ObjectId.TryParse(sha1, offset, out var id).Should().BeTrue();
+        ObjectId.TryParse(sha1, offset, out ObjectId id).Should().BeTrue();
         id.ToString().Should().Be(sha1.Substring(offset, 40));
     }
 
@@ -112,8 +112,8 @@ public sealed partial class ObjectIdTests
     [Fact]
     public void ParseFromRegexCapture()
     {
-        var objectId = ObjectId.Random();
-        var str = "XYZ" + objectId + "XYZ";
+        ObjectId objectId = ObjectId.Random();
+        string str = "XYZ" + objectId + "XYZ";
 
         ObjectId.Parse(str, Sha40Regex.Match(str)).Should().Be(objectId);
         ((Action)(() => ObjectId.Parse(str, Sha39Regex.Match(str)))).Should().Throw<FormatException>();
@@ -218,9 +218,9 @@ public sealed partial class ObjectIdTests
     [InlineData(_hexAscii, 26, "0d0e0f101112131415161718191a1b1c1d1e1f20")]
     public void TryParse_works_as_expected(string source, int offset, [CanBeNull] string? expected)
     {
-        var sourceBytes = Encoding.ASCII.GetBytes(source);
+        byte[] sourceBytes = Encoding.ASCII.GetBytes(source);
 
-        ObjectId.TryParse(sourceBytes.AsSpan(offset, 40), out var id).Should().Be(expected is not null);
+        ObjectId.TryParse(sourceBytes.AsSpan(offset, 40), out ObjectId id).Should().Be(expected is not null);
 
         if (expected is not null)
         {
@@ -232,15 +232,15 @@ public sealed partial class ObjectIdTests
     [InlineData(_nonHexAscii, 0, null)]
     public void TryParse_returns_false_zero_with_illegal_input(string source, int offset, [CanBeNull] string? expected)
     {
-        var sourceBytes = Encoding.ASCII.GetBytes(source);
-        ObjectId.TryParse(sourceBytes.AsSpan(offset, 40), out var objectId).Should().Be(expected is not null);
+        byte[] sourceBytes = Encoding.ASCII.GetBytes(source);
+        ObjectId.TryParse(sourceBytes.AsSpan(offset, 40), out ObjectId objectId).Should().Be(expected is not null);
         objectId.IsZero.Should().BeTrue();
     }
 
     [Fact]
     public void TryParse_returns_false_when_array_null()
     {
-        ObjectId.TryParse(default, out var objectId).Should().BeFalse();
+        ObjectId.TryParse(default, out ObjectId objectId).Should().BeFalse();
         objectId.IsZero.Should().BeTrue();
         ObjectId.TryParse(default(Span<byte>), out objectId).Should().BeFalse();
         objectId.IsZero.Should().BeTrue();
@@ -249,9 +249,9 @@ public sealed partial class ObjectIdTests
     [Fact]
     public void TryParse_returns_false_when_bounds_check_fails()
     {
-        var bytes = new byte[ObjectId.Sha1CharCount];
+        byte[] bytes = new byte[ObjectId.Sha1CharCount];
 
-        ObjectId.TryParse(bytes.AsSpan(1), out var objectId).Should().BeFalse();
+        ObjectId.TryParse(bytes.AsSpan(1), out ObjectId objectId).Should().BeFalse();
         objectId.IsZero.Should().BeTrue();
     }
 
@@ -259,9 +259,9 @@ public sealed partial class ObjectIdTests
     public void ToShortString()
     {
         const string s = "0102030405060708091011121314151617181920";
-        var id = ObjectId.Parse(s);
+        ObjectId id = ObjectId.Parse(s);
 
-        for (var length = 1; length < ObjectId.Sha1CharCount; length++)
+        for (int length = 1; length < ObjectId.Sha1CharCount; length++)
         {
             id.ToShortString(length).Should().Be(s[..length]);
         }
@@ -273,7 +273,7 @@ public sealed partial class ObjectIdTests
     [Fact]
     public void Equals_using_operator()
     {
-        var objectIdString = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+        string objectIdString = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
         (ObjectId.Parse(objectIdString) == ObjectId.Parse(objectIdString)).Should().BeTrue();
         (ObjectId.Parse(objectIdString) != ObjectId.Parse(objectIdString)).Should().BeFalse();
         (ObjectId.Parse(objectIdString) == ObjectId.Random()).Should().BeFalse();
@@ -286,7 +286,7 @@ public sealed partial class ObjectIdTests
     [InlineData("0000000000000000000000000000000000000000")]
     public void WriteTo_writes_full_hex(string sha1)
     {
-        var id = ObjectId.Parse(sha1);
+        ObjectId id = ObjectId.Parse(sha1);
         Span<char> buffer = stackalloc char[ObjectId.Sha1CharCount];
 
         id.WriteTo(buffer).Should().BeTrue();
@@ -296,7 +296,7 @@ public sealed partial class ObjectIdTests
     [Fact]
     public void WriteTo_returns_false_when_destination_too_small()
     {
-        var id = ObjectId.Parse("0102030405060708091011121314151617181920");
+        ObjectId id = ObjectId.Parse("0102030405060708091011121314151617181920");
         Span<char> buffer = stackalloc char[39];
 
         id.WriteTo(buffer).Should().BeFalse();
@@ -306,12 +306,12 @@ public sealed partial class ObjectIdTests
     public void WriteTo_writes_into_larger_buffer()
     {
         const string sha1 = "abcdefabcdefabcdefabcdefabcdefabcdefabcd";
-        var id = ObjectId.Parse(sha1);
+        ObjectId id = ObjectId.Parse(sha1);
         Span<char> buffer = stackalloc char[50];
         buffer.Fill('X');
 
         id.WriteTo(buffer).Should().BeTrue();
-        new string(buffer.Slice(0, ObjectId.Sha1CharCount)).Should().Be(sha1);
+        new string(buffer[..ObjectId.Sha1CharCount]).Should().Be(sha1);
         buffer[40].Should().Be('X');
     }
 
@@ -320,10 +320,10 @@ public sealed partial class ObjectIdTests
     [InlineData("abcdefabcdefabcdefabcdefabcdefabcdefabcd")]
     public void ISpanFormattable_writes_hex(string sha1)
     {
-        var id = ObjectId.Parse(sha1);
+        ObjectId id = ObjectId.Parse(sha1);
 
         Span<char> buffer = stackalloc char[ObjectId.Sha1CharCount];
-        var result = ((ISpanFormattable)id).TryFormat(buffer, out var charsWritten, default, null);
+        bool result = ((ISpanFormattable)id).TryFormat(buffer, out int charsWritten, default, null);
 
         result.Should().BeTrue();
         charsWritten.Should().Be(ObjectId.Sha1CharCount);
@@ -333,10 +333,10 @@ public sealed partial class ObjectIdTests
     [Fact]
     public void ISpanFormattable_returns_false_when_destination_too_small()
     {
-        var id = ObjectId.Parse("0102030405060708091011121314151617181920");
+        ObjectId id = ObjectId.Parse("0102030405060708091011121314151617181920");
 
         Span<char> buffer = stackalloc char[39];
-        var result = ((ISpanFormattable)id).TryFormat(buffer, out var charsWritten, default, null);
+        bool result = ((ISpanFormattable)id).TryFormat(buffer, out int charsWritten, default, null);
 
         result.Should().BeFalse();
         charsWritten.Should().Be(0);
@@ -346,9 +346,9 @@ public sealed partial class ObjectIdTests
     public void ISpanFormattable_works_with_interpolation()
     {
         const string sha1 = "0102030405060708091011121314151617181920";
-        var id = ObjectId.Parse(sha1);
+        ObjectId id = ObjectId.Parse(sha1);
 
-        var result = $"{id}";
+        string result = $"{id}";
 
         result.Should().Be(sha1);
     }
@@ -356,7 +356,7 @@ public sealed partial class ObjectIdTests
     [Fact]
     public void CompareTo_returns_zero_for_equal_ids()
     {
-        var id = ObjectId.Parse("0102030405060708091011121314151617181920");
+        ObjectId id = ObjectId.Parse("0102030405060708091011121314151617181920");
 
         id.CompareTo(ObjectId.Parse("0102030405060708091011121314151617181920")).Should().Be(0);
     }
@@ -364,7 +364,7 @@ public sealed partial class ObjectIdTests
     [Fact]
     public void CompareTo_returns_positive_for_zero()
     {
-        var id = ObjectId.Parse("0102030405060708091011121314151617181920");
+        ObjectId id = ObjectId.Parse("0102030405060708091011121314151617181920");
 
         id.CompareTo(default).Should().BePositive();
     }
@@ -372,8 +372,8 @@ public sealed partial class ObjectIdTests
     [Fact]
     public void CompareTo_respects_ordering()
     {
-        var lower = ObjectId.Parse("0000000000000000000000000000000000000001");
-        var higher = ObjectId.Parse("ff00000000000000000000000000000000000000");
+        ObjectId lower = ObjectId.Parse("0000000000000000000000000000000000000001");
+        ObjectId higher = ObjectId.Parse("ff00000000000000000000000000000000000000");
 
         lower.CompareTo(higher).Should().BeNegative();
         higher.CompareTo(lower).Should().BePositive();
@@ -383,8 +383,8 @@ public sealed partial class ObjectIdTests
     [InlineData("0123456789abcdef0123456789abcdef01234567")]
     public void TryParse_bytes_roundtrips_correctly(string sha1)
     {
-        var asciiBytes = Encoding.ASCII.GetBytes(sha1);
-        ObjectId.TryParse(asciiBytes.AsSpan(), out var id).Should().BeTrue();
+        byte[] asciiBytes = Encoding.ASCII.GetBytes(sha1);
+        ObjectId.TryParse(asciiBytes.AsSpan(), out ObjectId id).Should().BeTrue();
 
         id.ToString().Should().Be(sha1);
     }
@@ -392,11 +392,11 @@ public sealed partial class ObjectIdTests
     [Fact]
     public void TryParse_bytes_rejects_uppercase()
     {
-        var asciiBytes = Encoding.ASCII.GetBytes("ABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCD");
+        byte[] asciiBytes = Encoding.ASCII.GetBytes("ABCDEFABCDEFABCDEFABCDEFABCDEFABCDEFABCD");
 
         // Convert.FromHexString accepts uppercase, so this will parse successfully.
         // SHA-1 strings are always lowercase in git output, and ToString normalises to lowercase.
-        ObjectId.TryParse(asciiBytes.AsSpan(), out var id).Should().BeTrue();
+        ObjectId.TryParse(asciiBytes.AsSpan(), out ObjectId id).Should().BeTrue();
         id.ToString().Should().Be("abcdefabcdefabcdefabcdefabcdefabcdefabcd");
     }
 }

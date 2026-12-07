@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using System.IO.Abstractions;
 
 namespace GitCommands;
@@ -28,7 +28,7 @@ public sealed class FileAssociatedIconProvider(IFileSystem fileSystem) : IFileAs
     }
 
     // unit tests only
-    internal int CacheCount
+    internal static int CacheCount
     {
         get => _loadedFileIcons.Count;
     }
@@ -46,13 +46,13 @@ public sealed class FileAssociatedIconProvider(IFileSystem fileSystem) : IFileAs
     /// </remarks>
     public Icon? Get(string workingDirectory, string relativeFilePath)
     {
-        var extension = Path.GetExtension(relativeFilePath);
+        string extension = Path.GetExtension(relativeFilePath);
         if (string.IsNullOrWhiteSpace(extension))
         {
             return null;
         }
 
-        var icon = _loadedFileIcons.GetOrAdd(extension, ext =>
+        Icon? icon = _loadedFileIcons.GetOrAdd(extension, ext =>
         {
             string? tempFile = null;
             try
@@ -63,7 +63,7 @@ public sealed class FileAssociatedIconProvider(IFileSystem fileSystem) : IFileAs
                 // extensions from the registry and using p/invokes and WinAPI, which have
                 // significantly higher maintenance overhead.
 
-                var fullPath = Path.Combine(workingDirectory, relativeFilePath);
+                string fullPath = Path.Combine(workingDirectory, relativeFilePath);
                 if (!fileSystem.File.Exists(fullPath))
                 {
                     tempFile = CreateTempFile(Path.GetFileName(fullPath));
@@ -89,7 +89,7 @@ public sealed class FileAssociatedIconProvider(IFileSystem fileSystem) : IFileAs
 
     private string CreateTempFile(string fileName)
     {
-        var tempFile = Path.Combine(Path.GetTempPath(), fileName);
+        string tempFile = Path.Combine(Path.GetTempPath(), fileName);
         fileSystem.File.WriteAllText(tempFile, string.Empty);
         return tempFile;
     }
@@ -107,7 +107,7 @@ public sealed class FileAssociatedIconProvider(IFileSystem fileSystem) : IFileAs
     }
 
     // unit tests only
-    internal void ResetCache()
+    internal static void ResetCache()
     {
         _loadedFileIcons.Clear();
     }

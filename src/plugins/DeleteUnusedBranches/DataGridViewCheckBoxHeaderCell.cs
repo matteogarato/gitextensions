@@ -2,7 +2,7 @@
 
 namespace GitExtensions.Plugins.DeleteUnusedBranches;
 
-public class DataGridViewCheckBoxHeaderCell : DataGridViewColumnHeaderCell
+public sealed class DataGridViewCheckBoxHeaderCell : DataGridViewColumnHeaderCell
 {
     private Point _cellLocation;
     private Point _checkBoxLocation;
@@ -40,7 +40,7 @@ public class DataGridViewCheckBoxHeaderCell : DataGridViewColumnHeaderCell
             advancedBorderStyle, paintParts);
 
         Point p = new();
-        var s = CheckBoxRenderer.GetGlyphSize(graphics, CheckBoxState.UncheckedNormal);
+        Size s = CheckBoxRenderer.GetGlyphSize(graphics, CheckBoxState.UncheckedNormal);
         p.X = cellBounds.Location.X + (cellBounds.Width / 2) - (s.Width / 2);
         p.Y = cellBounds.Location.Y + (cellBounds.Height / 2) - (s.Height / 2);
         _cellLocation = cellBounds.Location;
@@ -79,7 +79,7 @@ public class DataGridViewCheckBoxHeaderCell : DataGridViewColumnHeaderCell
         base.OnMouseClick(e);
     }
 
-    protected virtual void OnCheckBoxClicked(CheckBoxHeaderCellEventArgs e)
+    private void OnCheckBoxClicked(CheckBoxHeaderCellEventArgs e)
     {
         CheckBoxClicked?.Invoke(this, e);
     }

@@ -33,10 +33,10 @@ public static class ColorHelper
     /// </summary>
     public static Color DimColor(this Color color)
     {
-        var background = ThemeSettings.Theme.GetColor(AppColor.EditorBackground);
-        var r = SrgbDelinearize((SrgbLinearize(color.R) + SrgbLinearize(background.R)) * 0.5);
-        var g = SrgbDelinearize((SrgbLinearize(color.G) + SrgbLinearize(background.G)) * 0.5);
-        var b = SrgbDelinearize((SrgbLinearize(color.B) + SrgbLinearize(background.B)) * 0.5);
+        Color background = ThemeSettings.Theme.GetColor(AppColor.EditorBackground);
+        byte r = SrgbDelinearize((SrgbLinearize(color.R) + SrgbLinearize(background.R)) * 0.5);
+        byte g = SrgbDelinearize((SrgbLinearize(color.G) + SrgbLinearize(background.G)) * 0.5);
+        byte b = SrgbDelinearize((SrgbLinearize(color.B) + SrgbLinearize(background.B)) * 0.5);
         return Color.FromArgb(color.A, r, g, b);
     }
 
@@ -58,14 +58,14 @@ public static class ColorHelper
             backColor = ThemeSettings.Theme.GetColor(AppColor.PanelBackground);
         }
 
-        var key = (original, backColor);
+        (Color original, Color backColor) key = (original, backColor);
 
-        if (_foreColorForBackColors.TryGetValue(key, out var cachedColor))
+        if (_foreColorForBackColors.TryGetValue(key, out Color cachedColor))
         {
             return cachedColor;
         }
 
-        var foreColor = EnsureContrast(backColor, original);
+        Color foreColor = EnsureContrast(backColor, original);
         _foreColorForBackColors[key] = foreColor;
         return foreColor;
     }
@@ -84,19 +84,19 @@ public static class ColorHelper
             return original;
         }
 
-        var hsl1 = original.ToPerceptedHsl();
+        HslColor hsl1 = original.ToPerceptedHsl();
 
-        var index = Enumerable.Range(0, _backForeExamples.Length)
+        int index = Enumerable.Range(0, _backForeExamples.Length)
             .Min(i => (
                 distance: DistanceTo(_backForeExamples[i].back),
                 index: i)).index;
 
-        var option = _backForeExamples[index];
+        (KnownColor back, KnownColor fore) option = _backForeExamples[index];
         return AdaptColor(original, option.back, option.fore);
 
         double DistanceTo(KnownColor c2)
         {
-            var hsl2 = ThemeSettings.InvariantTheme.GetNonEmptyColor(c2).ToPerceptedHsl();
+            HslColor hsl2 = ThemeSettings.InvariantTheme.GetNonEmptyColor(c2).ToPerceptedHsl();
             return Math.Abs(hsl1.L - hsl2.L) + (0.25 * Math.Abs(hsl1.S - hsl2.S));
         }
     }
@@ -144,33 +144,33 @@ public static class ColorHelper
     /// <returns>The transformed color.</returns>
     private static Color AdaptColor(Color original, KnownColor exampleName, KnownColor oppositeName)
     {
-        var exampleOriginal = ThemeSettings.InvariantTheme.GetNonEmptyColor(exampleName);
-        var oppositeOriginal = ThemeSettings.InvariantTheme.GetNonEmptyColor(oppositeName);
-        var example = ThemeSettings.Theme.GetNonEmptyColor(exampleName);
-        var opposite = ThemeSettings.Theme.GetNonEmptyColor(oppositeName);
+        Color exampleOriginal = ThemeSettings.InvariantTheme.GetNonEmptyColor(exampleName);
+        Color oppositeOriginal = ThemeSettings.InvariantTheme.GetNonEmptyColor(oppositeName);
+        Color example = ThemeSettings.Theme.GetNonEmptyColor(exampleName);
+        Color opposite = ThemeSettings.Theme.GetNonEmptyColor(oppositeName);
 
         if (ThemeSettings.Variations.Contains(ThemeVariations.Colorblind))
         {
             original = original.AdaptToColorblindness();
         }
 
-        var exampleOrigRgbHsl = RgbHsl(exampleOriginal);
-        var oppositeOrigRgbHsl = RgbHsl(oppositeOriginal);
-        var exampleRgbHsl = RgbHsl(example);
-        var oppositeRgbHsl = RgbHsl(opposite);
-        var originalRgbHsl = RgbHsl(original);
+        (Color rgb, HslColor hsl) exampleOrigRgbHsl = RgbHsl(exampleOriginal);
+        (Color rgb, HslColor hsl) oppositeOrigRgbHsl = RgbHsl(oppositeOriginal);
+        (Color rgb, HslColor hsl) exampleRgbHsl = RgbHsl(example);
+        (Color rgb, HslColor hsl) oppositeRgbHsl = RgbHsl(opposite);
+        (Color rgb, HslColor hsl) originalRgbHsl = RgbHsl(original);
 
-        var perceptedL = Transform(
+        double perceptedL = Transform(
             PerceptedL(originalRgbHsl),
             PerceptedL(exampleOrigRgbHsl),
             PerceptedL(oppositeOrigRgbHsl),
             PerceptedL(exampleRgbHsl),
             PerceptedL(oppositeRgbHsl));
 
-        var actualL = ActualL(originalRgbHsl.rgb, perceptedL);
+        double actualL = ActualL(originalRgbHsl.rgb, perceptedL);
 
         // Keep the original alpha (not expected to have alpha!=255 in the SystemColors)
-        var result = originalRgbHsl.hsl.WithLuminosity(actualL).ToColor();
+        Color result = originalRgbHsl.hsl.WithLuminosity(actualL).ToColor();
         result = Color.FromArgb(original.A, result);
         return result;
 
@@ -207,8 +207,8 @@ public static class ColorHelper
             opposite = example < opposite ? 0d : 1d;
         }
 
-        var deltaExample = example - opposite;
-        var deltaExampleOrig = exampleOrig - oppositeOrig;
+        double deltaExample = example - opposite;
+        double deltaExampleOrig = exampleOrig - oppositeOrig;
 
         // prevent division by zero
         if (Math.Abs(deltaExampleOrig) < 0.01)
@@ -218,10 +218,10 @@ public static class ColorHelper
             deltaExampleOrig = exampleOrig - oppositeOrig;
         }
 
-        var deltaOrig = orig - oppositeOrig;
+        double deltaOrig = orig - oppositeOrig;
 
         // delta / deltaOrig = deltaExample / deltaExampleOrig
-        var result = opposite + (deltaOrig / deltaExampleOrig * deltaExample);
+        double result = opposite + (deltaOrig / deltaExampleOrig * deltaExample);
         return result.WithinRange(0, 1);
     }
 
@@ -251,7 +251,7 @@ public static class ColorHelper
 
     private static double GammaTransform(this double l, double gamma)
     {
-        var l0 = gamma / (gamma + 1);
+        double l0 = gamma / (gamma + 1);
         if (l < l0)
         {
             return l / gamma;
@@ -287,21 +287,21 @@ public static class ColorHelper
 
     private static Color AdaptToColorblindness(this Color color)
     {
-        var excludeHTo = 15d; // orange
+        double excludeHTo = 15d; // orange
 
         HslColor hsl = new(color);
-        var deltaH = ((hsl.H * 360d) - excludeHTo + 180).Modulo(360) - 180;
+        double deltaH = ((hsl.H * 360d) - excludeHTo + 180).Modulo(360) - 180;
 
         const double deltaFrom = -140d;
         const double deltaTo = 0d;
 
-        if (deltaH <= deltaFrom || deltaH >= deltaTo)
+        if (deltaH is <= deltaFrom or >= deltaTo)
         {
             return color;
         }
 
-        var correctedDelta = deltaFrom + ((deltaH - deltaFrom) / 2d);
-        var correctedH = (excludeHTo + correctedDelta).Modulo(360);
+        double correctedDelta = deltaFrom + ((deltaH - deltaFrom) / 2d);
+        double correctedH = (excludeHTo + correctedDelta).Modulo(360);
         return new HslColor(correctedH / 360d, hsl.S, hsl.L).ToColor();
     }
 
@@ -323,8 +323,8 @@ public static class ColorHelper
 
         float Lerp(float start, float end)
         {
-            var difference = end - start;
-            var adjusted = difference * amount;
+            float difference = end - start;
+            float adjusted = difference * amount;
             return start + adjusted;
         }
     }
@@ -346,7 +346,7 @@ public static class ColorHelper
         // scale so 0.5 corresponds to the WCAG equal-contrast midpoint between black and white
         const float wcagEqualContrastMidpoint = 0.185f;
         luminanceThreshold = luminanceThreshold * (wcagEqualContrastMidpoint * 2.0f);
-        var luminance = WcagRelativeLuminance(backgroundColor);
+        double luminance = WcagRelativeLuminance(backgroundColor);
         return luminance > luminanceThreshold ? Color.Black : Color.White;
     }
 
@@ -357,20 +357,20 @@ public static class ColorHelper
 
     private static double SrgbLinearize(byte channel)
     {
-        var normalized = channel / 255.0;
+        double normalized = channel / 255.0;
         return normalized <= 0.04045 ? normalized / 12.92 : Math.Pow((normalized + 0.055) / 1.055, 2.4);
     }
 
     private static byte SrgbDelinearize(double linear)
     {
-        var normalized = linear <= 0.0031308 ? 12.92 * linear : (1.055 * Math.Pow(linear, 1.0 / 2.4)) - 0.055;
+        double normalized = linear <= 0.0031308 ? 12.92 * linear : (1.055 * Math.Pow(linear, 1.0 / 2.4)) - 0.055;
         return (byte)Math.Round(Math.Clamp(normalized * 255.0, 0.0, 255.0));
     }
 
     private static double WcagContrastRatio(Color c1, Color c2)
     {
-        var l1 = WcagRelativeLuminance(c1);
-        var l2 = WcagRelativeLuminance(c2);
+        double l1 = WcagRelativeLuminance(c1);
+        double l2 = WcagRelativeLuminance(c2);
         return l1 > l2 ? (l1 + 0.05) / (l2 + 0.05) : (l2 + 0.05) / (l1 + 0.05);
     }
 
@@ -386,10 +386,10 @@ public static class ColorHelper
             return foreground;
         }
 
-        var foregroundLuminance = WcagRelativeLuminance(foreground);
-        var backgroundLuminance = WcagRelativeLuminance(background);
+        double foregroundLuminance = WcagRelativeLuminance(foreground);
+        double backgroundLuminance = WcagRelativeLuminance(background);
 
-        var resultA = foregroundLuminance < backgroundLuminance
+        Color resultA = foregroundLuminance < backgroundLuminance
             ? ReduceLuminance(background, foreground, ratio)
             : IncreaseLuminance(background, foreground, ratio);
 
@@ -398,7 +398,7 @@ public static class ColorHelper
             return resultA;
         }
 
-        var resultB = foregroundLuminance < backgroundLuminance
+        Color resultB = foregroundLuminance < backgroundLuminance
             ? IncreaseLuminance(background, foreground, ratio)
             : ReduceLuminance(background, foreground, ratio);
 
@@ -410,7 +410,7 @@ public static class ColorHelper
     private static Color ReduceLuminance(Color background, Color foreground, double ratio)
     {
         int r = foreground.R, g = foreground.G, b = foreground.B;
-        var current = foreground;
+        Color current = foreground;
         while (WcagContrastRatio(background, current) < ratio && (r > 0 || g > 0 || b > 0))
         {
             r -= (int)Math.Ceiling(r * 0.1);
@@ -425,7 +425,7 @@ public static class ColorHelper
     private static Color IncreaseLuminance(Color background, Color foreground, double ratio)
     {
         int r = foreground.R, g = foreground.G, b = foreground.B;
-        var current = foreground;
+        Color current = foreground;
         while (WcagContrastRatio(background, current) < ratio && (r < 255 || g < 255 || b < 255))
         {
             r = Math.Min(255, r + (int)Math.Ceiling((255 - r) * 0.1));

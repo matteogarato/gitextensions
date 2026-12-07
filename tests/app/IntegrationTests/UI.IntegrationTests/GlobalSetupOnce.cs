@@ -9,7 +9,7 @@ namespace UITests;
 public sealed class GlobalSetupOnce : IAsyncLifetime
 #pragma warning restore CA1050 // Declare types in namespaces
 {
-    ValueTask IAsyncLifetime.InitializeAsync()
+    public ValueTask InitializeAsync()
     {
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
@@ -17,7 +17,7 @@ public sealed class GlobalSetupOnce : IAsyncLifetime
         return ValueTask.CompletedTask;
     }
 
-    ValueTask IAsyncDisposable.DisposeAsync()
+    public ValueTask DisposeAsync()
     {
         return ValueTask.CompletedTask;
     }

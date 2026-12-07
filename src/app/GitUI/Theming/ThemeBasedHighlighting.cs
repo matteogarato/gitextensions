@@ -1,35 +1,37 @@
 ﻿using ICSharpCode.TextEditor.Document;
+using ICSharpCode.TextEditor.Document.HighlightingStrategy;
+using ICSharpCode.TextEditor.Document.LineManager;
 
 namespace GitUI.Theming;
 
 public class ThemeBasedHighlighting(IHighlightingStrategy original) : IHighlightingStrategyUsingRuleSets
 {
-    HighlightColor? IHighlightingStrategy.GetColorFor(string name)
+    public HighlightColor? GetColorFor(string name)
     {
         return original.GetColorFor(name)?.Transform();
     }
 
-    string IHighlightingStrategy.Name
+    public string Name
     {
         get => original.Name;
     }
 
-    string[] IHighlightingStrategy.Extensions
+    public string[] Extensions
     {
         get => original.Extensions;
     }
 
-    Dictionary<string, string> IHighlightingStrategy.Properties
+    public Dictionary<string, string> Properties
     {
         get => original.Properties;
     }
 
-    void IHighlightingStrategy.MarkTokens(IDocument document)
+    public void MarkTokens(IDocument document)
     {
         original.MarkTokens(document);
-        foreach (var line in document.LineSegmentCollection)
+        foreach (LineSegment line in document.LineSegmentCollection)
         {
-            foreach (var word in line.Words)
+            foreach (TextWord word in line.Words)
             {
                 if (word.SyntaxColor is not null)
                 {
@@ -39,12 +41,12 @@ public class ThemeBasedHighlighting(IHighlightingStrategy original) : IHighlight
         }
     }
 
-    void IHighlightingStrategy.MarkTokens(IDocument document, List<LineSegment> lines)
+    public void MarkTokens(IDocument document, List<LineSegment> lines)
     {
         original.MarkTokens(document, lines);
-        foreach (var line in lines)
+        foreach (LineSegment line in lines)
         {
-            foreach (var word in line.Words)
+            foreach (TextWord word in line.Words)
             {
                 if (word.SyntaxColor is not null)
                 {
@@ -54,14 +56,14 @@ public class ThemeBasedHighlighting(IHighlightingStrategy original) : IHighlight
         }
     }
 
-    HighlightRuleSet IHighlightingStrategyUsingRuleSets.GetRuleSet(Span span)
+    public HighlightRuleSet GetRuleSet(Span span)
     {
         return (original as IHighlightingStrategyUsingRuleSets ??
                 throw new NotSupportedException())
             .GetRuleSet(span);
     }
 
-    HighlightColor IHighlightingStrategyUsingRuleSets.GetColor(IDocument document, LineSegment keyWord, int index,
+    public HighlightColor GetColor(IDocument document, LineSegment keyWord, int index,
         int length)
     {
         return (original as IHighlightingStrategyUsingRuleSets ??

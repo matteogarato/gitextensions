@@ -10,7 +10,7 @@ public abstract class LockableNotifier : ILockableNotifier
     /// <summary>
     ///     notifies if is unlocked
     /// </summary>
-    void ILockableNotifier.Notify()
+    public void Notify()
     {
         _notifyRequested = true;
         CheckNotify(_lockCount);
@@ -19,7 +19,7 @@ public abstract class LockableNotifier : ILockableNotifier
     /// <summary>
     ///     locks raising notification
     /// </summary>
-    void ILockableNotifier.Lock()
+    public void Lock()
     {
         Interlocked.Increment(ref _lockCount);
     }
@@ -29,9 +29,9 @@ public abstract class LockableNotifier : ILockableNotifier
     ///     to unlock raising notification, UnLock has to be called as many times as Lock was called
     /// </summary>
     /// <param name="requestNotify">true if Notify has to be called</param>
-    void ILockableNotifier.UnLock(bool requestNotify)
+    public void UnLock(bool requestNotify)
     {
-        var newCount = Interlocked.Decrement(ref _lockCount);
+        int newCount = Interlocked.Decrement(ref _lockCount);
 
         if (newCount < 0)
         {
@@ -49,7 +49,7 @@ public abstract class LockableNotifier : ILockableNotifier
     /// <summary>
     ///     true if raising notification is locked
     /// </summary>
-    bool ILockableNotifier.IsLocked
+    public bool IsLocked
     {
         get => _lockCount != 0;
     }

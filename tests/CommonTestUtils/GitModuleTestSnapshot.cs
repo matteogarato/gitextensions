@@ -22,12 +22,12 @@ public class GitModuleTestSnapshot
 
     public GitModuleTestHelper CloneTo(string path)
     {
-        foreach (var folderPath in _folders)
+        foreach (string folderPath in _folders)
         {
             Directory.CreateDirectory(Path.Combine(path, folderPath));
         }
 
-        foreach ((var filePath, var content) in _files)
+        foreach ((string filePath, byte[] content) in _files)
         {
             File.WriteAllBytes(Path.Combine(path, filePath), content);
         }
@@ -37,9 +37,9 @@ public class GitModuleTestSnapshot
 
     private void PopulateFrom(DirectoryInfo sourcePath, string relativePath)
     {
-        foreach (var entry in sourcePath.EnumerateFileSystemInfos())
+        foreach (FileSystemInfo entry in sourcePath.EnumerateFileSystemInfos())
         {
-            var entryPath = Path.Combine(relativePath, entry.Name);
+            string entryPath = Path.Combine(relativePath, entry.Name);
 
             if (entry is DirectoryInfo subPath)
             {

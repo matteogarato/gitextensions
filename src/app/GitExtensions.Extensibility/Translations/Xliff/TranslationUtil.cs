@@ -51,8 +51,8 @@ public static class TranslationUtil
 
     private static bool IsTranslatableItemInComponent(PropertyInfo property, object item)
     {
-        var localizableItemNames = GetLocalizablePropertiesFromAttribute(item)
-                                   ?? _translatableItemInComponentNames;
+        string[] localizableItemNames = GetLocalizablePropertiesFromAttribute(item)
+                                        ?? _translatableItemInComponentNames;
 
         return property.PropertyType == typeof(string) &&
                localizableItemNames.Contains(property.Name, StringComparer.Ordinal);
@@ -75,13 +75,13 @@ public static class TranslationUtil
             yield return (objName, obj);
         }
 
-        foreach (var field in obj.GetType().GetFields(_fieldFlags)!)
+        foreach (FieldInfo field in obj.GetType().GetFields(_fieldFlags)!)
         {
-            if (field.IsPublic && !field.IsInitOnly)
+            if (field is { IsPublic: true, IsInitOnly: false })
             {
                 // if public AND modifiable (NOT readonly)
                 Debug.WriteLine(
-                    string.Format("Skip field {0}.{1} [{2}]", obj.GetType().Name, field.Name, field.GetValue(obj)),
+                    $"Skip field {obj.GetType().Name}.{field.Name} [{field.GetValue(obj)}]",
                     "Translation");
                 continue;
             }
@@ -92,7 +92,7 @@ public static class TranslationUtil
 
     public static void AddTranslationItem(string category, object obj, string propName, ITranslation translation)
     {
-        var property = obj?.GetType().GetProperty(propName, _propertyFlags);
+        PropertyInfo? property = obj?.GetType().GetProperty(propName, _propertyFlags);
 
         if (property?.GetValue(obj, null) is string value && AllowTranslateProperty(value))
         {
@@ -124,21 +124,14 @@ public static class TranslationUtil
             yield break;
         }
 
-        Func<PropertyInfo, bool> isTranslatable;
-        if (item is DataGridViewColumn c)
+        Func<PropertyInfo, bool> isTranslatable = item switch
         {
-            isTranslatable = property => IsTranslatableItemInDataGridViewColumn(property, c);
-        }
-        else if (item is ComboBox || item is ListBox)
-        {
-            isTranslatable = property => IsTranslatableItemInBox(property, item);
-        }
-        else
-        {
-            isTranslatable = property => IsTranslatableItemInComponent(property, item);
-        }
+            DataGridViewColumn c => property => IsTranslatableItemInDataGridViewColumn(property, c),
+            ComboBox or ListBox => property => IsTranslatableItemInBox(property, item),
+            _ => property => IsTranslatableItemInComponent(property, item)
+        };
 
-        foreach (var property in item.GetType().GetProperties(_fieldFlags).Where(isTranslatable))
+        foreach (PropertyInfo property in item.GetType().GetProperties(_fieldFlags).Where(isTranslatable))
         {
             yield return property;
         }
@@ -147,22 +140,22 @@ public static class TranslationUtil
     public static void AddTranslationItemsFromList(string category, ITranslation translation,
         IEnumerable<(string Name, object Item)> items)
     {
-        foreach ((var itemName, var itemObj) in items)
+        foreach ((string itemName, object itemObj) in items)
         {
             if (itemObj is ToolTip tooltip)
             {
-                var toolTipTitle = tooltip.ToolTipTitle;
+                string toolTipTitle = tooltip.ToolTipTitle;
 
                 if (!string.IsNullOrEmpty(toolTipTitle))
                 {
                     translation.AddTranslationItem(category, itemName, "ToolTipTitle", toolTipTitle);
                 }
 
-                foreach ((var itemNameForTooltip, var itemObjForTooltip) in items)
+                foreach ((string itemNameForTooltip, object itemObjForTooltip) in items)
                 {
                     if (itemObjForTooltip is Control control)
                     {
-                        var tooltipString = tooltip.GetToolTip(control);
+                        string tooltipString = tooltip.GetToolTip(control);
                         if (!string.IsNullOrEmpty(tooltipString))
                         {
                             // Will add an entry in the xlf file with id `NameOfControl.NameOfTooltipControl` ex: "PushToRemote.toolTip1"
@@ -174,36 +167,37 @@ public static class TranslationUtil
                 continue;
             }
 
-            foreach (var property in GetItemPropertiesEnumerator(itemName, itemObj))
+            foreach (PropertyInfo property in GetItemPropertiesEnumerator(itemName, itemObj))
             {
-                var value = property.GetValue(itemObj, null);
+                object? value = property.GetValue(itemObj, null);
 
-                if (value is null)
+                switch (value)
                 {
-                    continue;
-                }
-
-                if (value is string valueStr)
-                {
-                    if (AllowTranslateProperty(valueStr))
-                    {
-                        translation.AddTranslationItem(category, itemName, property.Name, valueStr);
-                    }
-
-                    continue;
-                }
-
-                if (value is IList listItems)
-                {
-                    for (var index = 0; index < listItems.Count; index++)
-                    {
-                        var listItem = listItems[index] as string;
-
-                        if (AllowTranslateProperty(listItem))
+                    case null:
+                        continue;
+                    case string valueStr:
                         {
-                            translation.AddTranslationItem(category, itemName, "Item" + index, listItem);
+                            if (AllowTranslateProperty(valueStr))
+                            {
+                                translation.AddTranslationItem(category, itemName, property.Name, valueStr);
+                            }
+
+                            continue;
                         }
-                    }
+                    case IList listItems:
+                        {
+                            for (int index = 0; index < listItems.Count; index++)
+                            {
+                                string? listItem = listItems[index] as string;
+
+                                if (AllowTranslateProperty(listItem))
+                                {
+                                    translation.AddTranslationItem(category, itemName, "Item" + index, listItem);
+                                }
+                            }
+
+                            break;
+                        }
                 }
             }
         }
@@ -212,7 +206,7 @@ public static class TranslationUtil
     public static void TranslateItemsFromList(string category, ITranslation translation,
         IEnumerable<(string Name, object Item)> items)
     {
-        foreach ((var itemName, var itemObj) in items)
+        foreach ((string itemName, object itemObj) in items)
         {
             // If a user control is being translated through its host control (e.g. FilterToolBar is hosted on FormBrowse,
             // and its translations are recorded under 'FormBrowse' node) then the host's "$this.Text" will be applied to
@@ -231,7 +225,7 @@ public static class TranslationUtil
                     return null;
                 }
 
-                var toolTipTitle =
+                string? toolTipTitle =
                     translation.TranslateItem(category, itemName, "ToolTipTitle", ProvideDefaultValue);
 
                 if (!string.IsNullOrEmpty(toolTipTitle))
@@ -239,11 +233,11 @@ public static class TranslationUtil
                     tooltip.ToolTipTitle = toolTipTitle;
                 }
 
-                foreach ((var itemNameForTooltip, var itemObjForTooltip) in items)
+                foreach ((string itemNameForTooltip, object itemObjForTooltip) in items)
                 {
                     if (itemObjForTooltip is Control control)
                     {
-                        var tooltipString = translation.TranslateItem(category, itemNameForTooltip, itemName,
+                        string? tooltipString = translation.TranslateItem(category, itemNameForTooltip, itemName,
                             ProvideDefaultValue);
 
                         if (!string.IsNullOrEmpty(tooltipString))
@@ -256,14 +250,14 @@ public static class TranslationUtil
                 continue;
             }
 
-            foreach (var propertyInfo in GetItemPropertiesEnumerator(itemName, itemObj))
+            foreach (PropertyInfo propertyInfo in GetItemPropertiesEnumerator(itemName, itemObj))
             {
-                var property = propertyInfo; // copy for lambda
+                PropertyInfo property = propertyInfo; // copy for lambda
 
                 if (property.Name == "Items" && typeof(IList).IsAssignableFrom(property.PropertyType))
                 {
-                    var list = (IList)property.GetValue(itemObj, null)!;
-                    for (var index = 0; index < list.Count; index++)
+                    IList list = (IList)property.GetValue(itemObj, null)!;
+                    for (int index = 0; index < list.Count; index++)
                     {
                         if (list[index] is string listValue)
                         {
@@ -272,7 +266,7 @@ public static class TranslationUtil
                                 return listValue;
                             }
 
-                            var value = translation.TranslateItem(category, itemName, "Item" + index,
+                            string? value = translation.TranslateItem(category, itemName, "Item" + index,
                                 ProvideDefaultValue);
 
                             if (!string.IsNullOrEmpty(value))
@@ -289,7 +283,7 @@ public static class TranslationUtil
                         return (string)property.GetValue(itemObj, null)!;
                     }
 
-                    var value = translation.TranslateItem(category, itemName, property.Name, ProvideDefaultValue);
+                    string? value = translation.TranslateItem(category, itemName, property.Name, ProvideDefaultValue);
 
                     if (!string.IsNullOrEmpty(value))
                     {
@@ -317,14 +311,14 @@ public static class TranslationUtil
 
     public static void TranslateProperty(string category, object obj, string propName, ITranslation translation)
     {
-        var property = obj?.GetType().GetProperty(propName, _propertyFlags);
+        PropertyInfo? property = obj?.GetType().GetProperty(propName, _propertyFlags);
 
         if (property is null)
         {
             return;
         }
 
-        var value = translation.TranslateItem(category, propName, "Text", ProvideDefaultValue);
+        string? value = translation.TranslateItem(category, propName, "Text", ProvideDefaultValue);
 
         if (!string.IsNullOrEmpty(value) && property.CanWrite)
         {
@@ -359,7 +353,7 @@ public static class TranslationUtil
             return true;
         }
 
-        var localizableProperties = GetLocalizablePropertiesFromAttribute(itemObj) ?? ["Items"];
+        string[] localizableProperties = GetLocalizablePropertiesFromAttribute(itemObj) ?? ["Items"];
 
         return localizableProperties.Contains(property.Name, StringComparer.Ordinal) &&
                property.GetValue(itemObj, null) is IList items &&
@@ -369,7 +363,7 @@ public static class TranslationUtil
     /// <summary>true if the specified <see cref="Assembly" /> may be translatable.</summary>
     private static bool IsTranslatable(this Assembly assembly)
     {
-        var isInvalid =
+        bool isInvalid =
             _unTranslatableDlLs.Any(asm => assembly.FullName!.StartsWith(asm, StringComparison.OrdinalIgnoreCase));
 
         return !isInvalid;
@@ -378,7 +372,7 @@ public static class TranslationUtil
     public static Dictionary<string, List<Type>> GetTranslatableTypes()
     {
         Dictionary<string, List<Type>> dictionary = [];
-        foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies().Where(p => !p.IsDynamic))
+        foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies().Where(p => !p.IsDynamic))
         {
             if (_processedAssemblies.Contains(assembly.FullName!))
             {
@@ -392,16 +386,16 @@ public static class TranslationUtil
                 continue;
             }
 
-            var isPlugin = assembly.Location.ToPosixPath().Contains("/Plugins/", StringComparison.OrdinalIgnoreCase);
-            var key = isPlugin ? ".Plugins" : "";
+            bool isPlugin = assembly.Location.ToPosixPath().Contains("/Plugins/", StringComparison.OrdinalIgnoreCase);
+            string key = isPlugin ? ".Plugins" : "";
 
-            if (!dictionary.TryGetValue(key, out var list))
+            if (!dictionary.TryGetValue(key, out List<Type>? list))
             {
                 list = [];
                 dictionary.Add(key, list);
             }
 
-            foreach (var type in GetLoadableTypes(assembly))
+            foreach (Type type in GetLoadableTypes(assembly))
             {
                 if (type.IsClass && typeof(ITranslate).IsAssignableFrom(type) && !type.IsAbstract)
                 {
@@ -419,10 +413,10 @@ public static class TranslationUtil
 
         object? obj = null;
 
-        var constructors = type.GetConstructors(constructorFlags);
+        ConstructorInfo[] constructors = type.GetConstructors(constructorFlags);
 
         // try to find parameterless constructor first
-        foreach (var constructor in constructors)
+        foreach (ConstructorInfo constructor in constructors)
         {
             if (constructor.GetParameters().Length == 0)
             {
@@ -432,8 +426,8 @@ public static class TranslationUtil
 
         if (obj is null && constructors.Length != 0)
         {
-            var parameterConstructor = constructors[0];
-            var parameters = parameterConstructor.GetParameters();
+            ConstructorInfo parameterConstructor = constructors[0];
+            ParameterInfo[] parameters = parameterConstructor.GetParameters();
             obj = parameterConstructor.Invoke(new object[parameters.Length]);
         }
 
@@ -451,7 +445,7 @@ public static class TranslationUtil
             Console.WriteLine($"ERROR getting types of {assembly.Location}:");
             Console.WriteLine(e);
             Console.WriteLine("Processing the following types anyway:");
-            foreach (var type in e.Types.Where(t => t != null)!)
+            foreach (Type? type in e.Types.Where(t => t != null)!)
             {
                 Console.WriteLine(type?.FullName);
             }

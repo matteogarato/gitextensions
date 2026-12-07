@@ -25,7 +25,7 @@ public sealed class EnvironmentPathsProvider(IEnvironmentAbstraction environment
     /// <returns>The list of paths defined under %PATH% environment variable.</returns>
     public IEnumerable<string> GetEnvironmentPaths()
     {
-        var pathVariable = environment.GetEnvironmentVariable("PATH");
+        string? pathVariable = environment.GetEnvironmentVariable("PATH");
 
         if (string.IsNullOrWhiteSpace(pathVariable))
         {
@@ -54,7 +54,7 @@ public sealed class EnvironmentPathsProvider(IEnvironmentAbstraction environment
     /// <returns>The list of valid paths defined under %PATH% environment variable.</returns>
     public IEnumerable<string> GetEnvironmentValidPaths()
     {
-        var envPaths = GetEnvironmentPaths();
+        IEnumerable<string> envPaths = GetEnvironmentPaths();
         return envPaths.Where(IsValidPath);
     }
 
@@ -77,7 +77,7 @@ public sealed class EnvironmentPathsProvider(IEnvironmentAbstraction environment
         catch (IOException)
         {
             // Querying attributes for UNC paths results in IOException
-            if (Uri.TryCreate(path, UriKind.Absolute, out var uri) && uri.IsUnc)
+            if (Uri.TryCreate(path, UriKind.Absolute, out Uri? uri) && uri.IsUnc)
             {
                 return true;
             }

@@ -2,7 +2,6 @@
 using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitUIPluginInterfaces;
 
 namespace GitCommands.Git;
@@ -56,7 +55,7 @@ public static partial class Commands
 
         if (configs is not null)
         {
-            foreach (var cfg in configs)
+            foreach (GitConfigItem cfg in configs)
             {
                 argsBuilder.Add(cfg);
             }
@@ -319,7 +318,7 @@ public static partial class Commands
     public static ArgumentString GetRefs(RefsFilter getRef, bool noLocks, GitRefsSortBy sortBy,
         GitRefsSortOrder sortOrder, int count = 0)
     {
-        var hasTags = getRef == RefsFilter.NoFilter || (getRef & RefsFilter.Tags) != 0;
+        bool hasTags = getRef == RefsFilter.NoFilter || (getRef & RefsFilter.Tags) != 0;
 
         GitArgumentBuilder cmd = new("for-each-ref",
             gitOptions: noLocks ? (ArgumentString)"--no-optional-locks" : default)
@@ -342,8 +341,8 @@ public static partial class Commands
             // special handling for GitRefsSortBy.versionRefname as enum string is not the same as git sort key
             // also, colon cannot be included in the deref sort key at all
             const string gitRefsSortByVersion = "version:refname";
-            var sortKey = sortBy == GitRefsSortBy.VersionRefname ? gitRefsSortByVersion : sortBy.ToString();
-            var order = sortOrder == GitRefsSortOrder.Ascending ? string.Empty : "-";
+            string sortKey = sortBy == GitRefsSortBy.VersionRefname ? gitRefsSortByVersion : sortBy.ToString();
+            string order = sortOrder == GitRefsSortOrder.Ascending ? string.Empty : "-";
             if (!needTags)
             {
                 return $@"--sort=""{order}{sortKey}""";
@@ -358,7 +357,7 @@ public static partial class Commands
             // ref ordering (i.e. local and remote branches), and this is generally a significantly
             // greater of two evils.
             // Refer to https://github.com/gitextensions/gitextensions/issues/8621 for more info.
-            var derefSortKey = (sortBy == GitRefsSortBy.VersionRefname ? GitRefsSortBy.Refname : sortBy).ToString();
+            string derefSortKey = (sortBy == GitRefsSortBy.VersionRefname ? GitRefsSortBy.Refname : sortBy).ToString();
             return $@"--sort=""{order}*{derefSortKey}"" --sort=""{order}{sortKey}""";
         }
 
@@ -576,7 +575,8 @@ public static partial class Commands
         return builder;
     }
 
-    /// <summary>Remove files from the working tree and from the index.
+    /// <summary>
+    ///     Remove files from the working tree and from the index.
     ///     <remarks>git rm</remarks>
     /// </summary>
     /// <param name="force">Override the up-to-date check.</param>
@@ -652,7 +652,7 @@ public static partial class Commands
     {
         selectedFiles ??= [];
 
-        var isPartialStash = selectedFiles.Any();
+        bool isPartialStash = selectedFiles.Any();
 
         return new GitArgumentBuilder("stash")
         {
@@ -663,8 +663,7 @@ public static partial class Commands
             { !string.IsNullOrWhiteSpace(message), message.Quote() },
             { isPartialStash, "--" },
             {
-                isPartialStash,
-                string.Join(" ",
+                isPartialStash, string.Join(" ",
                     selectedFiles.Where(path => !string.IsNullOrWhiteSpace(path)).Select(path => path.QuoteNe()))
             }
         };
@@ -683,7 +682,7 @@ public static partial class Commands
     public static ArgumentString SubmoduleUpdate(IEnumerable<string> submodules,
         IEnumerable<GitConfigItem>? configs = null)
     {
-        var submodulesQuoted = string.Join(" ", submodules.Select(s => s.Trim().QuoteNe()));
+        string submodulesQuoted = string.Join(" ", submodules.Select(s => s.Trim().QuoteNe()));
         return SubmoduleUpdateCommand(submodulesQuoted, configs);
     }
 
@@ -710,7 +709,7 @@ public static partial class Commands
 
         if (configs is not null)
         {
-            foreach (var cfg in configs)
+            foreach (GitConfigItem cfg in configs)
             {
                 args.Add(cfg);
             }

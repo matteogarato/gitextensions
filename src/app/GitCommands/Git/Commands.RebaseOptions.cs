@@ -9,13 +9,13 @@ public static partial class Commands
         public string? OnTo { get; set; }
 
         // Common options
-        public bool Interactive { get; init; }
-        public bool PreserveMerges { get; init; }
-        public bool AutoSquash { get; init; }
-        public bool AutoStash { get; init; }
-        public bool IgnoreDate { get; init; }
-        public bool CommitterDateIsAuthorDate { get; init; }
-        public bool? UpdateRefs { get; init; }
-        public bool SupportRebaseMerges { get; init; } = true;
+        public bool Interactive { get; set; }
+        public bool PreserveMerges { get; set; }
+        public bool AutoSquash { get; set; }
+        public bool AutoStash { get; set; }
+        public bool IgnoreDate { get; set; }
+        public bool CommitterDateIsAuthorDate { get; set; }
+        public bool? UpdateRefs { get; set; }
+        public bool SupportRebaseMerges { get; set; } = true;
     }
 }

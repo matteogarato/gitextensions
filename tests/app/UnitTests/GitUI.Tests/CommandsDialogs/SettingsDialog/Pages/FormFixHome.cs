@@ -7,8 +7,8 @@ public static class FormFixHomeTests
     [Fact]
     public static void HasGlobalConfig()
     {
-        var tempDirectory = Path.Join(Path.GetTempPath(), Path.GetRandomFileName());
-        var dir = Directory.CreateDirectory(tempDirectory);
+        string tempDirectory = Path.Join(Path.GetTempPath(), Path.GetRandomFileName());
+        DirectoryInfo dir = Directory.CreateDirectory(tempDirectory);
 
         FormFixHome.TestAccessor.HasGlobalGitConfig(tempDirectory).Should()
             .BeFalse("No config files in empty directory");
@@ -37,12 +37,12 @@ public static class FormFixHomeTests
 
         static void DeleteRecursive(DirectoryInfo path)
         {
-            foreach (var dir in path.EnumerateDirectories())
+            foreach (DirectoryInfo dir in path.EnumerateDirectories())
             {
                 DeleteRecursive(dir);
             }
 
-            foreach (var file in path.GetFiles())
+            foreach (FileInfo file in path.GetFiles())
             {
                 file.Delete();
             }

@@ -82,9 +82,9 @@ public sealed class AsyncStreamReaderTests
         notifiedTexts.Should().BeEquivalentTo(expectedTexts);
 
         streamReaderMock.EndOfStream = true;
-        var start = Environment.TickCount;
+        int start = Environment.TickCount;
         await asyncStreamReader.WaitUntilEofAsync(TestContext.Current.CancellationToken);
-        var delay = Environment.TickCount - start;
+        int delay = Environment.TickCount - start;
         delay.Should().BeLessThan(millisecondsDelayForAsyncNotification);
         expectedTexts.AddRange([partialLine]);
         notifiedTexts.Should().BeEquivalentTo(expectedTexts);
@@ -100,32 +100,31 @@ public sealed class AsyncStreamReaderTests
     {
         private readonly Channel<string> _channel = Channel.CreateUnbounded<string>();
         private string _buffer = "";
-        private bool _endOfStream;
 
         public bool EndOfStream
         {
-            get => _endOfStream;
+            get;
             set
             {
-                _endOfStream = value;
+                field = value;
                 Inject("");
             }
         }
 
-        bool IStreamReader.EndOfStream
+        public bool EndOfStream
         {
             get => EndOfStream;
         }
 
-        async ValueTask<int> IStreamReader.ReadAsync(Memory<char> buffer, CancellationToken cancellationToken)
+        public async ValueTask<int> ReadAsync(Memory<char> buffer, CancellationToken cancellationToken)
         {
             if (_buffer.Length == 0)
             {
                 _buffer = await _channel.Reader.ReadAsync(cancellationToken);
             }
 
-            var length = Math.Min(_buffer.Length, buffer.Length);
-            for (var index = 0; index < length; ++index)
+            int length = Math.Min(_buffer.Length, buffer.Length);
+            for (int index = 0; index < length; ++index)
             {
                 buffer.Span[index] = _buffer[index];
             }

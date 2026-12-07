@@ -8,14 +8,12 @@ internal sealed class MinttyConsoleEmulator : IConsoleEmulator
 {
     private const string _preferredDefaultTheme = "monokai-dimmed";
 
-    private IReadOnlyCollection<string>? _availableThemes;
-
-    string IConsoleEmulator.Name
+    public string Name
     {
         get => "mintty";
     }
 
-    string IConsoleEmulator.DisplayName
+    public string DisplayName
     {
         get => "Mintty";
     }
@@ -27,31 +25,32 @@ internal sealed class MinttyConsoleEmulator : IConsoleEmulator
 
     public IReadOnlyCollection<string> AvailableThemes
     {
-        get => _availableThemes ??= LoadAvailableThemes();
+        get => field ??= LoadAvailableThemes();
     }
 
-    string? IConsoleEmulator.DefaultTheme
+    public string? DefaultTheme
     {
-        get => AvailableThemes.Contains(_preferredDefaultTheme, StringComparer.OrdinalIgnoreCase)
-            ? _preferredDefaultTheme
-            : null;
+        get =>
+            AvailableThemes.Contains(_preferredDefaultTheme, StringComparer.OrdinalIgnoreCase)
+                ? _preferredDefaultTheme
+                : null;
     }
 
-    IConsoleCommandRunner IConsoleEmulator.CreateCommandRunner(ConsoleEmulatorSettings settings)
+    public IConsoleCommandRunner CreateCommandRunner(ConsoleEmulatorSettings settings)
     {
-        var (minttyPath, bashPath) = ResolvePaths();
+        (string minttyPath, string bashPath) = ResolvePaths();
         return new MinttyCommandRunner(minttyPath, bashPath, settings);
     }
 
-    IConsoleShellRunner IConsoleEmulator.CreateShellRunner(ConsoleEmulatorSettings settings)
+    public IConsoleShellRunner CreateShellRunner(ConsoleEmulatorSettings settings)
     {
-        var (minttyPath, bashPath) = ResolvePaths();
+        (string minttyPath, string bashPath) = ResolvePaths();
         return new MinttyShellRunner(minttyPath, bashPath, settings);
     }
 
     private static (string MinttyPath, string BashPath) ResolvePaths()
     {
-        if (!TryResolvePaths(out var minttyPath, out var bashPath))
+        if (!TryResolvePaths(out string? minttyPath, out string? bashPath))
         {
             throw new InvalidOperationException(
                 $"mintty or bash not found. Check {nameof(IsSupportedInCurrentEnvironment)} before calling.");
@@ -63,21 +62,21 @@ internal sealed class MinttyConsoleEmulator : IConsoleEmulator
     private static bool TryResolvePaths([NotNullWhen(true)] out string? minttyPath,
         [NotNullWhen(true)] out string? bashPath)
     {
-        var foundMintty = PathUtil.TryFindShellPath(@"usr\bin\mintty.exe", out minttyPath);
-        var foundBash = PathUtil.TryFindShellPath("bash.exe", out bashPath);
+        bool foundMintty = PathUtil.TryFindShellPath(@"usr\bin\mintty.exe", out minttyPath);
+        bool foundBash = PathUtil.TryFindShellPath("bash.exe", out bashPath);
         return foundMintty && foundBash;
     }
 
     private static IReadOnlyCollection<string> LoadAvailableThemes()
     {
-        if (!TryResolvePaths(out var minttyPath, out _))
+        if (!TryResolvePaths(out string? minttyPath, out _))
         {
             return [];
         }
 
         try
         {
-            var themesDir =
+            string themesDir =
                 Path.GetFullPath(Path.Combine(Path.GetDirectoryName(minttyPath)!, "..", "share", "mintty", "themes"));
             if (!Directory.Exists(themesDir))
             {

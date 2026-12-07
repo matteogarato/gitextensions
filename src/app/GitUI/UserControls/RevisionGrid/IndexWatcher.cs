@@ -15,8 +15,6 @@ public sealed class IndexWatcher : IDisposable
     private bool _enabled;
     private string? _gitDirPath;
 
-    private bool _indexChanged;
-
     public IndexWatcher(IGitUiCommandsSource uiCommandsSource)
     {
         _uICommandsSource = uiCommandsSource;
@@ -47,11 +45,11 @@ public sealed class IndexWatcher : IDisposable
                 return true;
             }
 
-            return _indexChanged;
+            return field;
         }
         set
         {
-            _indexChanged = value;
+            field = value;
             try
             {
                 GitIndexWatcher.EnableRaisingEvents = !IndexChanged

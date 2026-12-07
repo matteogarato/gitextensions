@@ -13,7 +13,7 @@ public class RepositoryDescriptionProviderTests : IDisposable
         _tempDir = Directory.CreateTempSubdirectory().FullName;
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         Directory.Delete(_tempDir, true);
     }
@@ -21,14 +21,14 @@ public class RepositoryDescriptionProviderTests : IDisposable
     [Fact]
     public void RepositoryDescriptionProvider_should_handle_subrepos()
     {
-        var gitDirectoryResolver = Substitute.For<IGitDirectoryResolver>();
+        IGitDirectoryResolver gitDirectoryResolver = Substitute.For<IGitDirectoryResolver>();
         RepositoryDescriptionProvider repositoryDescriptionProvider = new(gitDirectoryResolver);
 
-        var repo = @$"{_tempDir}\test_repo";
-        var submodule = @$"{repo}\submodule";
-        var nested = @$"{submodule}\nested";
-        var subsubmodule = @$"{nested}\subsubmodule";
-        var leafsubmodule = @$"{nested}\leafsubmodule";
+        string repo = @$"{_tempDir}\test_repo";
+        string submodule = @$"{repo}\submodule";
+        string nested = @$"{submodule}\nested";
+        string subsubmodule = @$"{nested}\subsubmodule";
+        string leafsubmodule = @$"{nested}\leafsubmodule";
         Directory.CreateDirectory(leafsubmodule);
 
         repositoryDescriptionProvider.Get(repo, IsValidGitWorkingDir)
@@ -50,12 +50,12 @@ public class RepositoryDescriptionProviderTests : IDisposable
     [InlineData("repository")]
     public void RepositoryDescriptionProvider_should_skip_uninformative_submodule_name(string uninformative)
     {
-        var gitDirectoryResolver = Substitute.For<IGitDirectoryResolver>();
+        IGitDirectoryResolver gitDirectoryResolver = Substitute.For<IGitDirectoryResolver>();
         RepositoryDescriptionProvider repositoryDescriptionProvider = new(gitDirectoryResolver);
 
         string rootrepo = nameof(rootrepo);
         string parent = nameof(parent);
-        var repo = @$"{_tempDir}\{rootrepo}\{parent}\{uninformative}";
+        string repo = @$"{_tempDir}\{rootrepo}\{parent}\{uninformative}";
         Directory.CreateDirectory(repo);
 
         repositoryDescriptionProvider.Get(repo, IsValidGitWorkingDir)
@@ -69,11 +69,11 @@ public class RepositoryDescriptionProviderTests : IDisposable
     public void RepositoryDescriptionProvider_should_not_skip_uninformative_submodule_name_to_parent_repo(
         string uninformative)
     {
-        var gitDirectoryResolver = Substitute.For<IGitDirectoryResolver>();
+        IGitDirectoryResolver gitDirectoryResolver = Substitute.For<IGitDirectoryResolver>();
         RepositoryDescriptionProvider repositoryDescriptionProvider = new(gitDirectoryResolver);
 
         string parentrepo = nameof(parentrepo);
-        var repo = @$"{_tempDir}\{parentrepo}\{uninformative}";
+        string repo = @$"{_tempDir}\{parentrepo}\{uninformative}";
         Directory.CreateDirectory(repo);
 
         repositoryDescriptionProvider.Get(repo, IsValidGitWorkingDir)
@@ -86,11 +86,11 @@ public class RepositoryDescriptionProviderTests : IDisposable
     [InlineData("repository")]
     public void RepositoryDescriptionProvider_should_not_skip_uninformative_root_repo_name(string uninformative)
     {
-        var gitDirectoryResolver = Substitute.For<IGitDirectoryResolver>();
+        IGitDirectoryResolver gitDirectoryResolver = Substitute.For<IGitDirectoryResolver>();
         RepositoryDescriptionProvider repositoryDescriptionProvider = new(gitDirectoryResolver);
 
         string parent = nameof(parent);
-        var repo = @$"{_tempDir}\{parent}\{uninformative}";
+        string repo = @$"{_tempDir}\{parent}\{uninformative}";
         Directory.CreateDirectory(repo);
 
         repositoryDescriptionProvider.Get(repo, IsValidGitWorkingDir)

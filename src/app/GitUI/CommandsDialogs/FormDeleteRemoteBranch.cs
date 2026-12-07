@@ -63,8 +63,8 @@ public sealed partial class FormDeleteRemoteBranch : GitExtensionsDialog
 
     private void CheckDeleteTrackingAllowed()
     {
-        var localTracking = GetTrackingReferenceOfRemoteRefs(GetSelectedRemotRefs());
-        var localTrackingBranchesExists = localTracking.Length != 0;
+        string[] localTracking = GetTrackingReferenceOfRemoteRefs(GetSelectedRemotRefs());
+        bool localTrackingBranchesExists = localTracking.Length != 0;
         const int maxDisplayed = 8;
 
         if (!localTrackingBranchesExists)
@@ -79,7 +79,7 @@ public sealed partial class FormDeleteRemoteBranch : GitExtensionsDialog
 
             StringBuilder branchesToDelete = new();
             branchesToDelete.AppendLine(_toDeleteCandidates.Text);
-            foreach (var branch in localTracking.Take(maxDisplayed))
+            foreach (string branch in localTracking.Take(maxDisplayed))
             {
                 branchesToDelete.Append(" - ").AppendLine(branch);
             }
@@ -117,14 +117,14 @@ public sealed partial class FormDeleteRemoteBranch : GitExtensionsDialog
             return;
         }
 
-        var selectedBranches = GetSelectedRemotRefs();
+        List<IGitRef> selectedBranches = GetSelectedRemotRefs();
 
         // wait for _mergedBranches to be filled
         _taskManager.JoinPendingOperations();
 
         Validates.NotNull(_mergedBranches);
 
-        var hasUnmergedBranches = selectedBranches.Any(branch => !_mergedBranches.Contains(branch.CompleteName));
+        bool hasUnmergedBranches = selectedBranches.Any(branch => !_mergedBranches.Contains(branch.CompleteName));
         if (hasUnmergedBranches)
         {
             if (MessageBoxes.Show(this,
@@ -138,17 +138,17 @@ public sealed partial class FormDeleteRemoteBranch : GitExtensionsDialog
             }
         }
 
-        foreach ((var remote, var branches) in selectedBranches.GroupBy(b => b.Remote))
+        foreach ((string remote, IEnumerable<IGitRef> branches) in selectedBranches.GroupBy(b => b.Remote))
         {
             EnsurePageant(remote);
 
-            var success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforePush, this);
+            bool success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforePush, this);
             if (!success)
             {
                 return;
             }
 
-            var cmd = Commands.DeleteRemoteBranches(remote, branches.Select(x => x.LocalName));
+            IGitCommand cmd = Commands.DeleteRemoteBranches(remote, branches.Select(x => x.LocalName));
             using FormRemoteProcess form = new(UiCommands, cmd.Arguments) { Remote = remote };
             form.ShowDialog(Owner);
 

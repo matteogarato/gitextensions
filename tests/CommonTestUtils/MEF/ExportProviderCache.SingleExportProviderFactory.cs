@@ -17,7 +17,7 @@ public static partial class ExportProviderCache
         IExportProviderFactory exportProviderFactory)
         : IExportProviderFactory
     {
-        ExportProvider IExportProviderFactory.CreateExportProvider()
+        public ExportProvider CreateExportProvider()
         {
             // Currently this implementation deviates from the typical behavior of IExportProviderFactory. For the
             // duration of a single test, an instance of SingleExportProviderFactory will continue returning the
@@ -30,21 +30,21 @@ public static partial class ExportProviderCache
 
         public ExportProvider GetOrCreateExportProvider()
         {
-            var expectedCatalog =
+            ComposableCatalog expectedCatalog =
                 Interlocked.CompareExchange(ref scope.ExpectedCatalog, catalog, null) ?? catalog;
             RequireForSingleExportProvider(expectedCatalog == catalog);
 
-            var expected = scope.ExpectedProviderForCatalog;
+            ExportProvider? expected = scope.ExpectedProviderForCatalog;
             if (expected == null)
             {
-                foreach (var errorCollection in configuration.CompositionErrors)
+                foreach (IReadOnlyCollection<ComposedPartDiagnostic> errorCollection in configuration.CompositionErrors)
                 {
-                    foreach (var error in errorCollection)
+                    foreach (ComposedPartDiagnostic error in errorCollection)
                     {
-                        foreach (var part in error.Parts)
+                        foreach (ComposedPart part in error.Parts)
                         {
-                            foreach ((var importBinding,
-                                         var exportBindings) in part
+                            foreach ((ImportDefinitionBinding importBinding,
+                                         IReadOnlyList<ExportDefinitionBinding> exportBindings) in part
                                          .SatisfyingExports)
                             {
                                 if (exportBindings.Count <= 1)
@@ -75,7 +75,7 @@ public static partial class ExportProviderCache
                 Interlocked.CompareExchange(ref scope.CurrentExportProvider, expected, null);
             }
 
-            var exportProvider = scope.CurrentExportProvider;
+            ExportProvider? exportProvider = scope.CurrentExportProvider;
             RequireForSingleExportProvider(exportProvider == expected);
 
             return exportProvider;

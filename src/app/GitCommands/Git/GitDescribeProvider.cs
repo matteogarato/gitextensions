@@ -21,32 +21,32 @@ public sealed class GitDescribeProvider(Func<IGitModule> getModule) : IGitDescri
     public (string precedingTag, string commitCount) Get(ObjectId objectId,
         CancellationToken cancellationToken = default)
     {
-        var description = GetModule().GetDescribe(objectId, cancellationToken);
+        string? description = GetModule().GetDescribe(objectId, cancellationToken);
         if (string.IsNullOrEmpty(description))
         {
             return (string.Empty, string.Empty);
         }
 
-        var commitHashPos = description.LastIndexOf("-g", StringComparison.OrdinalIgnoreCase);
+        int commitHashPos = description.LastIndexOf("-g", StringComparison.OrdinalIgnoreCase);
         if (commitHashPos == -1)
         {
             return (description, string.Empty);
         }
 
-        var commitHash = description[(commitHashPos + 2)..];
+        string commitHash = description[(commitHashPos + 2)..];
         if (commitHash.Length == 0 || objectId.ToString() != commitHash)
         {
             return (description, string.Empty);
         }
 
         description = description[..commitHashPos];
-        var commitCountPos = description.LastIndexOf('-');
+        int commitCountPos = description.LastIndexOf('-');
         if (commitCountPos == -1)
         {
             return (description, string.Empty);
         }
 
-        var commitCount = description[(commitCountPos + 1)..];
+        string commitCount = description[(commitCountPos + 1)..];
         description = description[..commitCountPos];
         return (description, commitCount);
 

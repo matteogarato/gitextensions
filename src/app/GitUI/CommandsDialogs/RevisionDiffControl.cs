@@ -16,7 +16,6 @@ public partial class RevisionDiffControl : GitModuleControl, IRevisionGridFileUp
 {
     private readonly CancellationTokenSequence _setDiffSequence = new();
     private readonly CancellationTokenSequence _viewChangesSequence = new();
-    private RelativePath? _fallbackFollowedFile;
     private bool _isImplicitListSelection;
     private RelativePath? _lastExplicitlySelectedItem;
     private int? _lastExplicitlySelectedItemLine;
@@ -49,10 +48,10 @@ public partial class RevisionDiffControl : GitModuleControl, IRevisionGridFileUp
     /// </summary>
     public RelativePath? FallbackFollowedFile
     {
-        get => _fallbackFollowedFile;
+        get;
         set
         {
-            _fallbackFollowedFile = value;
+            field = value;
             _lastExplicitlySelectedItem = null;
             _lastExplicitlySelectedItemLine = null;
         }
@@ -72,7 +71,7 @@ public partial class RevisionDiffControl : GitModuleControl, IRevisionGridFileUp
         get => DiffSplitContainer;
     }
 
-    bool IRevisionGridFileUpdate.SelectFileInRevision(ObjectId commitId, RelativePath filename)
+    public bool SelectFileInRevision(ObjectId commitId, RelativePath filename)
     {
         _lastExplicitlySelectedItem = filename;
         _lastExplicitlySelectedItemLine = null;
@@ -104,7 +103,7 @@ public partial class RevisionDiffControl : GitModuleControl, IRevisionGridFileUp
         }
 
         Validates.NotNull(_revisionGridInfo);
-        var revisions = _revisionGridInfo.GetSelectedRevisions();
+        IReadOnlyList<GitRevision> revisions = _revisionGridInfo.GetSelectedRevisions();
         if (!revisions.Any(r => r.IsArtificial))
         {
             return;
@@ -161,7 +160,7 @@ public partial class RevisionDiffControl : GitModuleControl, IRevisionGridFileUp
             DiffFiles.tsmiBlame.Checked = requestBlame.Value;
         }
 
-        var found = DiffFiles.SelectFileOrFolder(relativePath, notify: false);
+        bool found = DiffFiles.SelectFileOrFolder(relativePath, notify: false);
         _lastExplicitlySelectedItem = relativePath;
         _lastExplicitlySelectedItemLine = line;
 
@@ -178,7 +177,7 @@ public partial class RevisionDiffControl : GitModuleControl, IRevisionGridFileUp
     private async Task SetDiffsAsync(IReadOnlyList<GitRevision> revisions)
     {
         Validates.NotNull(_revisionGridInfo);
-        var cancellationToken = _setDiffSequence.Next();
+        CancellationToken cancellationToken = _setDiffSequence.Next();
 
         _viewChangesSequence.CancelCurrent();
         await this.SwitchToMainThreadAsync(cancellationToken);
@@ -306,7 +305,7 @@ public partial class RevisionDiffControl : GitModuleControl, IRevisionGridFileUp
 
         Validates.NotNull(_revisionGridInfo);
 
-        var revision = _revisionGridInfo.GetRevision(objectId);
+        GitRevision? revision = _revisionGridInfo.GetRevision(objectId);
 
         if (revision is null)
         {
@@ -321,7 +320,7 @@ public partial class RevisionDiffControl : GitModuleControl, IRevisionGridFileUp
     {
         loadFileContent = Task.CompletedTask;
 
-        var prevItem = DiffFiles.SelectedItem;
+        FileStatusItem? prevItem = DiffFiles.SelectedItem;
         selectedItem = DiffFiles.SelectNextItem(searchBackward, loop, false);
         if (selectedItem is null || (!loop && selectedItem == prevItem))
         {
@@ -366,7 +365,7 @@ public partial class RevisionDiffControl : GitModuleControl, IRevisionGridFileUp
             BlameControl.Focus();
         }
 
-        var rev = DiffFiles.SelectedItem.SecondRevision.IsArtificial
+        GitRevision? rev = DiffFiles.SelectedItem.SecondRevision.IsArtificial
             ? _revisionGridInfo!.GetActualRevision(_revisionGridInfo.CurrentCheckout)
             : DiffFiles.SelectedItem.SecondRevision;
         await BlameControl.LoadBlameAsync(rev!, null, DiffFiles.SelectedItem.Item.Name, _revisionGridInfo, this,
@@ -392,7 +391,7 @@ public partial class RevisionDiffControl : GitModuleControl, IRevisionGridFileUp
             DiffText.Focus();
         }
 
-        var item = DiffFiles.SelectedItems.Contains(DiffFiles.FocusedItem)
+        FileStatusItem? item = DiffFiles.SelectedItems.Contains(DiffFiles.FocusedItem)
             ? DiffFiles.FocusedItem
             : DiffFiles.SelectedItems.FirstOrDefault();
         await DiffText.ViewChangesAsync(item,
@@ -424,15 +423,15 @@ public partial class RevisionDiffControl : GitModuleControl, IRevisionGridFileUp
 
     private Task ShowSelectedFolderAsync(RelativePath relativePath)
     {
-        (var path, var description) = GetDescription(relativePath, [.. DiffFiles.SelectedItems]);
+        (string path, string description) = GetDescription(relativePath, [.. DiffFiles.SelectedItems]);
         BlameControl.Visible = false;
         DiffText.Visible = true;
         return DiffText.ViewTextAsync(path, description);
 
         static (string Path, string Text) GetDescription(RelativePath relativePath, FileStatusItem[] items)
         {
-            var path = relativePath.Value;
-            var nameStartIndex = path.Length;
+            string path = relativePath.Value;
+            int nameStartIndex = path.Length;
             if (!path.EndsWith(PathUtil.PosixDirectorySeparatorChar))
             {
                 path += PathUtil.PosixDirectorySeparatorChar;
@@ -444,7 +443,7 @@ public partial class RevisionDiffControl : GitModuleControl, IRevisionGridFileUp
 
             StringBuilder description = new();
             description.Append('(').Append(items.Length).Append(") ").AppendLine(path);
-            foreach (var item in items)
+            foreach (FileStatusItem item in items)
             {
                 description.AppendLine().Append(item.Item.Name[nameStartIndex..]);
             }
@@ -464,7 +463,7 @@ public partial class RevisionDiffControl : GitModuleControl, IRevisionGridFileUp
         }
 
         // Switch to diff if the selection changes (but not for file tree mode)
-        var item = DiffFiles.SelectedGitItem;
+        GitItemStatus? item = DiffFiles.SelectedGitItem;
         if (!IsFileTreeMode && DiffFiles.tsmiBlame.Checked && item is not null && item.Name != _selectedBlameItem?.Name)
         {
             DiffFiles.tsmiBlame.Checked = false;
@@ -488,7 +487,7 @@ public partial class RevisionDiffControl : GitModuleControl, IRevisionGridFileUp
 
     private void DiffFiles_DoubleClick(object sender, EventArgs e)
     {
-        var item = DiffFiles.SelectedItem;
+        FileStatusItem? item = DiffFiles.SelectedItem;
         if (item is null || !item.Item.IsTracked)
         {
             return;
@@ -524,7 +523,7 @@ public partial class RevisionDiffControl : GitModuleControl, IRevisionGridFileUp
 
     private void FilterFileInGrid()
     {
-        var pathFilter = DiffFiles.SelectedFolder is { } relativePath
+        string pathFilter = DiffFiles.SelectedFolder is { } relativePath
             ? relativePath.Value
             : string.Join(" ", DiffFiles.SelectedItems.Select(f => f.Item.Name.ToPosixPath().QuoteNe()));
         (FindForm() as FormBrowse)?.SetPathFilter(pathFilter);
@@ -532,7 +531,7 @@ public partial class RevisionDiffControl : GitModuleControl, IRevisionGridFileUp
 
     private void BlameFile()
     {
-        var item = DiffFiles.SelectedItem;
+        FileStatusItem? item = DiffFiles.SelectedItem;
         if (item is null || !item.Item.IsTracked)
         {
             return;
@@ -559,8 +558,8 @@ public partial class RevisionDiffControl : GitModuleControl, IRevisionGridFileUp
     {
         Validates.NotNull(_revisionFileTree);
 
-        var name = DiffFiles.SelectedFolder ?? RelativePath.From(DiffFiles.SelectedItems.First().Item.Name);
-        var line = DiffText.Visible ? DiffText.CurrentFileLine : BlameControl.CurrentFileLine;
+        RelativePath name = DiffFiles.SelectedFolder ?? RelativePath.From(DiffFiles.SelectedItems.First().Item.Name);
+        int line = DiffText.Visible ? DiffText.CurrentFileLine : BlameControl.CurrentFileLine;
         Action focusView = () => (FindForm() as FormBrowse)?.ExecuteCommand(FormBrowse.Command.FocusFileTree);
         _revisionFileTree.SelectFileOrFolder(focusView, name, line, requestBlame);
     }
@@ -671,38 +670,21 @@ public partial class RevisionDiffControl : GitModuleControl, IRevisionGridFileUp
             DiffFiles.Focus();
         }
 
-        switch ((Command)cmd)
+        return (Command)cmd switch
         {
-            case Command.GoToFirstParent: return ForwardToRevisionGrid(RevisionGridControl.Command.GoToFirstParent);
-            case Command.GoToLastParent: return ForwardToRevisionGrid(RevisionGridControl.Command.GoToLastParent);
-
-            case Command.DeleteSelectedFiles:
-            case Command.ShowHistory:
-            case Command.Blame:
-            case Command.OpenWithDifftool:
-            case Command.EditFile:
-            case Command.OpenAsTempFile:
-            case Command.OpenAsTempFileWith:
-            case Command.OpenWithDifftoolFirstToLocal:
-            case Command.OpenWithDifftoolSelectedToLocal:
-            case Command.ResetSelectedFiles:
-            case Command.StageSelectedFile:
-            case Command.UnStageSelectedFile:
-            case Command.ShowFileTree:
-            case Command.FilterFileInGrid:
-            case Command.SelectFirstGroupChanges:
-            case Command.FindFile:
-            case Command.OpenWorkingDirectoryFileWith:
-            case Command.FindInCommitFilesUsingGitGrepDiffTab:
-            case Command.FindInCommitFilesUsingGitGrepFileTreeTab:
-            case Command.OpenWorkingDirectoryFile:
-            case Command.OpenInVisualStudio:
-            case Command.AddFileToGitIgnore:
-            case Command.RenameMove:
-                return DiffFiles.ExecuteCommand((Command)cmd);
-
-            default: return base.ExecuteCommand(cmd);
-        }
+            Command.GoToFirstParent => ForwardToRevisionGrid(RevisionGridControl.Command.GoToFirstParent),
+            Command.GoToLastParent => ForwardToRevisionGrid(RevisionGridControl.Command.GoToLastParent),
+            Command.DeleteSelectedFiles or Command.ShowHistory or Command.Blame or Command.OpenWithDifftool
+                or Command.EditFile or Command.OpenAsTempFile or Command.OpenAsTempFileWith
+                or Command.OpenWithDifftoolFirstToLocal or Command.OpenWithDifftoolSelectedToLocal
+                or Command.ResetSelectedFiles or Command.StageSelectedFile or Command.UnStageSelectedFile
+                or Command.ShowFileTree or Command.FilterFileInGrid or Command.SelectFirstGroupChanges
+                or Command.FindFile or Command.OpenWorkingDirectoryFileWith
+                or Command.FindInCommitFilesUsingGitGrepDiffTab or Command.FindInCommitFilesUsingGitGrepFileTreeTab
+                or Command.OpenWorkingDirectoryFile or Command.OpenInVisualStudio or Command.AddFileToGitIgnore
+                or Command.RenameMove => DiffFiles.ExecuteCommand((Command)cmd),
+            _ => base.ExecuteCommand(cmd)
+        };
 
         bool ForwardToRevisionGrid(RevisionGridControl.Command command)
         {

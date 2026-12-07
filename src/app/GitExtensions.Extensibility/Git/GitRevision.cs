@@ -19,10 +19,6 @@ public sealed partial class GitRevision : IGitItem, INotifyPropertyChanged
     /// </summary>
     public const string CombinedDiffGuid = "3333333333333333333333333333333333333333";
 
-    private string? _body;
-
-    private BuildInfo? _buildStatus;
-
     public GitRevision(ObjectId objectId)
     {
         if (objectId.IsZero)
@@ -75,15 +71,15 @@ public sealed partial class GitRevision : IGitItem, INotifyPropertyChanged
 
     public BuildInfo? BuildStatus
     {
-        get => _buildStatus;
+        get;
         set
         {
-            if (Equals(value, _buildStatus))
+            if (Equals(value, field))
             {
                 return;
             }
 
-            _buildStatus = value;
+            field = value;
             OnPropertyChanged();
         }
     }
@@ -97,8 +93,8 @@ public sealed partial class GitRevision : IGitItem, INotifyPropertyChanged
     {
         // Body is not stored by default for older commits to reduce memory usage
         // Body do not have to be stored explicitly if same as subject and not multiline
-        get => _body ?? (!HasMultiLineMessage ? Subject : null);
-        set => _body = value;
+        get => field ?? (!HasMultiLineMessage ? Subject : null);
+        set;
     }
 
     public bool HasMultiLineMessage { get; set; }
@@ -190,7 +186,7 @@ public sealed partial class GitRevision : IGitItem, INotifyPropertyChanged
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    event PropertyChangedEventHandler? INotifyPropertyChanged.PropertyChanged
+    public event PropertyChangedEventHandler? PropertyChanged
     {
         add => PropertyChanged += value;
         remove => PropertyChanged -= value;

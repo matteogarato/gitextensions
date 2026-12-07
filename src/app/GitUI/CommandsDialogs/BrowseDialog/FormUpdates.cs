@@ -49,14 +49,15 @@ public partial class FormUpdates : GitExtensionsDialog
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
-        // We need to override ProcessCmdKey as mnemonics on labels do not behave the same as buttons
-        if (keyData == (Keys.Alt | Keys.L))
+        switch (keyData)
         {
-            LaunchUrl(LaunchType.ChangeLog);
-        }
-        else if (keyData == (Keys.Alt | Keys.D))
-        {
-            LaunchUrl(LaunchType.DirectDownload);
+            // We need to override ProcessCmdKey as mnemonics on labels do not behave the same as buttons
+            case Keys.Alt | Keys.L:
+                LaunchUrl(LaunchType.ChangeLog);
+                break;
+            case Keys.Alt | Keys.D:
+                LaunchUrl(LaunchType.DirectDownload);
+                break;
         }
 
         return base.ProcessCmdKey(ref msg, keyData);
@@ -67,17 +68,17 @@ public partial class FormUpdates : GitExtensionsDialog
         try
         {
             Client github = new();
-            var gitExtRepo = github.GetRepository("gitextensions", "gitextensions");
+            Repository? gitExtRepo = github.GetRepository("gitextensions", "gitextensions");
 
-            var configData = gitExtRepo?.GetRef("heads/configdata");
+            GitHubReference? configData = gitExtRepo?.GetRef("heads/configdata");
 
-            var tree = configData?.GetTree();
+            GitHubTree? tree = configData?.GetTree();
             if (tree is null)
             {
                 return;
             }
 
-            var releases = tree.Tree.FirstOrDefault(entry =>
+            GitHubTreeEntry? releases = tree.Tree.FirstOrDefault(entry =>
                 "GitExtensions.releases".Equals(entry.Path, StringComparison.InvariantCultureIgnoreCase));
 
             if (releases?.Blob.Value is not null)
@@ -113,11 +114,11 @@ public partial class FormUpdates : GitExtensionsDialog
 
     private void CheckForNewerVersion(string releases)
     {
-        var versions = ReleaseVersion.Parse(releases);
-        var updates =
+        IEnumerable<ReleaseVersion> versions = ReleaseVersion.Parse(releases);
+        IEnumerable<ReleaseVersion> updates =
             ReleaseVersion.GetNewerVersions(_currentVersion, AppSettings.CheckForReleaseCandidates, versions);
 
-        var update = updates.OrderBy(version => version.ApplicationVersion).LastOrDefault();
+        ReleaseVersion? update = updates.OrderBy(version => version.ApplicationVersion).LastOrDefault();
         if (update is not null)
         {
             _updateFound = true;
@@ -193,17 +194,17 @@ public partial class FormUpdates : GitExtensionsDialog
             return;
         }
 
-        var versionText1 = requiredNetRuntimeVersion.ToString(2);
-        var versionText2 = requiredNetRuntimeVersion.ToString(3);
-        var versionText3 = requiredNetRuntimeVersion.ToString(1);
+        string versionText1 = requiredNetRuntimeVersion.ToString(2);
+        string versionText2 = requiredNetRuntimeVersion.ToString(3);
+        string versionText3 = requiredNetRuntimeVersion.ToString(1);
         linkRequiredDotNetRuntime.Text = string.Format(format, versionText1, versionText2, versionText3);
 
-        var start = linkRequiredDotNetRuntime.Text.IndexOf(versionText2, StringComparison.Ordinal);
-        var length = versionText2.Length;
+        int start = linkRequiredDotNetRuntime.Text.IndexOf(versionText2, StringComparison.Ordinal);
+        int length = versionText2.Length;
         linkRequiredDotNetRuntime.LinkArea = new LinkArea(start, length);
 
         // The aka.ms/dotnet-core-applaunch URL expects the architecture and RID in lowercase (e.g. x64, arm64).
-        var arch = RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant();
+        string arch = RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant();
         _netRuntimeDownloadUrl =
             $@"https://aka.ms/dotnet-core-applaunch?missing_runtime=true&arch={arch}&rid=win-{arch}&apphost_version={requiredNetRuntimeVersion.ToString(3)}&gui=true";
 
@@ -275,7 +276,7 @@ public partial class FormUpdates : GitExtensionsDialog
 
         ThreadHelper.FileAndForget(async () =>
         {
-            var fileName = Path.GetFileName(_updateUrl);
+            string fileName = Path.GetFileName(_updateUrl);
             try
             {
 #pragma warning disable SYSLIB0014 // 'WebClient' is obsolete
@@ -296,8 +297,8 @@ public partial class FormUpdates : GitExtensionsDialog
                 Process process = new();
                 process.StartInfo.UseShellExecute = false;
                 process.StartInfo.FileName = "msiexec.exe";
-                process.StartInfo.Arguments = string.Format("/i \"{0}\\{1}\" /qb LAUNCH=1",
-                    Environment.GetEnvironmentVariable("TEMP"), fileName);
+                process.StartInfo.Arguments =
+                    $"/i \"{Environment.GetEnvironmentVariable("TEMP")}\\{fileName}\" /qb LAUNCH=1";
                 process.Start();
 
                 await this.SwitchToMainThreadAsync();
@@ -318,7 +319,7 @@ public partial class FormUpdates : GitExtensionsDialog
             return false;
         }
 
-        var matchingMajor = installed.Where(version => version.Major == required.Major);
+        IEnumerable<Version> matchingMajor = installed.Where(version => version.Major == required.Major);
         return !matchingMajor.Any(version => version >= required);
     }
 

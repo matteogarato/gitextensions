@@ -19,11 +19,11 @@ public class ThemePathProvider : IThemePathProvider
 
     public ThemePathProvider()
     {
-        var appDirectory = AppSettings.GetGitExtensionsDirectory() ??
-                           throw new DirectoryNotFoundException("Application directory not found");
+        string appDirectory = AppSettings.GetGitExtensionsDirectory() ??
+                              throw new DirectoryNotFoundException("Application directory not found");
         AppThemesDirectory = Path.Join(appDirectory, _subdirectory);
 
-        var userDirectory = AppSettings.ApplicationDataPath.Value;
+        string? userDirectory = AppSettings.ApplicationDataPath.Value;
 
         // in portable version appDirectory and userDirectory are same,
         // hence we don't have a separate directory for user themes
@@ -49,7 +49,7 @@ public class ThemePathProvider : IThemePathProvider
         string path;
         if (id.IsBuiltin)
         {
-            var name = id == ThemeId.DefaultLight ? ThemeId.InvariantThemeFileName : id.Name;
+            string name = id == ThemeId.DefaultLight ? ThemeId.InvariantThemeFileName : id.Name;
             path = Path.Join(AppThemesDirectory, name + ThemeExtension);
         }
         else

@@ -1,6 +1,5 @@
 ﻿using GitCommands;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 
 namespace GitUI.CommandsDialogs.Menus;
 
@@ -25,9 +24,9 @@ internal partial class CopyPathsToolStripMenuItem : ToolStripMenuItemEx
 
     private void CopyPathsToClipboard(string prefixDir, Func<string, string> convertPath)
     {
-        var selectedFilePaths
+        IEnumerable<string?> selectedFilePaths
             = (_getSelectedFilePaths ?? throw new InvalidOperationException("The menu is not initialized."))();
-        var filePaths = GetFilePaths(selectedFilePaths, prefixDir, convertPath);
+        string filePaths = GetFilePaths(selectedFilePaths, prefixDir, convertPath);
         if (!string.IsNullOrWhiteSpace(filePaths))
         {
             ClipboardUtil.TrySetText(filePaths);

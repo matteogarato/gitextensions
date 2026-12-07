@@ -24,13 +24,13 @@ public interface IEnvironmentAbstraction
 public sealed class EnvironmentAbstraction : IEnvironmentAbstraction
 {
     /// <inheritdoc />
-    void IEnvironmentAbstraction.Exit(int exitCode)
+    public void Exit(int exitCode)
     {
         Environment.Exit(exitCode);
     }
 
     /// <inheritdoc />
-    string[] IEnvironmentAbstraction.GetCommandLineArgs()
+    public string[] GetCommandLineArgs()
     {
         return Environment.GetCommandLineArgs();
     }
@@ -48,7 +48,7 @@ public sealed class EnvironmentAbstraction : IEnvironmentAbstraction
     }
 
     /// <inheritdoc />
-    string IEnvironmentAbstraction.GetFolderPath(Environment.SpecialFolder folder)
+    public string GetFolderPath(Environment.SpecialFolder folder)
     {
         return Environment.GetFolderPath(folder);
     }

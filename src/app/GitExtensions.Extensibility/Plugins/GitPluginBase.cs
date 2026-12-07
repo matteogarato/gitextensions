@@ -12,13 +12,13 @@ public abstract class GitPluginBase(bool hasSettings) : IGitPlugin, ITranslate
     {
     }
 
-    public Guid Id { get; protected set; }
+    protected Guid Id { get; set; }
 
-    public string? Description { get; protected set; }
+    protected string? Description { get; set; }
 
-    public string? Name { get; protected set; }
+    protected string? Name { get; set; }
 
-    public Image? Icon { get; protected set; }
+    protected Image? Icon { get; set; }
 
     // Store settings to use later
     public SettingsSource Settings
@@ -28,6 +28,26 @@ public abstract class GitPluginBase(bool hasSettings) : IGitPlugin, ITranslate
             ArgumentNullException.ThrowIfNull(SettingsContainer);
             return SettingsContainer.GetSettingsSource();
         }
+    }
+
+    public Guid Id
+    {
+        get => Id;
+    }
+
+    public string? Description
+    {
+        get => Description;
+    }
+
+    public string? Name
+    {
+        get => Name;
+    }
+
+    public Image? Icon
+    {
+        get => Icon;
     }
 
     public bool HasSettings { get; } = hasSettings;
@@ -61,21 +81,21 @@ public abstract class GitPluginBase(bool hasSettings) : IGitPlugin, ITranslate
     /// </returns>
     public abstract bool Execute(GitUiEventArgs args);
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         GC.SuppressFinalize(this);
     }
 
     public virtual void AddTranslationItems(ITranslation translation)
     {
-        var name = GetType().Name;
+        string name = GetType().Name;
         TranslationUtils.AddTranslationItem(name, this, "Description", translation);
         TranslationUtils.AddTranslationItemsFromFields(name, this, translation);
     }
 
     public virtual void TranslateItems(ITranslation translation)
     {
-        var name = GetType().Name;
+        string name = GetType().Name;
         TranslationUtils.TranslateProperty(name, this, nameof(Name), translation);
         TranslationUtils.TranslateItemsFromFields(name, this, translation);
     }

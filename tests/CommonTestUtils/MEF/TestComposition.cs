@@ -62,17 +62,17 @@ public sealed partial class TestComposition
 
         lock (_factoryCacheLock)
         {
-            if (_factoryCache.TryGetValue(key, out var existing))
+            if (_factoryCache.TryGetValue(key, out IExportProviderFactory? existing))
             {
                 return existing;
             }
         }
 
-        var newFactory = ExportProviderCache.CreateExportProviderFactory(GetCatalog());
+        IExportProviderFactory newFactory = ExportProviderCache.CreateExportProviderFactory(GetCatalog());
 
         lock (_factoryCacheLock)
         {
-            if (_factoryCache.TryGetValue(key, out var existing))
+            if (_factoryCache.TryGetValue(key, out IExportProviderFactory? existing))
             {
                 return existing;
             }
@@ -173,7 +173,7 @@ public sealed partial class TestComposition
             return this;
         }
 
-        var testAssembly = assemblies.FirstOrDefault(IsTestAssembly);
+        Assembly? testAssembly = assemblies.FirstOrDefault(IsTestAssembly);
         if (testAssembly is null)
         {
             throw new NullReferenceException(
@@ -184,7 +184,7 @@ public sealed partial class TestComposition
 
         static bool IsTestAssembly(Assembly assembly)
         {
-            var name = assembly.GetName().Name!;
+            string name = assembly.GetName().Name!;
             return
                 name.EndsWith(".Tests", StringComparison.OrdinalIgnoreCase) ||
                 name.EndsWith(".UnitTests", StringComparison.OrdinalIgnoreCase) ||
@@ -210,12 +210,12 @@ public sealed partial class TestComposition
     /// <returns>All composition error messages.</returns>
     internal string GetCompositionErrorLog()
     {
-        var configuration = CompositionConfiguration.Create(GetCatalog());
+        CompositionConfiguration configuration = CompositionConfiguration.Create(GetCatalog());
 
         StringBuilder sb = new();
-        foreach (var errorGroup in configuration.CompositionErrors)
+        foreach (IReadOnlyCollection<ComposedPartDiagnostic> errorGroup in configuration.CompositionErrors)
         {
-            foreach (var error in errorGroup)
+            foreach (ComposedPartDiagnostic error in errorGroup)
             {
                 sb.Append(error.Message);
                 sb.AppendLine();
@@ -244,7 +244,7 @@ public sealed partial class TestComposition
             return obj is CacheKey key && Equals(key);
         }
 
-        bool IEquatable<CacheKey>.Equals(CacheKey other)
+        public bool Equals(CacheKey other)
         {
             return _parts.SequenceEqual(other._parts) &&
                    _excludedPartTypes.SequenceEqual(other._excludedPartTypes) &&

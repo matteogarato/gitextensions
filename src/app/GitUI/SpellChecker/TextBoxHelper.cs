@@ -17,7 +17,7 @@ internal static class TextBoxHelper
             return tb.Font.Height;
         }
 
-        var lineNumber = rtb.GetLineFromCharIndex(index);
+        int lineNumber = rtb.GetLineFromCharIndex(index);
         var lineIndex = NativeMethods
             .SendMessageW(rtb.Handle, NativeMethods.EmLineindex, (IntPtr)lineNumber, IntPtr.Zero).ToInt32();
         var lineLength = NativeMethods.SendMessageW(rtb.Handle, NativeMethods.EmLinelength, (IntPtr)index, IntPtr.Zero)
@@ -35,8 +35,8 @@ internal static class TextBoxHelper
             top = 0, bottom = (int)_anInch, left = 0, right = 10000000 ////(int)(rtb.Width * anInch + 20);
         };
 
-        var canvas = Graphics.FromHwnd(rtb.Handle);
-        var canvasHdc = canvas.GetHdc();
+        Graphics canvas = Graphics.FromHwnd(rtb.Handle);
+        IntPtr canvasHdc = canvas.GetHdc();
 
         NativeMethods.Formatrange formatRange = new()
         {

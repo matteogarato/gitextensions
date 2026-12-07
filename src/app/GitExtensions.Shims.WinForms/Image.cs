@@ -17,7 +17,7 @@ public class Image : IDisposable
     /// </summary>
     public object? PlatformImage { get; set; }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         Dispose(true);
         GC.SuppressFinalize(this);

@@ -1,8 +1,9 @@
 ﻿using GitExtensions.Extensibility.Git;
 using GitUI.Editor;
 using GitUI.UserControls;
-using ICSharpCode.TextEditor;
 using ICSharpCode.TextEditor.Document;
+using ICSharpCode.TextEditor.Document.Selection;
+using ICSharpCode.TextEditor.Gui;
 
 namespace GitUITests.Editor;
 
@@ -23,10 +24,10 @@ public class FindAndReplaceFormTests : IDisposable
     {
         get
         {
-            yield return new object?[] { "line one", "one", false, new TextRange(5, 3) };
-            yield return new object?[] { "line one", "ONE", false, new TextRange(5, 3) };
-            yield return new object?[] { "line one", "one", true, new TextRange(5, 3) };
-            yield return new object?[] { "line one", "ONE", true, null };
+            yield return ["line one", "one", false, new TextRange(5, 3)];
+            yield return ["line one", "ONE", false, new TextRange(5, 3)];
+            yield return ["line one", "one", true, new TextRange(5, 3)];
+            yield return ["line one", "ONE", true, null];
         }
     }
 
@@ -34,8 +35,8 @@ public class FindAndReplaceFormTests : IDisposable
     {
         get
         {
-            yield return new object?[] { "line one", "one", new TextRange(5, 3) };
-            yield return new object?[] { "line one", "on", null };
+            yield return ["line one", "one", new TextRange(5, 3)];
+            yield return ["line one", "on", null];
         }
     }
 
@@ -47,30 +48,30 @@ public class FindAndReplaceFormTests : IDisposable
             TextRegion scanRegion = new(new TextLocation(0, 1), new TextLocation(5, 2));
 
             // Search entire document, both directions
-            yield return new object?[]
-            {
+            yield return
+            [
                 textToSearch, "odd", false, default(TextRegion),
                 new[] { new TextRange(5, 3), new TextRange(26, 3), new TextRange(5, 3) }
-            };
+            ];
 
-            yield return new object?[]
-            {
+            yield return
+            [
                 textToSearch, "odd", true, default(TextRegion),
                 new[] { new TextRange(26, 3), new TextRange(5, 3), new TextRange(26, 3) }
-            };
+            ];
 
             // Search scan region, both directions
-            yield return new object?[]
-            {
+            yield return
+            [
                 textToSearch, "line", false, scanRegion,
                 new[] { new TextRange(10, 4), new TextRange(21, 4), new TextRange(10, 4) }
-            };
+            ];
 
-            yield return new object?[]
-            {
+            yield return
+            [
                 textToSearch, "line", true, scanRegion,
                 new[] { new TextRange(21, 4), new TextRange(10, 4), new TextRange(21, 4) }
-            };
+            ];
         }
     }
 
@@ -81,22 +82,22 @@ public class FindAndReplaceFormTests : IDisposable
             string[] texts = ["line one\r\nline two\r\nline three", "content one\r\ncontent two\r\ncontent three"];
 
             // Should find occurrences in both files
-            yield return new object?[]
-            {
+            yield return
+            [
                 texts, "two", default(TextRegion),
                 new[] { new TextRange(15, 3), new TextRange(21, 3), new TextRange(15, 3) }
-            };
+            ];
 
             // Has scan region, should search the first file only
-            yield return new object?[]
-            {
+            yield return
+            [
                 texts, "two", new TextRegion(new TextLocation(0, 1), new TextLocation(0, 2)),
                 new[] { new TextRange(15, 3), new TextRange(15, 3) }
-            };
+            ];
         }
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _findAndReplaceForm.Dispose();
         _textEditorControl.Dispose();
@@ -109,7 +110,7 @@ public class FindAndReplaceFormTests : IDisposable
     {
         Arrange(text, searchPhrase, matchCase);
 
-        var actualRange = await _findAndReplaceForm.FindNextAsync(false, false, null);
+        TextRange? actualRange = await _findAndReplaceForm.FindNextAsync(false, false, null);
 
         AssertTextRange(expectedRange, actualRange!);
     }
@@ -120,7 +121,7 @@ public class FindAndReplaceFormTests : IDisposable
     {
         Arrange(text, searchPhrase, matchWholeWordOnly: true);
 
-        var actualRange = await _findAndReplaceForm.FindNextAsync(false, true, null);
+        TextRange? actualRange = await _findAndReplaceForm.FindNextAsync(false, true, null);
 
         AssertTextRange(expectedRange, actualRange!);
     }
@@ -136,9 +137,9 @@ public class FindAndReplaceFormTests : IDisposable
     {
         Arrange(text, searchPhrase, scanRegion: scanRegion);
 
-        foreach (var expectedRange in expectedRanges)
+        foreach (TextRange expectedRange in expectedRanges)
         {
-            var actualRange = await _findAndReplaceForm.FindNextAsync(false, searchBackwards, null);
+            TextRange? actualRange = await _findAndReplaceForm.FindNextAsync(false, searchBackwards, null);
 
             AssertTextRange(expectedRange, actualRange!);
         }
@@ -150,7 +151,7 @@ public class FindAndReplaceFormTests : IDisposable
         Arrange("line one\r\nline two\r\nline three", "line",
             scanRegion: new TextRegion(new TextLocation(0, 0), new TextLocation(0, 1)));
 
-        var actualRange = await _findAndReplaceForm.FindNextAsync(false, false, null);
+        TextRange? actualRange = await _findAndReplaceForm.FindNextAsync(false, false, null);
         AssertTextRange(new TextRange(0, 4), actualRange!);
 
         // Move the caret outside of the originally selected region.
@@ -169,7 +170,7 @@ public class FindAndReplaceFormTests : IDisposable
         TextRegion scanRegion,
         TextRange[] expectedRanges)
     {
-        var currentIndex = 0;
+        int currentIndex = 0;
         FileStatusItem dummy = new(null, new GitRevision(ObjectId.Random()), new GitItemStatus(nameof(dummy)));
 
         bool FileLoader(bool backward, bool loop, out FileStatusItem? fileStatusItem, out Task content)
@@ -185,9 +186,9 @@ public class FindAndReplaceFormTests : IDisposable
         Arrange(texts[0], searchPhrase, scanRegion: scanRegion, fileLoader: FileLoader);
         _findAndReplaceForm.Show();
 
-        foreach (var expectedRange in expectedRanges)
+        foreach (TextRange expectedRange in expectedRanges)
         {
-            var actualRange = await _findAndReplaceForm.FindNextAsync(false, false, null);
+            TextRange? actualRange = await _findAndReplaceForm.FindNextAsync(false, false, null);
 
             AssertTextRange(expectedRange, actualRange!);
         }
@@ -240,8 +241,8 @@ public class FindAndReplaceFormTests : IDisposable
         }
 
         // Assert text selected
-        var actualSelection =
-            _textEditorControl.ActiveTextAreaControl.SelectionManager.SelectionCollection.Single();
+        ISelection actualSelection =
+            SelectionManager.SelectionCollection.Single();
         actualSelection.Offset.Should().Be(expectedRange.Offset);
         actualSelection.Length.Should().Be(expectedRange.Length);
 

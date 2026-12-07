@@ -21,7 +21,7 @@ public class ConfigSection : IConfigSection
     {
         _configKeys = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
 
-        var slashIndex = name.IndexOf('\"');
+        int slashIndex = name.IndexOf('\"');
 
         if (slashIndex != -1)
         {
@@ -39,7 +39,7 @@ public class ConfigSection : IConfigSection
         else
         {
             // [section.subsection] case insensitive
-            var subSectionIndex = name.IndexOf('.');
+            int subSectionIndex = name.IndexOf('.');
 
             if (subSectionIndex < 1)
             {
@@ -87,7 +87,7 @@ public class ConfigSection : IConfigSection
 
     public void AddValue(string key, string value)
     {
-        if (!_configKeys.TryGetValue(key, out var list))
+        if (!_configKeys.TryGetValue(key, out List<string>? list))
         {
             list = [];
             _configKeys[key] = list;
@@ -98,7 +98,7 @@ public class ConfigSection : IConfigSection
 
     public string GetValue(string key, string defaultValue)
     {
-        if (_configKeys.TryGetValue(key, out var list))
+        if (_configKeys.TryGetValue(key, out List<string>? list))
         {
             if (list.Count > 0)
             {
@@ -111,12 +111,12 @@ public class ConfigSection : IConfigSection
 
     public IReadOnlyList<string> GetValues(string key)
     {
-        return _configKeys.TryGetValue(key, out var configKey) ? configKey : [];
+        return _configKeys.TryGetValue(key, out List<string>? configKey) ? configKey : [];
     }
 
     public bool Equals(IConfigSection other)
     {
-        var sc = SubSectionCaseSensitive
+        StringComparison sc = SubSectionCaseSensitive
             ? StringComparison.Ordinal
             : StringComparison.OrdinalIgnoreCase;
 
@@ -126,10 +126,10 @@ public class ConfigSection : IConfigSection
 
     public override string ToString()
     {
-        var result = "[" + SectionName;
+        string result = "[" + SectionName;
         if (!string.IsNullOrEmpty(SubSection))
         {
-            var escSubSection = SubSection.Replace("\"", "\\\"");
+            string escSubSection = SubSection.Replace("\"", "\\\"");
             escSubSection = escSubSection.Replace("\\", "\\\\");
 
             if (!SubSectionCaseSensitive)
@@ -149,11 +149,11 @@ public static class ConfigSectionExt
 {
     public static bool GetValueAsBool(this IConfigSection section, string name, bool defaultValue)
     {
-        var result = defaultValue;
+        bool result = defaultValue;
 
         if (section.HasValue(name))
         {
-            var value = section.GetValue(name);
+            string value = section.GetValue(name);
             if (!bool.TryParse(value, out result))
             {
                 Trace.WriteLine(

@@ -1,7 +1,7 @@
 ﻿using GitExtensions.Extensibility.Git;
 using GitUI.UserControls.RevisionGrid.Graph;
 
-namespace GitUI.AvaloniaTests;
+namespace GitUITests.UserControls.RevisionGrid.Graph;
 
 public class RevisionGraphRowTests
 {

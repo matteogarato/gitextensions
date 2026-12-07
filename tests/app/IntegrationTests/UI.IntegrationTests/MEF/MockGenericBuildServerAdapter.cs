@@ -13,9 +13,9 @@ namespace UITests.MEF;
 [PartCreationPolicy(CreationPolicy.NonShared)]
 internal class MockGenericBuildServerAdapter : IBuildServerAdapter
 {
-    string IBuildServerAdapter.UniqueKey { get; } = null!;
+    public string UniqueKey { get; } = null!;
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
     }
 
@@ -24,7 +24,7 @@ internal class MockGenericBuildServerAdapter : IBuildServerAdapter
         throw new NotImplementedException();
     }
 
-    IObservable<BuildInfo> IBuildServerAdapter.GetRunningBuilds(IScheduler scheduler)
+    public IObservable<BuildInfo> GetRunningBuilds(IScheduler scheduler)
     {
         throw new NotImplementedException();
     }

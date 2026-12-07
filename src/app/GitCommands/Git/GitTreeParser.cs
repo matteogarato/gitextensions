@@ -59,9 +59,9 @@ public sealed partial class GitTreeParser : IGitTreeParser
             yield break;
         }
 
-        foreach (var (beginning, length) in tree.LazySplitRanges('\0', StringSplitOptions.RemoveEmptyEntries))
+        foreach ((int beginning, int length) in tree.LazySplitRanges('\0', StringSplitOptions.RemoveEmptyEntries))
         {
-            var match = TreeLineRegex.Match(tree, beginning, length);
+            Match match = TreeLineRegex.Match(tree, beginning, length);
             if (match.Success)
             {
                 yield return ParseSingleFromSuccessfulMatch(match);
@@ -76,7 +76,7 @@ public sealed partial class GitTreeParser : IGitTreeParser
             return null;
         }
 
-        var match = TreeLineRegex.Match(rawItem);
+        Match match = TreeLineRegex.Match(rawItem);
         return match.Success ? ParseSingleFromSuccessfulMatch(match) : null;
     }
 
@@ -87,9 +87,9 @@ public sealed partial class GitTreeParser : IGitTreeParser
             yield break;
         }
 
-        foreach ((var beginning, var length) in tree.LazySplitRanges('\0', StringSplitOptions.RemoveEmptyEntries))
+        foreach ((int beginning, int length) in tree.LazySplitRanges('\0', StringSplitOptions.RemoveEmptyEntries))
         {
-            var match = LsFilesLineRegex.Match(tree, beginning, length);
+            Match match = LsFilesLineRegex.Match(tree, beginning, length);
             if (match.Success)
             {
                 yield return ParseSingleLsFromSuccessfulMatch(match);
@@ -99,9 +99,9 @@ public sealed partial class GitTreeParser : IGitTreeParser
 
     private static GitItem ParseSingleFromSuccessfulMatch(Match match)
     {
-        var mode = int.Parse(match.Groups["mode"].ValueSpan);
-        var objectId = ObjectId.Parse(match.Groups["objectid"].ValueSpan);
-        var name = match.Groups["name"].Value;
+        int mode = int.Parse(match.Groups["mode"].ValueSpan);
+        ObjectId objectId = ObjectId.Parse(match.Groups["objectid"].ValueSpan);
+        string name = match.Groups["name"].Value;
 
         Enum.TryParse(match.Groups["type"].ValueSpan, true, out GitObjectType type);
 
@@ -110,11 +110,11 @@ public sealed partial class GitTreeParser : IGitTreeParser
 
     private static GitItem ParseSingleLsFromSuccessfulMatch(Match match)
     {
-        var mode = int.Parse(match.Groups["mode"].ValueSpan);
-        var objectId = ObjectId.Parse(match.Groups["objectid"].ValueSpan);
-        var name = match.Groups["name"].Value;
+        int mode = int.Parse(match.Groups["mode"].ValueSpan);
+        ObjectId objectId = ObjectId.Parse(match.Groups["objectid"].ValueSpan);
+        string name = match.Groups["name"].Value;
 
-        var type = mode == 160000
+        GitObjectType type = mode == 160000
             ? GitObjectType.Commit
             : mode == 040000
                 ? GitObjectType.Tree

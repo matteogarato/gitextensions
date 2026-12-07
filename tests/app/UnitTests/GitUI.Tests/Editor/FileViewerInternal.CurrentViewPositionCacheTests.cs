@@ -1,6 +1,7 @@
 ﻿using GitUI.Editor;
 using GitUI.Editor.Diff;
-using ICSharpCode.TextEditor;
+using ICSharpCode.TextEditor.Document;
+using ICSharpCode.TextEditor.Gui;
 
 namespace GitUITests.Editor;
 
@@ -16,7 +17,7 @@ public class CurrentViewPositionCacheTests : IDisposable
         _viewPositionCache = new FileViewerInternal.CurrentViewPositionCache(_fileViewerInternal);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _fileViewerInternal.Dispose();
     }
@@ -26,7 +27,7 @@ public class CurrentViewPositionCacheTests : IDisposable
     [InlineData("a")]
     public void Capture_should_not_change_capture_if_less_then_two_lines(string? text)
     {
-        var test = _viewPositionCache.GetTestAccessor();
+        FileViewerInternal.CurrentViewPositionCache.TestAccessor test = _viewPositionCache.GetTestAccessor();
 
         FileViewerInternal.ViewPosition existingViewPosition = new()
         {
@@ -45,7 +46,7 @@ public class CurrentViewPositionCacheTests : IDisposable
     [StaFact]
     public void Capture_should_capture_current_position_if_ShowLineNumbers_true_start()
     {
-        var test = _viewPositionCache.GetTestAccessor();
+        FileViewerInternal.CurrentViewPositionCache.TestAccessor test = _viewPositionCache.GetTestAccessor();
         test.TextEditor.ShowLineNumbers = true;
         test.TextEditor.Text = "a\r\nb\r\nc\r\n";
 
@@ -63,7 +64,7 @@ public class CurrentViewPositionCacheTests : IDisposable
     [StaFact]
     public void Capture_should_capture_current_position_if_ShowLineNumbers_true_scrolled()
     {
-        var test = _viewPositionCache.GetTestAccessor();
+        FileViewerInternal.CurrentViewPositionCache.TestAccessor test = _viewPositionCache.GetTestAccessor();
         test.TextEditor.ShowLineNumbers = true;
         test.TextEditor.Text =
             "a\r\nb\r\nc\r\nd\r\ne\r\nf\r\ng\r\nh\r\ni\r\nj\r\nk\r\nl\r\nm\r\nn\r\no\r\np\r\nr\r\ns\r\nt\r\nu\r\nv\r\nw\r\nx\r\ny\r\nz\r\n0\r\n1\r\n2\r\n3\r\n4\r\n5\r\n6\r\n7\r\n8\r\n9\r\n0";
@@ -85,11 +86,11 @@ public class CurrentViewPositionCacheTests : IDisposable
     [StaFact]
     public void Capture_should_capture_current_position_if_ShowLineNumbers_false_without_margin()
     {
-        var test = _viewPositionCache.GetTestAccessor();
+        FileViewerInternal.CurrentViewPositionCache.TestAccessor test = _viewPositionCache.GetTestAccessor();
         test.TextEditor.ShowLineNumbers = false;
         test.TextEditor.Text =
             "a\r\nb\r\nc\r\nd\r\ne\r\nf\r\ng\r\nh\r\ni\r\nj\r\nk\r\nl\r\nm\r\nn\r\no\r\np\r\nr\r\ns\r\nt\r\nu\r\nv\r\nw\r\nx\r\ny\r\nz\r\n0\r\n1\r\n2\r\n3\r\n4\r\n5\r\n6\r\n7\r\n8\r\n9\r\n0";
-        test.TextEditor.ActiveTextAreaControl.TextArea.TextView.DrawingPosition = new Rectangle(0, 0, 100, 100);
+        AbstractMargin.DrawingPosition = new Rectangle(0, 0, 100, 100);
         test.TextEditor.ActiveTextAreaControl.TextArea.Caret.Line = 23;
         test.TextEditor.ActiveTextAreaControl.TextArea.ScrollToCaret();
         test.TextEditor.ActiveTextAreaControl.TextArea.TextView.SetFirstVisibleLine(22);
@@ -109,15 +110,15 @@ public class CurrentViewPositionCacheTests : IDisposable
     public void
         Capture_should_capture_current_position_and_calculate_active_line_if_ShowLineNumbers_false_with_line_margin()
     {
-        var test = _viewPositionCache.GetTestAccessor();
+        FileViewerInternal.CurrentViewPositionCache.TestAccessor test = _viewPositionCache.GetTestAccessor();
         test.TextEditor.ShowLineNumbers = false;
         test.TextEditor.Text = Given.GitDiff;
-        test.TextEditor.ActiveTextAreaControl.TextArea.TextView.DrawingPosition = new Rectangle(0, 0, 100, 100);
+        AbstractMargin.DrawingPosition = new Rectangle(0, 0, 100, 100);
         test.TextEditor.ActiveTextAreaControl.TextArea.Caret.Line = 19;
         test.TextEditor.ActiveTextAreaControl.TextArea.ScrollToCaret();
         test.TextEditor.ActiveTextAreaControl.TextArea.TextView.SetFirstVisibleLine(18);
         test.LineNumberControl = new DiffViewerLineNumberControl(test.TextEditor.ActiveTextAreaControl.TextArea);
-        var result = DiffLineNumAnalyzer.Analyze(test.TextEditor.Text, [], false);
+        DiffLinesInfo result = DiffLineNumAnalyzer.Analyze(test.TextEditor.Text, [], false);
         test.LineNumberControl.DisplayLineNum(result, true);
 
         _viewPositionCache.GetTestAccessor().SetCurrentIdentification("dummy");
@@ -140,10 +141,10 @@ public class CurrentViewPositionCacheTests : IDisposable
     [StaFact]
     public void Restore_should_restore_current_position()
     {
-        var test = _viewPositionCache.GetTestAccessor();
-        var text = Given.GitDiff;
+        FileViewerInternal.CurrentViewPositionCache.TestAccessor test = _viewPositionCache.GetTestAccessor();
+        string text = Given.GitDiff;
         test.TextEditor.Text = text;
-        test.TextEditor.ActiveTextAreaControl.TextArea.TextView.DrawingPosition = new Rectangle(0, 0, 100, 100);
+        AbstractMargin.DrawingPosition = new Rectangle(0, 0, 100, 100);
         test.TextEditor.ShowLineNumbers = false;
 
         FileViewerInternal.ViewPosition existingViewPosition = new()
@@ -225,7 +226,7 @@ public class CurrentViewPositionCacheTests : IDisposable
         test.TextEditor.ActiveTextAreaControl.TextArea.Caret.Position.Should().Be(existingViewPosition.CaretPosition,
             "the captured position should not be reset by null identification");
 
-        var text2 = "dummy text\ndummy";
+        string text2 = "dummy text\ndummy";
         _viewPositionCache.Capture();
         test.LineNumberControl.Clear();
         highlightService = new PatchHighlightService(ref text2, true, test.LineNumberControl);

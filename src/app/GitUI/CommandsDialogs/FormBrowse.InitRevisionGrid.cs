@@ -1,6 +1,5 @@
 ﻿using GitCommands.Settings;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitUI.Properties;
 
@@ -16,7 +15,7 @@ partial class FormBrowse
 
         RevisionGridControl.IndexWatcher.Changed += (_, args) =>
         {
-            var indexChanged = args.IsIndexChanged;
+            bool indexChanged = args.IsIndexChanged;
             this.InvokeAndForget(() =>
                 RefreshButton.Image = indexChanged && AppSettings.ShowGitStatusInBrowseToolbar &&
                                       Module.IsValidGitWorkingDir()
@@ -33,7 +32,7 @@ partial class FormBrowse
 
             // PathFilter is a free text field and may contain wildcards, quoting is optional.
             // This is will adjust the string at least for paths added from context menus.
-            var path = e.PathFilter;
+            string? path = e.PathFilter;
             if (path?.Length is > 1 && path[0] == '"' && path[^1] == '"')
             {
                 path = path[1..^1];
@@ -41,13 +40,13 @@ partial class FormBrowse
 
             if (!string.IsNullOrWhiteSpace(path))
             {
-                var relativePath = RelativePath.From(path);
+                RelativePath relativePath = RelativePath.From(path);
                 revisionDiff.FallbackFollowedFile = relativePath;
                 fileTree.FallbackFollowedFile = relativePath;
             }
         };
 
-        var firstTimeInFileHistoryMode = isFileHistoryMode;
+        bool firstTimeInFileHistoryMode = isFileHistoryMode;
         RevisionGridControl.RevisionsLoading += (sender, e) =>
         {
             // Open diff in "filehistory" mode
@@ -89,15 +88,15 @@ partial class FormBrowse
 
         RevisionGridControl.ToggledBetweenArtificialAndHeadCommits += (s, e) =>
         {
-            if (!revisionDiff.Visible)
+            switch (revisionDiff.Visible)
             {
-                CommitInfoTabControl.SelectedTab = DiffTabPage;
-            }
-
-            if (revisionDiff.Visible)
-            {
-                // force focus of file list
-                revisionDiff.SwitchFocus(false);
+                case false:
+                    CommitInfoTabControl.SelectedTab = DiffTabPage;
+                    break;
+                case true:
+                    // force focus of file list
+                    revisionDiff.SwitchFocus(false);
+                    break;
             }
         };
 

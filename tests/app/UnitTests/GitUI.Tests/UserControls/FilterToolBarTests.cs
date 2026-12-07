@@ -31,7 +31,7 @@ public class FilterToolBarTests : IDisposable
         _filterToolBar.Bind(() => _gitModule, _revisionGridFilter);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _filterToolBar.Dispose();
         AppSettings.ShowOnlyFirstParent = _originalShowOnlyFirstParent;
@@ -234,7 +234,7 @@ public class FilterToolBarTests : IDisposable
     [InlineData(true)]
     public void ShowOnlyFirstParent_should_be_bound_via_FilterChanged(bool settingValue)
     {
-        var original = AppSettings.ShowOnlyFirstParent;
+        bool original = AppSettings.ShowOnlyFirstParent;
         try
         {
             AppSettings.ShowOnlyFirstParent = settingValue;

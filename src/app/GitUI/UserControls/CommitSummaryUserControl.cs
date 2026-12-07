@@ -23,7 +23,6 @@ public partial class CommitSummaryUserControl : GitExtensionsControl
     private readonly TranslationString _notAvailable = new("n/a");
     private readonly Color _tagsBackColor = Color.LightSteelBlue.AdaptBackColor();
     private readonly string _tagsCaption;
-    private GitRevision? _revision;
 
     public CommitSummaryUserControl()
     {
@@ -46,10 +45,10 @@ public partial class CommitSummaryUserControl : GitExtensionsControl
     /// </summary>
     public GitRevision? Revision
     {
-        get => _revision;
+        get;
         set
         {
-            _revision = value;
+            field = value;
 
             labelAuthorCaption.Text = ResourceManager.TranslatedStrings.Author + ":";
             labelDateCaption.Text = ResourceManager.TranslatedStrings.CommitDate + ":";
@@ -69,7 +68,7 @@ public partial class CommitSummaryUserControl : GitExtensionsControl
                     labelTags.BackColor = _tagsBackColor;
                     labelTags.SetForeColorForBackColor();
                     labelTags.Font = new Font(labelTags.Font, FontStyle.Bold);
-                    var tagListStr = string.Join(", ", tagList.Select(h => h.LocalName))
+                    string tagListStr = string.Join(", ", tagList.Select(h => h.LocalName))
                         .ShortenTo(_maxBranchTagLength);
                     labelTags.Text = tagListStr;
                 }
@@ -84,7 +83,7 @@ public partial class CommitSummaryUserControl : GitExtensionsControl
                     labelBranches.BackColor = _branchesBackColor;
                     labelBranches.SetForeColorForBackColor();
                     labelBranches.Font = new Font(labelBranches.Font, FontStyle.Bold);
-                    var branchesListStr = string.Join(", ", branchesList.Select(h => h.LocalName))
+                    string branchesListStr = string.Join(", ", branchesList.Select(h => h.LocalName))
                         .ShortenTo(_maxBranchTagLength);
                     labelBranches.Text = branchesListStr;
                 }

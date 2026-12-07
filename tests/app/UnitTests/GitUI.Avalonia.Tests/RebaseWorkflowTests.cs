@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
@@ -17,7 +18,7 @@ public sealed class RebaseWorkflowTests
     [Fact]
     public void Validate_should_reject_detached_head_and_empty_target()
     {
-        var module = Substitute.For<IGitModule>();
+        IGitModule module = Substitute.For<IGitModule>();
         module.GetSelectedBranch(true).Returns(string.Empty);
 
         RebaseWorkflow.Validate(module, "main").Should().Be(TranslatedStrings.RebaseDetachedHeadError);
@@ -29,7 +30,7 @@ public sealed class RebaseWorkflowTests
     [Fact]
     public void Validate_should_reject_current_branch_and_running_operations()
     {
-        var module = Substitute.For<IGitModule>();
+        IGitModule module = Substitute.For<IGitModule>();
         module.GetSelectedBranch(true).Returns("feature");
 
         RebaseWorkflow.Validate(module, "feature").Should().Be(TranslatedStrings.RebaseSameBranchError);
@@ -68,7 +69,8 @@ public sealed class RebaseWorkflowTests
             .Should().Contain("--rebase-merges");
         RebaseWorkflow.BuildRebase(configuration with { PreserveMerges = true, SupportRebaseMerges = false }).ToString()
             .Should().Contain("--preserve-merges");
-        RebaseWorkflow.BuildRebase(configuration with { IgnoreDate = true }).ToString().Should().Contain("--ignore-date");
+        RebaseWorkflow.BuildRebase(configuration with { IgnoreDate = true }).ToString().Should()
+            .Contain("--ignore-date");
         RebaseWorkflow.BuildRebase(configuration with { CommitterDateIsAuthorDate = true }).ToString()
             .Should().Contain("--committer-date-is-author-date");
 
@@ -95,12 +97,13 @@ public sealed class RebaseWorkflowTests
         try
         {
             Task<RebaseConfiguration?> result = dialog.ShowDialog<RebaseConfiguration?>(owner);
-            var controls = dialog.GetVisualDescendants().ToArray();
-            var interactive = controls.OfType<CheckBox>().Single(control => control.Name == "chkInteractive");
-            var merges = controls.OfType<CheckBox>().Single(control => control.Name == "chkPreserveMerges");
-            var ignoreDate = controls.OfType<CheckBox>().Single(control => control.Name == "chkIgnoreDate");
-            var committerDate = controls.OfType<CheckBox>().Single(control => control.Name == "chkCommitterDate");
-            var rebase = controls.OfType<Button>().Single(control => Equals(control.Content, TranslatedStrings.RebaseExecute));
+            Visual[] controls = dialog.GetVisualDescendants().ToArray();
+            CheckBox interactive = controls.OfType<CheckBox>().Single(control => control.Name == "chkInteractive");
+            CheckBox merges = controls.OfType<CheckBox>().Single(control => control.Name == "chkPreserveMerges");
+            CheckBox ignoreDate = controls.OfType<CheckBox>().Single(control => control.Name == "chkIgnoreDate");
+            CheckBox committerDate = controls.OfType<CheckBox>().Single(control => control.Name == "chkCommitterDate");
+            Button rebase = controls.OfType<Button>()
+                .Single(control => Equals(control.Content, TranslatedStrings.RebaseExecute));
 
             interactive.IsChecked = true;
             merges.IsEnabled.Should().BeFalse();
@@ -121,7 +124,7 @@ public sealed class RebaseWorkflowTests
             rebase.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             RebaseConfiguration selected = await result
-                ?? throw new InvalidOperationException("Rebase options were not returned.");
+                                           ?? throw new InvalidOperationException("Rebase options were not returned.");
             selected.CommitterDateIsAuthorDate.Should().BeTrue();
             selected.IgnoreDate.Should().BeFalse();
             selected.Interactive.Should().BeFalse();
@@ -147,13 +150,13 @@ public sealed class RebaseWorkflowTests
         try
         {
             Task<RebaseConfiguration?> result = dialog.ShowDialog<RebaseConfiguration?>(owner);
-            var controls = dialog.GetVisualDescendants().ToArray();
+            Visual[] controls = dialog.GetVisualDescendants().ToArray();
             controls.OfType<CheckBox>().Single(control => control.Name == optionName).IsChecked = true;
             controls.OfType<Button>().Single(control => Equals(control.Content, TranslatedStrings.RebaseExecute))
                 .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             RebaseConfiguration selected = await result
-                ?? throw new InvalidOperationException("Rebase options were not returned.");
+                                           ?? throw new InvalidOperationException("Rebase options were not returned.");
             RebaseWorkflow.BuildRebase(selected).ToString().Should().Contain(expectedOption);
         }
         finally
@@ -166,7 +169,7 @@ public sealed class RebaseWorkflowTests
     [Fact]
     public void BuildRebase_should_preserve_merge_topology_with_real_git()
     {
-        var directory = Path.Combine(Path.GetTempPath(), $"ge-rebase-merges-{Guid.NewGuid():N}");
+        string directory = Path.Combine(Path.GetTempPath(), $"ge-rebase-merges-{Guid.NewGuid():N}");
         Directory.CreateDirectory(directory);
         try
         {
@@ -185,7 +188,7 @@ public sealed class RebaseWorkflowTests
             Git(directory, "commit -q --allow-empty -m target");
             Git(directory, "checkout -q feature");
 
-            RebaseConfiguration configuration = new("main", false, false, false, null, PreserveMerges: true);
+            RebaseConfiguration configuration = new("main", false, false, false, null, true);
             Git(directory, RebaseWorkflow.BuildRebase(configuration).ToString());
 
             Git(directory, "merge-base --is-ancestor main HEAD");
@@ -203,7 +206,7 @@ public sealed class RebaseWorkflowTests
     [InlineData(false)]
     public void BuildRebase_should_apply_date_options_with_real_git(bool ignoreDate)
     {
-        var directory = Path.Combine(Path.GetTempPath(), $"ge-rebase-date-{Guid.NewGuid():N}");
+        string directory = Path.Combine(Path.GetTempPath(), $"ge-rebase-date-{Guid.NewGuid():N}");
         Directory.CreateDirectory(directory);
         try
         {
@@ -247,7 +250,7 @@ public sealed class RebaseWorkflowTests
     [Fact]
     public void BuildRebase_should_rebase_range_commits_onto_the_selected_branch()
     {
-        var directory = Path.Combine(Path.GetTempPath(), $"ge-rebase-range-{Guid.NewGuid():N}");
+        string directory = Path.Combine(Path.GetTempPath(), $"ge-rebase-range-{Guid.NewGuid():N}");
         Directory.CreateDirectory(directory);
         try
         {
@@ -286,7 +289,7 @@ public sealed class RebaseWorkflowTests
         }
         finally
         {
-            foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+            foreach (string file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
             {
                 File.SetAttributes(file, FileAttributes.Normal);
             }
@@ -307,7 +310,7 @@ public sealed class RebaseWorkflowTests
     [Fact]
     public void BuildRebase_and_BuildEditTodo_and_BuildAbort_should_rebase_and_restore_conflicted_repository()
     {
-        var directory = Path.Combine(Path.GetTempPath(), $"ge-rebase-{Guid.NewGuid():N}");
+        string directory = Path.Combine(Path.GetTempPath(), $"ge-rebase-{Guid.NewGuid():N}");
         Directory.CreateDirectory(directory);
         try
         {
@@ -321,7 +324,7 @@ public sealed class RebaseWorkflowTests
             Git(directory, "checkout -q feature");
             File.WriteAllText(Path.Combine(directory, "conflict.txt"), "feature\n");
             Git(directory, "commit -q -am feature");
-            var featureHead = Git(directory, "rev-parse HEAD");
+            string featureHead = Git(directory, "rev-parse HEAD");
             Git(directory, "checkout -q main");
             File.WriteAllText(Path.Combine(directory, "conflict.txt"), "main\n");
             Git(directory, "commit -q -am main-change");
@@ -345,7 +348,7 @@ public sealed class RebaseWorkflowTests
         }
         finally
         {
-            foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+            foreach (string file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
             {
                 File.SetAttributes(file, FileAttributes.Normal);
             }
@@ -366,15 +369,15 @@ public sealed class RebaseWorkflowTests
         };
         if (environmentVariables is not null)
         {
-            foreach ((var key, var value) in environmentVariables)
+            foreach ((string key, string value) in environmentVariables)
             {
                 startInfo.Environment[key] = value;
             }
         }
 
-        using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("Could not start git.");
-        var output = process.StandardOutput.ReadToEnd().Trim();
-        var error = process.StandardError.ReadToEnd().Trim();
+        using Process process = Process.Start(startInfo) ?? throw new InvalidOperationException("Could not start git.");
+        string output = process.StandardOutput.ReadToEnd().Trim();
+        string error = process.StandardError.ReadToEnd().Trim();
         process.WaitForExit();
         process.ExitCode.Should().Be(expectedExitCode, error);
         return output;

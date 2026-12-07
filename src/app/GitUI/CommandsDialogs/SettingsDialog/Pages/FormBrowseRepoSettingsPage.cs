@@ -1,6 +1,5 @@
 using GitCommands.Settings;
 using GitExtensions.Extensibility.Settings;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitUI.Hotkey;
 using GitUI.Shells;
@@ -31,7 +30,7 @@ public partial class FormBrowseRepoSettingsPage : SettingsPageWithHeader
         cboTerminal.DisplayMember = "Name";
         InitializeComplete();
         _shellProvider = serviceProvider.GetRequiredService<IShellProvider>();
-        var hotkey = serviceProvider.GetRequiredService<IHotkeySettingsManager>()
+        string hotkey = serviceProvider.GetRequiredService<IHotkeySettingsManager>()
             .LoadHotkeys(FormBrowse.HotkeySettingsName)
             .GetShortcutDisplay(FormBrowse.Command.FocusOutputHistoryAndToggleIfPanel);
         chkShowOutputHistoryAsTab.ToolTipText = string.Format(_outputHistoryTooltip.Text, hotkey);
@@ -62,9 +61,9 @@ public partial class FormBrowseRepoSettingsPage : SettingsPageWithHeader
         AppSettings.ShowFindInCommitFilesGitGrep.Value = chkShowFindInCommitFilesGitGrep.Checked;
         AppSettings.ShowRevisionGridTooltips.Value = chkShowRevisionGridTooltip.Checked;
 
-        var outputHistoryDepth = (int)_NO_TRANSLATE_OutputHistoryDepth.Value;
-        var changed = AppSettings.ShowOutputHistoryAsTab.Value != chkShowOutputHistoryAsTab.Checked ||
-                      AppSettings.OutputHistoryDepth.Value != outputHistoryDepth;
+        int outputHistoryDepth = (int)_NO_TRANSLATE_OutputHistoryDepth.Value;
+        bool changed = AppSettings.ShowOutputHistoryAsTab.Value != chkShowOutputHistoryAsTab.Checked ||
+                       AppSettings.OutputHistoryDepth.Value != outputHistoryDepth;
         if (changed)
         {
             AppSettings.ShowOutputHistoryAsTab.Value = chkShowOutputHistoryAsTab.Checked;
@@ -89,7 +88,7 @@ public partial class FormBrowseRepoSettingsPage : SettingsPageWithHeader
         _NO_TRANSLATE_OutputHistoryDepth.Value = Math.Clamp(AppSettings.OutputHistoryDepth.Value,
             _NO_TRANSLATE_OutputHistoryDepth.Minimum, _NO_TRANSLATE_OutputHistoryDepth.Maximum);
 
-        foreach (var shell in _shellProvider.GetShells())
+        foreach (IShellDescriptor shell in _shellProvider.GetShells())
         {
             cboTerminal.Items.Add(shell);
 

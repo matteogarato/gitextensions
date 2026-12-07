@@ -4,7 +4,6 @@ using GitCommands.Git;
 using GitCommands.Submodules;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitUI.Properties;
 using GitUI.UserControls.RevisionGrid;
@@ -29,7 +28,7 @@ internal sealed class SubmoduleNode : Node
         // Extract submodule name and branch
         // e.g. Info.Text = "Externals/conemu-inside [no branch]"
         // Note that the branch portion won't be there if the user hasn't yet init'd + updated the submodule.
-        var pathAndBranch = Info.Text.Split(Delimiters.Space, 2);
+        string[] pathAndBranch = Info.Text.Split(Delimiters.Space, 2);
         Trace.Assert(pathAndBranch.Length >= 1);
         SubmoduleName = pathAndBranch[0].SubstringAfterLast('/'); // Remove path
         BranchText = pathAndBranch.Length == 2 ? " " + pathAndBranch[1] : "";
@@ -88,7 +87,7 @@ internal sealed class SubmoduleNode : Node
         if (IsCurrent)
         {
             // Get the current (most likely) selections from the grid
-            var revs = UiCommands.BrowseRepo?.GetSelectedRevisions() ?? [];
+            IReadOnlyList<GitRevision> revs = UiCommands.BrowseRepo?.GetSelectedRevisions() ?? [];
             selected = revs.Count > 0 ? revs[0].ObjectId : default;
             first = revs.Count > 1 ? revs[^1].ObjectId : default;
         }

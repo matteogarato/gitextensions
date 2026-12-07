@@ -15,7 +15,7 @@ public class BashShell : ShellDescriptor
         Name = ShellName;
         Icon = Images.GitForWindows;
 
-        if (PathUtil.TryFindShellPath(_gitBashExe, out var exePath))
+        if (PathUtil.TryFindShellPath(_gitBashExe, out string? exePath))
         {
             ExecutableName = _gitBashExe;
             ExecutablePath = exePath;
@@ -23,7 +23,7 @@ public class BashShell : ShellDescriptor
             // Try to find bash or sh below to set ExecutableCommandLine, as git-bash.exe cannot be connected to the built-in console.
         }
 
-        foreach (var shellExecutableName in new[] { _bashExe, _shExe })
+        foreach (string shellExecutableName in new[] { _bashExe, _shExe })
         {
             if (PathUtil.TryFindShellPath(shellExecutableName, out exePath))
             {
@@ -47,7 +47,7 @@ public class BashShell : ShellDescriptor
             DirectoryInfo directoryInfo = new(path);
             if (directoryInfo.Exists)
             {
-                var posixPath = "/" + directoryInfo.FullName.ToPosixPath().Remove(1, 1);
+                string posixPath = "/" + directoryInfo.FullName.ToPosixPath().Remove(1, 1);
                 return $"cd {posixPath.QuoteNe()}";
             }
         }

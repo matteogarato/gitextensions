@@ -45,7 +45,7 @@ public sealed partial class FormImpact : GitExtensionsFormBase
 
         if (lblAuthor.Visible)
         {
-            var data = Impact.GetAuthorInfo(author);
+            ImpactLoader.DataPoint data = Impact.GetAuthorInfo(author);
             lblAuthor.Text = string.Format(_authorCommits.Text, author, data.Commits, data.ChangedLines);
             pnlAuthorColor.BackColor = Impact.GetAuthorColor(author);
 

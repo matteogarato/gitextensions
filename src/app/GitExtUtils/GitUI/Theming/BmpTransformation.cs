@@ -19,11 +19,11 @@ public abstract class BmpTransformation(Bitmap bmp)
 
     public void Execute()
     {
-        var bmpData = bmp.LockBits(Rect, ImageLockMode.ReadWrite, _pixelFormat);
+        BitmapData bmpData = bmp.LockBits(Rect, ImageLockMode.ReadWrite, _pixelFormat);
 
         try
         {
-            var numBytes = bmpData.Stride * bmpData.Height;
+            int numBytes = bmpData.Stride * bmpData.Height;
             BgraValues = new byte[numBytes];
             Marshal.Copy(bmpData.Scan0, BgraValues, 0, numBytes);
 

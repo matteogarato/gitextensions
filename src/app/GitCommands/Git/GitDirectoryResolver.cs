@@ -64,8 +64,8 @@ public sealed class GitDirectoryResolver(IFileSystem fileSystem) : IGitDirectory
         }
 
         // Workaround for links to .git directories on WSL
-        var isWslLink = false;
-        var gitPath = Path.Join(repositoryPath, ".git");
+        bool isWslLink = false;
+        string gitPath = Path.Join(repositoryPath, ".git");
         if (fileSystem.File.Exists(gitPath))
         {
             const string gitdir = "gitdir:";
@@ -88,11 +88,11 @@ public sealed class GitDirectoryResolver(IFileSystem fileSystem) : IGitDirectory
                 // executable uses: a POSIX path for WSL git, a native Windows path otherwise.
                 // Do NOT convert to native separators before classifying, because
                 // GetWindowsPath() relies on the original POSIX form (e.g. "/mnt/c/..." or "/home/...").
-                var rawPath = line[gitdir.Length..].Trim();
+                string rawPath = line[gitdir.Length..].Trim();
 
                 // A fully qualified path (Windows drive path like "c:\..." or a UNC path like
                 // "\\wsl$\...") is already usable as-is once separators are normalized.
-                var nativePath = rawPath.ToNativePath();
+                string nativePath = rawPath.ToNativePath();
                 if (Path.IsPathFullyQualified(nativePath))
                 {
                     return nativePath.EnsureTrailingPathSeparator();

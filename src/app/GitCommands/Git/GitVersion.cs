@@ -47,7 +47,7 @@ public class GitVersion : IComparable<GitVersion>, IGitVersion
     {
         _fullVersionMoniker = Fix();
 
-        var numbers = GetNumbers();
+        IReadOnlyList<int> numbers = GetNumbers();
         _a = Get(numbers, 0);
         _b = Get(numbers, 1);
         _c = Get(numbers, 2);
@@ -173,7 +173,7 @@ public class GitVersion : IComparable<GitVersion>, IGitVersion
     /// <returns>A <see cref="GitVersion" />.</returns>
     public static IGitVersion CurrentVersion(IExecutable? gitExecutable = null)
     {
-        var gitIdentifiable = gitExecutable is null
+        string gitIdentifiable = gitExecutable is null
             ? AppSettings.GitCommand
             : string.IsNullOrWhiteSpace(gitExecutable.PrefixArguments)
                 ? gitExecutable.Command
@@ -182,7 +182,7 @@ public class GitVersion : IComparable<GitVersion>, IGitVersion
         // Lock version also over the git-version call; only one gitIdentifiable at a time.
         lock (_currentLock)
         {
-            if (_current.TryGetValue(gitIdentifiable, out var gitVersion) && !gitVersion.IsUnknown)
+            if (_current.TryGetValue(gitIdentifiable, out GitVersion? gitVersion) && !gitVersion.IsUnknown)
             {
                 return gitVersion;
             }
@@ -190,7 +190,7 @@ public class GitVersion : IComparable<GitVersion>, IGitVersion
             try
             {
                 gitExecutable ??= new Executable(gitIdentifiable);
-                var output = gitExecutable.GetOutput("--version");
+                string output = gitExecutable.GetOutput("--version");
                 gitVersion = new GitVersion(output);
                 _current[gitIdentifiable] = gitVersion;
 
@@ -238,19 +238,19 @@ public class GitVersion : IComparable<GitVersion>, IGitVersion
             return -1;
         }
 
-        var compareA = left._a.CompareTo(right._a);
+        int compareA = left._a.CompareTo(right._a);
         if (compareA != 0)
         {
             return compareA;
         }
 
-        var compareB = left._b.CompareTo(right._b);
+        int compareB = left._b.CompareTo(right._b);
         if (compareB != 0)
         {
             return compareB;
         }
 
-        var compareC = left._c.CompareTo(right._c);
+        int compareC = left._c.CompareTo(right._c);
         if (compareC != 0)
         {
             return compareC;

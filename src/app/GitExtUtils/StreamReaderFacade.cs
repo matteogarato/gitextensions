@@ -4,12 +4,12 @@ public sealed class StreamReaderFacade(StreamReader streamReader) : IStreamReade
 {
     private readonly StreamReader _streamReader = streamReader;
 
-    bool IStreamReader.EndOfStream
+    public bool EndOfStream
     {
         get => _streamReader.EndOfStream;
     }
 
-    ValueTask<int> IStreamReader.ReadAsync(Memory<char> buffer, CancellationToken cancellationToken)
+    public ValueTask<int> ReadAsync(Memory<char> buffer, CancellationToken cancellationToken)
     {
         return _streamReader.ReadAsync(buffer, cancellationToken);
     }

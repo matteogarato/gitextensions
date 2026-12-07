@@ -134,7 +134,7 @@ internal sealed class MenuCommand
 
     public void UnregisterMenuItems(IEnumerable<ToolStripMenuItem> items)
     {
-        foreach (var item in items)
+        foreach (ToolStripMenuItem item in items)
         {
             _registeredMenuItems.Remove(item);
         }
@@ -144,9 +144,9 @@ internal sealed class MenuCommand
     {
         if (IsCheckedFunc is not null)
         {
-            var isChecked = IsCheckedFunc();
+            bool isChecked = IsCheckedFunc();
 
-            foreach (var item in CollectionsMarshal.AsSpan(_registeredMenuItems))
+            foreach (ToolStripMenuItem item in CollectionsMarshal.AsSpan(_registeredMenuItems))
             {
                 item.Checked = isChecked;
             }
@@ -154,9 +154,9 @@ internal sealed class MenuCommand
 
         if (IsEnabledFunc is not null)
         {
-            var isEnabled = IsEnabledFunc();
+            bool isEnabled = IsEnabledFunc();
 
-            foreach (var item in CollectionsMarshal.AsSpan(_registeredMenuItems))
+            foreach (ToolStripMenuItem item in CollectionsMarshal.AsSpan(_registeredMenuItems))
             {
                 item.Enabled = isEnabled;
             }
@@ -165,7 +165,7 @@ internal sealed class MenuCommand
 
     public void UpdateMenuItemsShortcutKeyDisplayString()
     {
-        foreach (var item in CollectionsMarshal.AsSpan(_registeredMenuItems))
+        foreach (ToolStripMenuItem item in CollectionsMarshal.AsSpan(_registeredMenuItems))
         {
             item.ShortcutKeyDisplayString = ShortcutKeyDisplayString;
         }

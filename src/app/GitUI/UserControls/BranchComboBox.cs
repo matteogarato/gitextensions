@@ -44,7 +44,7 @@ public partial class BranchComboBox : GitExtensionsControl
     {
         if (_branchesToSelect is not null)
         {
-            branches.Items.AddRange(_branchesToSelect.ToArray());
+            branches.Items.AddRange([.. _branchesToSelect]);
         }
     }
 
@@ -57,7 +57,7 @@ public partial class BranchComboBox : GitExtensionsControl
 
         foreach (var branch in branches.Text.LazySplit(' ', StringSplitOptions.RemoveEmptyEntries))
         {
-            var gitHead = _branchesToSelect.FirstOrDefault(g => g.Name == branch);
+            IGitRef? gitHead = _branchesToSelect.FirstOrDefault(g => g.Name == branch);
             if (gitHead is null)
             {
                 MessageBoxes.Show(string.Format(_branchCheckoutError.Text, branch), TranslatedStrings.Error,
@@ -87,14 +87,14 @@ public partial class BranchComboBox : GitExtensionsControl
         Validates.NotNull(_branchesToSelect);
 
         using FormSelectMultipleBranches formSelectMultipleBranches = new(_branchesToSelect);
-        foreach (var branch in GetSelectedBranches())
+        foreach (IGitRef branch in GetSelectedBranches())
         {
             formSelectMultipleBranches.SelectBranch(branch.Name);
         }
 
         formSelectMultipleBranches.ShowDialog(this);
-        var branchesText = string.Empty;
-        foreach (var branch in formSelectMultipleBranches.GetSelectedBranches().Cast<GitRef>())
+        string branchesText = string.Empty;
+        foreach (GitRef branch in formSelectMultipleBranches.GetSelectedBranches().Cast<GitRef>())
         {
             if (!string.IsNullOrEmpty(branchesText))
             {

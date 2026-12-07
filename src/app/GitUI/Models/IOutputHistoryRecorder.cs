@@ -1,4 +1,4 @@
-namespace GitUI;
+namespace GitUI.Models;
 
 public interface IOutputHistoryRecorder
 {

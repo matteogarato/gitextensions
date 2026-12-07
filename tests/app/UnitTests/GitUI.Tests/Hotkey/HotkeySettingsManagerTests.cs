@@ -12,7 +12,7 @@ public class HotkeySettingsManagerTests
 
     public HotkeySettingsManagerTests()
     {
-        var scriptsManager = Substitute.For<IScriptsManager>();
+        IScriptsManager scriptsManager = Substitute.For<IScriptsManager>();
         scriptsManager.GetScripts().Returns([]);
 
         _settingsManager = new HotkeySettingsManager(scriptsManager);
@@ -23,19 +23,19 @@ public class HotkeySettingsManagerTests
     {
         // arrange
 
-        var defaultHotkeySettingsArray = CreateHotkeySettings(2);
-        var loadedHotkeySettingsArray = CreateHotkeySettings(2);
+        HotkeySettings[] defaultHotkeySettingsArray = CreateHotkeySettings(2);
+        HotkeySettings[] loadedHotkeySettingsArray = CreateHotkeySettings(2);
 
         HotkeySettingsManager.MergeIntoDefaultSettings(defaultHotkeySettingsArray, loadedHotkeySettingsArray);
-        var expected = CreateHotkeySettings(2);
+        HotkeySettings[] expected = CreateHotkeySettings(2);
 
         defaultHotkeySettingsArray.SequenceEqual(expected).Should().BeTrue();
     }
 
-    internal void SequenceEqualOnDifferentSettings()
+    internal static void SequenceEqualOnDifferentSettings()
     {
-        var defaultHotkeySettingsArray = CreateHotkeySettings(2);
-        var loadedHotkeySettingsArray = CreateHotkeySettings(2);
+        HotkeySettings[] defaultHotkeySettingsArray = CreateHotkeySettings(2);
+        HotkeySettings[] loadedHotkeySettingsArray = CreateHotkeySettings(2);
         loadedHotkeySettingsArray[0].Commands![0].KeyData = Keys.C;
 
         defaultHotkeySettingsArray.SequenceEqual(loadedHotkeySettingsArray).Should().BeFalse();
@@ -44,8 +44,8 @@ public class HotkeySettingsManagerTests
     [Fact]
     public void SequenceEqualOnEqualSettings()
     {
-        var defaultHotkeySettingsArray = CreateHotkeySettings(2);
-        var loadedHotkeySettingsArray = CreateHotkeySettings(2);
+        HotkeySettings[] defaultHotkeySettingsArray = CreateHotkeySettings(2);
+        HotkeySettings[] loadedHotkeySettingsArray = CreateHotkeySettings(2);
 
         defaultHotkeySettingsArray.SequenceEqual(loadedHotkeySettingsArray).Should().BeTrue();
     }
@@ -55,8 +55,8 @@ public class HotkeySettingsManagerTests
     {
         // arrange
 
-        var defaultHotkeySettingsArray = CreateHotkeySettings(2);
-        var loadedHotkeySettingsArray = CreateHotkeySettings(2);
+        HotkeySettings[] defaultHotkeySettingsArray = CreateHotkeySettings(2);
+        HotkeySettings[] loadedHotkeySettingsArray = CreateHotkeySettings(2);
         loadedHotkeySettingsArray[0].Commands![0].KeyData = Keys.C;
 
         HotkeySettingsManager.MergeIntoDefaultSettings(defaultHotkeySettingsArray, loadedHotkeySettingsArray);
@@ -69,12 +69,12 @@ public class HotkeySettingsManagerTests
     {
         // arrange
 
-        var defaultHotkeySettingsArray = CreateHotkeySettings(3);
-        var loadedHotkeySettingsArray = CreateHotkeySettings(2);
+        HotkeySettings[] defaultHotkeySettingsArray = CreateHotkeySettings(3);
+        HotkeySettings[] loadedHotkeySettingsArray = CreateHotkeySettings(2);
         loadedHotkeySettingsArray[1].Commands![1].KeyData = Keys.C;
 
         HotkeySettingsManager.MergeIntoDefaultSettings(defaultHotkeySettingsArray, loadedHotkeySettingsArray);
-        var expected = CreateHotkeySettings(3);
+        HotkeySettings[] expected = CreateHotkeySettings(3);
         expected[1].Commands![1].KeyData = loadedHotkeySettingsArray[1].Commands![1].KeyData;
 
         defaultHotkeySettingsArray.SequenceEqual(expected).Should().BeTrue();
@@ -83,7 +83,7 @@ public class HotkeySettingsManagerTests
     [Fact]
     public async Task Can_save_settings()
     {
-        var originalHotkeys = AppSettings.SerializedHotkeys;
+        string? originalHotkeys = AppSettings.SerializedHotkeys;
 
         try
         {

@@ -7,8 +7,6 @@ namespace GitUI.UserControls.Settings;
 
 public partial class SettingsLinkLabel : UserControl
 {
-    private ToolTipIcon _toolTipIcon;
-    private string? _toolTipText;
     private ToolTip? _tooltip;
 
     public SettingsLinkLabel()
@@ -27,7 +25,7 @@ public partial class SettingsLinkLabel : UserControl
                 ManualSectionSubfolder = "settings";
             }
 
-            var url = UserManual.UserManual.UrlFor(ManualSectionSubfolder, ManualSectionAnchorName);
+            string url = UserManual.UserManual.UrlFor(ManualSectionSubfolder, ManualSectionAnchorName);
             OsShellUtil.OpenUrlInDefaultBrowser(url);
         };
     }
@@ -71,24 +69,24 @@ public partial class SettingsLinkLabel : UserControl
 
     public string? ToolTipText
     {
-        get => _toolTipText;
+        get;
         set
         {
-            _toolTipText = value;
+            field = value;
             _tooltip ??= new ToolTip();
-            _tooltip.SetToolTip(linkLabel, _toolTipText);
-            _tooltip.SetToolTip(pictureBox, _toolTipText);
-            pictureBox.Visible = !string.IsNullOrEmpty(_toolTipText);
+            _tooltip.SetToolTip(linkLabel, field);
+            _tooltip.SetToolTip(pictureBox, field);
+            pictureBox.Visible = !string.IsNullOrEmpty(field);
         }
     }
 
     public ToolTipIcon ToolTipIcon
     {
-        get => _toolTipIcon;
+        get;
         set
         {
-            _toolTipIcon = value;
-            pictureBox.Image = _toolTipIcon switch
+            field = value;
+            pictureBox.Image = field switch
             {
                 ToolTipIcon.Warning => Resources.Warning,
                 ToolTipIcon.Information => Resources.information,

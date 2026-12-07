@@ -1,13 +1,10 @@
 ﻿using Avalonia.Controls;
 using GitCommands;
-using GitCommands.Git;
-using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Plugins;
 using GitExtensions.Extensibility.Settings;
 using GitExtensions.Shims.WinForms;
-using GitExtUtils;
 using GitUI.CommandsDialogs;
 using GitUI.HelperDialogs;
 using Image = GitExtensions.Shims.WinForms.Image;
@@ -38,7 +35,7 @@ public sealed class GitUiCommands : IGitUiCommands
 
     public IGitModule Module { get; }
 
-    IGitModule IGitUiCommands.Module
+    public IGitModule Module
     {
         get => Module;
     }
@@ -75,7 +72,7 @@ public sealed class GitUiCommands : IGitUiCommands
     public bool StartCommandLineProcessDialog(IWin32Window? owner, IGitCommand command)
     {
         // TODO(avalonia-port): use FormRemoteProcess for remote commands once it is ported.
-        var success = FormProcess.ShowDialog(owner, this, command.Arguments, Module.WorkingDir, null, true);
+        bool success = FormProcess.ShowDialog(owner, this, command.Arguments, Module.WorkingDir, null, true);
 
         if (success && command.ChangesRepoState)
         {
@@ -148,7 +145,7 @@ public sealed class GitUiCommands : IGitUiCommands
 #pragma warning disable CS0067 // The event is never used
     public event EventHandler<GitUiEventArgs>? PreCheckoutRevision;
 
-    event EventHandler<GitUiEventArgs>? IGitUiCommands.PreCheckoutRevision
+    public event EventHandler<GitUiEventArgs>? PreCheckoutRevision
     {
         add => PreCheckoutRevision += value;
         remove => PreCheckoutRevision -= value;
@@ -156,7 +153,7 @@ public sealed class GitUiCommands : IGitUiCommands
 
     public event EventHandler<GitUiPostActionEventArgs>? PostCheckoutRevision;
 
-    event EventHandler<GitUiPostActionEventArgs>? IGitUiCommands.PostCheckoutRevision
+    public event EventHandler<GitUiPostActionEventArgs>? PostCheckoutRevision
     {
         add => PostCheckoutRevision += value;
         remove => PostCheckoutRevision -= value;
@@ -164,7 +161,7 @@ public sealed class GitUiCommands : IGitUiCommands
 
     public event EventHandler<GitUiEventArgs>? PreCheckoutBranch;
 
-    event EventHandler<GitUiEventArgs>? IGitUiCommands.PreCheckoutBranch
+    public event EventHandler<GitUiEventArgs>? PreCheckoutBranch
     {
         add => PreCheckoutBranch += value;
         remove => PreCheckoutBranch -= value;
@@ -172,7 +169,7 @@ public sealed class GitUiCommands : IGitUiCommands
 
     public event EventHandler<GitUiPostActionEventArgs>? PostCheckoutBranch;
 
-    event EventHandler<GitUiPostActionEventArgs>? IGitUiCommands.PostCheckoutBranch
+    public event EventHandler<GitUiPostActionEventArgs>? PostCheckoutBranch
     {
         add => PostCheckoutBranch += value;
         remove => PostCheckoutBranch -= value;
@@ -180,7 +177,7 @@ public sealed class GitUiCommands : IGitUiCommands
 
     public event EventHandler<GitUiEventArgs>? PreCommit;
 
-    event EventHandler<GitUiEventArgs>? IGitUiCommands.PreCommit
+    public event EventHandler<GitUiEventArgs>? PreCommit
     {
         add => PreCommit += value;
         remove => PreCommit -= value;
@@ -188,7 +185,7 @@ public sealed class GitUiCommands : IGitUiCommands
 
     public event EventHandler<GitUiPostActionEventArgs>? PostCommit;
 
-    event EventHandler<GitUiPostActionEventArgs>? IGitUiCommands.PostCommit
+    public event EventHandler<GitUiPostActionEventArgs>? PostCommit
     {
         add => PostCommit += value;
         remove => PostCommit -= value;
@@ -196,7 +193,7 @@ public sealed class GitUiCommands : IGitUiCommands
 
     public event EventHandler<GitUiPostActionEventArgs>? PostEditGitIgnore;
 
-    event EventHandler<GitUiPostActionEventArgs>? IGitUiCommands.PostEditGitIgnore
+    public event EventHandler<GitUiPostActionEventArgs>? PostEditGitIgnore
     {
         add => PostEditGitIgnore += value;
         remove => PostEditGitIgnore -= value;
@@ -204,7 +201,7 @@ public sealed class GitUiCommands : IGitUiCommands
 
     public event EventHandler<GitUiPostActionEventArgs>? PostSettings;
 
-    event EventHandler<GitUiPostActionEventArgs>? IGitUiCommands.PostSettings
+    public event EventHandler<GitUiPostActionEventArgs>? PostSettings
     {
         add => PostSettings += value;
         remove => PostSettings -= value;
@@ -212,7 +209,7 @@ public sealed class GitUiCommands : IGitUiCommands
 
     public event EventHandler<GitUiPostActionEventArgs>? PostUpdateSubmodules;
 
-    event EventHandler<GitUiPostActionEventArgs>? IGitUiCommands.PostUpdateSubmodules
+    public event EventHandler<GitUiPostActionEventArgs>? PostUpdateSubmodules
     {
         add => PostUpdateSubmodules += value;
         remove => PostUpdateSubmodules -= value;
@@ -220,7 +217,7 @@ public sealed class GitUiCommands : IGitUiCommands
 
     public event EventHandler<GitUiEventArgs>? PostBrowseInitialize;
 
-    event EventHandler<GitUiEventArgs>? IGitUiCommands.PostBrowseInitialize
+    public event EventHandler<GitUiEventArgs>? PostBrowseInitialize
     {
         add => PostBrowseInitialize += value;
         remove => PostBrowseInitialize -= value;
@@ -234,14 +231,14 @@ public sealed class GitUiCommands : IGitUiCommands
     /// <summary>
     ///     listeners for changes being made to repository
     /// </summary>
-    event EventHandler<GitUiEventArgs>? IGitUiCommands.PostRepositoryChanged
+    public event EventHandler<GitUiEventArgs>? PostRepositoryChanged
     {
         add => PostRepositoryChanged += value;
         remove => PostRepositoryChanged -= value;
     }
 
     public event EventHandler<GitUiEventArgs>? PostRegisterPlugin;
-    event EventHandler<GitUiEventArgs>? IGitUiCommands.PostRegisterPlugin
+    public event EventHandler<GitUiEventArgs>? PostRegisterPlugin
     {
         add => PostRegisterPlugin += value;
         remove => PostRegisterPlugin -= value;
@@ -298,18 +295,16 @@ public sealed class GitUiCommands : IGitUiCommands
     public bool StartAddFilesDialog(IWin32Window? owner, string? addFiles = null)
     {
         AddFilesWindow dialog = new(this, addFiles);
-        if (owner is Window ownerWindow)
+        switch (owner)
         {
-            return ThreadHelper.JoinableTaskFactory.Run(async () => await dialog.ShowDialog<bool>(ownerWindow));
+            case Window ownerWindow:
+                return ThreadHelper.JoinableTaskFactory.Run(async () => await dialog.ShowDialog<bool>(ownerWindow));
+            case null:
+                dialog.Show();
+                return true;
+            default:
+                throw new ArgumentException("The add files dialog owner must be an Avalonia window.", nameof(owner));
         }
-
-        if (owner is null)
-        {
-            dialog.Show();
-            return true;
-        }
-
-        throw new ArgumentException("The add files dialog owner must be an Avalonia window.", nameof(owner));
     }
 
     public bool StartAddToGitIgnoreDialog(IWin32Window? owner, bool localExclude, params string[] filePattern)
@@ -336,18 +331,16 @@ public sealed class GitUiCommands : IGitUiCommands
         }
 
         ArchiveWindow dialog = new(this, revision, revision2, path);
-        if (owner is Window ownerWindow)
+        switch (owner)
         {
-            return ThreadHelper.JoinableTaskFactory.Run(async () => await dialog.ShowDialog<bool>(ownerWindow));
+            case Window ownerWindow:
+                return ThreadHelper.JoinableTaskFactory.Run(async () => await dialog.ShowDialog<bool>(ownerWindow));
+            case null:
+                dialog.Show();
+                return true;
+            default:
+                throw new ArgumentException("The archive dialog owner must be an Avalonia window.", nameof(owner));
         }
-
-        if (owner is null)
-        {
-            dialog.Show();
-            return true;
-        }
-
-        throw new ArgumentException("The archive dialog owner must be an Avalonia window.", nameof(owner));
     }
 
     public void StartBatchFileProcessDialog(string batchFile)
@@ -394,18 +387,16 @@ public sealed class GitUiCommands : IGitUiCommands
     public bool StartCleanupRepositoryDialog(IWin32Window? owner = null, string? path = null)
     {
         CleanupRepositoryWindow dialog = new(this, path);
-        if (owner is Window ownerWindow)
+        switch (owner)
         {
-            return ThreadHelper.JoinableTaskFactory.Run(async () => await dialog.ShowDialog<bool>(ownerWindow));
+            case Window ownerWindow:
+                return ThreadHelper.JoinableTaskFactory.Run(async () => await dialog.ShowDialog<bool>(ownerWindow));
+            case null:
+                dialog.Show();
+                return true;
+            default:
+                throw new ArgumentException("The cleanup dialog owner must be an Avalonia window.", nameof(owner));
         }
-
-        if (owner is null)
-        {
-            dialog.Show();
-            return true;
-        }
-
-        throw new ArgumentException("The cleanup dialog owner must be an Avalonia window.", nameof(owner));
     }
 
     public bool StartCloneDialog(IWin32Window? owner, string url,
@@ -423,18 +414,16 @@ public sealed class GitUiCommands : IGitUiCommands
             path => gitModuleChanged?.Invoke(
                 this,
                 new GitModuleEventArgs(new GitModule(this.GetRequiredService<IGitExecutorProvider>(), path))));
-        if (owner is Window ownerWindow)
+        switch (owner)
         {
-            return ThreadHelper.JoinableTaskFactory.Run(async () => await dialog.ShowDialog<bool>(ownerWindow));
+            case Window ownerWindow:
+                return ThreadHelper.JoinableTaskFactory.Run(async () => await dialog.ShowDialog<bool>(ownerWindow));
+            case null:
+                dialog.Show();
+                return true;
+            default:
+                throw new ArgumentException("The clone dialog owner must be an Avalonia window.", nameof(owner));
         }
-
-        if (owner is null)
-        {
-            dialog.Show();
-            return true;
-        }
-
-        throw new ArgumentException("The clone dialog owner must be an Avalonia window.", nameof(owner));
     }
 
     public void StartCloneForkFromHoster(IWin32Window? owner, IRepositoryHostPlugin gitHoster,
@@ -653,21 +642,23 @@ public sealed class GitUiCommands : IGitUiCommands
     public bool StartResolveConflictsDialog(IWin32Window? owner = null, bool offerCommit = true)
     {
         ConflictResolutionWindow dialog = new(Module, offerCommit);
-        if (owner is Window ownerWindow)
+        switch (owner)
         {
-            ThreadHelper.JoinableTaskFactory.Run(async () => await dialog.ShowDialog(ownerWindow));
-            if (dialog.ContinueRequested && ConflictWorkflow.BuildContinue(Module) is { } continueCommand)
-            {
-                StartGitCommandProcessDialog(owner, continueCommand);
-            }
-        }
-        else if (owner is null)
-        {
-            dialog.Show();
-        }
-        else
-        {
-            throw new ArgumentException("The conflict dialog owner must be an Avalonia window.", nameof(owner));
+            case Window ownerWindow:
+                {
+                    ThreadHelper.JoinableTaskFactory.Run(async () => await dialog.ShowDialog(ownerWindow));
+                    if (dialog.ContinueRequested && ConflictWorkflow.BuildContinue(Module) is { } continueCommand)
+                    {
+                        StartGitCommandProcessDialog(owner, continueCommand);
+                    }
+
+                    break;
+                }
+            case null:
+                dialog.Show();
+                break;
+            default:
+                throw new ArgumentException("The conflict dialog owner must be an Avalonia window.", nameof(owner));
         }
 
         return true;
@@ -738,18 +729,16 @@ public sealed class GitUiCommands : IGitUiCommands
     public bool StartVerifyDatabaseDialog(IWin32Window? owner = null)
     {
         VerifyRepositoryWindow dialog = new(this);
-        if (owner is Window ownerWindow)
+        switch (owner)
         {
-            return ThreadHelper.JoinableTaskFactory.Run(async () => await dialog.ShowDialog<bool>(ownerWindow));
+            case Window ownerWindow:
+                return ThreadHelper.JoinableTaskFactory.Run(async () => await dialog.ShowDialog<bool>(ownerWindow));
+            case null:
+                dialog.Show();
+                return true;
+            default:
+                throw new ArgumentException("The verify dialog owner must be an Avalonia window.", nameof(owner));
         }
-
-        if (owner is null)
-        {
-            dialog.Show();
-            return true;
-        }
-
-        throw new ArgumentException("The verify dialog owner must be an Avalonia window.", nameof(owner));
     }
 
     public bool StartViewPatchDialog(IWin32Window? owner, string? patchFile = null)
@@ -784,7 +773,7 @@ public sealed class GitUiCommands : IGitUiCommands
             ? StringComparison.OrdinalIgnoreCase
             : StringComparison.Ordinal;
         string targetPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(worktreePath));
-        var worktree = Module.GetWorktrees().FirstOrDefault(candidate =>
+        GitWorktree? worktree = Module.GetWorktrees().FirstOrDefault(candidate =>
             string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(candidate.Path)), targetPath, comparison));
         if (worktree is null || worktree.IsDeleted || !Directory.Exists(targetPath))
         {
@@ -832,7 +821,7 @@ public sealed class GitUiCommands : IGitUiCommands
         }
 
         string confirmation = $"{string.Format(TranslatedStrings.DeleteWorktreeConfirmation, targetPath)}"
-            + $"{Environment.NewLine}{Environment.NewLine}{TranslatedStrings.CannotBeUndone}";
+                              + $"{Environment.NewLine}{Environment.NewLine}{TranslatedStrings.CannotBeUndone}";
         if (MessageBoxes.Show(owner, confirmation, TranslatedStrings.DeleteWorktreeCaption, MessageBoxButtons.YesNo,
                 MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
         {

@@ -21,12 +21,12 @@ public static class WebBrowserEmulationMode
         }
 
         // FeatureControl settings are per-process
-        var appName = Path.GetFileName(Environment.ProcessPath);
+        string? appName = Path.GetFileName(Environment.ProcessPath);
 
         const string featureControlRegKey =
             @"HKEY_CURRENT_USER\Software\Microsoft\Internet Explorer\Main\FeatureControl\";
 
-        if (TryGetBrowserEmulationMode(out var emulationMode))
+        if (TryGetBrowserEmulationMode(out uint emulationMode))
         {
             try
             {
@@ -50,11 +50,11 @@ public static class WebBrowserEmulationMode
         try
         {
             int browserVersion;
-            using (var ieKey = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Internet Explorer",
+            using (RegistryKey? ieKey = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Internet Explorer",
                        RegistryKeyPermissionCheck.ReadSubTree,
                        RegistryRights.QueryValues))
             {
-                var version = ieKey!.GetValue("svcVersion");
+                object? version = ieKey!.GetValue("svcVersion");
                 if (version is null)
                 {
                     version = ieKey!.GetValue("Version");

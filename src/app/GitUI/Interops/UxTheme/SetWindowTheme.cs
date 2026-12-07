@@ -1,8 +1,8 @@
 using System.Runtime.InteropServices;
 
-namespace GitUI.Interops;
+namespace GitUI.Interops.UxTheme;
 
-internal static partial class NativeMethods
+internal static class NativeMethods
 {
     [DllImport(Libraries.UxTheme, ExactSpelling = true, CharSet = CharSet.Unicode)]
     private static extern unsafe int SetWindowTheme(IntPtr hWnd, char* pszSubAppName, char* pszSubIdList);

@@ -188,7 +188,7 @@ public sealed class GitStatusMonitor : IDisposable
         {
             ThreadHelper.AssertOnUIThread();
 
-            var prevStatus = _currentStatus;
+            GitStatusMonitorState prevStatus = _currentStatus;
             _currentStatus = value;
             switch (_currentStatus)
             {
@@ -237,7 +237,7 @@ public sealed class GitStatusMonitor : IDisposable
 
                 case GitStatusMonitorState.Running:
                     {
-                        if (prevStatus == GitStatusMonitorState.Inactive || prevStatus == GitStatusMonitorState.Running)
+                        if (prevStatus is GitStatusMonitorState.Inactive or GitStatusMonitorState.Running)
                         {
                             // Timer is already running, schedule a new command only if a command is not running,
                             // to avoid that many commands are started (and cancelled) if quickly switching Inactive/Running
@@ -340,7 +340,7 @@ public sealed class GitStatusMonitor : IDisposable
 
         void CommandsSourceGitUiCommandsChanged(object? sender, GitUiCommandsChangedEventArgs e)
         {
-            var oldCommands = e.OldCommands;
+            IGitUiCommands? oldCommands = e.OldCommands;
             if (oldCommands is not null)
             {
                 oldCommands.PreCheckoutBranch -= GitUiCommandsPreCheckout;
@@ -355,14 +355,14 @@ public sealed class GitStatusMonitor : IDisposable
 
         void CommandsSourceActivate(IGitUiCommandsSource sender)
         {
-            var newCommands = sender.UiCommands;
+            IGitUiCommands newCommands = sender.UiCommands;
             newCommands.PreCheckoutBranch += GitUiCommandsPreCheckout;
             newCommands.PreCheckoutRevision += GitUiCommandsPreCheckout;
             newCommands.PostCheckoutBranch += GitUiCommandsPostCheckout;
             newCommands.PostCheckoutRevision += GitUiCommandsPostCheckout;
             newCommands.PostRepositoryChanged += GitUiCommandsPostRepositoryChanged;
 
-            var module = newCommands.Module;
+            IGitModule module = newCommands.Module;
             StartWatchingChanges(module.WorkingDir, module.WorkingDirGitDir);
         }
 
@@ -390,7 +390,7 @@ public sealed class GitStatusMonitor : IDisposable
     {
         try
         {
-            var isValidGitDir = !string.IsNullOrEmpty(gitDirPath) && Directory.Exists(gitDirPath);
+            bool isValidGitDir = !string.IsNullOrEmpty(gitDirPath) && Directory.Exists(gitDirPath);
             if (!string.IsNullOrEmpty(workTreePath) && Directory.Exists(workTreePath) &&
                 (isValidGitDir || PathUtil.IsWslLink(gitDirPath)))
             {
@@ -453,7 +453,7 @@ public sealed class GitStatusMonitor : IDisposable
             CurrentStatus = GitStatusMonitorState.Running;
         }
 
-        var commandStartTime = Environment.TickCount;
+        int commandStartTime = Environment.TickCount;
         if (_nextUpdateTime - commandStartTime > 0)
         {
             return;
@@ -501,14 +501,14 @@ public sealed class GitStatusMonitor : IDisposable
         {
             try
             {
-                var cmd = Commands.GetAllChangedFiles(true, UntrackedFilesMode.Default, noLocks: noLocks);
-                var result = await module.GitExecutable.ExecuteAsync(cmd, cancellationToken: cancelToken);
+                ArgumentString cmd = Commands.GetAllChangedFiles(true, UntrackedFilesMode.Default, noLocks: noLocks);
+                ExecutionResult result = await module.GitExecutable.ExecuteAsync(cmd, cancellationToken: cancelToken);
 
                 if (result.ExitedSuccessfully && !ModuleHasChanged())
                 {
                     // Update callers also if cancelled, this is for the correct module
-                    var output = result.StandardOutput;
-                    var changedFiles = _getAllChangedFilesOutputParser.Parse(output);
+                    string output = result.StandardOutput;
+                    IReadOnlyList<GitItemStatus> changedFiles = GetAllChangedFilesOutputParser.Parse(output);
 
                     await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(cancelToken);
                     GitWorkingDirectoryStatusChanged?.Invoke(this,
@@ -561,9 +561,9 @@ public sealed class GitStatusMonitor : IDisposable
                         if (!ModuleHasChanged())
                         {
                             // Adjust the min time to next update
-                            var endTime = Environment.TickCount;
-                            var commandTime = endTime - commandStartTime;
-                            var minDelay = Math.Max(_minUpdateInterval, 2 * commandTime);
+                            int endTime = Environment.TickCount;
+                            int commandTime = endTime - commandStartTime;
+                            int minDelay = Math.Max(_minUpdateInterval, 2 * commandTime);
                             _nextEarliestTime = endTime + minDelay;
                             if (_nextUpdateTime - commandStartTime < _nextEarliestTime - commandStartTime)
                             {
@@ -595,9 +595,9 @@ public sealed class GitStatusMonitor : IDisposable
         lock (_statusSequenceLock)
         {
             // Enforce a minimal time between updates, to not update too frequently
-            var ticks = Environment.TickCount;
-            var currDelay = _nextUpdateTime - ticks;
-            var minDelay = Math.Max(delay, _nextEarliestTime - ticks);
+            int ticks = Environment.TickCount;
+            int currDelay = _nextUpdateTime - ticks;
+            int minDelay = Math.Max(delay, _nextEarliestTime - ticks);
             if (minDelay < currDelay)
             {
                 _nextUpdateTime = ticks + minDelay;
@@ -624,9 +624,9 @@ public sealed class GitStatusMonitor : IDisposable
                 return;
             }
 
-            var ticks = Environment.TickCount;
+            int ticks = Environment.TickCount;
             _nextEarliestTime = ticks + _minUpdateInterval;
-            var currDelay = _nextUpdateTime - ticks;
+            int currDelay = _nextUpdateTime - ticks;
             if (delay < currDelay)
             {
                 _nextUpdateTime = ticks + delay;

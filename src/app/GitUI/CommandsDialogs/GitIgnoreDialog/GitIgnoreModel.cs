@@ -32,32 +32,32 @@ public class GitIgnoreModel : Translate, IGitIgnoreDialogModel
         _fullPathResolver = new FullPathResolver(() => module.WorkingDir);
     }
 
-    string IGitIgnoreDialogModel.FormCaption
+    public string FormCaption
     {
         get => _editGitignoreTitle.Text;
     }
 
-    string? IGitIgnoreDialogModel.ExcludeFile
+    public string? ExcludeFile
     {
         get => _fullPathResolver.Resolve(".gitignore");
     }
 
-    string IGitIgnoreDialogModel.FileOnlyInWorkingDirSupported
+    public string FileOnlyInWorkingDirSupported
     {
         get => _gitignoreOnlyInWorkingDirSupported.Text;
     }
 
-    string IGitIgnoreDialogModel.CannotAccessFile
+    public string CannotAccessFile
     {
         get => _cannotAccessGitignore.Text;
     }
 
-    string IGitIgnoreDialogModel.CannotAccessFileCaption
+    public string CannotAccessFileCaption
     {
         get => _cannotAccessGitignoreCaption.Text;
     }
 
-    string IGitIgnoreDialogModel.SaveFileQuestion
+    public string SaveFileQuestion
     {
         get => _saveFileQuestion.Text;
     }

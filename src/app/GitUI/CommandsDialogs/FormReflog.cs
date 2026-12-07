@@ -2,7 +2,6 @@
 using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
 using GitUI.HelperDialogs;
@@ -67,15 +66,14 @@ public partial class FormReflog : GitModuleForm
 
         async Task DisplayRefLogAsync()
         {
-            var item = (string)Branches.SelectedItem!;
+            string item = (string)Branches.SelectedItem!;
             await TaskScheduler.Default;
             GitArgumentBuilder arguments = new("reflog") { "--no-abbrev", item };
-            var output = UiCommands.Module.GitExecutable.GetOutput(arguments);
+            string output = UiCommands.Module.GitExecutable.GetOutput(arguments);
             List<RefLine> refLines = [.. ConvertReflogOutput()];
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
             _lastHitRowIndex = 0;
-            SortableRefLineList refLinesList = new();
-            refLinesList.AddRange(refLines);
+            SortableRefLineList refLinesList = [.. refLines];
             gridReflog.DataSource = refLinesList;
 
             IEnumerable<RefLine> ConvertReflogOutput()
@@ -110,8 +108,8 @@ public partial class FormReflog : GitModuleForm
 
     private ObjectId GetShaOfRefLine()
     {
-        var row = GetSelectedRow();
-        var refLine = (RefLine)row.DataBoundItem!;
+        DataGridViewRow row = GetSelectedRow();
+        RefLine refLine = (RefLine)row.DataBoundItem!;
         return refLine.Sha;
 
         DataGridViewRow GetSelectedRow()
@@ -143,12 +141,12 @@ public partial class FormReflog : GitModuleForm
             }
         }
 
-        var gitRevision = UiCommands.Module.GetRevision(GetShaOfRefLine());
-        var resetType =
+        GitRevision gitRevision = UiCommands.Module.GetRevision(GetShaOfRefLine());
+        FormResetCurrentBranch.ResetType resetType =
             _isDirtyDir ? FormResetCurrentBranch.ResetType.Soft : FormResetCurrentBranch.ResetType.Hard;
         UiCommands.DoActionOnRepo(() =>
         {
-            using var form = FormResetCurrentBranch.Create(UiCommands, gitRevision, resetType);
+            using FormResetCurrentBranch form = FormResetCurrentBranch.Create(UiCommands, gitRevision, resetType);
             return form.ShowDialog(this) == DialogResult.OK;
         });
     }
@@ -170,7 +168,7 @@ public partial class FormReflog : GitModuleForm
 
     private void gridReflog_MouseMove(object sender, MouseEventArgs e)
     {
-        var hit = gridReflog.HitTest(e.X, e.Y);
+        DataGridView.HitTestInfo hit = gridReflog.HitTest(e.X, e.Y);
 
         if (hit.Type == DataGridViewHitTestType.Cell && _lastHitRowIndex != hit.RowIndex)
         {

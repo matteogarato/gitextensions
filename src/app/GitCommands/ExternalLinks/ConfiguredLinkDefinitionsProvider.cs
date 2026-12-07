@@ -1,6 +1,5 @@
 ﻿using GitCommands.Settings;
 using GitExtensions.Extensibility.Settings;
-using GitExtUtils;
 
 namespace GitCommands.ExternalLinks;
 

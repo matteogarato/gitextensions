@@ -23,7 +23,7 @@ public sealed class RepositoryCurrentBranchNameCacheTests
     {
         _inner.GetCurrentBranchName(_path).Returns(_branchName);
 
-        var result = _cache.GetCurrentBranchName(_path);
+        string result = _cache.GetCurrentBranchName(_path);
 
         result.Should().Be(_branchName);
         _inner.Received(1).GetCurrentBranchName(_path);
@@ -36,7 +36,7 @@ public sealed class RepositoryCurrentBranchNameCacheTests
         _cache.GetCurrentBranchName(_path);
         _inner.ClearReceivedCalls();
 
-        var result = _cache.GetCurrentBranchName(_path);
+        string result = _cache.GetCurrentBranchName(_path);
 
         result.Should().Be(_branchName);
         _inner.DidNotReceive().GetCurrentBranchName(Arg.Any<string>());
@@ -48,7 +48,7 @@ public sealed class RepositoryCurrentBranchNameCacheTests
         _inner.GetCurrentBranchName(_path).Returns(_branchName);
         _cache.GetCurrentBranchName(_path);
 
-        var cached = _cache.GetCachedBranchName(_path);
+        string? cached = _cache.GetCachedBranchName(_path);
 
         cached.Should().Be(_branchName);
     }

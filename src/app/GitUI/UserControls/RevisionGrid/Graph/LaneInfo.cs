@@ -29,11 +29,11 @@ public sealed class LaneInfo
     private static int GetColor(int colorSeed, RevisionGraphSegment? segmentToTheLeft,
         RevisionGraphSegment? segmentToTheRight, int? derivedFromColor = null)
     {
-        var leftLaneColor = segmentToTheLeft?.LaneInfo?.Color;
-        var rightLaneColor = segmentToTheRight?.LaneInfo?.Color;
-        for (; ; ++colorSeed)
+        int? leftLaneColor = segmentToTheLeft?.LaneInfo?.Color;
+        int? rightLaneColor = segmentToTheRight?.LaneInfo?.Color;
+        for (;; ++colorSeed)
         {
-            var color = RevisionGraphLaneColor.GetColorForLane(colorSeed);
+            int color = RevisionGraphLaneColor.GetColorForLane(colorSeed);
             if (color != leftLaneColor && color != rightLaneColor && color != derivedFromColor)
             {
                 return color;

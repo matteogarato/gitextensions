@@ -21,15 +21,15 @@ public class ExternalLinksStorageIntegrationTests
     [InlineData("level3_roaming_GitExtensions", 1)]
     public void Can_load_settings(string fileName, int expected)
     {
-        var content = EmbeddedResourceLoader.Load(Assembly.GetExecutingAssembly(),
+        string content = EmbeddedResourceLoader.Load(Assembly.GetExecutingAssembly(),
             $"{GetType().Namespace}.MockData.{fileName}.settings.xml");
 
         using GitModuleTestHelper testHelper = new();
-        var settingsFile = testHelper.CreateRepoFile(".git", "GitExtensions.settings", content);
+        string settingsFile = testHelper.CreateRepoFile(".git", "GitExtensions.settings", content);
         using GitExtSettingsCache settingsCache = new(settingsFile);
         DistributedSettings settings = new(null, settingsCache, SettingLevel.Unknown);
 
-        var definitions = _externalLinksStorage.Load(settings);
+        IReadOnlyList<ExternalLinkDefinition>? definitions = _externalLinksStorage.Load(settings);
         definitions.Should().HaveCount(expected);
     }
 
@@ -37,7 +37,7 @@ public class ExternalLinksStorageIntegrationTests
     public async Task Can_save_settings()
     {
         using GitModuleTestHelper testHelper = new();
-        var settingsFile = testHelper.CreateRepoFile(".git", "GitExtensions.settings", "﻿<dictionary />");
+        string settingsFile = testHelper.CreateRepoFile(".git", "GitExtensions.settings", "﻿<dictionary />");
         using GitExtSettingsCache settingsCache = new(settingsFile);
         DistributedSettings settings = new(null, settingsCache, SettingLevel.Unknown);
 

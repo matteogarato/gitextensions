@@ -18,7 +18,7 @@ public class FindFilePredicateProviderTest
     [InlineData(null)]
     public void Get_should_throw_if_pattern_is_null(string? pattern)
     {
-        var predicate = () => { _provider.Get(pattern!, _workingDirDefault); };
+        Action predicate = () => { _provider.Get(pattern!, _workingDirDefault); };
         predicate.Should().Throw<ArgumentNullException>();
     }
 
@@ -27,7 +27,7 @@ public class FindFilePredicateProviderTest
     [InlineData(" ")]
     public void Get_should_not_throw_if_pattern_is_empty(string? pattern)
     {
-        var predicate = () => { _provider.Get(pattern!, _workingDirDefault); };
+        Action predicate = () => { _provider.Get(pattern!, _workingDirDefault); };
         predicate.Should().NotThrow<ArgumentNullException>();
     }
 
@@ -35,7 +35,7 @@ public class FindFilePredicateProviderTest
     [InlineData(null)]
     public void Get_should_throw_if_workingDir_is_null(string? workingDir)
     {
-        var predicate = () => { _provider.Get(_patternDefault, workingDir!); };
+        Action predicate = () => { _provider.Get(_patternDefault, workingDir!); };
         predicate.Should().Throw<ArgumentNullException>();
     }
 
@@ -44,7 +44,7 @@ public class FindFilePredicateProviderTest
     [InlineData(" ")]
     public void Get_should_throw_if_workingDir_is_empty(string? workingDir)
     {
-        var predicate = () => { _provider.Get(_patternDefault, workingDir!); };
+        Action predicate = () => { _provider.Get(_patternDefault, workingDir!); };
         predicate.Should().NotThrow<ArgumentNullException>();
     }
 
@@ -53,7 +53,7 @@ public class FindFilePredicateProviderTest
     [InlineData(@"\test2\t", "test1/test2/test3")]
     public void Get_should_correct_work_with_slashes_and_backslashes_in_pattern(string? pattern, string? filePath)
     {
-        var predicate = _provider.Get(pattern!, _workingDirDefault);
+        Func<string?, bool> predicate = _provider.Get(pattern!, _workingDirDefault);
         predicate(filePath).Should().BeTrue();
     }
 
@@ -62,7 +62,7 @@ public class FindFilePredicateProviderTest
     public void Get_should_not_throw_then_workingDir_length_greater_that_pattern_length(string? pattern,
         string? workingDir)
     {
-        var predicate = () => { _provider.Get(pattern!, workingDir!); };
+        Action predicate = () => { _provider.Get(pattern!, workingDir!); };
         predicate.Should().NotThrow<ArgumentNullException>();
     }
 
@@ -76,7 +76,7 @@ public class FindFilePredicateProviderTest
     public void Get_should_work_correct_when_workingDir_end_with_slash_or_not(string? pattern, string? workingDir,
         string? filePath)
     {
-        var predicate = _provider.Get(pattern!, workingDir!);
+        Func<string?, bool> predicate = _provider.Get(pattern!, workingDir!);
         predicate(filePath).Should().BeTrue();
     }
 
@@ -85,7 +85,7 @@ public class FindFilePredicateProviderTest
     [InlineData(@"D:\Test\test1", @"D:/TEST", "teSt1/test2/test3/")]
     public void Get_should_work_with_different_cases(string? pattern, string? workingDir, string? filePath)
     {
-        var predicate = _provider.Get(pattern!, workingDir!);
+        Func<string?, bool> predicate = _provider.Get(pattern!, workingDir!);
         predicate(filePath).Should().BeTrue();
     }
 
@@ -97,7 +97,7 @@ public class FindFilePredicateProviderTest
     public void Get_should_use_startwith_when_pattern_started_with_workingDir(string? pattern, string? workingDir,
         string? filePath, bool expected)
     {
-        var predicate = _provider.Get(pattern!, workingDir!);
+        Func<string?, bool> predicate = _provider.Get(pattern!, workingDir!);
         predicate(filePath).Should().Be(expected);
     }
 
@@ -107,7 +107,7 @@ public class FindFilePredicateProviderTest
     public void Get_should_use_contains_when_pattern_does_not_started_with_workingDir(string? pattern,
         string? workingDir, string? filePath, bool expected)
     {
-        var predicate = _provider.Get(pattern!, workingDir!);
+        Func<string?, bool> predicate = _provider.Get(pattern!, workingDir!);
         predicate(filePath).Should().Be(expected);
     }
 
@@ -117,9 +117,9 @@ public class FindFilePredicateProviderTest
     [InlineData(" ")]
     public void Get_should_not_throw_then_filePath_is_null_or_empty(string? filePath)
     {
-        var predicate = _provider.Get(_patternDefault, _workingDirDefault);
+        Func<string?, bool> predicate = _provider.Get(_patternDefault, _workingDirDefault);
 
-        var executor = () => { predicate(filePath); };
+        Action executor = () => { predicate(filePath); };
         executor.Should().NotThrow<ArgumentNullException>();
     }
 }

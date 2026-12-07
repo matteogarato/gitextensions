@@ -7,15 +7,15 @@ public static class StreamExtensions
     [MustUseReturnValue]
     public static IEnumerable<ReadOnlyMemory<byte>> SplitLogOutput(this Stream stream, int initialBufferSize = 4096)
     {
-        var buffer = new byte[initialBufferSize];
+        byte[] buffer = new byte[initialBufferSize];
 
-        var yieldFromIndex = 0;
-        var writeToIndex = 0;
+        int yieldFromIndex = 0;
+        int writeToIndex = 0;
 
         while (true)
         {
             // Fill the buffer with data
-            var bytesRead = stream.Read(buffer, writeToIndex, buffer.Length - writeToIndex);
+            int bytesRead = stream.Read(buffer, writeToIndex, buffer.Length - writeToIndex);
 
             if (bytesRead == 0)
             {
@@ -28,15 +28,15 @@ public static class StreamExtensions
                 yield break;
             }
 
-            var dataUntilIndex = writeToIndex + bytesRead;
+            int dataUntilIndex = writeToIndex + bytesRead;
 
-            var searchFromIndex = writeToIndex;
+            int searchFromIndex = writeToIndex;
             writeToIndex += bytesRead;
-            var searchBeforeIndex = writeToIndex;
+            int searchBeforeIndex = writeToIndex;
 
             while (searchFromIndex < searchBeforeIndex)
             {
-                var nullIndex = Array.IndexOf<byte>(buffer, 0, searchFromIndex, searchBeforeIndex - searchFromIndex);
+                int nullIndex = Array.IndexOf<byte>(buffer, 0, searchFromIndex, searchBeforeIndex - searchFromIndex);
 
                 if (nullIndex == -1)
                 {
@@ -47,7 +47,7 @@ public static class StreamExtensions
                         if (yieldFromIndex != 0)
                         {
                             // Shift unprocessed to the beginning
-                            var unprocessedByteCount = buffer.Length - yieldFromIndex;
+                            int unprocessedByteCount = buffer.Length - yieldFromIndex;
                             Array.Copy(buffer, yieldFromIndex, buffer, 0, unprocessedByteCount);
 
                             // Restart loop
@@ -59,7 +59,7 @@ public static class StreamExtensions
                             // The buffer is full, with no nulls, so allocate a larger buffer
 
                             // Allocate new buffer with twice the size and copy
-                            var newBuffer = new byte[buffer.Length * 2];
+                            byte[] newBuffer = new byte[buffer.Length * 2];
                             Array.Copy(buffer, newBuffer, buffer.Length);
 
                             // Restart loop (yieldFromIndex is unchanged)

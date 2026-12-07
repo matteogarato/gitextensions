@@ -34,17 +34,17 @@ internal readonly record struct RefLabelHitInfo(
             return false;
         }
 
-        var halfHeight = Bounds.Height / 2;
+        int halfHeight = Bounds.Height / 2;
         if (PointWidth <= 0 || Shape == RefLabelShape.Rect || halfHeight <= 0)
         {
             return true;
         }
 
         // Distance from the vertical centre, where the point tip / notch tip sits.
-        var dy = Math.Min(Math.Abs(point.Y - (Bounds.Top + halfHeight)), halfHeight);
+        int dy = Math.Min(Math.Abs(point.Y - (Bounds.Top + halfHeight)), halfHeight);
 
         // Horizontal extent of the slant at this row: 0 at the tip row, PointWidth at the top/bottom rows.
-        var slant = PointWidth * dy / halfHeight;
+        int slant = PointWidth * dy / halfHeight;
 
         return Shape switch
         {

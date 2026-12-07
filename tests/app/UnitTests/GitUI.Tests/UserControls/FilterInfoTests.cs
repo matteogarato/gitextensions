@@ -24,37 +24,37 @@ public class FilterInfoTests
     {
         get
         {
-            foreach (var byDateFrom in new[] { false, true })
+            foreach (bool byDateFrom in new[] { false, true })
             {
-                foreach (var byDateTo in new[] { false, true })
+                foreach (bool byDateTo in new[] { false, true })
                 {
-                    foreach (var byAuthor in new[] { false, true })
+                    foreach (bool byAuthor in new[] { false, true })
                     {
-                        foreach (var byCommitter in new[] { false, true })
+                        foreach (bool byCommitter in new[] { false, true })
                         {
-                            foreach (var byMessage in new[] { false, true })
+                            foreach (bool byMessage in new[] { false, true })
                             {
-                                foreach (var byDiffContent in new[] { false, true })
+                                foreach (bool byDiffContent in new[] { false, true })
                                 {
-                                    foreach (var showSimplifyByDecoration in new[] { false, true })
+                                    foreach (bool showSimplifyByDecoration in new[] { false, true })
                                     {
-                                        foreach (var hideMergeCommits in new[] { false, true })
+                                        foreach (bool hideMergeCommits in new[] { false, true })
                                         {
-                                            foreach (var pathFilter in new[] { "file1", "", null })
+                                            foreach (string? pathFilter in new[] { "file1", "", null })
                                             {
-                                                foreach (var showCurrentBranchOnly in new[] { false, true })
+                                                foreach (bool showCurrentBranchOnly in new[] { false, true })
                                                 {
-                                                    foreach (var showReflogReferences in new[] { false, true })
+                                                    foreach (bool showReflogReferences in new[] { false, true })
                                                     {
-                                                        foreach (var branchFilter in new[] { "branch1", "", null })
+                                                        foreach (string? branchFilter in new[] { "branch1", "", null })
                                                         {
-                                                            yield return new object?[]
-                                                            {
+                                                            yield return
+                                                            [
                                                                 byDateFrom, byDateTo, byAuthor, byCommitter,
                                                                 byMessage, byDiffContent, showSimplifyByDecoration,
                                                                 hideMergeCommits, pathFilter, showCurrentBranchOnly,
                                                                 showReflogReferences, branchFilter
-                                                            };
+                                                            ];
                                                         }
                                                     }
                                                 }
@@ -74,28 +74,28 @@ public class FilterInfoTests
     {
         get
         {
-            foreach (var showNotes in new[] { false, true })
+            foreach (bool showNotes in new[] { false, true })
             {
-                foreach (var showStash in new[] { false, true })
+                foreach (bool showStash in new[] { false, true })
                 {
-                    foreach (var showSessionRefs in new[] { false, true })
+                    foreach (bool showSessionRefs in new[] { false, true })
                     {
-                        foreach (var showReflog in new[] { false, true })
+                        foreach (bool showReflog in new[] { false, true })
                         {
-                            foreach (var showCurrentBranchOnly in new[] { false, true })
+                            foreach (bool showCurrentBranchOnly in new[] { false, true })
                             {
-                                foreach (var isValidCheckout in new[] { false, true })
+                                foreach (bool isValidCheckout in new[] { false, true })
                                 {
-                                    foreach (var showFilteredBranches in new[] { false, true })
+                                    foreach (bool showFilteredBranches in new[] { false, true })
                                     {
-                                        foreach (var branchFilter in new[] { "branch1", "", null })
+                                        foreach (string? branchFilter in new[] { "branch1", "", null })
                                         {
-                                            yield return new object?[]
-                                            {
+                                            yield return
+                                            [
                                                 showNotes, showStash, showSessionRefs, showReflog,
                                                 showCurrentBranchOnly, isValidCheckout, showFilteredBranches,
                                                 branchFilter
-                                            };
+                                            ];
                                         }
                                     }
                                 }
@@ -493,22 +493,22 @@ public class FilterInfoTests
         try
         {
             FilterInfo filterInfo = new();
-            filterInfo.ByBranchFilter.Should().BeFalse();
+            FilterInfo.ByBranchFilter.Should().BeFalse();
             AppSettings.BranchFilterEnabled.Value.Should().BeFalse();
             filterInfo.HasFilter.Should().BeFalse();
 
-            filterInfo.ByBranchFilter = true;
-            filterInfo.ByBranchFilter.Should().BeTrue();
+            FilterInfo.ByBranchFilter = true;
+            FilterInfo.ByBranchFilter.Should().BeTrue();
             AppSettings.BranchFilterEnabled.Value.Should().BeTrue();
             filterInfo.HasFilter.Should().BeFalse();
 
-            filterInfo.ByBranchFilter = false;
-            filterInfo.ByBranchFilter.Should().BeFalse();
+            FilterInfo.ByBranchFilter = false;
+            FilterInfo.ByBranchFilter.Should().BeFalse();
             AppSettings.BranchFilterEnabled.Value.Should().BeFalse();
             filterInfo.HasFilter.Should().BeFalse();
 
             AppSettings.BranchFilterEnabled.Value = true;
-            filterInfo.ByBranchFilter.Should().BeTrue();
+            FilterInfo.ByBranchFilter.Should().BeTrue();
             filterInfo.HasFilter.Should().BeFalse();
         }
         finally
@@ -536,7 +536,10 @@ public class FilterInfoTests
         try
         {
             const string value = "The Value";
-            FilterInfo filterInfo = new() { IsRaw = isRaw, ByBranchFilter = byBranchFilter, BranchFilter = value };
+            FilterInfo filterInfo = new()
+            {
+                IsRaw = isRaw, FilterInfo.ByBranchFilter = byBranchFilter, BranchFilter = value
+            };
 
             if (isRaw || byBranchFilter)
             {
@@ -574,9 +577,9 @@ public class FilterInfoTests
         {
             FilterInfo filterInfo = new()
             {
-                ShowReflogReferences = false,
-                ByBranchFilter = byBranchFilter,
-                ShowCurrentBranchOnly = showCurrentBranchOnly
+                FilterInfo.ShowReflogReferences = false,
+                FilterInfo.ByBranchFilter = byBranchFilter,
+                FilterInfo.ShowCurrentBranchOnly = showCurrentBranchOnly
             };
 
             filterInfo.IsShowAllBranchesChecked.Should().Be(expected);
@@ -609,9 +612,9 @@ public class FilterInfoTests
         {
             FilterInfo filterInfo = new()
             {
-                ShowReflogReferences = false,
-                ByBranchFilter = byBranchFilter,
-                ShowCurrentBranchOnly = showCurrentBranchOnly
+                FilterInfo.ShowReflogReferences = false,
+                FilterInfo.ByBranchFilter = byBranchFilter,
+                FilterInfo.ShowCurrentBranchOnly = showCurrentBranchOnly
             };
 
             filterInfo.IsShowCurrentBranchOnlyChecked.Should().Be(expected);
@@ -644,9 +647,9 @@ public class FilterInfoTests
         {
             FilterInfo filterInfo = new()
             {
-                ShowReflogReferences = false,
-                ByBranchFilter = byBranchFilter,
-                ShowCurrentBranchOnly = showCurrentBranchOnly
+                FilterInfo.ShowReflogReferences = false,
+                FilterInfo.ByBranchFilter = byBranchFilter,
+                FilterInfo.ShowCurrentBranchOnly = showCurrentBranchOnly
             };
 
             filterInfo.IsShowFilteredBranchesChecked.Should().Be(expected);
@@ -673,22 +676,22 @@ public class FilterInfoTests
         try
         {
             FilterInfo filterInfo = new();
-            filterInfo.ShowCurrentBranchOnly.Should().BeFalse();
+            FilterInfo.ShowCurrentBranchOnly.Should().BeFalse();
             AppSettings.ShowCurrentBranchOnly.Value.Should().BeFalse();
             filterInfo.HasFilter.Should().BeFalse();
 
-            filterInfo.ShowCurrentBranchOnly = true;
-            filterInfo.ShowCurrentBranchOnly.Should().BeTrue();
+            FilterInfo.ShowCurrentBranchOnly = true;
+            FilterInfo.ShowCurrentBranchOnly.Should().BeTrue();
             AppSettings.ShowCurrentBranchOnly.Value.Should().BeTrue();
             filterInfo.HasFilter.Should().BeFalse();
 
-            filterInfo.ShowCurrentBranchOnly = false;
-            filterInfo.ShowCurrentBranchOnly.Should().BeFalse();
+            FilterInfo.ShowCurrentBranchOnly = false;
+            FilterInfo.ShowCurrentBranchOnly.Should().BeFalse();
             AppSettings.ShowCurrentBranchOnly.Value.Should().BeFalse();
             filterInfo.HasFilter.Should().BeFalse();
 
             AppSettings.ShowCurrentBranchOnly.Value = true;
-            filterInfo.ShowCurrentBranchOnly.Should().BeTrue();
+            FilterInfo.ShowCurrentBranchOnly.Should().BeTrue();
             filterInfo.HasFilter.Should().BeFalse();
         }
         finally
@@ -702,28 +705,28 @@ public class FilterInfoTests
     [Fact]
     public void FilterInfo_ShowOnlyFirstParent_expected()
     {
-        var originalShowOnlyFirstParent = AppSettings.ShowOnlyFirstParent;
+        bool originalShowOnlyFirstParent = AppSettings.ShowOnlyFirstParent;
         AppSettings.ShowOnlyFirstParent = false;
 
         try
         {
             FilterInfo filterInfo = new();
-            filterInfo.ShowOnlyFirstParent.Should().BeFalse();
+            FilterInfo.ShowOnlyFirstParent.Should().BeFalse();
             AppSettings.ShowOnlyFirstParent.Should().BeFalse();
             filterInfo.HasFilter.Should().BeFalse();
 
-            filterInfo.ShowOnlyFirstParent = true;
-            filterInfo.ShowOnlyFirstParent.Should().BeTrue();
+            FilterInfo.ShowOnlyFirstParent = true;
+            FilterInfo.ShowOnlyFirstParent.Should().BeTrue();
             AppSettings.ShowOnlyFirstParent.Should().BeTrue();
             filterInfo.HasFilter.Should().BeTrue();
 
-            filterInfo.ShowOnlyFirstParent = false;
-            filterInfo.ShowOnlyFirstParent.Should().BeFalse();
+            FilterInfo.ShowOnlyFirstParent = false;
+            FilterInfo.ShowOnlyFirstParent.Should().BeFalse();
             AppSettings.ShowOnlyFirstParent.Should().BeFalse();
             filterInfo.HasFilter.Should().BeFalse();
 
             AppSettings.ShowOnlyFirstParent = true;
-            filterInfo.ShowOnlyFirstParent.Should().BeTrue();
+            FilterInfo.ShowOnlyFirstParent.Should().BeTrue();
             filterInfo.HasFilter.Should().BeTrue();
         }
         finally
@@ -745,22 +748,22 @@ public class FilterInfoTests
         try
         {
             FilterInfo filterInfo = new();
-            filterInfo.ShowReflogReferences.Should().BeFalse();
+            FilterInfo.ShowReflogReferences.Should().BeFalse();
             AppSettings.ShowReflogReferences.Value.Should().BeFalse();
             filterInfo.HasFilter.Should().BeFalse();
 
-            filterInfo.ShowReflogReferences = true;
-            filterInfo.ShowReflogReferences.Should().BeTrue();
+            FilterInfo.ShowReflogReferences = true;
+            FilterInfo.ShowReflogReferences.Should().BeTrue();
             AppSettings.ShowReflogReferences.Value.Should().BeTrue();
             filterInfo.HasFilter.Should().BeFalse();
 
-            filterInfo.ShowReflogReferences = false;
-            filterInfo.ShowReflogReferences.Should().BeFalse();
+            FilterInfo.ShowReflogReferences = false;
+            FilterInfo.ShowReflogReferences.Should().BeFalse();
             AppSettings.ShowReflogReferences.Value.Should().BeFalse();
             filterInfo.HasFilter.Should().BeFalse();
 
             AppSettings.ShowReflogReferences.Value = true;
-            filterInfo.ShowReflogReferences.Should().BeTrue();
+            FilterInfo.ShowReflogReferences.Should().BeTrue();
             filterInfo.HasFilter.Should().BeFalse();
         }
         finally
@@ -794,12 +797,12 @@ public class FilterInfoTests
         {
             FilterInfo filterInfo = new()
             {
-                ByBranchFilter = byBranchFilter,
-                ShowCurrentBranchOnly = showCurrentBranchOnly,
-                ShowReflogReferences = showReflog
+                FilterInfo.ByBranchFilter = byBranchFilter,
+                FilterInfo.ShowCurrentBranchOnly = showCurrentBranchOnly,
+                FilterInfo.ShowReflogReferences = showReflog
             };
 
-            filterInfo.ShowReflogReferences.Should().Be(showReflog);
+            FilterInfo.ShowReflogReferences.Should().Be(showReflog);
             filterInfo.HasFilter.Should().BeFalse();
 
             // showCurrentBranchOnly dominates byBranchFilter
@@ -807,9 +810,9 @@ public class FilterInfoTests
             filterInfo.IsShowCurrentBranchOnlyChecked.Should().Be(showCurrentBranchOnly);
             filterInfo.IsShowFilteredBranchesChecked.Should().Be(byBranchFilter && !showCurrentBranchOnly);
 
-            filterInfo.ByBranchFilter.Should().Be(byBranchFilter);
+            FilterInfo.ByBranchFilter.Should().Be(byBranchFilter);
             AppSettings.BranchFilterEnabled.Value.Should().Be(byBranchFilter);
-            filterInfo.ShowCurrentBranchOnly.Should().Be(showCurrentBranchOnly);
+            FilterInfo.ShowCurrentBranchOnly.Should().Be(showCurrentBranchOnly);
             AppSettings.ShowCurrentBranchOnly.Value.Should().Be(showCurrentBranchOnly);
 
             filterInfo.HasFilter.Should().BeFalse();
@@ -826,28 +829,28 @@ public class FilterInfoTests
     [Fact]
     public void FilterInfo_ShowSimplifyByDecoration_expected()
     {
-        var originalShowSimplifyByDecoration = AppSettings.ShowSimplifyByDecoration;
+        bool originalShowSimplifyByDecoration = AppSettings.ShowSimplifyByDecoration;
         AppSettings.ShowSimplifyByDecoration = false;
 
         try
         {
             FilterInfo filterInfo = new();
-            filterInfo.ShowSimplifyByDecoration.Should().BeFalse();
+            FilterInfo.ShowSimplifyByDecoration.Should().BeFalse();
             AppSettings.ShowSimplifyByDecoration.Should().BeFalse();
             filterInfo.HasFilter.Should().BeFalse();
 
-            filterInfo.ShowSimplifyByDecoration = true;
-            filterInfo.ShowSimplifyByDecoration.Should().BeTrue();
+            FilterInfo.ShowSimplifyByDecoration = true;
+            FilterInfo.ShowSimplifyByDecoration.Should().BeTrue();
             AppSettings.ShowSimplifyByDecoration.Should().BeTrue();
             filterInfo.HasFilter.Should().BeTrue();
 
-            filterInfo.ShowSimplifyByDecoration = false;
-            filterInfo.ShowSimplifyByDecoration.Should().BeFalse();
+            FilterInfo.ShowSimplifyByDecoration = false;
+            FilterInfo.ShowSimplifyByDecoration.Should().BeFalse();
             AppSettings.ShowSimplifyByDecoration.Should().BeFalse();
             filterInfo.HasFilter.Should().BeFalse();
 
             AppSettings.ShowSimplifyByDecoration = true;
-            filterInfo.ShowSimplifyByDecoration.Should().BeTrue();
+            FilterInfo.ShowSimplifyByDecoration.Should().BeTrue();
             filterInfo.HasFilter.Should().BeTrue();
         }
         finally
@@ -870,13 +873,13 @@ public class FilterInfoTests
             ByCommitter = byCommitter,
             ByMessage = byMessage,
             ByDiffContent = byDiffContent,
-            ShowSimplifyByDecoration = showSimplifyByDecoration,
-            HideMergeCommits = hideMergeCommits,
+            FilterInfo.ShowSimplifyByDecoration = showSimplifyByDecoration,
+            FilterInfo.HideMergeCommits = hideMergeCommits,
             ByPathFilter = true,
             PathFilter = pathFilter,
-            ShowCurrentBranchOnly = showCurrentBranchOnly,
-            ShowReflogReferences = showReflogReferences,
-            ByBranchFilter = true,
+            FilterInfo.ShowCurrentBranchOnly = showCurrentBranchOnly,
+            FilterInfo.ShowReflogReferences = showReflogReferences,
+            FilterInfo.ByBranchFilter = true,
             BranchFilter = branchFilter
         };
 
@@ -900,13 +903,13 @@ public class FilterInfoTests
             ByCommitter = byCommitter,
             ByMessage = byMessage,
             ByDiffContent = byDiffContent,
-            ShowSimplifyByDecoration = showSimplifyByDecoration,
-            HideMergeCommits = hideMergeCommits,
+            FilterInfo.ShowSimplifyByDecoration = showSimplifyByDecoration,
+            FilterInfo.HideMergeCommits = hideMergeCommits,
             ByPathFilter = true,
             PathFilter = pathFilter,
-            ShowCurrentBranchOnly = showCurrentBranchOnly,
-            ShowReflogReferences = showReflogReferences,
-            ByBranchFilter = true,
+            FilterInfo.ShowCurrentBranchOnly = showCurrentBranchOnly,
+            FilterInfo.ShowReflogReferences = showReflogReferences,
+            FilterInfo.ByBranchFilter = true,
             BranchFilter = branchFilter
         };
 
@@ -918,13 +921,13 @@ public class FilterInfoTests
         filterInfo.ByCommitter.Should().BeFalse();
         filterInfo.ByMessage.Should().BeFalse();
         filterInfo.ByDiffContent.Should().BeFalse();
-        filterInfo.ShowSimplifyByDecoration.Should().BeFalse();
-        filterInfo.HideMergeCommits.Should().BeFalse();
+        FilterInfo.ShowSimplifyByDecoration.Should().BeFalse();
+        FilterInfo.HideMergeCommits.Should().BeFalse();
         filterInfo.ByPathFilter.Should().BeFalse();
-        filterInfo.ByBranchFilter.Should().BeFalse();
+        FilterInfo.ByBranchFilter.Should().BeFalse();
 
         filterInfo.IsShowCurrentBranchOnlyChecked.Should().Be(showCurrentBranchOnly);
-        filterInfo.ShowReflogReferences.Should().Be(showReflogReferences);
+        FilterInfo.ShowReflogReferences.Should().Be(showReflogReferences);
     }
 
     [Theory]
@@ -953,13 +956,13 @@ public class FilterInfoTests
             ByMessage = !string.IsNullOrEmpty(message),
             DiffContent = diffContent,
             ByDiffContent = !string.IsNullOrEmpty(message),
-            ShowSimplifyByDecoration = showSimplifyByDecoration,
-            HideMergeCommits = hideMergeCommits,
+            FilterInfo.ShowSimplifyByDecoration = showSimplifyByDecoration,
+            FilterInfo.HideMergeCommits = hideMergeCommits,
             PathFilter = pathFilter,
             ByPathFilter = !string.IsNullOrEmpty(pathFilter),
-            ShowReflogReferences = showReflog,
-            ShowCurrentBranchOnly = showCurrentBranchOnly,
-            ByBranchFilter = !string.IsNullOrEmpty(branchFilter),
+            FilterInfo.ShowReflogReferences = showReflog,
+            FilterInfo.ShowCurrentBranchOnly = showCurrentBranchOnly,
+            FilterInfo.ByBranchFilter = !string.IsNullOrEmpty(branchFilter),
             BranchFilter = branchFilter
         };
 
@@ -981,9 +984,9 @@ public class FilterInfoTests
     {
         FilterInfo filterInfo = new()
         {
-            ShowReflogReferences = showRefLog,
-            ShowCurrentBranchOnly = showCurrentBranchOnly,
-            ByBranchFilter = !string.IsNullOrEmpty(branchFilter),
+            FilterInfo.ShowReflogReferences = showRefLog,
+            FilterInfo.ShowCurrentBranchOnly = showCurrentBranchOnly,
+            FilterInfo.ByBranchFilter = !string.IsNullOrEmpty(branchFilter),
             BranchFilter = branchFilter
         };
 
@@ -1019,9 +1022,9 @@ public class FilterInfoTests
     {
         FilterInfo filterInfo = new()
         {
-            ShowReflogReferences = false,
-            ShowCurrentBranchOnly = false,
-            ByBranchFilter = !string.IsNullOrEmpty(branchFilter),
+            FilterInfo.ShowReflogReferences = false,
+            FilterInfo.ShowCurrentBranchOnly = false,
+            FilterInfo.ByBranchFilter = !string.IsNullOrEmpty(branchFilter),
             BranchFilter = branchFilter
         };
 
@@ -1061,7 +1064,7 @@ public class FilterInfoTests
     [InlineData(true)]
     public void FilterInfo_OnlyFirstParent(bool expected)
     {
-        FilterInfo filterInfo = new() { ShowOnlyFirstParent = expected };
+        FilterInfo filterInfo = new() { FilterInfo.ShowOnlyFirstParent = expected };
 
         string args = filterInfo.GetRevisionFilter(new Lazy<ObjectId>(() => ObjectId.Random()));
 
@@ -1080,7 +1083,7 @@ public class FilterInfoTests
     [InlineData(true)]
     public void FilterInfo_HideMerges(bool expected)
     {
-        FilterInfo filterInfo = new() { HideMergeCommits = expected };
+        FilterInfo filterInfo = new() { FilterInfo.HideMergeCommits = expected };
 
         string args = filterInfo.GetRevisionFilter(new Lazy<ObjectId>(() => ObjectId.Random()));
 
@@ -1099,23 +1102,23 @@ public class FilterInfoTests
     public void FilterInfo_GitNotes_Stashes(bool showGitNotes, bool showStash, bool showSessionRefs, bool showReflog,
         bool showCurrentBranchOnly, bool isValidCheckout, bool showFilteredBranches, string branchFilter)
     {
-        var originalShowGitNotes = AppSettings.ShowGitNotes;
+        bool originalShowGitNotes = AppSettings.ShowGitNotes;
         AppSettings.ShowGitNotes = showGitNotes;
-        var originalShowStash = AppSettings.ShowStashes;
+        bool originalShowStash = AppSettings.ShowStashes;
         AppSettings.ShowStashes = showStash;
-        var originalShowSessionRefs = AppSettings.ShowSessionRefs;
+        bool originalShowSessionRefs = AppSettings.ShowSessionRefs;
         AppSettings.ShowSessionRefs = showSessionRefs;
         FilterInfo filterInfo = new()
         {
-            ShowReflogReferences = showReflog,
-            ShowCurrentBranchOnly = showCurrentBranchOnly,
-            ByBranchFilter = showFilteredBranches,
+            FilterInfo.ShowReflogReferences = showReflog,
+            FilterInfo.ShowCurrentBranchOnly = showCurrentBranchOnly,
+            FilterInfo.ByBranchFilter = showFilteredBranches,
             BranchFilter = branchFilter
         };
-        var objectId = isValidCheckout ? ObjectId.Random() : default;
+        ObjectId objectId = isValidCheckout ? ObjectId.Random() : default;
         string args = filterInfo.GetRevisionFilter(new Lazy<ObjectId>(() => objectId));
-        var showAll = !(showCurrentBranchOnly && !objectId.IsZero)
-                      && !(!showCurrentBranchOnly && showFilteredBranches && !string.IsNullOrWhiteSpace(branchFilter));
+        bool showAll = !(showCurrentBranchOnly && !objectId.IsZero)
+                       && !(!showCurrentBranchOnly && showFilteredBranches && !string.IsNullOrWhiteSpace(branchFilter));
 
         try
         {
@@ -1138,12 +1141,12 @@ public class FilterInfoTests
             }
 
             string[] sessionRefExclusions =
-            {
+            [
                 @"(^|\s)--exclude=refs/agents/\*\*($|\s)", @"(^|\s)--exclude=refs/sessions/\*\*($|\s)",
                 @"(^|\s)--exclude=refs/copilot/checkpoints/\*\*($|\s)"
-            };
+            ];
 
-            foreach (var sessionRefExclusion in sessionRefExclusions)
+            foreach (string sessionRefExclusion in sessionRefExclusions)
             {
                 if (showAll && !showSessionRefs)
                 {
@@ -1157,11 +1160,11 @@ public class FilterInfoTests
 
             if (showCurrentBranchOnly && !objectId.IsZero)
             {
-                var head = Regex.Escape(objectId.ToString());
+                string head = Regex.Escape(objectId.ToString());
                 args.Should().MatchRegex(@$"(^|\s){head}($|\s)");
             }
 
-            var stash = Regex.Escape($"--glob={"refs/stas[h]"}");
+            string stash = Regex.Escape($"--glob={"refs/stas[h]"}");
             if (showStash && ((showCurrentBranchOnly && !objectId.IsZero)
                               || (!showCurrentBranchOnly && showFilteredBranches &&
                                   !string.IsNullOrWhiteSpace(branchFilter))))
@@ -1195,7 +1198,7 @@ public class FilterInfoTests
     {
         FilterInfo filterInfo = new() { Message = message, ByMessage = true };
         string args = filterInfo.GetRevisionFilter(new Lazy<ObjectId>(() => ObjectId.Random()));
-        var summary = filterInfo.GetSummary();
+        string summary = filterInfo.GetSummary();
 
         if (expectGrep)
         {
@@ -1215,7 +1218,7 @@ public class FilterInfoTests
     public void FilterInfo_Apply_ByCommitMessage()
     {
         FilterInfo filterInfo = new();
-        var filterLaunched = filterInfo.Apply(new RevisionFilter("message", true, false, false, false));
+        bool filterLaunched = filterInfo.Apply(new RevisionFilter("message", true, false, false, false));
 
         filterLaunched.Should().BeTrue();
         filterInfo.ByMessage.Should().BeTrue();
@@ -1232,7 +1235,7 @@ public class FilterInfoTests
     public void FilterInfo_Apply_ByCommitter()
     {
         FilterInfo filterInfo = new();
-        var filterLaunched = filterInfo.Apply(new RevisionFilter("committer", false, true, false, false));
+        bool filterLaunched = filterInfo.Apply(new RevisionFilter("committer", false, true, false, false));
 
         filterLaunched.Should().BeTrue();
         filterInfo.ByCommitter.Should().BeTrue();
@@ -1249,7 +1252,7 @@ public class FilterInfoTests
     public void FilterInfo_Apply_ByAuthor()
     {
         FilterInfo filterInfo = new();
-        var filterLaunched = filterInfo.Apply(new RevisionFilter("author", false, false, true, false));
+        bool filterLaunched = filterInfo.Apply(new RevisionFilter("author", false, false, true, false));
 
         filterLaunched.Should().BeTrue();
         filterInfo.ByAuthor.Should().BeTrue();
@@ -1266,7 +1269,7 @@ public class FilterInfoTests
     public void FilterInfo_Apply_ByDiffContent()
     {
         FilterInfo filterInfo = new();
-        var filterLaunched = filterInfo.Apply(new RevisionFilter("diff", false, false, false, true));
+        bool filterLaunched = filterInfo.Apply(new RevisionFilter("diff", false, false, false, true));
 
         filterLaunched.Should().BeTrue();
         filterInfo.ByDiffContent.Should().BeTrue();
@@ -1286,7 +1289,7 @@ public class FilterInfoTests
         // to ensure that the filtering will be triggered i.e. returned value is always `true`
 
         FilterInfo filterInfo = new();
-        var filterLaunched = filterInfo.Apply(new RevisionFilter("a_content", true, false, false, false));
+        bool filterLaunched = filterInfo.Apply(new RevisionFilter("a_content", true, false, false, false));
 
         filterLaunched.Should().BeTrue();
         filterInfo.ByMessage.Should().BeTrue();

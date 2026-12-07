@@ -20,9 +20,9 @@ public sealed class RevisionReaderTests
     [Fact]
     public void BuildArguments_should_be_NUL_terminated()
     {
-        var reader = RevisionReader.TestAccessor.RevisionReader(
+        RevisionReader reader = RevisionReader.TestAccessor.RevisionReader(
             new GitModule(new GitExecutorProvider(new GitDirectoryResolver()), ""), _logOutputEncoding, _sixMonths);
-        var args = reader.GetTestAccessor().BuildArguments("", "");
+        ArgumentBuilder args = reader.GetTestAccessor().BuildArguments("", "");
 
         args.ToString().Should().Contain(" log -z ");
     }
@@ -33,24 +33,24 @@ public sealed class RevisionReaderTests
         const string autostashLabel = nameof(autostashLabel);
         List<GitRevision> allRevisions = [];
 
-        var autostashId = ObjectId.Random();
+        ObjectId autostashId = ObjectId.Random();
         using ReferenceRepository repo = new();
-        var commitHash = repo.CommitHash ?? throw new ArgumentNullException(nameof(repo.CommitHash));
-        var rebaseMergeDir = Path.Combine(repo.Module.WorkingDirGitDir, "rebase-merge");
-        var autostashFilename = Path.Combine(rebaseMergeDir, "autostash");
+        string commitHash = repo.CommitHash ?? throw new ArgumentNullException(nameof(repo.CommitHash));
+        string rebaseMergeDir = Path.Combine(repo.Module.WorkingDirGitDir, "rebase-merge");
+        string autostashFilename = Path.Combine(rebaseMergeDir, "autostash");
         Directory.CreateDirectory(rebaseMergeDir);
         File.WriteAllText(autostashFilename, autostashId.ToString());
         File.WriteAllText(Path.Combine(rebaseMergeDir, "orig-head"), commitHash);
-        var unixTime = DateTimeUtils.ToUnixTime(File.GetLastWriteTime(autostashFilename));
+        long unixTime = DateTimeUtils.ToUnixTime(File.GetLastWriteTime(autostashFilename));
 
-        var reader = RevisionReader.TestAccessor.RevisionReader(repo.Module, _logOutputEncoding, _sixMonths);
+        RevisionReader reader = RevisionReader.TestAccessor.RevisionReader(repo.Module, _logOutputEncoding, _sixMonths);
         Subject<IReadOnlyList<GitRevision>> observeRevisions = new();
-        var revisionSubscription = observeRevisions.Subscribe(OnNextRevisions);
+        IDisposable revisionSubscription = observeRevisions.Subscribe(OnNextRevisions);
         reader.GetLog(observeRevisions, "", "", false, autostashLabel, TestContext.Current.CancellationToken);
 
         allRevisions.Count.Should().Be(2);
-        var autostash = allRevisions[0];
-        var head = allRevisions[1];
+        GitRevision autostash = allRevisions[0];
+        GitRevision head = allRevisions[1];
 
         autostash.IsArtificial.Should().BeFalse();
         autostash.IsAutostash.Should().BeTrue();
@@ -70,7 +70,7 @@ public sealed class RevisionReaderTests
         head.IsAutostash.Should().BeFalse();
         head.IsStash.Should().BeFalse();
 
-        var commitData =
+        CommitData commitData =
             new CommitDataManager(() => repo.Module).CreateFromRevision(autostash, children: [head.ObjectId]);
         commitData.Author.Should().BeNull();
         commitData.Committer.Should().BeNull();
@@ -88,9 +88,9 @@ public sealed class RevisionReaderTests
     [Fact]
     public void GetRevision_should_return_null_if_objectid_does_not_exist()
     {
-        var reader = RevisionReader.TestAccessor.RevisionReader(
+        RevisionReader reader = RevisionReader.TestAccessor.RevisionReader(
             new GitModule(new GitExecutorProvider(new GitDirectoryResolver()), ""), _logOutputEncoding, _sixMonths);
-        var revision = reader.GetRevision(ObjectId.Random().ToString(), false, false,
+        GitRevision? revision = reader.GetRevision(ObjectId.Random().ToString(), false, false,
             TestContext.Current.CancellationToken);
 
         revision.Should().BeNull();
@@ -99,9 +99,9 @@ public sealed class RevisionReaderTests
     [Fact]
     public void GetRevision_should_return_null_if_revision_does_not_exist()
     {
-        var reader = RevisionReader.TestAccessor.RevisionReader(
+        RevisionReader reader = RevisionReader.TestAccessor.RevisionReader(
             new GitModule(new GitExecutorProvider(new GitDirectoryResolver()), ""), _logOutputEncoding, _sixMonths);
-        var revision =
+        GitRevision? revision =
             reader.GetRevision("non/existing/ref", false, false, TestContext.Current.CancellationToken);
 
         revision.Should().BeNull();
@@ -110,7 +110,7 @@ public sealed class RevisionReaderTests
     [Fact]
     public void GetRevision_should_throw_if_revision_is_artificial()
     {
-        var reader = RevisionReader.TestAccessor.RevisionReader(
+        RevisionReader reader = RevisionReader.TestAccessor.RevisionReader(
             new GitModule(new GitExecutorProvider(new GitDirectoryResolver()), ""), _logOutputEncoding, _sixMonths);
         ((Action)(() =>
                 reader.GetRevision(GitRevision.WorkTreeGuid, false, true, TestContext.Current.CancellationToken)))
@@ -122,12 +122,12 @@ public sealed class RevisionReaderTests
     public void TryParseRevisionshould_return_false_if_argument_is_invalid()
     {
         ArraySegment<byte> chunk = null!;
-        var reader = RevisionReader.TestAccessor.RevisionReader(
+        RevisionReader reader = RevisionReader.TestAccessor.RevisionReader(
             new GitModule(new GitExecutorProvider(new GitDirectoryResolver()), ""), _logOutputEncoding, _sixMonths);
 
         // Set to a high value so Debug.Assert do not raise exceptions
         reader.GetTestAccessor().NoOfParseError = 100;
-        var res = reader.GetTestAccessor().TryParseRevision(chunk, out _);
+        bool res = reader.GetTestAccessor().TryParseRevision(chunk, out _);
         res.Should().BeFalse();
     }
 
@@ -158,15 +158,15 @@ public sealed class RevisionReaderTests
     public async Task TryParseRevision_test(string testName, bool expectedReturn, bool hasReflogSelector = false,
         bool hasEmptyReflogSelector = true, bool hasNotes = false)
     {
-        var path = Path.Combine(AppContext.BaseDirectory, "TestData/RevisionReader", testName + ".bin");
+        string path = Path.Combine(AppContext.BaseDirectory, "TestData/RevisionReader", testName + ".bin");
         ArraySegment<byte> chunk = File.ReadAllBytes(path);
-        var reader = RevisionReader.TestAccessor.RevisionReader(
+        RevisionReader reader = RevisionReader.TestAccessor.RevisionReader(
             new GitModule(new GitExecutorProvider(new GitDirectoryResolver()), ""), _logOutputEncoding, _sixMonths);
         reader.GetTestAccessor().SetParserAttributes(hasReflogSelector, hasNotes);
 
         // Set to a high value so Debug.Assert do not raise exceptions
         reader.GetTestAccessor().NoOfParseError = 100;
-        reader.GetTestAccessor().TryParseRevision(chunk, out var rev)
+        reader.GetTestAccessor().TryParseRevision(chunk, out GitRevision? rev)
             .Should().Be(expectedReturn);
 
         if (!expectedReturn)

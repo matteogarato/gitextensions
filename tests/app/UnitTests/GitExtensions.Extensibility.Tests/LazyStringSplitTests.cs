@@ -158,7 +158,7 @@ public sealed class LazyStringSplitTests
         string[] expected)
     {
         List<string> actual = [];
-        foreach ((var beginning, var length) in input.LazySplitRanges(delimiter, options))
+        foreach (var (beginning, length) in input.LazySplitRanges(delimiter, options))
         {
             actual.Add(input.Substring(beginning, length));
         }

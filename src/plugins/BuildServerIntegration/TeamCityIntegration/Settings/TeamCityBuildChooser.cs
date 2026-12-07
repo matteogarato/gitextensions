@@ -13,11 +13,11 @@ public partial class TeamCityBuildChooser : Form
         TeamCityBuildIdFilter = teamCityBuildIdFilter;
         _teamCityAdapter.InitializeHttpClient(teamCityServerUrl);
 
-        var rootProject = _teamCityAdapter.GetProjectsTree();
+        Project? rootProject = _teamCityAdapter.GetProjectsTree();
 
         if (rootProject is not null)
         {
-            var rootTreeNode = LoadTreeView(treeViewTeamCityProjects, rootProject);
+            TreeNode rootTreeNode = LoadTreeView(treeViewTeamCityProjects, rootProject);
 
             rootTreeNode.Expand();
         }
@@ -47,7 +47,7 @@ public partial class TeamCityBuildChooser : Form
     private TreeNode LoadTreeView(TreeView treeView, Project rootProject)
     {
         treeView.Nodes.Clear();
-        var rootNode = ConvertProjectInTreeNode(rootProject);
+        TreeNode rootNode = ConvertProjectInTreeNode(rootProject);
         treeView.Nodes.Add(rootNode);
         return rootNode;
     }
@@ -77,7 +77,7 @@ public partial class TeamCityBuildChooser : Form
 
     private void LoadProjectBuilds(TreeNode treeNode)
     {
-        var project = (Project)treeNode.Tag!;
+        Project project = (Project)treeNode.Tag!;
         if (project.Builds is null)
         {
             Validates.NotNull(project.Id);
@@ -85,7 +85,7 @@ public partial class TeamCityBuildChooser : Form
             project.Builds = _teamCityAdapter.GetProjectBuilds(project.Id);
 
             // Remove "Loading..." node
-            if (treeNode.Nodes.Count == 1 && treeNode.Nodes[0].Tag is null)
+            if (treeNode.Nodes is [{ Tag: null }])
             {
                 treeNode.Nodes.RemoveAt(0);
             }

@@ -25,13 +25,13 @@ public static class AffixUtility
     /// </returns>
     public static string AddPrefix(string word, AffixRule rule)
     {
-        foreach (var entry in rule.AffixEntries)
+        foreach (AffixEntry entry in rule.AffixEntries)
         {
             // check that this entry is valid
             if (word.Length >= entry.ConditionCount)
             {
-                var passCount = 0;
-                for (var i = 0; i < entry.ConditionCount; i++)
+                int passCount = 0;
+                for (int i = 0; i < entry.ConditionCount; i++)
                 {
                     int charCode = word[i];
                     if ((entry.Condition[charCode] & (1 << i)) == 1 << i)
@@ -46,7 +46,7 @@ public static class AffixUtility
 
                 if (passCount == entry.ConditionCount)
                 {
-                    var tempWord = word[entry.StripCharacters.Length..];
+                    string tempWord = word[entry.StripCharacters.Length..];
                     tempWord = entry.AddCharacters + tempWord;
                     return tempWord;
                 }
@@ -74,13 +74,13 @@ public static class AffixUtility
     /// </returns>
     public static string AddSuffix(string word, AffixRule rule)
     {
-        foreach (var entry in rule.AffixEntries)
+        foreach (AffixEntry entry in rule.AffixEntries)
         {
             // check that this entry is valid
             if (word.Length >= entry.ConditionCount)
             {
-                var passCount = 0;
-                for (var i = 0; i < entry.ConditionCount; i++)
+                int passCount = 0;
+                for (int i = 0; i < entry.ConditionCount; i++)
                 {
                     int charCode = word[^(entry.ConditionCount - i)];
                     if ((entry.Condition[charCode] & (1 << i)) == 1 << i)
@@ -95,8 +95,8 @@ public static class AffixUtility
 
                 if (passCount == entry.ConditionCount)
                 {
-                    var tempLen = word.Length - entry.StripCharacters.Length;
-                    var tempWord = word[..tempLen];
+                    int tempLen = word.Length - entry.StripCharacters.Length;
+                    string tempWord = word[..tempLen];
                     tempWord += entry.AddCharacters;
                     return tempWord;
                 }
@@ -122,7 +122,7 @@ public static class AffixUtility
     public static void EncodeConditions(string conditionText, AffixEntry entry)
     {
         // clear the conditions array
-        for (var i = 0; i < entry.Condition.Length; i++)
+        for (int i = 0; i < entry.Condition.Length; i++)
         {
             entry.Condition[i] = 0;
         }
@@ -134,38 +134,43 @@ public static class AffixUtility
             return;
         }
 
-        var neg = false; /* complement indicator */
-        var group = false; /* group indicator */
-        var end = false; /* end condition indicator */
-        var num = 0; /* number of conditions */
+        bool neg = false; /* complement indicator */
+        bool group = false; /* group indicator */
+        bool end = false; /* end condition indicator */
+        int num = 0; /* number of conditions */
 
         Span<char> memberChars = stackalloc char[200];
-        var numMember = 0; /* number of member in group */
+        int numMember = 0; /* number of member in group */
 
-        foreach (var cond in conditionText)
+        foreach (char cond in conditionText)
         {
-            // parse member group
-            if (cond == '[')
+            switch (cond)
             {
-                group = true; // start a group
-            }
-            else if (cond == '^' && group)
-            {
-                neg = true; // negative group
-            }
-            else if (cond == ']')
-            {
-                end = true; // end of a group
-            }
-            else if (group)
-            {
-                // add chars to group
-                memberChars[numMember] = cond;
-                numMember++;
-            }
-            else
-            {
-                end = true; // no group
+                // parse member group
+                case '[':
+                    group = true; // start a group
+                    break;
+                case '^' when group:
+                    neg = true; // negative group
+                    break;
+                case ']':
+                    end = true; // end of a group
+                    break;
+                default:
+                    {
+                        if (group)
+                        {
+                            // add chars to group
+                            memberChars[numMember] = cond;
+                            numMember++;
+                        }
+                        else
+                        {
+                            end = true; // no group
+                        }
+
+                        break;
+                    }
             }
 
             // set condition
@@ -176,13 +181,13 @@ public static class AffixUtility
                     if (neg)
                     {
                         // turn all chars on
-                        for (var j = 0; j < entry.Condition.Length; j++)
+                        for (int j = 0; j < entry.Condition.Length; j++)
                         {
                             entry.Condition[j] = entry.Condition[j] | (1 << num);
                         }
 
                         // turn off chars in member group
-                        for (var j = 0; j < numMember; j++)
+                        for (int j = 0; j < numMember; j++)
                         {
                             int charCode = memberChars[j];
                             entry.Condition[charCode] = entry.Condition[charCode] & ~(1 << num);
@@ -191,7 +196,7 @@ public static class AffixUtility
                     else
                     {
                         // turn on chars in member group
-                        for (var j = 0; j < numMember; j++)
+                        for (int j = 0; j < numMember; j++)
                         {
                             int charCode = memberChars[j];
                             entry.Condition[charCode] = entry.Condition[charCode] | (1 << num);
@@ -207,7 +212,7 @@ public static class AffixUtility
                     if (cond == '.')
                     {
                         // wild card character, turn all chars on
-                        for (var j = 0; j < entry.Condition.Length; j++)
+                        for (int j = 0; j < entry.Condition.Length; j++)
                         {
                             entry.Condition[j] = entry.Condition[j] | (1 << num);
                         }
@@ -249,16 +254,16 @@ public static class AffixUtility
     /// </remarks>
     public static string RemovePrefix(string word, AffixEntry entry)
     {
-        var tempLength = word.Length - entry.AddCharacters.Length;
+        int tempLength = word.Length - entry.AddCharacters.Length;
         if (tempLength > 0
             && tempLength + entry.StripCharacters.Length >= entry.ConditionCount
             && word.StartsWith(entry.AddCharacters))
         {
             // strip chars plus word without affix
-            var tempWord = $"{entry.StripCharacters}{word.AsSpan(entry.AddCharacters.Length)}";
+            string tempWord = $"{entry.StripCharacters}{word.AsSpan(entry.AddCharacters.Length)}";
 
             // check that this is valid
-            for (var i = 0; i < entry.ConditionCount; i++)
+            for (int i = 0; i < entry.ConditionCount; i++)
             {
                 int charCode = tempWord[i];
                 if ((entry.Condition[charCode] & (1 << i)) != 1 << i)
@@ -294,16 +299,16 @@ public static class AffixUtility
     /// </remarks>
     public static string RemoveSuffix(string word, AffixEntry entry)
     {
-        var tempLength = word.Length - entry.AddCharacters.Length;
+        int tempLength = word.Length - entry.AddCharacters.Length;
         if (tempLength > 0
             && tempLength + entry.StripCharacters.Length >= entry.ConditionCount
             && word.EndsWith(entry.AddCharacters))
         {
             // word without affix plus strip chars
-            var tempWord = $"{word.AsSpan(0, tempLength)}{entry.StripCharacters}";
+            string tempWord = $"{word.AsSpan(0, tempLength)}{entry.StripCharacters}";
 
             // check that this is valid
-            for (var i = 0; i < entry.ConditionCount; i++)
+            for (int i = 0; i < entry.ConditionCount; i++)
             {
                 int charCode = tempWord[^(entry.ConditionCount - i)];
                 if ((entry.Condition[charCode] & (1 << i)) != 1 << i)

@@ -12,7 +12,6 @@ using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Configurations;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
 using GitUI.AutoCompletion;
@@ -59,7 +58,6 @@ public sealed partial class FormCommit : GitModuleForm
     private int _alreadyLoadedTemplatesCount = -1;
     private EventHandler? _branchNameLabelOnClick;
     private bool _bypassActivatedEventHandler;
-    private CommitKind _commitKind;
     private string? _commitTemplate;
     private ToolStripMenuItem? _conventionalCommitItem;
     private FileStatusList _currentFilesList;
@@ -221,7 +219,7 @@ public sealed partial class FormCommit : GitModuleForm
         {
             ThreadHelper.AssertOnUIThread();
 
-            var matchCount = 0;
+            int matchCount = 0;
             try
             {
                 matchCount = Unstaged.SetSelectionFilter(filterText);
@@ -280,17 +278,17 @@ public sealed partial class FormCommit : GitModuleForm
 
     private CommitKind CommitKind
     {
-        get => _commitKind;
+        get;
         set
         {
-            _commitKind = value;
+            field = value;
 
             modifyCommitMessageButton.Visible =
                 _useFormCommitMessage && CommitKind is not (CommitKind.Normal or CommitKind.Amend);
             modifyCommitMessageButton.ForeColor =
                 Application.IsDarkModeEnabled ? SystemColors.ControlText : SystemColors.HotTrack;
 
-            var messageCanBeChanged = _useFormCommitMessage && CommitKind is CommitKind.Normal or CommitKind.Amend;
+            bool messageCanBeChanged = _useFormCommitMessage && CommitKind is CommitKind.Normal or CommitKind.Amend;
             Message.Enabled = messageCanBeChanged;
             commitMessageToolStripMenuItem.Enabled = messageCanBeChanged;
             commitTemplatesToolStripMenuItem.Enabled = messageCanBeChanged;
@@ -372,8 +370,8 @@ public sealed partial class FormCommit : GitModuleForm
             if (CommitKind is CommitKind.Normal or CommitKind.Amend)
             {
                 // Run async as we're closing the form
-                var message = Message.Text;
-                var isAmend = Amend.Checked;
+                string message = Message.Text;
+                bool isAmend = Amend.Checked;
                 ThreadHelper.FileAndForget(async () =>
                 {
                     await _commitMessageManager.SetMergeOrCommitMessageAsync(message);
@@ -430,10 +428,10 @@ public sealed partial class FormCommit : GitModuleForm
                     $"{TryAddPrefix(_editedCommit.Subject)}{Environment.NewLine}{Environment.NewLine}{_editedCommit.Body}";
                 break;
             default:
-                (var retrievedMessage, var retrievedAmendState) = ThreadHelper.JoinableTaskFactory.Run(async () =>
+                (string retrievedMessage, bool retrievedAmendState) = ThreadHelper.JoinableTaskFactory.Run(async () =>
                 {
-                    var m = await _commitMessageManager.GetMergeOrCommitMessageAsync();
-                    var a = await _commitMessageManager.GetAmendStateAsync();
+                    string m = await _commitMessageManager.GetMergeOrCommitMessageAsync();
+                    bool a = await _commitMessageManager.GetAmendStateAsync();
                     return (m, a);
                 });
                 message = retrievedMessage;
@@ -456,14 +454,14 @@ public sealed partial class FormCommit : GitModuleForm
 
         string TryAddPrefix(string suffix)
         {
-            var prefix = CommitKind.GetPrefix();
+            string prefix = CommitKind.GetPrefix();
 
             return suffix.StartsWith(prefix) ? suffix : $"{prefix} {suffix}";
         }
 
         void AssignCommitMessageFromTemplate()
         {
-            var text = "";
+            string text = "";
             try
             {
                 text = _commitTemplateManager.LoadGitCommitTemplate() ?? "";
@@ -501,7 +499,7 @@ public sealed partial class FormCommit : GitModuleForm
 
     protected override void OnUICommandsChanged(GitUiCommandsChangedEventArgs e)
     {
-        var oldCommands = e.OldCommands;
+        IGitUiCommands? oldCommands = e.OldCommands;
 
         oldCommands?.PostRepositoryChanged -= UICommands_PostRepositoryChanged;
 
@@ -536,14 +534,14 @@ public sealed partial class FormCommit : GitModuleForm
 
     private void FileViewer_TopScrollReached(object? sender, EventArgs e)
     {
-        var fileStatus = _currentItemStaged ? Staged : Unstaged;
+        FileStatusList fileStatus = _currentItemStaged ? Staged : Unstaged;
         fileStatus.SelectPreviousVisibleItem();
         SelectedDiff.ScrollToBottom();
     }
 
     private void FileViewer_BottomScrollReached(object? sender, EventArgs e)
     {
-        var fileStatus = _currentItemStaged ? Staged : Unstaged;
+        FileStatusList fileStatus = _currentItemStaged ? Staged : Unstaged;
         fileStatus.SelectNextVisibleItem();
         SelectedDiff.ScrollToTop();
     }
@@ -612,13 +610,13 @@ public sealed partial class FormCommit : GitModuleForm
 
     private async Task UpdateBranchNameDisplayAsync()
     {
-        var currentBranchName = Module.GetSelectedBranch();
+        string currentBranchName = Module.GetSelectedBranch();
         if (_branchNameLabelOnClick is not null)
         {
             remoteNameLabel.Click -= _branchNameLabelOnClick;
         }
 
-        var currentBranch = Module.GetRefs(RefsFilter.Heads).FirstOrDefault(r => r.LocalName == currentBranchName);
+        IGitRef? currentBranch = Module.GetRefs(RefsFilter.Heads).FirstOrDefault(r => r.LocalName == currentBranchName);
         if (currentBranch is null)
         {
             await this.SwitchToMainThreadAsync();
@@ -631,8 +629,8 @@ public sealed partial class FormCommit : GitModuleForm
         string pushTo;
         if (string.IsNullOrEmpty(currentBranch.TrackingRemote))
         {
-            var defaultRemote = Module.GetRemoteNames().FirstOrDefault(r => r == "origin") ??
-                                Module.GetRemoteNames().OrderBy(r => r).FirstOrDefault();
+            string? defaultRemote = Module.GetRemoteNames().FirstOrDefault(r => r == "origin") ??
+                                    Module.GetRemoteNames().OrderBy(r => r).FirstOrDefault();
 
             pushTo = defaultRemote is not null
                 ? $"{defaultRemote}/{currentBranchName} {_untrackedRemote.Text}"
@@ -697,7 +695,7 @@ public sealed partial class FormCommit : GitModuleForm
         using (WaitCursorScope.Enter())
         {
             SolveMergeconflicts.Visible = Module.InTheMiddleOfConflictedMerge();
-            (var headRev, var indexRev, _) = GetHeadRevisions();
+            (GitRevision? headRev, GitRevision indexRev, _) = GetHeadRevisions();
             Staged.SetDiffs(headRev, indexRev, Module.GetIndexFilesWithSubmodulesStatus());
         }
 
@@ -711,12 +709,12 @@ public sealed partial class FormCommit : GitModuleForm
     /// </summary>
     private void LoadUnstagedOutput(IReadOnlyList<GitItemStatus> allChangedFiles)
     {
-        var lastSelection = _currentSelection ?? [];
+        IReadOnlyList<GitItemStatus> lastSelection = _currentSelection ?? [];
 
         List<GitItemStatus> unstagedFiles = [];
         List<GitItemStatus> stagedFiles = [];
 
-        foreach (var fileStatus in allChangedFiles)
+        foreach (GitItemStatus fileStatus in allChangedFiles)
         {
             if (fileStatus.Staged == StagedStatus.WorkTree || fileStatus.IsStatusOnly)
             {
@@ -729,7 +727,7 @@ public sealed partial class FormCommit : GitModuleForm
             }
         }
 
-        (var headRev, var indexRev, var workTreeRev) = GetHeadRevisions();
+        (GitRevision? headRev, GitRevision indexRev, GitRevision workTreeRev) = GetHeadRevisions();
         Unstaged.SetDiffs(indexRev, workTreeRev, unstagedFiles);
         Staged.SetDiffs(headRev, indexRev, stagedFiles);
 
@@ -742,7 +740,7 @@ public sealed partial class FormCommit : GitModuleForm
 
         EnableStageButtons(true);
 
-        var inTheMiddleOfConflictedMerge = Module.InTheMiddleOfConflictedMerge();
+        bool inTheMiddleOfConflictedMerge = Module.InTheMiddleOfConflictedMerge();
         SolveMergeconflicts.Visible = inTheMiddleOfConflictedMerge;
 
         if (Staged.IsEmpty)
@@ -768,7 +766,7 @@ public sealed partial class FormCommit : GitModuleForm
 
         if (_loadUnstagedOutputFirstTime)
         {
-            var fc = this.FindFocusedControl();
+            Control? fc = this.FindFocusedControl();
 
             if (fc is null || fc == Ok)
             {
@@ -800,7 +798,7 @@ public sealed partial class FormCommit : GitModuleForm
         }
 
         Validates.NotNull(lastSelection);
-        var newItems = _currentFilesList == Staged ? stagedFiles : unstagedFiles;
+        IReadOnlyList<GitItemStatus> newItems = _currentFilesList == Staged ? stagedFiles : unstagedFiles;
         HashSet<string> names = [.. lastSelection.Select(x => x.Name)];
         List<GitItemStatus> newSelection = [.. newItems.Where(x => names.Contains(x.Name))];
 
@@ -851,9 +849,9 @@ public sealed partial class FormCommit : GitModuleForm
 
     private void CheckForStagedAndCommit(bool push)
     {
-        var createAmendCommit = Amend.Checked;
-        var resetAuthor = Amend.Checked && ResetAuthor.Checked;
-        var pushForced = PushForced;
+        bool createAmendCommit = Amend.Checked;
+        bool resetAuthor = Amend.Checked && ResetAuthor.Checked;
+        bool pushForced = PushForced;
 
         BypassFormActivatedEventHandler(() =>
         {
@@ -900,7 +898,7 @@ public sealed partial class FormCommit : GitModuleForm
 
             bool ConfirmAndStageAllUnstaged()
             {
-                var mustStageAll = false;
+                bool mustStageAll = false;
                 TaskDialogPage page = new()
                 {
                     AllowCancel = true,
@@ -912,7 +910,7 @@ public sealed partial class FormCommit : GitModuleForm
                 };
 
                 // Option 1: there are no staged files, but there are unstaged files. Most probably user forgot to stage them.
-                var text = Unstaged.IsFilterActive
+                string text = Unstaged.IsFilterActive
                     ? _noFilesStagedCommitAllFilteredUnstagedOption.Text
                     : _noFilesStagedCommitAllUnstagedOption.Text;
                 TaskDialogCommandLinkButton lnkStageAndCommit = new(text, enabled: !Unstaged.IsEmpty);
@@ -926,7 +924,7 @@ public sealed partial class FormCommit : GitModuleForm
                 TaskDialogCommandLinkButton lnkEmptyCommit = new(_noFilesStagedMakeEmptyCommitOption.Text);
                 page.Buttons.Add(lnkEmptyCommit);
 
-                var result = TaskDialog.ShowDialog(Handle, page);
+                TaskDialogButton result = TaskDialog.ShowDialog(Handle, page);
                 if (result == TaskDialogButton.Cancel)
                 {
                     return false;
@@ -956,16 +954,15 @@ public sealed partial class FormCommit : GitModuleForm
                 return;
             }
 
-            if (_useFormCommitMessage && (string.IsNullOrEmpty(Message.Text) || Message.Text == _commitTemplate))
+            switch (_useFormCommitMessage)
             {
-                MessageBoxes.Show(this, _enterCommitMessage.Text, _enterCommitMessageCaption.Text, MessageBoxButtons.OK,
-                    MessageBoxIcon.Asterisk);
-                return;
-            }
-
-            if (_useFormCommitMessage && !IsCommitMessageValid())
-            {
-                return;
+                case true when string.IsNullOrEmpty(Message.Text) || Message.Text == _commitTemplate:
+                    MessageBoxes.Show(this, _enterCommitMessage.Text, _enterCommitMessageCaption.Text,
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Asterisk);
+                    return;
+                case true when !IsCommitMessageValid():
+                    return;
             }
 
             if (!AppSettings.DontConfirmCommitIfNoBranch && Module.IsDetachedHead() && !Module.InTheMiddleOfRebase())
@@ -987,7 +984,7 @@ public sealed partial class FormCommit : GitModuleForm
                 page.Buttons.Add(btnCreate);
                 page.Buttons.Add(btnContinue);
 
-                var result = TaskDialog.ShowDialog(Handle, page);
+                TaskDialogButton result = TaskDialog.ShowDialog(Handle, page);
                 if (result == TaskDialogButton.Cancel)
                 {
                     return;
@@ -1022,14 +1019,14 @@ public sealed partial class FormCommit : GitModuleForm
                         AppSettings.EnsureCommitMessageSecondLineEmpty));
                 }
 
-                var success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforeCommit, this);
+                bool success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforeCommit, this);
 
                 if (!success)
                 {
                     return;
                 }
 
-                var commitCmd = Commands.Commit(
+                ArgumentString commitCmd = Commands.Commit(
                     createAmendCommit,
                     signOffToolStripMenuItem.Checked,
                     toolAuthor.Text,
@@ -1059,7 +1056,7 @@ public sealed partial class FormCommit : GitModuleForm
                 ThreadHelper.JoinableTaskFactory.Run(_commitMessageManager.ResetCommitMessageAsync);
 
                 CommitKind = CommitKind.Normal;
-                var pushCompleted = true;
+                bool pushCompleted = true;
                 try
                 {
                     if (push)
@@ -1115,7 +1112,7 @@ public sealed partial class FormCommit : GitModuleForm
             {
                 if (AppSettings.CommitValidationMaxCntCharsFirstLine > 0)
                 {
-                    var firstLine =
+                    string firstLine =
                         Message.Text.Split(Delimiters.NewLines, StringSplitOptions.RemoveEmptyEntries)[0];
                     if (firstLine.Length > AppSettings.CommitValidationMaxCntCharsFirstLine &&
                         MessageBoxes.Show(this, _commitMsgFirstLineInvalid.Text, _commitValidationCaption.Text,
@@ -1127,8 +1124,8 @@ public sealed partial class FormCommit : GitModuleForm
 
                 if (AppSettings.CommitValidationMaxCntCharsPerLine > 0)
                 {
-                    var lines = Message.Text.Split(Delimiters.NewLines, StringSplitOptions.RemoveEmptyEntries);
-                    foreach (var line in lines)
+                    string[] lines = Message.Text.Split(Delimiters.NewLines, StringSplitOptions.RemoveEmptyEntries);
+                    foreach (string line in lines)
                     {
                         if (line.Length > AppSettings.CommitValidationMaxCntCharsPerLine &&
                             MessageBoxes.Show(this, string.Format(_commitMsgLineInvalid.Text, line),
@@ -1142,7 +1139,7 @@ public sealed partial class FormCommit : GitModuleForm
 
                 if (AppSettings.CommitValidationSecondLineMustBeEmpty)
                 {
-                    var lines = Message.Text.Split(Delimiters.NewLines, StringSplitOptions.None);
+                    string[] lines = Message.Text.Split(Delimiters.NewLines, StringSplitOptions.None);
                     if (lines.Length > 2 &&
                         lines[1].Length != 0 &&
                         MessageBoxes.Show(this, _commitMsgSecondLineNotEmpty.Text, _commitValidationCaption.Text,
@@ -1181,7 +1178,7 @@ public sealed partial class FormCommit : GitModuleForm
                     return text;
                 }
 
-                var lines = text.Split(Delimiters.NewLines, StringSplitOptions.None);
+                string[] lines = text.Split(Delimiters.NewLines, StringSplitOptions.None);
                 if (lines.Length > 2 && lines[1].Length == 0)
                 {
                     return string.Join(Environment.NewLine, lines.AsSpan(2));
@@ -1221,18 +1218,18 @@ public sealed partial class FormCommit : GitModuleForm
 
             foreach (Match regexMatch in ReplaceMessageRegex().Matches(message))
             {
-                var pattern = regexMatch.Groups["pattern"].Value;
-                var groupIndex = 1;
+                string pattern = regexMatch.Groups["pattern"].Value;
+                int groupIndex = 1;
 
-                if (int.TryParse(regexMatch.Groups["index"].ValueSpan, out var parsedIndex))
+                if (int.TryParse(regexMatch.Groups["index"].ValueSpan, out int parsedIndex))
                 {
                     groupIndex = parsedIndex;
                 }
 
                 Regex regex = new(pattern);
-                var currentBranchName = Module.GetSelectedBranch();
-                var matches = regex.Matches(currentBranchName);
-                var replaceText = "";
+                string currentBranchName = Module.GetSelectedBranch();
+                MatchCollection matches = regex.Matches(currentBranchName);
+                string replaceText = "";
 
                 if (matches.Count > 0 && matches[0].Groups.Count > groupIndex)
                 {
@@ -1289,7 +1286,7 @@ public sealed partial class FormCommit : GitModuleForm
 
     private void UnstageAllFiles()
     {
-        var lastSelection = _currentSelection ?? [];
+        IReadOnlyList<GitItemStatus> lastSelection = _currentSelection ?? [];
 
         OnStageAreaLoaded += StageAreaLoaded;
 
@@ -1331,9 +1328,9 @@ public sealed partial class FormCommit : GitModuleForm
 
         Staged.ClearSelected();
 
-        var selectedItems = Unstaged.SelectedItems.ToArray();
+        FileStatusItem[] selectedItems = Unstaged.SelectedItems.ToArray();
         _currentSelection = selectedItems.Items().ToArray();
-        var item = selectedItems.Contains(Unstaged.FocusedItem)
+        FileStatusItem? item = selectedItems.Contains(Unstaged.FocusedItem)
             ? Unstaged.FocusedItem
             : selectedItems.FirstOrDefault();
         ShowChanges(item, false);
@@ -1415,7 +1412,7 @@ public sealed partial class FormCommit : GitModuleForm
         // Getting Staged.GitItemStatuses will cause multiple enumerations, but this is intended for side-effects
         // because we need to refresh git item statuses later.
         // We can optimize a little bit here by querying only once for staged count
-        var initialStagedCount = Staged.GitItemStatuses.Count;
+        int initialStagedCount = Staged.GitItemStatuses.Count;
         if (canUseUnstageAll && initialStagedCount > 10 && allFiles.Count == initialStagedCount)
         {
             UnstageAllFiles();
@@ -1440,7 +1437,7 @@ public sealed partial class FormCommit : GitModuleForm
                 });
 
                 Staged.StoreNextItemToSelect();
-                var shouldRescanChanges = Module.BatchUnstageFiles(allFiles, eventArgs =>
+                bool shouldRescanChanges = Module.BatchUnstageFiles(allFiles, eventArgs =>
                 {
                     toolStripProgressBar1.Value = Math.Min(toolStripProgressBar1.Maximum - 1,
                         toolStripProgressBar1.Value + eventArgs.ProcessedCount);
@@ -1450,9 +1447,9 @@ public sealed partial class FormCommit : GitModuleForm
                 InitializedStaged();
                 List<GitItemStatus> stagedFiles = [.. Staged.GitItemStatuses];
                 List<GitItemStatus> unstagedFiles = [.. Unstaged.GitItemStatuses];
-                foreach (var item in allFiles)
+                foreach (GitItemStatus item in allFiles)
                 {
-                    var item1 = item;
+                    GitItemStatus item1 = item;
                     if (stagedFiles.Exists(i => i.Name == item1.Name))
                     {
                         continue;
@@ -1469,7 +1466,7 @@ public sealed partial class FormCommit : GitModuleForm
                         item.IsSubmodule = false;
                     }
 
-                    var index = unstagedFiles.FindIndex(i => i.Name == item.Name);
+                    int index = unstagedFiles.FindIndex(i => i.Name == item.Name);
 
                     if (index >= 0)
                     {
@@ -1504,7 +1501,7 @@ public sealed partial class FormCommit : GitModuleForm
                     unstagedFiles.Add(item);
                 }
 
-                (var headRev, var indexRev, var workTreeRev) = GetHeadRevisions();
+                (GitRevision? headRev, GitRevision indexRev, GitRevision workTreeRev) = GetHeadRevisions();
                 Unstaged.SetDiffs(indexRev, workTreeRev, unstagedFiles);
                 Staged.SetDiffs(headRev, indexRev, stagedFiles);
                 _skipUpdate = false;
@@ -1516,7 +1513,7 @@ public sealed partial class FormCommit : GitModuleForm
 
                 if (Staged.IsEmpty)
                 {
-                    var lastSelection = _currentSelection ?? [];
+                    IReadOnlyList<GitItemStatus> lastSelection = _currentSelection ?? [];
 
                     _currentFilesList = Unstaged;
                     RestoreSelectedFiles(Unstaged.GitItemStatuses, Staged.GitItemStatuses, lastSelection);
@@ -1546,7 +1543,7 @@ public sealed partial class FormCommit : GitModuleForm
     {
         GitRevision? headRev;
         GitRevision indexRev;
-        var headId = Module.RevParse("HEAD");
+        ObjectId headId = Module.RevParse("HEAD");
         if (!headId.IsZero)
         {
             headRev = new GitRevision(headId);
@@ -1569,7 +1566,8 @@ public sealed partial class FormCommit : GitModuleForm
             return;
         }
 
-        Stage(Unstaged.SelectedItems.Items().Where(s => !s.IsAssumeUnchanged && !s.IsSkipWorktree).ToList());
+        Stage(Unstaged.SelectedItems.Items().Where(s => s is { IsAssumeUnchanged: false, IsSkipWorktree: false })
+            .ToList());
         if (Unstaged.IsEmpty)
         {
             Message.Focus();
@@ -1588,7 +1586,8 @@ public sealed partial class FormCommit : GitModuleForm
 
     private void StageAllAccordingToFilter()
     {
-        Stage(Unstaged.GitItemFilteredStatuses.Where(s => !s.IsAssumeUnchanged && !s.IsSkipWorktree).ToList());
+        Stage(Unstaged.GitItemFilteredStatuses.Where(s => s is { IsAssumeUnchanged: false, IsSkipWorktree: false })
+            .ToList());
         Unstaged.SetFilter(string.Empty);
         if (Unstaged.IsEmpty)
         {
@@ -1614,9 +1613,9 @@ public sealed partial class FormCommit : GitModuleForm
 
         Unstaged.ClearSelected();
 
-        var selectedItems = Staged.SelectedItems.ToArray();
+        FileStatusItem[] selectedItems = Staged.SelectedItems.ToArray();
         _currentSelection = selectedItems.Items().ToArray();
-        var item = selectedItems.Contains(Staged.FocusedItem)
+        FileStatusItem? item = selectedItems.Contains(Staged.FocusedItem)
             ? Staged.FocusedItem
             : selectedItems.FirstOrDefault();
         ShowChanges(item, true);
@@ -1624,8 +1623,8 @@ public sealed partial class FormCommit : GitModuleForm
 
     private void Staged_DataSourceChanged(object sender, EventArgs e)
     {
-        var stagedCount = Staged.UnfilteredItemsCount;
-        var totalFilesCount = stagedCount + Unstaged.UnfilteredItemsCount;
+        int stagedCount = Staged.UnfilteredItemsCount;
+        int totalFilesCount = stagedCount + Unstaged.UnfilteredItemsCount;
         commitStagedCount.Text = stagedCount + "/" + totalFilesCount;
     }
 
@@ -1671,7 +1670,7 @@ public sealed partial class FormCommit : GitModuleForm
             EnableStageButtons(false);
             try
             {
-                var lastSelection = _currentSelection ?? [];
+                IReadOnlyList<GitItemStatus> lastSelection = _currentSelection ?? [];
 
                 Unstaged.StoreNextItemToSelect();
                 toolStripProgressBar1.Visible = true;
@@ -1680,14 +1679,14 @@ public sealed partial class FormCommit : GitModuleForm
 
                 List<GitItemStatus> files = [];
 
-                foreach (var item in items)
+                foreach (GitItemStatus item in items)
                 {
                     toolStripProgressBar1.Value =
                         Math.Min(toolStripProgressBar1.Maximum - 1, toolStripProgressBar1.Value + 1);
                     files.Add(item);
                 }
 
-                var wereErrors = !Module.StageFiles(files, out var output);
+                bool wereErrors = !Module.StageFiles(files, out string output);
                 if (wereErrors && AppSettings.ShowErrorsWhenStagingFiles)
                 {
                     FormStatus.ShowErrorDialog(this, UiCommands, _stageDetails.Text,
@@ -1704,7 +1703,7 @@ public sealed partial class FormCommit : GitModuleForm
                     List<GitItemStatus> unstagedFiles = [.. Unstaged.GitItemStatuses];
                     _skipUpdate = true;
                     HashSet<string?> names = [];
-                    foreach (var item in files)
+                    foreach (GitItemStatus item in files)
                     {
                         names.Add(item.Name);
                         names.Add(item.OldName);
@@ -1712,7 +1711,7 @@ public sealed partial class FormCommit : GitModuleForm
 
                     HashSet<GitItemStatus> unstagedItems = [];
 
-                    foreach (var item in unstagedFiles)
+                    foreach (GitItemStatus item in unstagedFiles)
                     {
                         if (names.Contains(item.Name))
                         {
@@ -1731,7 +1730,7 @@ public sealed partial class FormCommit : GitModuleForm
                         Module.GetSubmoduleCurrentStatus([item]);
                         return false;
                     });
-                    (_, var indexRev, var workTreeRev) = GetHeadRevisions();
+                    (_, GitRevision indexRev, GitRevision workTreeRev) = GetHeadRevisions();
                     Unstaged.SetDiffs(indexRev, workTreeRev, unstagedFiles);
                     Unstaged.ClearSelected();
                     _skipUpdate = false;
@@ -1774,7 +1773,7 @@ public sealed partial class FormCommit : GitModuleForm
 
         try
         {
-            var cmd = Commands.Reset(ResetMode.Soft, _resetSoftRevision);
+            ArgumentString cmd = Commands.Reset(ResetMode.Soft, _resetSoftRevision);
             Module.GitExecutable.RunCommand(cmd);
             Amend.Enabled = false;
             Amend.Checked = false;
@@ -1797,14 +1796,14 @@ public sealed partial class FormCommit : GitModuleForm
 
     private void CommitMessageToolStripMenuItemDropDownOpening(object sender, EventArgs e)
     {
-        var msg = AppSettings.LastCommitMessage;
-        var maxCount = AppSettings.CommitDialogNumberOfPreviousMessages;
-        var authorPattern = string.Empty;
+        string msg = AppSettings.LastCommitMessage;
+        int maxCount = AppSettings.CommitDialogNumberOfPreviousMessages;
+        string authorPattern = string.Empty;
 
         if (ShowOnlyMyMessagesToolStripMenuItem.Checked)
         {
-            var userName = Module.GetEffectiveSetting(SettingKeyString.UserName);
-            var userEmail = Module.GetEffectiveSetting(SettingKeyString.UserEmail);
+            string userName = Module.GetEffectiveSetting(SettingKeyString.UserName);
+            string userEmail = Module.GetEffectiveSetting(SettingKeyString.UserEmail);
             authorPattern = $"^{Regex.Escape(userName)} <{Regex.Escape(userEmail)}>$";
         }
 
@@ -1832,7 +1831,7 @@ public sealed partial class FormCommit : GitModuleForm
         commitMessageToolStripMenuItem.DropDown.SuspendLayout();
         commitMessageToolStripMenuItem.DropDownItems.Clear();
 
-        foreach (var prevMsg in prevMessages)
+        foreach (string prevMsg in prevMessages)
         {
             AddCommitMessageToMenu(prevMsg);
         }
@@ -1845,8 +1844,8 @@ public sealed partial class FormCommit : GitModuleForm
         {
             const int maxLabelLength = 72;
 
-            var label = commitMessage;
-            var newlineIndex = label.IndexOf('\n');
+            string label = commitMessage;
+            int newlineIndex = label.IndexOf('\n');
 
             if (newlineIndex != -1)
             {
@@ -1873,7 +1872,7 @@ public sealed partial class FormCommit : GitModuleForm
 
     private void generateListOfChangesInSubmodulesChangesToolStripMenuItem_Click(object sender, EventArgs e)
     {
-        var stagedFiles = Staged.AllItems.Select(i => i.Item);
+        IEnumerable<GitItemStatus> stagedFiles = Staged.AllItems.Select(i => i.Item);
 
         ISubmodulesConfigFile configFile;
         try
@@ -1886,7 +1885,7 @@ public sealed partial class FormCommit : GitModuleForm
             return;
         }
 
-        var modules = stagedFiles
+        Dictionary<string, string> modules = stagedFiles
             .Where(item => item.IsSubmodule
                            && Directory.Exists(_fullPathResolver.Resolve(item.Name))
                            && configFile.ConfigSections
@@ -1895,7 +1894,7 @@ public sealed partial class FormCommit : GitModuleForm
             .Select(item => item.Name)
             .ToDictionary(localPath =>
             {
-                var submodule =
+                IConfigSection? submodule =
                     configFile.ConfigSections.FirstOrDefault(section => section.GetValue("path").Trim() == localPath);
                 Validates.NotNull(submodule?.SubSection);
                 return submodule.SubSection.Trim();
@@ -1911,7 +1910,7 @@ public sealed partial class FormCommit : GitModuleForm
                       string.Join(", ", modules.Keys) + " updated");
         sb.AppendLine();
 
-        foreach ((var path, var name) in modules)
+        foreach ((string path, string name) in modules)
         {
             GitArgumentBuilder args = new("diff")
             {
@@ -1921,11 +1920,11 @@ public sealed partial class FormCommit : GitModuleForm
                 "--",
                 name.QuoteNe()
             };
-            var diff = Module.GitExecutable.GetOutput(args);
-            var lines = diff.Split(Delimiters.LineFeed, StringSplitOptions.RemoveEmptyEntries);
+            string diff = Module.GitExecutable.GetOutput(args);
+            string[] lines = diff.Split(Delimiters.LineFeed, StringSplitOptions.RemoveEmptyEntries);
             const string subprojectCommit = "Subproject commit ";
-            var from = lines.Single(s => s.StartsWith("-" + subprojectCommit))[(subprojectCommit.Length + 1)..];
-            var to = lines.Single(s => s.StartsWith("+" + subprojectCommit))[(subprojectCommit.Length + 1)..];
+            string from = lines.Single(s => s.StartsWith("-" + subprojectCommit))[(subprojectCommit.Length + 1)..];
+            string to = lines.Single(s => s.StartsWith("+" + subprojectCommit))[(subprojectCommit.Length + 1)..];
             if (!string.IsNullOrEmpty(from) && !string.IsNullOrEmpty(to))
             {
                 sb.AppendLine("Submodule " + path + ":");
@@ -1936,7 +1935,7 @@ public sealed partial class FormCommit : GitModuleForm
                     "--pretty=format:\"    %m %h - %s\"", "--no-merges", $"{from}...{to}".Quote()
                 };
 
-                var log = module.GitExecutable.GetOutput(args);
+                string log = module.GitExecutable.GetOutput(args);
 
                 if (log.Length != 0)
                 {
@@ -1980,7 +1979,7 @@ public sealed partial class FormCommit : GitModuleForm
 
     private void OpenFilesWithDiffTool(IEnumerable<FileStatusItem> items, string? toolName = null)
     {
-        foreach (var item in items)
+        foreach (FileStatusItem item in items)
         {
             GitRevision?[] revs = [item.SecondRevision, item.FirstRevision];
             UiCommands.OpenWithDifftool(this, revs, item.Item.Name, item.Item.OldName, RevisionDiffKind.DiffAb,
@@ -2034,7 +2033,7 @@ public sealed partial class FormCommit : GitModuleForm
     {
         if (CommitAndPush.Text == TranslatedStrings.ButtonPush)
         {
-            var pushForced = CommitAndPush.BackColor == OtherColors.AmendButtonForcedColor;
+            bool pushForced = CommitAndPush.BackColor == OtherColors.AmendButtonForcedColor;
             UiCommands.StartPushDialog(this, true, pushForced, out _);
             return;
         }
@@ -2046,7 +2045,7 @@ public sealed partial class FormCommit : GitModuleForm
     {
         ThreadHelper.FileAndForget(async () =>
         {
-            var committer =
+            string committer =
                 $"{_commitCommitterInfo.Text} {GetSetting(SettingKeyString.UserName)} <{GetSetting(SettingKeyString.UserEmail)}>";
 
             await this.SwitchToMainThreadAsync();
@@ -2071,7 +2070,7 @@ public sealed partial class FormCommit : GitModuleForm
 
     private void Message_ContextMenuPopulating(object? sender, ContextMenuStrip menu)
     {
-        var insertAt = menu.Items.OfType<ToolStripSeparator>().FirstOrDefault() is { } firstSeparator
+        int insertAt = menu.Items.OfType<ToolStripSeparator>().FirstOrDefault() is { } firstSeparator
             ? menu.Items.IndexOf(firstSeparator)
             : 0;
         menu.Items.Insert(insertAt,
@@ -2082,11 +2081,11 @@ public sealed partial class FormCommit : GitModuleForm
         void WordWrapCommitMessageBody()
         {
             const int defaultBodyLineLimit = 72;
-            var lineLimit = AppSettings.CommitValidationMaxCntCharsPerLine > 0
+            int lineLimit = AppSettings.CommitValidationMaxCntCharsPerLine > 0
                 ? AppSettings.CommitValidationMaxCntCharsPerLine
                 : defaultBodyLineLimit;
 
-            for (var line = 1; line < Message.LineCount(); line++)
+            for (int line = 1; line < Message.LineCount(); line++)
             {
                 WordWrapCommitMessageLineIfNecessary(line, lineLimit);
             }
@@ -2095,7 +2094,7 @@ public sealed partial class FormCommit : GitModuleForm
 
     private void Message_KeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Control && e.KeyCode == Keys.Enter)
+        if (e is { Control: true, KeyCode: Keys.Enter })
         {
             ExecuteCommitCommand();
             e.Handled = true;
@@ -2129,21 +2128,21 @@ public sealed partial class FormCommit : GitModuleForm
 
     private void FormatAllText(int startLine)
     {
-        var limit1 = AppSettings.CommitValidationMaxCntCharsFirstLine;
-        var limitX = AppSettings.CommitValidationMaxCntCharsPerLine;
-        var empty2 = AppSettings.CommitValidationSecondLineMustBeEmpty;
-        var commitValidationAutoWrap = AppSettings.CommitValidationAutoWrap;
-        var commitValidationIndentAfterFirstLine = AppSettings.CommitValidationIndentAfterFirstLine;
+        int limit1 = AppSettings.CommitValidationMaxCntCharsFirstLine;
+        int limitX = AppSettings.CommitValidationMaxCntCharsPerLine;
+        bool empty2 = AppSettings.CommitValidationSecondLineMustBeEmpty;
+        bool commitValidationAutoWrap = AppSettings.CommitValidationAutoWrap;
+        bool commitValidationIndentAfterFirstLine = AppSettings.CommitValidationIndentAfterFirstLine;
 
-        var lineCount = Message.LineCount();
+        int lineCount = Message.LineCount();
 
         TrimFormattedLines();
 
-        for (var line = startLine; line < lineCount; line++)
+        for (int line = startLine; line < lineCount; line++)
         {
             if (DidFormattedLineChange(line))
             {
-                var lineChanged = FormatLine(line);
+                bool lineChanged = FormatLine(line);
                 SetFormattedLine(line);
                 if (lineChanged)
                 {
@@ -2170,7 +2169,7 @@ public sealed partial class FormCommit : GitModuleForm
 
         bool FormatLine(int line)
         {
-            var changed = false;
+            bool changed = false;
 
             if (limit1 > 0 && line == 0)
             {
@@ -2202,16 +2201,16 @@ public sealed partial class FormCommit : GitModuleForm
 
             void ColorTextAsNecessary(int lineLimit, bool fullRefresh)
             {
-                var lineLength = Message.LineLength(line);
-                var offset = 0;
-                var textAppended = false;
+                int lineLength = Message.LineLength(line);
+                int offset = 0;
+                bool textAppended = false;
                 if (!fullRefresh && _formattedLines.Count > line)
                 {
                     offset = _formattedLines[line].CommonPrefix(Message.Line(line)).Length;
                     textAppended = offset > 0 && offset == _formattedLines[line].Length;
                 }
 
-                var len = Math.Min(lineLimit, lineLength) - offset;
+                int len = Math.Min(lineLimit, lineLength) - offset;
 
                 if (!textAppended && len > 0)
                 {
@@ -2302,7 +2301,7 @@ public sealed partial class FormCommit : GitModuleForm
 
     private void commitTemplatesToolStripMenuItem_DropDownOpening(object sender, EventArgs e)
     {
-        var registeredTemplatesCount = _commitTemplateManager.RegisteredTemplates.Count();
+        int registeredTemplatesCount = _commitTemplateManager.RegisteredTemplates.Count();
         if (_shouldReloadCommitTemplates || _alreadyLoadedTemplatesCount != registeredTemplatesCount)
         {
             LoadCommitTemplates();
@@ -2318,8 +2317,8 @@ public sealed partial class FormCommit : GitModuleForm
             commitTemplatesToolStripMenuItem.DropDownItems.Clear();
 
             // Add registered templates
-            var isItemAdded = false;
-            foreach (var item in _commitTemplateManager.RegisteredTemplates)
+            bool isItemAdded = false;
+            foreach (CommitTemplateItem item in _commitTemplateManager.RegisteredTemplates)
             {
                 isItemAdded |= CreateToolStripItem(item);
             }
@@ -2331,7 +2330,7 @@ public sealed partial class FormCommit : GitModuleForm
             }
 
             // Add templates from settings
-            foreach (var item in CommitTemplateItem.LoadFromSettings() ?? [])
+            foreach (CommitTemplateItem item in CommitTemplateItem.LoadFromSettings() ?? [])
             {
                 isItemAdded |= CreateToolStripItem(item);
             }
@@ -2395,11 +2394,11 @@ public sealed partial class FormCommit : GitModuleForm
             {
                 _conventionalCommitItem = new ToolStripMenuItem(_conventionalCommit.Text, Images.GitCommandLog);
 
-                foreach (var conventionKeyword in _headerCommitTypes)
+                foreach (string conventionKeyword in _headerCommitTypes)
                 {
                     ToolStripMenuItem commitTypeMenuItem = new(conventionKeyword, null, (_, _) =>
                     {
-                        (var title, var selectionStart) = PrefixOrReplaceKeyword(conventionKeyword);
+                        (string title, int selectionStart) = PrefixOrReplaceKeyword(conventionKeyword);
 
                         if (Message.Text.Length == 0)
                         {
@@ -2416,8 +2415,8 @@ public sealed partial class FormCommit : GitModuleForm
 
                     if (commitTypeMenuItem.Text == _feat)
                     {
-                        var hotkey1 = GetShortcutKeyDisplayString(Command.ConventionalCommitPrefixMessage);
-                        var hotkey2 = GetShortcutKeyDisplayString(Command.ConventionalCommitPrefixMessageWithScope);
+                        string hotkey1 = GetShortcutKeyDisplayString(Command.ConventionalCommitPrefixMessage);
+                        string hotkey2 = GetShortcutKeyDisplayString(Command.ConventionalCommitPrefixMessageWithScope);
 
                         commitTypeMenuItem.ShortcutKeyDisplayString = hotkey1;
 
@@ -2434,7 +2433,7 @@ public sealed partial class FormCommit : GitModuleForm
 
                 _conventionalCommitItem.DropDownItems.Add(new ToolStripSeparator());
 
-                foreach (var footerKeyword in _footerKeywords)
+                foreach (string footerKeyword in _footerKeywords)
                 {
                     AddFooter(footerKeyword, $"{footerKeyword}: ");
                 }
@@ -2446,15 +2445,15 @@ public sealed partial class FormCommit : GitModuleForm
                     messageText ??= itemText;
                     _conventionalCommitItem.DropDownItems.Add(itemText, null, (_, _) =>
                     {
-                        var lineCount = Message.LineCount();
+                        int lineCount = Message.LineCount();
                         if (lineCount == 0)
                         {
                             Message.Text = $"{Environment.NewLine}{messageText}";
                         }
                         else
                         {
-                            var lastLine = lineCount - 1;
-                            var currentLastLine = Message.Line(lastLine);
+                            int lastLine = lineCount - 1;
+                            string currentLastLine = Message.Line(lastLine);
                             Message.ReplaceLine(lastLine, $"{currentLastLine}{Environment.NewLine}{messageText}");
                         }
 
@@ -2480,15 +2479,15 @@ public sealed partial class FormCommit : GitModuleForm
 
     private (string message, int selectionStart) PrefixOrReplaceKeyword(string keyword)
     {
-        var currentPosition = Message.SelectionStart;
-        var scope = _insertScopeParentheses ? "()" : "";
-        var scopePosition = keyword.Length + 1;
-        var titlePosition = keyword.Length + (scope.Length / 2) + 2;
+        int currentPosition = Message.SelectionStart;
+        string scope = _insertScopeParentheses ? "()" : "";
+        int scopePosition = keyword.Length + 1;
+        int titlePosition = keyword.Length + (scope.Length / 2) + 2;
 
-        var currentTitle = string.IsNullOrWhiteSpace(Message.Text) ? string.Empty : Message.Line(0);
+        string currentTitle = string.IsNullOrWhiteSpace(Message.Text) ? string.Empty : Message.Line(0);
 
         // Replacing current keyword
-        foreach (var key in _headerCommitTypes)
+        foreach (string key in _headerCommitTypes)
         {
             if (!currentTitle.StartsWith(key))
             {
@@ -2500,31 +2499,30 @@ public sealed partial class FormCommit : GitModuleForm
                 return ($"{keyword}{scope}: ", _insertScopeParentheses ? scopePosition : titlePosition);
             }
 
-            var nextChar = currentTitle[key.Length];
+            char nextChar = currentTitle[key.Length];
             if (!_insertScopeParentheses)
             {
-                if (nextChar == ':' || nextChar == '(' || nextChar == '!')
+                if (nextChar is ':' or '(' or '!')
                 {
                     return ReplaceKeyword(_ => titlePosition);
                 }
             }
             else
             {
-                if (nextChar == ':' || nextChar == '!')
+                switch (nextChar)
                 {
-                    return ($"{keyword}(){currentTitle[key.Length..]}", scopePosition);
-                }
-
-                if (nextChar == '(')
-                {
-                    return ReplaceKeyword(newTitle => 2 + Math.Max(newTitle.IndexOf(':'), newTitle.IndexOf('(')));
+                    case ':':
+                    case '!':
+                        return ($"{keyword}(){currentTitle[key.Length..]}", scopePosition);
+                    case '(':
+                        return ReplaceKeyword(newTitle => 2 + Math.Max(newTitle.IndexOf(':'), newTitle.IndexOf('(')));
                 }
             }
 
             (string message, int selectionStart) ReplaceKeyword(Func<string, int> maxPosition)
             {
-                var newTitle = $"{keyword}{currentTitle[key.Length..]}";
-                var newMessageLength = Message.Text.Length + newTitle.Length - currentTitle.Length;
+                string newTitle = $"{keyword}{currentTitle[key.Length..]}";
+                int newMessageLength = Message.Text.Length + newTitle.Length - currentTitle.Length;
                 return (newTitle,
                     Math.Min(newMessageLength,
                         Math.Max(maxPosition(newTitle), currentPosition + keyword.Length - key.Length)));
@@ -2589,7 +2587,7 @@ public sealed partial class FormCommit : GitModuleForm
 
     private void createBranchToolStripButton_Click(object sender, EventArgs e)
     {
-        var branchCreated = UiCommands.StartCreateBranchDialog(this);
+        bool branchCreated = UiCommands.StartCreateBranchDialog(this);
         if (!branchCreated)
         {
             return;
@@ -2656,8 +2654,8 @@ public sealed partial class FormCommit : GitModuleForm
             return false;
         }
 
-        var oldText = Message.Line(line);
-        var newText = WordWrapper.WrapSingleLine(oldText, lineLimit);
+        string oldText = Message.Line(line);
+        string newText = WordWrapper.WrapSingleLine(oldText, lineLimit);
         if (string.Equals(oldText, newText))
         {
             return false;
@@ -2806,7 +2804,10 @@ public sealed partial class FormCommit : GitModuleForm
             return _formCommit.PrefixOrReplaceKeyword(keyword);
         }
 
-        internal bool IncludeFeatureParentheses { set => _formCommit._insertScopeParentheses = value; }
+        internal bool IncludeFeatureParentheses
+        {
+            set => _formCommit._insertScopeParentheses = value;
+        }
 
         internal void ReplaceMessage(string message, bool regexEnabled)
         {
@@ -2981,7 +2982,7 @@ public sealed partial class FormCommit : GitModuleForm
             return false;
         }
 
-        var selectedText = SelectedDiff.GetSelectedText();
+        string selectedText = SelectedDiff.GetSelectedText();
         if (string.IsNullOrEmpty(selectedText))
         {
             return false;
@@ -2992,7 +2993,7 @@ public sealed partial class FormCommit : GitModuleForm
             selectedText += '\n';
         }
 
-        var selectionStart = Message.SelectionStart;
+        int selectionStart = Message.SelectionStart;
 
         Message.SelectedText = selectedText;
 
@@ -3038,7 +3039,7 @@ public sealed partial class FormCommit : GitModuleForm
 
     private bool ToggleSelectionFilter()
     {
-        var visible = !toolbarSelectionFilter.Visible;
+        bool visible = !toolbarSelectionFilter.Visible;
         SetVisibilityOfSelectionFilter(visible);
         if (visible)
         {

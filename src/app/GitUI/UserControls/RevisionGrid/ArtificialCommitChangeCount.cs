@@ -42,12 +42,13 @@ public sealed class ArtificialCommitChangeCount
     /// </summary>
     public bool HasChanges
     {
-        get => DataValid
-               && ((Changed?.Count ?? 0) > 0
-                   || (New?.Count ?? 0) > 0
-                   || (Deleted?.Count ?? 0) > 0
-                   || (SubmodulesChanged?.Count ?? 0) > 0
-                   || (SubmodulesDirty?.Count ?? 0) > 0);
+        get =>
+            DataValid
+            && ((Changed?.Count ?? 0) > 0
+                || (New?.Count ?? 0) > 0
+                || (Deleted?.Count ?? 0) > 0
+                || (SubmodulesChanged?.Count ?? 0) > 0
+                || (SubmodulesDirty?.Count ?? 0) > 0);
     }
 
     /// <summary>
@@ -59,11 +60,11 @@ public sealed class ArtificialCommitChangeCount
         if (items is not null)
         {
             DataValid = true;
-            Changed = items.Where(item => !item.IsNew && !item.IsDeleted && !item.IsSubmodule).ToList();
-            New = items.Where(item => item.IsNew && !item.IsSubmodule).ToList();
-            Deleted = items.Where(item => item.IsDeleted && !item.IsSubmodule).ToList();
-            SubmodulesChanged = items.Where(item => item.IsSubmodule && item.IsChanged).ToList();
-            SubmodulesDirty = items.Where(item => item.IsSubmodule && item.IsDirty).ToList();
+            Changed = items.Where(item => item is { IsNew: false, IsDeleted: false, IsSubmodule: false }).ToList();
+            New = items.Where(item => item is { IsNew: true, IsSubmodule: false }).ToList();
+            Deleted = items.Where(item => item is { IsDeleted: true, IsSubmodule: false }).ToList();
+            SubmodulesChanged = items.Where(item => item is { IsSubmodule: true, IsChanged: true }).ToList();
+            SubmodulesDirty = items.Where(item => item is { IsSubmodule: true, IsDirty: true }).ToList();
         }
         else
         {
@@ -110,14 +111,14 @@ public sealed class ArtificialCommitChangeCount
 
             const int maxItems = 5;
 
-            for (var i = 0; i < maxItems && i < items.Count; i++)
+            for (int i = 0; i < maxItems && i < items.Count; i++)
             {
                 builder.Append("- ").AppendLine(items[i].Name);
             }
 
             if (items.Count > maxItems)
             {
-                var unlistedCount = items.Count - maxItems;
+                int unlistedCount = items.Count - maxItems;
                 builder.Append("- (").Append(unlistedCount).Append(" more file");
                 if (unlistedCount != 1)
                 {

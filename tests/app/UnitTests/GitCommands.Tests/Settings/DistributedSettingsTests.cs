@@ -39,7 +39,7 @@ public sealed class DistributedSettingsTests : IDisposable
         CreateLayeredSettings();
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _globalCache.Dispose();
         _distributedCache.Dispose();
@@ -85,7 +85,7 @@ public sealed class DistributedSettingsTests : IDisposable
         string? ReadSettingFrom(string path)
         {
             using GitExtSettingsCache cache = new(path, false);
-            return cache.TryGetValue(_testSettingName, out var value) ? value : null;
+            return cache.TryGetValue(_testSettingName, out string? value) ? value : null;
         }
     }
 

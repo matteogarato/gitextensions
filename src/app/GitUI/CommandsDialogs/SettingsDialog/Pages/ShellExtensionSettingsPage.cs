@@ -35,7 +35,7 @@ public partial class ShellExtensionSettingsPage : SettingsPageWithHeader
     protected override void SettingsToPage()
     {
         _isLoading = true;
-        for (var i = 0; i < AppSettings.CascadeShellMenuItems.Length; i++)
+        for (int i = 0; i < AppSettings.CascadeShellMenuItems.Length; i++)
         {
             switch (AppSettings.CascadeShellMenuItems[i])
             {
@@ -62,9 +62,9 @@ public partial class ShellExtensionSettingsPage : SettingsPageWithHeader
 
     protected override void PageToSettings()
     {
-        var cascadeShellMenuItems = "";
+        string cascadeShellMenuItems = "";
 
-        for (var i = 0; i < _NO_TRANSLATE_chlMenuEntries.Items.Count; i++)
+        for (int i = 0; i < _NO_TRANSLATE_chlMenuEntries.Items.Count; i++)
         {
             switch (_NO_TRANSLATE_chlMenuEntries.GetItemCheckState(i))
             {
@@ -93,10 +93,10 @@ public partial class ShellExtensionSettingsPage : SettingsPageWithHeader
 
     private void UpdatePreview()
     {
-        var topLevel = "";
-        var cascaded = "";
+        string topLevel = "";
+        string cascaded = "";
 
-        for (var i = 0; i < _NO_TRANSLATE_chlMenuEntries.Items.Count; i++)
+        for (int i = 0; i < _NO_TRANSLATE_chlMenuEntries.Items.Count; i++)
         {
             switch (_NO_TRANSLATE_chlMenuEntries.GetItemCheckState(i))
             {
@@ -145,20 +145,13 @@ public partial class ShellExtensionSettingsPage : SettingsPageWithHeader
             return;
         }
 
-        switch (e.CurrentValue)
+        e.NewValue = e.CurrentValue switch
         {
-            case CheckState.Checked:
-                e.NewValue = CheckState.Unchecked;
-                break;
-
-            case CheckState.Indeterminate:
-                e.NewValue = CheckState.Checked;
-                break;
-
-            case CheckState.Unchecked:
-                e.NewValue = CheckState.Indeterminate;
-                break;
-        }
+            CheckState.Checked => CheckState.Unchecked,
+            CheckState.Indeterminate => CheckState.Checked,
+            CheckState.Unchecked => CheckState.Indeterminate,
+            _ => e.NewValue
+        };
     }
 
     private void menuHelp_Click(object sender, EventArgs e)

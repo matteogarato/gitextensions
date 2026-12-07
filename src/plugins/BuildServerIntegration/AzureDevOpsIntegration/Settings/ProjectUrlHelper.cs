@@ -12,8 +12,7 @@ public partial class ProjectUrlHelper
     {
         {
             // VS Team Services via HTTPS
-            VsTeamHttpsRegex,
-            match =>
+            VsTeamHttpsRegex, match =>
                 $"{match.Groups["prot"].ValueSpan}://{match.Groups["user"].ValueSpan}.visualstudio.com{match.Groups["port"].ValueSpan}{match.Groups["project"].ValueSpan}"
         },
         {
@@ -23,8 +22,7 @@ public partial class ProjectUrlHelper
         },
         {
             // Azure DevOps via HTTPS
-            AzureDevopsHttpsRegex,
-            match =>
+            AzureDevopsHttpsRegex, match =>
                 $"{match.Groups["prot"].ValueSpan}://dev.azure.com{match.Groups["port"].ValueSpan}{match.Groups["project"].ValueSpan}"
         },
         {
@@ -121,12 +119,12 @@ public partial class ProjectUrlHelper
             return (false, null);
         }
 
-        foreach (var kv in lookupDictionary)
+        foreach (KeyValuePair<Regex, Func<Match, string>> kv in lookupDictionary)
         {
-            var regex = kv.Key;
-            var converter = kv.Value;
+            Regex regex = kv.Key;
+            Func<Match, string> converter = kv.Value;
 
-            var match = regex.Match(value);
+            Match match = regex.Match(value);
             if (match.Success)
             {
                 return (true, converter(match));
@@ -213,11 +211,11 @@ public partial class ProjectUrlHelper
             return (false, null, -1);
         }
 
-        var match = BuildUrlInfoRegex.Match(buildUrl);
+        Match match = BuildUrlInfoRegex.Match(buildUrl);
         if (match.Success)
         {
-            var projectUrl = match.Groups["projecturl"].Value;
-            if (int.TryParse(match.Groups["buildid"].ValueSpan, out var buildId))
+            string projectUrl = match.Groups["projecturl"].Value;
+            if (int.TryParse(match.Groups["buildid"].ValueSpan, out int buildId))
             {
                 return (true, projectUrl, buildId);
             }

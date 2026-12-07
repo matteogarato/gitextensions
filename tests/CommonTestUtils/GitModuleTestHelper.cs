@@ -41,7 +41,7 @@ public sealed partial class GitModuleTestHelper : IDisposable
 
         _repositoryName = repositoryName;
 
-        var path = Path.Combine(TemporaryPath, repositoryName);
+        string path = Path.Combine(TemporaryPath, repositoryName);
 
         GitModule module;
 
@@ -135,9 +135,9 @@ public sealed partial class GitModuleTestHelper : IDisposable
         fileEnabled.Should().Be("always");
 
         // Even though above is set, adding a file protocol submodule fails unless -c... is used for protocol.file.allow config.
-        var cfgs = Commands.GetAllowFileConfig();
+        IEnumerable<GitConfigItem> cfgs = Commands.GetAllowFileConfig();
 
-        var result =
+        ExecutionResult result =
             Module.GitExecutable.Execute(Commands.AddSubmodule(subModuleHelper.Module.WorkingDir.ToPosixPath(), path,
                 null!, true, cfgs));
         Debug.WriteLine(result.AllOutput);
@@ -163,7 +163,7 @@ public sealed partial class GitModuleTestHelper : IDisposable
             Directory.CreateDirectory(parentDir);
         }
 
-        var filePath = Path.Combine(parentDir, fileName);
+        string filePath = Path.Combine(parentDir, fileName);
         File.WriteAllText(filePath, fileContent ?? string.Empty);
 
         return filePath;
@@ -182,7 +182,7 @@ public sealed partial class GitModuleTestHelper : IDisposable
             throw new ArgumentException("Relative path expected", nameof(fileRelativePath));
         }
 
-        var parentDir = Path.Combine(Module.WorkingDir, fileRelativePath);
+        string parentDir = Path.Combine(Module.WorkingDir, fileRelativePath);
         EnsureCreatedInTempFolder(parentDir);
 
         return CreateFile(parentDir, fileName, fileContent);
@@ -201,8 +201,8 @@ public sealed partial class GitModuleTestHelper : IDisposable
 
     public string DeleteRepoFile(string fileName)
     {
-        var parentDir = Module.WorkingDir;
-        var filePath = Path.Combine(parentDir, fileName);
+        string parentDir = Module.WorkingDir;
+        string filePath = Path.Combine(parentDir, fileName);
         if (!Directory.Exists(parentDir))
         {
             return filePath;
@@ -230,11 +230,11 @@ public sealed partial class GitModuleTestHelper : IDisposable
     /// <returns>All submodule Modules</returns>
     public IEnumerable<IGitModule> GetSubmodulesRecursive()
     {
-        var configs = Commands.GetAllowFileConfig();
-        var args = Commands.SubmoduleUpdate(name: null, configs: configs);
+        IEnumerable<GitConfigItem> configs = Commands.GetAllowFileConfig();
+        ArgumentString args = Commands.SubmoduleUpdate(name: null, configs: configs);
 
         Module.GitExecutable.Execute(args);
-        var paths = Module.GetSubmodulesLocalPaths(recursive: true);
+        IReadOnlyList<string> paths = Module.GetSubmodulesLocalPaths(recursive: true);
         IGitExecutorProvider executorProvider = new GitExecutorProvider(new GitDirectoryResolver());
         return paths.Select(path =>
         {

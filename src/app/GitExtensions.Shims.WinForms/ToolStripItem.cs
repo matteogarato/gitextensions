@@ -29,7 +29,7 @@ public class ToolStripItem : IComponent
     public object? Tag { get; set; }
 
     /// <summary>
-    ///     Gets a value indicating whether <see cref="Dispose()" /> has been called.
+    ///     Gets a value indicating whether Dispose has been called.
     /// </summary>
     public bool IsDisposed { get; private set; }
 
@@ -38,13 +38,22 @@ public class ToolStripItem : IComponent
     /// <summary>
     ///     Occurs when the item is disposed.
     /// </summary>
-    public event EventHandler? Disposed;
+    public event EventHandler? Disposed
+    {
+        add => Disposed += value;
+        remove => Disposed -= value;
+    }
 
     public void Dispose()
     {
         Dispose(true);
         GC.SuppressFinalize(this);
     }
+
+    /// <summary>
+    ///     Occurs when the item is disposed.
+    /// </summary>
+    private event EventHandler? Disposed;
 
     protected virtual void Dispose(bool disposing)
     {

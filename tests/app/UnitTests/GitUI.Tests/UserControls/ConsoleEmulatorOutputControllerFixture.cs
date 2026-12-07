@@ -1,4 +1,4 @@
-using ConEmu.WinForms;
+using ConEmuWinForms;
 using GitUI.ConsoleEmulation;
 using GitUI.ConsoleEmulation.ConEmu;
 using GitModule = GitCommands.Git.GitModule;
@@ -10,9 +10,9 @@ public class ConsoleEmulatorOutputControllerFixture
     [Fact]
     public void FilterOutConsoleCommandLine_NoFlush()
     {
-        var cmd = "\"C:\\Program Files\\Git\\bin\\git.exe\" rebase  -i --autosquash --autostash \"branch_foo\"";
-        var outputData = "output data";
-        var received = string.Empty;
+        string cmd = "\"C:\\Program Files\\Git\\bin\\git.exe\" rebase  -i --autosquash --autostash \"branch_foo\"";
+        string outputData = "output data";
+        string received = string.Empty;
 
         void FireDataReceived(ConsoleOutputEventArgs e)
         {
@@ -21,8 +21,8 @@ public class ConsoleEmulatorOutputControllerFixture
 
         ConsoleCommandLineOutputProcessor filter = new(cmd.Length, FireDataReceived);
 
-        var chunk1 = cmd[..10];
-        var chunk2 = cmd[10..] + Environment.NewLine + outputData;
+        string chunk1 = cmd[..10];
+        string chunk2 = cmd[10..] + Environment.NewLine + outputData;
         filter.AnsiStreamChunkReceived(null!, new AnsiStreamChunkEventArgs(GitModule.SystemEncoding.GetBytes(chunk1)));
         filter.AnsiStreamChunkReceived(null!, new AnsiStreamChunkEventArgs(GitModule.SystemEncoding.GetBytes(chunk2)));
 
@@ -32,9 +32,9 @@ public class ConsoleEmulatorOutputControllerFixture
     [Fact]
     public void FilterOutConsoleCommandLine_Flush()
     {
-        var cmd = "\"C:\\Program Files\\Git\\bin\\git.exe\" rebase  -i --autosquash --autostash \"branch_foo\"";
-        var outputData = "output data";
-        var received = string.Empty;
+        string cmd = "\"C:\\Program Files\\Git\\bin\\git.exe\" rebase  -i --autosquash --autostash \"branch_foo\"";
+        string outputData = "output data";
+        string received = string.Empty;
 
         void FireDataReceived(ConsoleOutputEventArgs e)
         {
@@ -43,8 +43,8 @@ public class ConsoleEmulatorOutputControllerFixture
 
         ConsoleCommandLineOutputProcessor filter = new(cmd.Length, FireDataReceived);
 
-        var chunk1 = cmd[..10];
-        var chunk2 = cmd[10..] + Environment.NewLine + outputData;
+        string chunk1 = cmd[..10];
+        string chunk2 = cmd[10..] + Environment.NewLine + outputData;
         filter.AnsiStreamChunkReceived(null!, new AnsiStreamChunkEventArgs(GitModule.SystemEncoding.GetBytes(chunk1)));
         filter.AnsiStreamChunkReceived(null!, new AnsiStreamChunkEventArgs(GitModule.SystemEncoding.GetBytes(chunk2)));
         filter.Flush();
@@ -55,7 +55,7 @@ public class ConsoleEmulatorOutputControllerFixture
     [Fact]
     public void PercentageOutput()
     {
-        var cmd = "\"C:\\Program Files\\Git\\bin\\git.exe\" rebase  -i --autosquash --autostash \"branch_foo\"";
+        string cmd = "\"C:\\Program Files\\Git\\bin\\git.exe\" rebase  -i --autosquash --autostash \"branch_foo\"";
 
         string[] outputData =
         [
@@ -77,7 +77,7 @@ public class ConsoleEmulatorOutputControllerFixture
 
         ConsoleCommandLineOutputProcessor filter = new(cmd.Length, FireDataReceived);
 
-        foreach (var chunk in outputData)
+        foreach (string chunk in outputData)
         {
             filter.AnsiStreamChunkReceived(null!,
                 new AnsiStreamChunkEventArgs(GitModule.SystemEncoding.GetBytes(chunk)));
@@ -101,7 +101,7 @@ public class ConsoleEmulatorOutputControllerFixture
     [Fact]
     public void CrlfInOutput()
     {
-        var cmd = "\"C:\\Program Files\\Git\\bin\\git.exe\" rebase  -i --autosquash --autostash \"branch_foo\"";
+        string cmd = "\"C:\\Program Files\\Git\\bin\\git.exe\" rebase  -i --autosquash --autostash \"branch_foo\"";
 
         string[] outputData =
         [
@@ -123,7 +123,7 @@ public class ConsoleEmulatorOutputControllerFixture
 
         ConsoleCommandLineOutputProcessor filter = new(cmd.Length, FireDataReceived);
 
-        foreach (var chunk in outputData)
+        foreach (string chunk in outputData)
         {
             filter.AnsiStreamChunkReceived(null!,
                 new AnsiStreamChunkEventArgs(GitModule.SystemEncoding.GetBytes(chunk)));

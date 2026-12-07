@@ -4,7 +4,6 @@ using Avalonia.Controls.Templates;
 using Avalonia.Layout;
 using Avalonia.Media;
 using GitCommands;
-using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Shims.WinForms;
@@ -66,14 +65,12 @@ public sealed class VerifyRepositoryWindow : GitExtensionsFormBase
         MinHeight = 480;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-        _objects.ItemTemplate = new FuncDataTemplate<VerifyObject>(
-            (verifyObject, _) => new TextBlock
-            {
-                Text = verifyObject.ToString(),
-                Margin = new Thickness(4, 2),
-                TextTrimming = TextTrimming.CharacterEllipsis
-            },
-            false);
+        _objects.ItemTemplate = new FuncDataTemplate<VerifyObject>((verifyObject, _) => new TextBlock
+        {
+            Text = verifyObject.ToString(),
+            Margin = new Thickness(4, 2),
+            TextTrimming = TextTrimming.CharacterEllipsis
+        });
         _objects.SelectionChanged += (_, _) => ThreadHelper.FileAndForget(PreviewSelectedObjectAsync);
 
         _chkUnreachable.IsCheckedChanged += (_, _) => ThreadHelper.FileAndForget(ScanAsync);
@@ -170,11 +167,11 @@ public sealed class VerifyRepositoryWindow : GitExtensionsFormBase
         SetBusy(true);
         try
         {
-            var arguments = VerifyWorkflow.BuildFsck(
+            ArgumentString arguments = VerifyWorkflow.BuildFsck(
                 _chkUnreachable.IsChecked == true,
                 _chkFull.IsChecked == true,
                 _chkNoReflogs.IsChecked == true);
-            var result =
+            ExecutionResult result =
                 await Task.Run(() => Module.GitExecutable.Execute(arguments, throwOnErrorExit: false));
             if (!result.ExitedSuccessfully)
             {
@@ -211,7 +208,7 @@ public sealed class VerifyRepositoryWindow : GitExtensionsFormBase
         _previewCancellation = cancellation;
         try
         {
-            var content = await Task.Run(
+            string content = await Task.Run(
                 () => Module.ShowObject(selected.ObjectId, selected.Type == "blob") ?? string.Empty,
                 cancellation.Token);
             if (!cancellation.IsCancellationRequested && IsVisible)
@@ -257,12 +254,12 @@ public sealed class VerifyRepositoryWindow : GitExtensionsFormBase
             return;
         }
 
-        var existingTags = Module.GetRefs(RefsFilter.Tags)
+        HashSet<string> existingTags = Module.GetRefs(RefsFilter.Tags)
             .Select(gitRef => gitRef.Name)
             .ToHashSet(StringComparer.Ordinal);
-        foreach (var verifyObject in selectedObjects)
+        foreach (VerifyObject verifyObject in selectedObjects)
         {
-            var tagName = $"{_lostFoundTagPrefix}{verifyObject.ObjectId}";
+            string tagName = $"{_lostFoundTagPrefix}{verifyObject.ObjectId}";
             if (existingTags.Contains(tagName))
             {
                 continue;
@@ -302,7 +299,7 @@ public sealed class VerifyRepositoryWindow : GitExtensionsFormBase
 
     private async Task DeleteLostFoundTagsAsync()
     {
-        var tagNames = Module.GetRefs(RefsFilter.Tags)
+        string[] tagNames = Module.GetRefs(RefsFilter.Tags)
             .Select(gitRef => gitRef.Name)
             .Where(name => name.StartsWith(_lostFoundTagPrefix, StringComparison.Ordinal))
             .ToArray();
@@ -321,7 +318,7 @@ public sealed class VerifyRepositoryWindow : GitExtensionsFormBase
             return;
         }
 
-        foreach (var tagName in tagNames)
+        foreach (string tagName in tagNames)
         {
             if (!_uiCommands.StartCommandLineProcessDialog(this, Commands.DeleteTag(tagName)))
             {
@@ -339,8 +336,8 @@ public sealed class VerifyRepositoryWindow : GitExtensionsFormBase
             _chkOtherObjects.IsChecked = true;
         }
 
-        var showCommitsAndTags = _chkCommitsAndTags.IsChecked == true;
-        var showOtherObjects = _chkOtherObjects.IsChecked == true;
+        bool showCommitsAndTags = _chkCommitsAndTags.IsChecked == true;
+        bool showOtherObjects = _chkOtherObjects.IsChecked == true;
         _objects.ItemsSource = _allObjects
             .Where(item => (showCommitsAndTags && item.Type is "commit" or "tag")
                            || (showOtherObjects && item.Type is not ("commit" or "tag")))

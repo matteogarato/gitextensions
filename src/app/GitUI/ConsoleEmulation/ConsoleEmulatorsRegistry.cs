@@ -18,7 +18,7 @@ internal sealed class ConsoleEmulatorsRegistry(
     /// <summary>
     ///     Creates a console process controller for the configured emulator.
     /// </summary>
-    IConsoleCommandRunner IConsoleEmulatorsRegistry.CreateCommandController()
+    public IConsoleCommandRunner CreateCommandController()
     {
         if (!useConsoleEmulation.Value)
         {
@@ -42,7 +42,7 @@ internal sealed class ConsoleEmulatorsRegistry(
     /// <summary>
     ///     Creates a console shell controller for the configured emulator, if available.
     /// </summary>
-    IConsoleShellRunner? IConsoleEmulatorsRegistry.CreateShellRunner()
+    public IConsoleShellRunner? CreateShellRunner()
     {
         if (TryGetConfiguredConsoleEmulator() is { } configuredEmulator)
         {
@@ -64,7 +64,7 @@ internal sealed class ConsoleEmulatorsRegistry(
 
     private string? ResolveTheme(IConsoleEmulator emulator)
     {
-        var configured = consoleEmulatorTheme.Value;
+        string configured = consoleEmulatorTheme.Value;
         if (!string.IsNullOrEmpty(configured)
             && emulator.AvailableThemes.Contains(configured, StringComparer.OrdinalIgnoreCase))
         {

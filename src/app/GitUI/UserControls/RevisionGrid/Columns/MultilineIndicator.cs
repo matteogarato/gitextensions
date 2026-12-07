@@ -68,10 +68,10 @@ internal readonly struct MultilineIndicator
 
         _e.Graphics!.FillRectangle(_indicatorBackBrush, indicatorRect);
 
-        var x = indicatorRect.X + _paddingX;
-        var y = indicatorRect.Y + _paddingTop;
+        int x = indicatorRect.X + _paddingX;
+        int y = indicatorRect.Y + _paddingTop;
 
-        for (var i = 0; i < _dotCount; i++)
+        for (int i = 0; i < _dotCount; i++)
         {
             _e.Graphics.FillRectangle(_indicatorForeBrush, x, y, _dotSize, _dotSize);
             x += _dotSize + _dotSpacing;

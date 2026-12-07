@@ -45,11 +45,11 @@ internal static class RevisionGridRefRenderer
     /// </summary>
     private static GraphicsPath CreateNotchLeftRoundRectPath(Rectangle rect, int radius, int pointWidth)
     {
-        var left = rect.X;
-        var top = rect.Y;
-        var right = rect.Right;
-        var bottom = rect.Bottom;
-        var midY = top + (rect.Height / 2);
+        int left = rect.X;
+        int top = rect.Y;
+        int right = rect.Right;
+        int bottom = rect.Bottom;
+        int midY = top + (rect.Height / 2);
 
         // The notch corners are at the leftmost pixels; the notch tip is indented by pointWidth.
         GraphicsPath path = new();
@@ -68,11 +68,11 @@ internal static class RevisionGridRefRenderer
     /// </summary>
     private static GraphicsPath CreateNotchRightRoundRectPath(Rectangle rect, int radius, int pointWidth)
     {
-        var left = rect.X;
-        var top = rect.Y;
-        var right = rect.Right;
-        var bottom = rect.Bottom;
-        var midY = top + (rect.Height / 2);
+        int left = rect.X;
+        int top = rect.Y;
+        int right = rect.Right;
+        int bottom = rect.Bottom;
+        int midY = top + (rect.Height / 2);
 
         // The notch corners are at the rightmost pixels; the notch tip is indented by pointWidth.
         GraphicsPath path = new();
@@ -91,11 +91,11 @@ internal static class RevisionGridRefRenderer
     /// </summary>
     private static GraphicsPath CreatePointLeftRoundRectPath(Rectangle rect, int radius, int pointWidth)
     {
-        var left = rect.X;
-        var top = rect.Y;
-        var right = rect.Right;
-        var bottom = rect.Bottom;
-        var midY = top + (rect.Height / 2);
+        int left = rect.X;
+        int top = rect.Y;
+        int right = rect.Right;
+        int bottom = rect.Bottom;
+        int midY = top + (rect.Height / 2);
 
         // The point tip is at the leftmost pixel; the top/bottom corners step back by pointWidth.
         GraphicsPath path = new();
@@ -114,11 +114,11 @@ internal static class RevisionGridRefRenderer
     /// </summary>
     private static GraphicsPath CreatePointRightRoundRectPath(Rectangle rect, int radius, int pointWidth)
     {
-        var left = rect.X;
-        var top = rect.Y;
-        var right = rect.Right;
-        var bottom = rect.Bottom;
-        var midY = top + (rect.Height / 2);
+        int left = rect.X;
+        int top = rect.Y;
+        int right = rect.Right;
+        int bottom = rect.Bottom;
+        int midY = top + (rect.Height / 2);
 
         // The point tip is at the rightmost pixel; the top/bottom corners step back by pointWidth.
         GraphicsPath path = new();
@@ -133,10 +133,10 @@ internal static class RevisionGridRefRenderer
 
     private static GraphicsPath CreateRoundRectPath(Rectangle rect, int radius)
     {
-        var left = rect.X;
-        var top = rect.Y;
-        var right = left + rect.Width;
-        var bottom = top + rect.Height;
+        int left = rect.X;
+        int top = rect.Y;
+        int right = left + rect.Width;
+        int bottom = top + rect.Height;
 
         GraphicsPath path = new();
         path.AddArc(left, top, radius, radius, 180, 90);
@@ -159,7 +159,7 @@ internal static class RevisionGridRefRenderer
         RefLabelIcon icon, in Rectangle bounds, Graphics graphics, bool dashedLine = false, bool fill = false,
         bool highlight = false, RefLabelShape shape = RefLabelShape.Rect)
     {
-        (var rect, var drawHighlight) = DrawRefEx(isRowSelected, font, ref offset, name, headColor, icon,
+        (Rectangle rect, Action? drawHighlight) = DrawRefEx(isRowSelected, font, ref offset, name, headColor, icon,
             bounds, graphics, dashedLine, fill, highlight, shape);
         drawHighlight?.Invoke();
         return rect;
@@ -191,27 +191,27 @@ internal static class RevisionGridRefRenderer
         RefLabelShape shape = RefLabelShape.Rect)
     {
         icon = GetEffectiveIcon(icon);
-        var paddingLeftRight = PaddingLeftRight(name);
-        var paddingTopBottom = PaddingTopBottom;
-        var marginRight = DpiUtil.Scale(5);
+        int paddingLeftRight = PaddingLeftRight(name);
+        int paddingTopBottom = PaddingTopBottom;
+        int marginRight = DpiUtil.Scale(5);
 
-        var textColor = fill ? headColor : ColorHelper.Lerp(headColor, Color.Black, 0.25F);
+        Color textColor = fill ? headColor : ColorHelper.Lerp(headColor, Color.Black, 0.25F);
 
-        var textSize = !string.IsNullOrEmpty(name)
+        Size textSize = !string.IsNullOrEmpty(name)
             ? TextRenderer.MeasureText(graphics, name, font, Size.Empty, TextFormatFlags.NoPadding)
             : new Size(0, TextRenderer.MeasureText(graphics, " ", font, Size.Empty, TextFormatFlags.NoPadding).Height);
 
-        var iconWidth = icon == RefLabelIcon.None ? 0 : bounds.Height / 2;
+        int iconWidth = icon == RefLabelIcon.None ? 0 : bounds.Height / 2;
 
-        var backgroundHeight = textSize.Height + paddingTopBottom + paddingTopBottom - 1;
-        var outerMarginTopBottom = (bounds.Height - backgroundHeight) / 2;
+        int backgroundHeight = textSize.Height + paddingTopBottom + paddingTopBottom - 1;
+        int outerMarginTopBottom = (bounds.Height - backgroundHeight) / 2;
 
-        var scaledRadius = RefLabelCornerRadius;
-        var pointWidth = PointWidth(backgroundHeight);
+        int scaledRadius = RefLabelCornerRadius;
+        int pointWidth = PointWidth(backgroundHeight);
 
         // For notch/point the rect must include the full/half notch/point area
         // so text can be positioned within the visible portion, matching the symmetric padding of other shapes.
-        var extraWidth = shape switch
+        int extraWidth = shape switch
         {
             RefLabelShape.NotchLeft or RefLabelShape.NotchRight => pointWidth,
             RefLabelShape.PointLeft or RefLabelShape.PointRight => pointWidth / 2,
@@ -231,7 +231,7 @@ internal static class RevisionGridRefRenderer
             return (Rectangle.Empty, DrawHighlight: null);
         }
 
-        var refPath = shape switch
+        GraphicsPath refPath = shape switch
         {
             RefLabelShape.NotchLeft => CreateNotchLeftRoundRectPath(rect, scaledRadius, pointWidth),
             RefLabelShape.NotchRight => CreateNotchRightRoundRectPath(rect, scaledRadius, pointWidth),
@@ -243,14 +243,14 @@ internal static class RevisionGridRefRenderer
 
         // For NotchLeft and PointLeft the point/notch occupies the left portion of the rect,
         // so the icon and text must be shifted right by pointWidth.
-        var iconXOffset = shape is RefLabelShape.NotchLeft or RefLabelShape.PointLeft ? pointWidth : 0;
+        int iconXOffset = shape is RefLabelShape.NotchLeft or RefLabelShape.PointLeft ? pointWidth : 0;
         DrawRefBackground(isRowSelected, graphics, headColor, rect, refPath, icon, dashedLine, fill, false,
             iconXOffset);
 
         // For PointLeft, offset by half pointWidth so text starts inside the point.
-        var textX = rect.X + iconXOffset + iconWidth + paddingLeftRight -
+        int textX = rect.X + iconXOffset + iconWidth + paddingLeftRight -
                     (shape is RefLabelShape.PointLeft ? pointWidth / 2 : 0);
-        var textWidth = Math.Min(bounds.Width - offset - paddingLeftRight - paddingLeftRight, textSize.Width);
+        int textWidth = Math.Min(bounds.Width - offset - paddingLeftRight - paddingLeftRight, textSize.Width);
         Rectangle textBounds = new(
             textX,
             rect.Y + paddingTopBottom - 1,
@@ -273,7 +273,7 @@ internal static class RevisionGridRefRenderer
         {
             using (refPath)
             {
-                var oldMode = graphics.SmoothingMode;
+                SmoothingMode oldMode = graphics.SmoothingMode;
                 graphics.SmoothingMode = SmoothingMode.AntiAlias;
                 try
                 {
@@ -296,15 +296,15 @@ internal static class RevisionGridRefRenderer
     private static void DrawRefBackground(bool isRowSelected, Graphics graphics, Color color, Rectangle bounds,
         GraphicsPath path, RefLabelIcon icon, bool dashedLine, bool fill, bool highlight, int iconXOffset)
     {
-        var oldMode = graphics.SmoothingMode;
+        SmoothingMode oldMode = graphics.SmoothingMode;
         graphics.SmoothingMode = SmoothingMode.AntiAlias;
 
         try
         {
             if (fill)
             {
-                var color1 = ColorHelper.Lerp(color, SystemColors.Window, 0.92F);
-                var color2 = ColorHelper.Lerp(color1, SystemColors.Window, 0.9f);
+                Color color1 = ColorHelper.Lerp(color, SystemColors.Window, 0.92F);
+                Color color2 = ColorHelper.Lerp(color1, SystemColors.Window, 0.9f);
                 using LinearGradientBrush brush = new(bounds, color1, color2, 90);
                 graphics.FillPath(brush, path);
             }
@@ -364,11 +364,11 @@ internal static class RevisionGridRefRenderer
     {
         ThreadHelper.AssertOnUIThread();
 
-        var horShift = DpiUtil.Scale(4f);
-        var verShift = DpiUtil.Scale(3f);
+        float horShift = DpiUtil.Scale(4f);
+        float verShift = DpiUtil.Scale(3f);
 
-        var height = rowHeight - (verShift * 2);
-        var width = height / 2;
+        float height = rowHeight - (verShift * 2);
+        float width = height / 2;
 
         x += horShift;
         y += verShift;
@@ -405,8 +405,8 @@ internal static class RevisionGridRefRenderer
     /// </remarks>
     public static int GetPointWidth(Font font, Graphics graphics)
     {
-        var textHeight = TextRenderer.MeasureText(graphics, " ", font, Size.Empty, TextFormatFlags.NoPadding).Height;
-        var backgroundHeight = textHeight + (PaddingTopBottom * 2) - 1;
+        int textHeight = TextRenderer.MeasureText(graphics, " ", font, Size.Empty, TextFormatFlags.NoPadding).Height;
+        int backgroundHeight = textHeight + (PaddingTopBottom * 2) - 1;
         return PointWidth(backgroundHeight);
     }
 }

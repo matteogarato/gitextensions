@@ -11,7 +11,7 @@ public sealed class FullBleedTabControl : TabControl
     {
         if (m.Msg == 0x1300 + 40)
         {
-            var rc = (Rect)m.GetLParam(typeof(Rect))!;
+            Rect rc = (Rect)m.GetLParam(typeof(Rect))!;
             rc.Left -= 3;
             rc.Right += 3;
             rc.Top -= 1;

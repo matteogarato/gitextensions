@@ -9,7 +9,7 @@ public class ScriptManagerTests
     [Fact]
     public async Task Can_save_settings()
     {
-        var originalScripts = AppSettings.OwnScripts;
+        string? originalScripts = AppSettings.OwnScripts;
 
         try
         {
@@ -17,11 +17,11 @@ public class ScriptManagerTests
 
             AppSettings.OwnScripts = "<ArrayOfScriptInfo />";
 
-            var scripts = scriptsManager.GetScripts();
+            BindingList<ScriptInfo> scripts = scriptsManager.GetScripts();
 
             scripts.Add(new ScriptInfo { Name = "name", Command = "cmd", Arguments = "args" });
 
-            var xml = scriptsManager.SerializeIntoXml();
+            string xml = scriptsManager.SerializeIntoXml();
 
             // Verify as a string, as the xml verifier ignores line breaks.
             await VerifyXml(xml);

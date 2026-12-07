@@ -5,7 +5,6 @@ using GitCommands.Settings;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
 using GitUI.HelperDialogs;
@@ -67,12 +66,12 @@ public partial class FormClone : GitExtensionsDialog
 
         base.OnRuntimeLoad(e);
 
-        var repositoryHistory =
+        IList<Repository> repositoryHistory =
             ThreadHelper.JoinableTaskFactory.Run(RepositoryHistoryManager.Remotes.LoadRecentHistoryAsync);
         _NO_TRANSLATE_From.DataSource = repositoryHistory;
         _NO_TRANSLATE_From.DisplayMember = nameof(Repository.Path);
 
-        var localsHistory =
+        IList<Repository> localsHistory =
             ThreadHelper.JoinableTaskFactory.Run(RepositoryHistoryManager.Locals.LoadRecentHistoryAsync);
         string[] historicPaths =
         [
@@ -100,10 +99,10 @@ public partial class FormClone : GitExtensionsDialog
             {
                 if (Clipboard.ContainsText(TextDataFormat.Text))
                 {
-                    var text = Clipboard.GetText(TextDataFormat.Text) ?? string.Empty;
+                    string text = Clipboard.GetText(TextDataFormat.Text) ?? string.Empty;
 
                     // See if it's a valid URL.
-                    if (TryExtractUrl(text, out var possibleUrl))
+                    if (TryExtractUrl(text, out string possibleUrl))
                     {
                         _NO_TRANSLATE_From.Text = possibleUrl;
                     }
@@ -118,11 +117,11 @@ public partial class FormClone : GitExtensionsDialog
             // that the cloned repository is hosted on the same server
             if (string.IsNullOrWhiteSpace(_NO_TRANSLATE_From.Text) && Module.IsValidGitWorkingDir())
             {
-                var currentBranchRemote =
+                string? currentBranchRemote =
                     Module.GetSetting(string.Format(SettingKeyString.BranchRemote, Module.GetSelectedBranch()));
                 if (string.IsNullOrEmpty(currentBranchRemote))
                 {
-                    var remotes = Module.GetRemoteNames();
+                    IReadOnlyList<string> remotes = Module.GetRemoteNames();
 
                     if (remotes.Any(s => s.Equals("origin", StringComparison.InvariantCultureIgnoreCase)))
                     {
@@ -134,7 +133,7 @@ public partial class FormClone : GitExtensionsDialog
                     }
                 }
 
-                var pushUrl = Module.GetSetting(string.Format(SettingKeyString.RemotePushUrl, currentBranchRemote));
+                string pushUrl = Module.GetSetting(string.Format(SettingKeyString.RemotePushUrl, currentBranchRemote));
                 if (string.IsNullOrEmpty(pushUrl))
                 {
                     pushUrl = Module.GetSetting(string.Format(SettingKeyString.RemoteUrl, currentBranchRemote));
@@ -188,7 +187,7 @@ public partial class FormClone : GitExtensionsDialog
             _branchLoaderSequence.CancelCurrent();
 
             // validate if destination path is supplied
-            var destination = _NO_TRANSLATE_To.Text;
+            string destination = _NO_TRANSLATE_To.Text;
             if (string.IsNullOrWhiteSpace(destination))
             {
                 MessageBoxes.Show(this, _errorDestinationNotSupplied.Text, _errorCloneFailed.Text, MessageBoxButtons.OK,
@@ -205,7 +204,7 @@ public partial class FormClone : GitExtensionsDialog
                 return;
             }
 
-            var dirTo = Path.Combine(destination, _NO_TRANSLATE_NewDirectory.Text);
+            string dirTo = Path.Combine(destination, _NO_TRANSLATE_NewDirectory.Text);
 
             // this will fail if the path is anyhow invalid
             dirTo = PathUtil.Resolve(dirTo);
@@ -231,7 +230,7 @@ public partial class FormClone : GitExtensionsDialog
             }
 
             // Branch name param
-            var branch = _NO_TRANSLATE_Branches.Text;
+            string? branch = _NO_TRANSLATE_Branches.Text;
             if (branch == _branchDefaultRemoteHead.Text)
             {
                 branch = "";
@@ -244,11 +243,11 @@ public partial class FormClone : GitExtensionsDialog
             // Use a commands instance rooted at the destination so that path conversion and
             // git-executable selection (Windows vs WSL) match the destination directory, not the
             // currently open module which may live on a different subsystem.
-            var destUiCommands = UiCommands.WithWorkingDirectory(dirTo);
+            IGitUiCommands destUiCommands = UiCommands.WithWorkingDirectory(dirTo);
 
             AppSettings.CloneInitializeAllSubmodules = cbIntializeAllSubmodules.Checked;
 
-            var cloneCmd = Commands.Clone(_NO_TRANSLATE_From.Text,
+            ArgumentString cloneCmd = Commands.Clone(_NO_TRANSLATE_From.Text,
                 dirTo,
                 destUiCommands.Module.GetPathForGitExecution,
                 CentralRepository.Checked,
@@ -256,7 +255,7 @@ public partial class FormClone : GitExtensionsDialog
                 branch, depth, isSingleBranch);
             using (FormRemoteProcess fromProcess = new(destUiCommands, cloneCmd))
             {
-                var sourceRepo = PathUtil.IsLocalFile(_NO_TRANSLATE_From.Text)
+                string sourceRepo = PathUtil.IsLocalFile(_NO_TRANSLATE_From.Text)
                     ? destUiCommands.Module.GetPathForGitExecution(_NO_TRANSLATE_From.Text)
                     : _NO_TRANSLATE_From.Text;
                 fromProcess.SetUrlTryingToConnect(sourceRepo);
@@ -283,7 +282,7 @@ public partial class FormClone : GitExtensionsDialog
             if (_openedFromProtocolHandler && AskIfNewRepositoryShouldBeOpened(dirTo))
             {
                 Hide();
-                var uiCommands = UiCommands.WithWorkingDirectory(dirTo);
+                IGitUiCommands uiCommands = UiCommands.WithWorkingDirectory(dirTo);
                 uiCommands.StartBrowseDialog(null);
             }
             else if (!ShowInTaskbar && _gitModuleChanged is not null &&
@@ -311,7 +310,7 @@ public partial class FormClone : GitExtensionsDialog
 
     private void FromBrowseClick(object sender, EventArgs e)
     {
-        var userSelectedPath = OsShellUtil.PickFolder(this, _NO_TRANSLATE_From.Text);
+        string? userSelectedPath = OsShellUtil.PickFolder(this, _NO_TRANSLATE_From.Text);
 
         if (userSelectedPath is not null)
         {
@@ -323,7 +322,7 @@ public partial class FormClone : GitExtensionsDialog
 
     private void ToBrowseClick(object sender, EventArgs e)
     {
-        var userSelectedPath = OsShellUtil.PickFolder(this, _NO_TRANSLATE_To.Text);
+        string? userSelectedPath = OsShellUtil.PickFolder(this, _NO_TRANSLATE_To.Text);
 
         if (userSelectedPath is not null)
         {
@@ -353,7 +352,7 @@ public partial class FormClone : GitExtensionsDialog
 
     private void FromTextUpdate(object sender, EventArgs e)
     {
-        var path = PathUtil.GetRepositoryName(_NO_TRANSLATE_From.Text);
+        string path = PathUtil.GetRepositoryName(_NO_TRANSLATE_From.Text);
 
         if (path != "")
         {
@@ -368,19 +367,19 @@ public partial class FormClone : GitExtensionsDialog
 
     private void ToTextUpdate(object sender, EventArgs e)
     {
-        var destinationUnfilled = string.IsNullOrEmpty(_NO_TRANSLATE_To.Text) ||
-                                  _NO_TRANSLATE_To.Text.IndexOfAny(Delimiters.InvalidPathCharsSearchValues) >= 0;
-        var subDirectoryUnfilled = string.IsNullOrEmpty(_NO_TRANSLATE_NewDirectory.Text) ||
-                                   _NO_TRANSLATE_NewDirectory.Text.IndexOfAny(Delimiters
-                                       .InvalidPathCharsSearchValues) >= 0;
+        bool destinationUnfilled = string.IsNullOrEmpty(_NO_TRANSLATE_To.Text) ||
+                                   _NO_TRANSLATE_To.Text.IndexOfAny(Delimiters.InvalidPathCharsSearchValues) >= 0;
+        bool subDirectoryUnfilled = string.IsNullOrEmpty(_NO_TRANSLATE_NewDirectory.Text) ||
+                                    _NO_TRANSLATE_NewDirectory.Text.IndexOfAny(Delimiters
+                                        .InvalidPathCharsSearchValues) >= 0;
 
-        var destinationDirectory = destinationUnfilled ? $@"[{destinationLabel.Text}]" : _NO_TRANSLATE_To.Text;
-        var destinationSubDirectory =
+        string destinationDirectory = destinationUnfilled ? $@"[{destinationLabel.Text}]" : _NO_TRANSLATE_To.Text;
+        string destinationSubDirectory =
             subDirectoryUnfilled ? $@"[{subdirectoryLabel.Text}]" : _NO_TRANSLATE_NewDirectory.Text;
 
-        var destinationPath = Path.Combine(destinationDirectory, destinationSubDirectory);
+        string destinationPath = Path.Combine(destinationDirectory, destinationSubDirectory);
 
-        var newRepositoryLocationInfo = string.Format(_infoNewRepositoryLocation.Text, destinationPath);
+        string newRepositoryLocationInfo = string.Format(_infoNewRepositoryLocation.Text, destinationPath);
 
         if (destinationUnfilled || subDirectoryUnfilled)
         {
@@ -416,7 +415,7 @@ public partial class FormClone : GitExtensionsDialog
 
         if (branchList.HostKeyFail)
         {
-            var remoteUrl = _NO_TRANSLATE_From.Text;
+            string remoteUrl = _NO_TRANSLATE_From.Text;
 
             if (FormRemoteProcess.AskForCacheHostkey(this, remoteUrl))
             {
@@ -433,7 +432,7 @@ public partial class FormClone : GitExtensionsDialog
         else
         {
             Validates.NotNull(branchList.Result);
-            var text = _NO_TRANSLATE_Branches.Text;
+            string text = _NO_TRANSLATE_Branches.Text;
             List<string> names = [.. _defaultBranchItems, .. branchList.Result.Select(branch => branch.LocalName)];
             _NO_TRANSLATE_Branches.DataSource = names;
             if (names.Any(a => a == text))
@@ -445,16 +444,16 @@ public partial class FormClone : GitExtensionsDialog
 
     private void LoadBranches()
     {
-        var from = _NO_TRANSLATE_From.Text;
+        string from = _NO_TRANSLATE_From.Text;
         Cursor = Cursors.AppStarting;
 
-        var cancellationToken = _branchLoaderSequence.Next();
+        CancellationToken cancellationToken = _branchLoaderSequence.Next();
         ThreadHelper.FileAndForget(async () =>
         {
             RemoteActionResult<IReadOnlyList<IGitRef>> branchList;
 
-            var refs =
-                Module.GetRemoteServerRefs(from, false, true, out var errorOutput, cancellationToken);
+            IReadOnlyList<IGitRef> refs =
+                Module.GetRemoteServerRefs(from, false, true, out string? errorOutput, cancellationToken);
 
             if (string.IsNullOrEmpty(errorOutput))
             {
@@ -527,8 +526,8 @@ public partial class FormClone : GitExtensionsDialog
             return false;
         }
 
-        var parts = contents.Split(' ');
-        foreach (var s in parts)
+        string[] parts = contents.Split(' ');
+        foreach (string s in parts)
         {
             if (PathUtil.CanBeGitUrl(s))
             {
@@ -549,7 +548,7 @@ public partial class FormClone : GitExtensionsDialog
     {
         private readonly FormClone _form = form;
 
-        public bool TryExtractUrl(string text, out string url)
+        public static bool TryExtractUrl(string text, out string url)
         {
             return FormClone.TryExtractUrl(text, out url);
         }

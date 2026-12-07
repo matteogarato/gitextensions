@@ -258,7 +258,7 @@ public sealed partial class FileStatusList : GitModuleControl
                 return null;
             }
 
-            var selectedNode = FileStatusListView.SelectedNodes.First();
+            TreeNode selectedNode = FileStatusListView.SelectedNodes.First();
             if (selectedNode.Nodes.Count == 0)
             {
                 return null;
@@ -275,7 +275,7 @@ public sealed partial class FileStatusList : GitModuleControl
         get => SelectedItem?.Item;
         set
         {
-            var itemToBeSelected = GetItemByStatus(value);
+            TreeNode? itemToBeSelected = GetItemByStatus(value);
             FileStatusListView.SelectedNode = itemToBeSelected;
             return;
 
@@ -287,7 +287,7 @@ public sealed partial class FileStatusList : GitModuleControl
                 }
 
                 TreeNode? newSelected = null;
-                foreach (var node in FileStatusListView.Items())
+                foreach (TreeNode node in FileStatusListView.Items())
                 {
                     if (node.Tag is not FileStatusItem gitItemStatus)
                     {
@@ -330,19 +330,21 @@ public sealed partial class FileStatusList : GitModuleControl
     [Browsable(false)]
     public FileStatusItem? SelectedItem
     {
-        get => FileStatusListView.SelectedNodes.Count != 1
-            ? null
-            : FileStatusListView.SelectedNodes.First().Tag as FileStatusItem;
+        get =>
+            FileStatusListView.SelectedNodes.Count != 1
+                ? null
+                : FileStatusListView.SelectedNodes.First().Tag as FileStatusItem;
     }
 
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
     [Browsable(false)]
     public IEnumerable<FileStatusItem> SelectedItems
     {
-        get => FileStatusListView.SelectedNodes.Count == 1
-            ? FileStatusListView.SelectedNodes.First().ItemTags<FileStatusItem>()
-                .Where(item => item.Item != _noItemStatuses[0])
-            : FileStatusListView.SelectedItemTags<FileStatusItem>();
+        get =>
+            FileStatusListView.SelectedNodes.Count == 1
+                ? FileStatusListView.SelectedNodes.First().ItemTags<FileStatusItem>()
+                    .Where(item => item.Item != _noItemStatuses[0])
+                : FileStatusListView.SelectedItemTags<FileStatusItem>();
         set
         {
             if (value is null)
@@ -359,11 +361,12 @@ public sealed partial class FileStatusList : GitModuleControl
     [Browsable(false)]
     public IEnumerable<FileStatusItem> FirstGroupItems
     {
-        get => FileStatusListView.Nodes.Count == 0
-            ? []
-            : _showDiffGroups
-                ? FileStatusListView.Nodes[0].ItemTags<FileStatusItem>()
-                : FileStatusListView.ItemTags<FileStatusItem>();
+        get =>
+            FileStatusListView.Nodes.Count == 0
+                ? []
+                : _showDiffGroups
+                    ? FileStatusListView.Nodes[0].ItemTags<FileStatusItem>()
+                    : FileStatusListView.ItemTags<FileStatusItem>();
     }
 
     [DefaultValue(true)] public bool SelectFirstItemOnSetItems { get; set; }
@@ -398,7 +401,7 @@ public sealed partial class FileStatusList : GitModuleControl
         const int rowHeight = fixedIconSize + 2;
         const int imageWidth = rowHeight;
 
-        var iconSize = DpiUtil.Scale(fixedIconSize);
+        int iconSize = DpiUtil.Scale(fixedIconSize);
 
         ImageList list = new()
         {
@@ -406,7 +409,7 @@ public sealed partial class FileStatusList : GitModuleControl
             ImageSize = DpiUtil.Scale(new Size(imageWidth, rowHeight)) // Scale ImageSize and images scale automatically
         };
 
-        var defaultFileImage = Pad(Images.File);
+        Bitmap defaultFileImage = Pad(Images.File);
 
         // Note: The order of images also affects sorting by file status as second key after DiffBranchStatus
         (string imageKey, Bitmap icon)[] images =
@@ -460,7 +463,7 @@ public sealed partial class FileStatusList : GitModuleControl
         ];
 
         Dictionary<string, int> stateImageIndexDict = [];
-        for (var i = 0; i < images.Length; i++)
+        for (int i = 0; i < images.Length; i++)
         {
             list.Images.Add(images[i].icon);
             stateImageIndexDict.Add(images[i].imageKey, i);
@@ -476,14 +479,14 @@ public sealed partial class FileStatusList : GitModuleControl
 
     private static Bitmap Scale(Bitmap input, int iconSize, Size paddedSize, int offsetX = 0, int offsetY = 1)
     {
-        var deltaWidth = paddedSize.Width - iconSize;
-        var deltaHeight = paddedSize.Height - iconSize;
+        int deltaWidth = paddedSize.Width - iconSize;
+        int deltaHeight = paddedSize.Height - iconSize;
         DebugHelpers.Assert(deltaWidth >= 0, "Can only increase image width");
         DebugHelpers.Assert(deltaHeight >= 0, "Can only increase image height");
         Bitmap scaled = new(paddedSize.Width, paddedSize.Height, input.PixelFormat);
-        using var g = Graphics.FromImage(scaled);
-        var x = (deltaWidth / 2) + offsetX;
-        var y = (deltaHeight / 2) + offsetY;
+        using Graphics g = Graphics.FromImage(scaled);
+        int x = (deltaWidth / 2) + offsetX;
+        int y = (deltaHeight / 2) + offsetY;
         if (input.Width == iconSize)
         {
             g.DrawImageUnscaled(input, x, y);
@@ -517,7 +520,7 @@ public sealed partial class FileStatusList : GitModuleControl
                 e.OldCommands.PostSettings -= UiCommandsPostSettings;
             }
 
-            var commandSource = sender as IGitUiCommandsSource;
+            IGitUiCommandsSource? commandSource = sender as IGitUiCommandsSource;
             if (commandSource?.UiCommands is not null)
             {
                 commandSource.UiCommands.PostSettings += UiCommandsPostSettings;
@@ -578,7 +581,7 @@ public sealed partial class FileStatusList : GitModuleControl
             return false;
         }
 
-        foreach (var node in firstGroupOnly && _showDiffGroups
+        foreach (TreeNode node in firstGroupOnly && _showDiffGroups
                      ? FileStatusListView.Nodes[0].Items()
                      : FileStatusListView.Items())
         {
@@ -632,7 +635,7 @@ public sealed partial class FileStatusList : GitModuleControl
 
         static string GetExtensionImageKey(IGrouping<GroupKey, GitItemStatus> group)
         {
-            var extension = group.Key.Value;
+            string extension = group.Key.Value;
             return _imageListData.StateImageIndexMap.ContainsKey(extension)
                 ? extension
                 : nameof(ImageListData.DefaultFileImage);
@@ -640,8 +643,8 @@ public sealed partial class FileStatusList : GitModuleControl
 
         static GroupKey GetStatusKey(GitItemStatus status)
         {
-            var inverseDiffStatus = (char)('Z' - (int)status.DiffStatus);
-            var imageIndex = _imageListData.StateImageIndexMap[GetItemImageKey(status)];
+            char inverseDiffStatus = (char)('Z' - (int)status.DiffStatus);
+            int imageIndex = _imageListData.StateImageIndexMap[GetItemImageKey(status)];
             DebugHelpers.Assert(inverseDiffStatus >= 0, $"offset of {nameof(inverseDiffStatus)} needs to be adapted");
             DebugHelpers.Assert(imageIndex < 100, $"width of {nameof(imageIndex)} needs to be adapted");
             return GroupKey.From($"{inverseDiffStatus}{imageIndex:D02}");
@@ -672,7 +675,7 @@ public sealed partial class FileStatusList : GitModuleControl
             }
 
             // Adjust sizes "automatically" changed by visibility
-            var findTop = lblSplitter.Bottom;
+            int findTop = lblSplitter.Bottom;
             cboFindInCommitFilesGitGrep.Top = findTop;
             DeleteSearchButton.Top = findTop;
             DeleteSearchButton.Height = cboFindInCommitFilesGitGrep.Height;
@@ -692,7 +695,7 @@ public sealed partial class FileStatusList : GitModuleControl
 
         // Adjust locations
         // Note that 'LoadingFiles' location depends on visibility of Filter box, must be set each time made visible
-        var top = !cboFindInCommitFilesGitGrep.Visible
+        int top = !cboFindInCommitFilesGitGrep.Visible
             ? lblSplitter.Bottom
             : cboFindInCommitFilesGitGrep.Bottom + cboFindInCommitFilesGitGrep.Margin.Bottom;
         cboFilterComboBox.Top = top;
@@ -701,7 +704,7 @@ public sealed partial class FileStatusList : GitModuleControl
         DeleteFilterButton.Height = cboFilterComboBox.Height;
 
         // Use variable to prevent bad value retrieved from `Visible` property
-        var showFilesFilter = !showNoFiles || FindInCommitFilesGitGrepActive;
+        bool showFilesFilter = !showNoFiles || FindInCommitFilesGitGrepActive;
         cboFilterComboBox.Visible = showFilesFilter;
 
         NoFiles.Visible = showNoFiles;
@@ -716,7 +719,7 @@ public sealed partial class FileStatusList : GitModuleControl
         SetDeleteSearchButtonVisibility();
 
         top = GetFileStatusListTop(showFilesFilter);
-        var height = ClientRectangle.Height - top - FileStatusListView.Margin.Top - FileStatusListView.Margin.Bottom;
+        int height = ClientRectangle.Height - top - FileStatusListView.Margin.Top - FileStatusListView.Margin.Bottom;
         FileStatusListView.SetBounds(0, top, 0, height, BoundsSpecified.Y | BoundsSpecified.Height);
     }
 
@@ -745,16 +748,16 @@ public sealed partial class FileStatusList : GitModuleControl
             return (prefix: null, text: node.Text, suffix: null);
         }
 
-        var gitItemStatus = fileStatusItem.Item;
+        GitItemStatus gitItemStatus = fileStatusItem.Item;
 
-        var name = gitItemStatus.Name.TrimEnd('/');
-        var parentPath = (node.Parent?.Tag as RelativePath)?.Value;
+        string name = gitItemStatus.Name.TrimEnd('/');
+        string? parentPath = (node.Parent?.Tag as RelativePath)?.Value;
         if (!string.IsNullOrEmpty(parentPath) && name.StartsWith(parentPath))
         {
             name = name[(parentPath.Length + 1)..];
         }
 
-        (var prefix, var text, var suffix) =
+        (string? prefix, string? text, string? suffix) =
             formatter.FormatTextForDrawing(itemWidth, name, gitItemStatus.OldName);
         text = AppendItemSubmoduleStatus(text ?? "", gitItemStatus);
 
@@ -763,7 +766,7 @@ public sealed partial class FileStatusList : GitModuleControl
 
     public FileStatusItem? SelectNextItem(bool backwards, bool loop, bool notify = true)
     {
-        var currentItem = FileStatusListView.FocusedNode;
+        TreeNode? currentItem = FileStatusListView.FocusedNode;
 
         if (currentItem is null)
         {
@@ -784,7 +787,7 @@ public sealed partial class FileStatusList : GitModuleControl
         TreeNode? FindPrevItem(TreeNode currentItem)
         {
             TreeNode? prevItem = null;
-            foreach (var item in FileStatusListView.Items())
+            foreach (TreeNode item in FileStatusListView.Items())
             {
                 if (item == currentItem)
                 {
@@ -803,8 +806,8 @@ public sealed partial class FileStatusList : GitModuleControl
 
         TreeNode? FindNextItem(TreeNode currentItem)
         {
-            var currentItemFound = false;
-            foreach (var item in FileStatusListView.Items())
+            bool currentItemFound = false;
+            foreach (TreeNode item in FileStatusListView.Items())
             {
                 if (item == currentItem)
                 {
@@ -833,9 +836,7 @@ public sealed partial class FileStatusList : GitModuleControl
 
         static bool IsSearchableItem(TreeNode item)
         {
-            return item.Tag is FileStatusItem fileStatusItem
-                   && !fileStatusItem.Item.IsStatusOnly
-                   && !fileStatusItem.Item.IsRangeDiff;
+            return item.Tag is FileStatusItem { Item: { IsStatusOnly: false, IsRangeDiff: false } };
         }
     }
 
@@ -864,7 +865,7 @@ public sealed partial class FileStatusList : GitModuleControl
         {
             // Skip collapsed or empty groups
             if ((_showDiffGroups && !rootNode.IsExpanded)
-                || (rootNode.Nodes.Count == 1 && rootNode.Nodes[0].Tag is FileStatusItem fileStatusItem &&
+                || (rootNode.Nodes is [{ Tag: FileStatusItem fileStatusItem }] &&
                     fileStatusItem.Item == _noItemStatuses[0])
                 || (_isFileTreeMode && _filter is null && !FindInCommitFilesGitGrepActive))
             {
@@ -872,7 +873,7 @@ public sealed partial class FileStatusList : GitModuleControl
             }
 
             // Descend
-            var node = rootNode;
+            TreeNode node = rootNode;
             while (node.Nodes.Count > 0)
             {
                 node.Expand();
@@ -898,7 +899,7 @@ public sealed partial class FileStatusList : GitModuleControl
 
     public void SetDiffs(IReadOnlyList<GitRevision> revisions)
     {
-        var cancellationToken = _reloadSequence.Next();
+        CancellationToken cancellationToken = _reloadSequence.Next();
         FileStatusListLoading();
         UpdateToolbar(revisions);
         _enableDisablingShowDiffForAllParents = true;
@@ -927,12 +928,12 @@ public sealed partial class FileStatusList : GitModuleControl
 
             _diffCalculator.SetDiff(revisions, headId, true, tsmiShowSkipWorktreeFiles.Checked,
                 tsmiShowUntrackedFiles.Checked);
-            var gitItemStatusesWithDescription =
+            IReadOnlyList<FileStatusWithDescription> gitItemStatusesWithDescription =
                 _diffCalculator.Calculate([], true, false, cancellationToken);
 
             await this.SwitchToMainThreadAsync(cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            var withGitGrep = FindInCommitFilesGitGrepActive;
+            bool withGitGrep = FindInCommitFilesGitGrepActive;
             UpdateFileStatusListView(gitItemStatusesWithDescription,
                 gitGrepState: withGitGrep ? GitGrepState.Preparing : GitGrepState.None,
                 cancellationToken: cancellationToken);
@@ -946,7 +947,7 @@ public sealed partial class FileStatusList : GitModuleControl
 
         await TaskScheduler.Default;
         cancellationToken.ThrowIfCancellationRequested();
-        var gitItemStatusesWithGitGrep =
+        IReadOnlyList<FileStatusWithDescription> gitItemStatusesWithGitGrep =
             _diffCalculator.Calculate(GitItemStatusesWithDescription, false, true, cancellationToken);
 
         await this.SwitchToMainThreadAsync(cancellationToken);
@@ -1048,8 +1049,8 @@ public sealed partial class FileStatusList : GitModuleControl
     {
         if (FileStatusListView.SelectedNodes.Count > 0)
         {
-            var found = false;
-            foreach (var node in FileStatusListView.Items())
+            bool found = false;
+            foreach (TreeNode node in FileStatusListView.Items())
             {
                 if (FileStatusListView.SelectedNodes.Contains(node))
                 {
@@ -1118,19 +1119,19 @@ public sealed partial class FileStatusList : GitModuleControl
     {
         Validates.NotNull(SelectedItem);
 
-        var submoduleName = SelectedItem.Item.Name;
+        string submoduleName = SelectedItem.Item.Name;
 
-        var task = SelectedItem.Item.GetSubmoduleStatusAsync();
-        var status = task is not null
+        Task<GitSubmoduleStatus?>? task = SelectedItem.Item.GetSubmoduleStatusAsync();
+        GitSubmoduleStatus? status = task is not null
             ? await task.ConfigureAwait(false)
             : null;
 
-        var selectedId = SelectedItem.SecondRevision?.ObjectId == ObjectId.WorkTreeId
+        ObjectId selectedId = SelectedItem.SecondRevision?.ObjectId == ObjectId.WorkTreeId
             ? ObjectId.WorkTreeId
             : status?.Commit ?? default;
-        var firstId = status?.OldCommit ?? default;
+        ObjectId firstId = status?.OldCommit ?? default;
 
-        var path = _fullPathResolver.Resolve(submoduleName.EnsureTrailingPathSeparator()) ?? "";
+        string path = _fullPathResolver.Resolve(submoduleName.EnsureTrailingPathSeparator()) ?? "";
         if (!Directory.Exists(path))
         {
             MessageBoxes.SubmoduleDirectoryDoesNotExist(this, path, submoduleName);
@@ -1148,7 +1149,7 @@ public sealed partial class FileStatusList : GitModuleControl
 
             HashSet<TreeNode> selectedNodes = [];
             TreeNode? firstSelectedItem = null;
-            foreach (var item in FileStatusListView.Items().Where(item => predicate(item)))
+            foreach (TreeNode item in FileStatusListView.Items().Where(item => predicate(item)))
             {
                 firstSelectedItem ??= item;
                 selectedNodes.Add(item);
@@ -1196,7 +1197,7 @@ public sealed partial class FileStatusList : GitModuleControl
         }
 
         NoFiles.Visible = false;
-        var top = GetFileStatusListTop(cboFilterComboBox.Visible);
+        int top = GetFileStatusListTop(cboFilterComboBox.Visible);
         LoadingFiles.Top = top;
         LoadingFiles.Visible = true;
         LoadingFiles.BringToFront();
@@ -1229,9 +1230,9 @@ public sealed partial class FileStatusList : GitModuleControl
             previouslySelectedItems = [.. FileStatusListView.SelectedItemTags<FileStatusItem>().Select(i => i.Item)];
         }
 
-        var expandIfFewFiles = !_isFileTreeMode || _filter is not null ||
-                               !string.IsNullOrEmpty(cboFindInCommitFilesGitGrep.Text);
-        (var nodes, _showDiffGroups, var filesPresent) = GetNodes(items, GroupByRevision, IsFilterMatch,
+        bool expandIfFewFiles = !_isFileTreeMode || _filter is not null ||
+                                !string.IsNullOrEmpty(cboFindInCommitFilesGitGrep.Text);
+        (List<TreeNodeInfo> nodes, _showDiffGroups, bool filesPresent) = GetNodes(items, GroupByRevision, IsFilterMatch,
             _groupBy, _flatList, expandIfFewFiles, gitGrepState, _noItemStatuses, cancellationToken);
 
         GitItemStatusesWithDescription = items;
@@ -1248,7 +1249,7 @@ public sealed partial class FileStatusList : GitModuleControl
 
             FileStatusListView.Nodes.Clear();
 
-            foreach ((var node, var state) in nodes)
+            foreach ((TreeNode node, ExpandCollapseState state) in nodes)
             {
                 FileStatusListView.Nodes.Add(node);
 
@@ -1336,28 +1337,28 @@ public sealed partial class FileStatusList : GitModuleControl
         CancellationToken cancellationToken)
     {
         List<TreeNodeInfo> rootNodes = [];
-        var showDiffGroups =
-            items.Count > 1 || (groupByRevision && !(items.Count == 1 && items[0].Statuses.Count == 0));
-        var filesPresent = items.Any(x => x.Statuses.Count > 0);
-        var hasGrepGroup = gitGrepState != GitGrepState.None && (gitGrepState != GitGrepState.Unknown ||
-                                                                 items.Any(FileStatusDiffCalculator
-                                                                     .IsGrepItemStatuses));
-        var showGroupLabel = (filesPresent && (items.Count > 1 || groupByRevision)) || hasGrepGroup;
-        var mergeSingleItemsWithFolder = AppSettings.FileStatusMergeSingleItemWithFolder.Value;
-        var showGroupNodes = !flatList || AppSettings.FileStatusShowGroupNodesInFlatList.Value;
+        bool showDiffGroups =
+            items.Count > 1 || (groupByRevision && !(items is [{ Statuses.Count: 0 }]));
+        bool filesPresent = items.Any(x => x.Statuses.Count > 0);
+        bool hasGrepGroup = gitGrepState != GitGrepState.None && (gitGrepState != GitGrepState.Unknown ||
+                                                                  items.Any(FileStatusDiffCalculator
+                                                                      .IsGrepItemStatuses));
+        bool showGroupLabel = (filesPresent && (items.Count > 1 || groupByRevision)) || hasGrepGroup;
+        bool mergeSingleItemsWithFolder = AppSettings.FileStatusMergeSingleItemWithFolder.Value;
+        bool showGroupNodes = !flatList || AppSettings.FileStatusShowGroupNodesInFlatList.Value;
 
-        foreach (var i in items)
+        foreach (FileStatusWithDescription i in items)
         {
-            var emptyGroup = showGroupLabel && i.Statuses.Count == 0;
+            bool emptyGroup = showGroupLabel && i.Statuses.Count == 0;
 
-            (var diffGroup, var shownCount)
-                = i.Statuses.Count == 1 && i.Statuses[0].IsRangeDiff
+            (TreeNode diffGroup, int shownCount)
+                = i.Statuses is [{ IsRangeDiff: true }]
                     ? (CreateNode(i.Statuses[0], i), 1)
                     : CreateGroup(emptyGroup ? noItemStatuses : i.Statuses.Where(isFilterMatch), i, cancellationToken);
 
             // Always expand grep results
             // Collapse some groups for diffs with common BASE
-            var state
+            ExpandCollapseState state
                 = emptyGroup
                     ? ExpandCollapseState.Collapsed
                     : hasGrepGroup
@@ -1403,7 +1404,7 @@ public sealed partial class FileStatusList : GitModuleControl
         {
             TreeNode diffGroup;
 
-            var shownCount = 0;
+            int shownCount = 0;
 
             if (groupBy is null)
             {
@@ -1413,13 +1414,13 @@ public sealed partial class FileStatusList : GitModuleControl
             else
             {
                 diffGroup = new TreeNode();
-                var grouped =
+                IOrderedEnumerable<IGrouping<GroupKey, GitItemStatus>> grouped =
                     itemStatuses.GroupBy(groupBy.GetGroupKey).OrderBy(group => group.Key);
-                foreach (var group in grouped)
+                foreach (IGrouping<GroupKey, GitItemStatus> group in grouped)
                 {
-                    var groupNode = _sorter.CreateTreeSortedByPath(group, flatList, mergeSingleItemsWithFolder,
+                    TreeNode groupNode = _sorter.CreateTreeSortedByPath(group, flatList, mergeSingleItemsWithFolder,
                         CreateCountedNode);
-                    if (showGroupNodes && groupNode.Nodes.Count == 1 && groupNode.Nodes[0].Nodes.Count == 0)
+                    if (showGroupNodes && groupNode.Nodes is [{ Nodes.Count: 0 }])
                     {
                         groupNode = groupNode.Nodes[0];
                     }
@@ -1441,7 +1442,7 @@ public sealed partial class FileStatusList : GitModuleControl
                     }
                 }
 
-                if (diffGroup.Nodes.Count == 1 && diffGroup.Nodes[0].Nodes.Count > 0)
+                if (diffGroup.Nodes is [{ Nodes.Count: > 0 }])
                 {
                     diffGroup = diffGroup.Nodes[0];
                 }
@@ -1466,17 +1467,17 @@ public sealed partial class FileStatusList : GitModuleControl
         TreeNode CreateNode(GitItemStatus item, FileStatusWithDescription fileStatusWithDescription)
         {
             // Also set .Text in order to provide accessibility information (needed for partial standard drawing by TreeView control, too)
-            var oldName = item.OldName is null ? "" : $" ({item.OldName})";
+            string oldName = item.OldName is null ? "" : $" ({item.OldName})";
             TreeNode listItem = new($"{item.Name}{oldName}");
 
-            var isGitGrep = FileStatusDiffCalculator.IsGrepItemStatuses(fileStatusWithDescription);
+            bool isGitGrep = FileStatusDiffCalculator.IsGrepItemStatuses(fileStatusWithDescription);
             listItem.ImageIndex = GetItemImageIndex(item, isGitGrep);
             listItem.SelectedImageIndex = listItem.ImageIndex;
 
             if (item.IsSubmodule
                 && item.GetSubmoduleStatusAsync() is { } task)
             {
-                var capturedItem = item;
+                GitItemStatus capturedItem = item;
 
                 ThreadHelper.FileAndForget(async () =>
                 {
@@ -1506,7 +1507,7 @@ public sealed partial class FileStatusList : GitModuleControl
         static string GetGroupName(FileStatusWithDescription i, int shownCount)
         {
             // Show shown and total number of files only if different; avoid showing "1/0" for "- No changes -"
-            var shownDisplay = shownCount >= i.Statuses.Count ? "" : $"{shownCount}/";
+            string shownDisplay = shownCount >= i.Statuses.Count ? "" : $"{shownCount}/";
             return $"({shownDisplay}{i.Statuses.Count}) {i.Summary}";
         }
 
@@ -1521,7 +1522,7 @@ public sealed partial class FileStatusList : GitModuleControl
                     imageKey = GetSubmoduleItemImageKey(gitItemStatus);
                 }
                 else if (Path.GetExtension(gitItemStatus.Name) is { } extension &&
-                         _imageListData.StateImageIndexMap.TryGetValue(extension, out var imageIndex))
+                         _imageListData.StateImageIndexMap.TryGetValue(extension, out int imageIndex))
                 {
                     // The extension is cached
                     return imageIndex;
@@ -1541,7 +1542,7 @@ public sealed partial class FileStatusList : GitModuleControl
                     : GetItemImageKey(gitItemStatus);
             }
 
-            return _imageListData.StateImageIndexMap.TryGetValue(imageKey, out var value)
+            return _imageListData.StateImageIndexMap.TryGetValue(imageKey, out int value)
                 ? value
                 : _imageListData.StateImageIndexMap[nameof(Images.FileStatusUnknown)];
         }
@@ -1685,7 +1686,7 @@ public sealed partial class FileStatusList : GitModuleControl
             return;
         }
 
-        var cm = (ContextMenuStrip)sender;
+        ContextMenuStrip cm = (ContextMenuStrip)sender;
 
         InsertTreeContextMenuItems(cm.Items, 0);
         UpdateStatusOfTreeContextMenuItems();
@@ -1702,7 +1703,7 @@ public sealed partial class FileStatusList : GitModuleControl
             cm.Items.Insert(0, _noTranslateOpenSubmoduleMenuItem);
         }
 
-        var isSubmoduleSelected = SelectedItem?.Item.IsSubmodule ?? false;
+        bool isSubmoduleSelected = SelectedItem?.Item.IsSubmodule ?? false;
 
         _noTranslateOpenSubmoduleMenuItem.Visible = isSubmoduleSelected;
         if (isSubmoduleSelected && !DisableSubmoduleMenuItemBold)
@@ -1780,7 +1781,7 @@ public sealed partial class FileStatusList : GitModuleControl
 
     private void FileStatusListView_DrawNode(object? sender, DrawTreeNodeEventArgs e)
     {
-        var item = e.Node;
+        TreeNode? item = e.Node;
         Validates.NotNull(item);
         if (!item.IsVisible || sender is not MultiSelectTreeView treeView || treeView.UpdateSuspended)
         {
@@ -1812,14 +1813,14 @@ public sealed partial class FileStatusList : GitModuleControl
 
     private void FileStatusListView_DrawNodeImpl(TreeNode item, MultiSelectTreeView treeView, DrawTreeNodeEventArgs e)
     {
-        var selected = treeView.SelectedNodes.Contains(item);
+        bool selected = treeView.SelectedNodes.Contains(item);
 
         PathFormatter formatter = new(e.Graphics, treeView.Font);
 
-        var maxWidth = treeView.ClientSize.Width - item.Bounds.X + 1;
-        (var prefix, var text, var suffix) = FormatListViewItem(item, formatter, maxWidth);
+        int maxWidth = treeView.ClientSize.Width - item.Bounds.X + 1;
+        (string? prefix, string text, string? suffix) = FormatListViewItem(item, formatter, maxWidth);
 
-        var backgroundBrush = selected
+        Brush backgroundBrush = selected
             ? Focused
                 ? SystemBrushes.Highlight
                 : _inactiveSelectionHighlightBrush
@@ -1833,11 +1834,11 @@ public sealed partial class FileStatusList : GitModuleControl
 
         Rectangle textRect = new(item.Bounds.X - 1, item.Bounds.Top - 1, item.Bounds.Width, item.Bounds.Height);
 
-        var grayTextColor = selected && Focused && !Application.IsDarkModeEnabled
+        Color grayTextColor = selected && Focused && !Application.IsDarkModeEnabled
             ? Color.FromArgb(192, 192, 192)
             : SystemColors.GrayText;
 
-        var textColor = selected && Focused
+        Color textColor = selected && Focused
             ? Application.IsDarkModeEnabled
                 ? SystemColors.ControlText
                 : SystemColors.HighlightText
@@ -1846,7 +1847,7 @@ public sealed partial class FileStatusList : GitModuleControl
         if (!string.IsNullOrEmpty(prefix))
         {
             DrawString(textRect, prefix, grayTextColor);
-            var prefixSize = formatter.MeasureString(prefix);
+            Size prefixSize = formatter.MeasureString(prefix);
             textRect.Offset(prefixSize.Width, 0);
         }
 
@@ -1854,7 +1855,7 @@ public sealed partial class FileStatusList : GitModuleControl
 
         if (!string.IsNullOrEmpty(suffix))
         {
-            var textSize = formatter.MeasureString(text);
+            Size textSize = formatter.MeasureString(text);
             textRect.Offset(textSize.Width, 0);
             DrawString(textRect, suffix, grayTextColor);
         }
@@ -1889,47 +1890,53 @@ public sealed partial class FileStatusList : GitModuleControl
 
     private void FileStatusListView_MouseDown(object? sender, MouseEventArgs e)
     {
-        // SELECT
-        if (e.Button == MouseButtons.Right)
+        switch (e.Button)
         {
-            var hover = FileStatusListView.HitTest(e.Location);
-
-            if (hover.Node is not null)
-            {
-                if (!FileStatusListView.SelectedNodes.Contains(hover.Node))
+            // SELECT
+            case MouseButtons.Right:
                 {
-                    FileStatusListView.SelectedNode = hover.Node;
+                    TreeViewHitTestInfo hover = FileStatusListView.HitTest(e.Location);
+
+                    if (hover.Node is not null)
+                    {
+                        if (!FileStatusListView.SelectedNodes.Contains(hover.Node))
+                        {
+                            FileStatusListView.SelectedNode = hover.Node;
+                        }
+                        else
+                        {
+                            FileStatusListView.FocusedNode = hover.Node;
+                        }
+                    }
+
+                    break;
                 }
-                else
+            // DRAG
+            case MouseButtons.Left:
                 {
-                    FileStatusListView.FocusedNode = hover.Node;
+                    if (SelectedItems.Any())
+                    {
+                        // Remember the point where the mouse down occurred.
+                        // The DragSize indicates the size that the mouse can move
+                        // before a drag event should be started.
+                        Size dragSize = SystemInformation.DragSize;
+
+                        // Create a rectangle using the DragSize, with the mouse position being
+                        // at the center of the rectangle.
+                        _dragBoxFromMouseDown = new Rectangle(
+                            new Point(
+                                e.X - (dragSize.Width / 2),
+                                e.Y - (dragSize.Height / 2)),
+                            dragSize);
+                    }
+                    else
+                    {
+                        // Reset the rectangle if the mouse is not over an item in the ListView.
+                        _dragBoxFromMouseDown = Rectangle.Empty;
+                    }
+
+                    break;
                 }
-            }
-        }
-
-        // DRAG
-        if (e.Button == MouseButtons.Left)
-        {
-            if (SelectedItems.Any())
-            {
-                // Remember the point where the mouse down occurred.
-                // The DragSize indicates the size that the mouse can move
-                // before a drag event should be started.
-                var dragSize = SystemInformation.DragSize;
-
-                // Create a rectangle using the DragSize, with the mouse position being
-                // at the center of the rectangle.
-                _dragBoxFromMouseDown = new Rectangle(
-                    new Point(
-                        e.X - (dragSize.Width / 2),
-                        e.Y - (dragSize.Height / 2)),
-                    dragSize);
-            }
-            else
-            {
-                // Reset the rectangle if the mouse is not over an item in the ListView.
-                _dragBoxFromMouseDown = Rectangle.Empty;
-            }
         }
     }
 
@@ -1953,9 +1960,9 @@ public sealed partial class FileStatusList : GitModuleControl
             {
                 StringCollection fileList = [];
 
-                foreach (var item in SelectedItems)
+                foreach (FileStatusItem item in SelectedItems)
                 {
-                    var fileName = _fullPathResolver.Resolve(item.Item.Name);
+                    string? fileName = _fullPathResolver.Resolve(item.Item.Name);
 
                     if (!string.IsNullOrWhiteSpace(fileName))
                     {
@@ -2104,8 +2111,8 @@ public sealed partial class FileStatusList : GitModuleControl
             return true;
         }
 
-        var name = item.Name.TrimEnd(PathUtil.PosixDirectorySeparatorChar);
-        var oldName = item.OldName;
+        string name = item.Name.TrimEnd(PathUtil.PosixDirectorySeparatorChar);
+        string? oldName = item.OldName;
 
         if (AppSettings.TruncatePathMethod == TruncatePathMethod.FileNameOnly)
         {
@@ -2124,7 +2131,7 @@ public sealed partial class FileStatusList : GitModuleControl
     private void InitialiseFiltering()
     {
         // TODO this code is very similar to code in FormCommit
-        var synchronizationContext = SynchronizationContext.Current;
+        SynchronizationContext? synchronizationContext = SynchronizationContext.Current;
         Validates.NotNull(synchronizationContext);
         _filterSubscription = _filterSubject
             .Throttle(TimeSpan.FromMilliseconds(250))
@@ -2132,7 +2139,7 @@ public sealed partial class FileStatusList : GitModuleControl
             .Subscribe(filterText => TaskManager.HandleExceptions(() =>
                 {
                     _toolTipText = "";
-                    var fileCount = 0;
+                    int fileCount = 0;
                     try
                     {
                         fileCount = FilterFiles(filterText);
@@ -2171,12 +2178,12 @@ public sealed partial class FileStatusList : GitModuleControl
         // show DeleteFilterButton at once
         SetDeleteFilterButtonVisibility();
 
-        var filterText = cboFilterComboBox.Text;
+        string filterText = cboFilterComboBox.Text;
 
         if (filterText.Length > Module.WorkingDir.Length)
         {
-            var posixWorkingDir = Module.WorkingDir.ToPosixPath();
-            var posixFilterText = filterText.ToPosixPath();
+            string posixWorkingDir = Module.WorkingDir.ToPosixPath();
+            string posixFilterText = filterText.ToPosixPath();
             if (posixFilterText.StartsWith(posixWorkingDir, StringComparison.InvariantCultureIgnoreCase))
             {
                 filterText =
@@ -2227,12 +2234,12 @@ public sealed partial class FileStatusList : GitModuleControl
     {
         SetDeleteSearchButtonVisibility();
 
-        var cancellationToken = _reloadSequence.Next();
+        CancellationToken cancellationToken = _reloadSequence.Next();
         ThreadHelper.FileAndForget(async () =>
         {
             // delay to handle keypresses
             await Task.Delay(delay, cancellationToken);
-            var searchArg = search;
+            string searchArg = search;
             if (!string.IsNullOrWhiteSpace(searchArg) && !GrepStringRegex.IsMatch(searchArg))
             {
                 searchArg = searchArg.Replace(@"\\", @"\\\\");
@@ -2240,7 +2247,7 @@ public sealed partial class FileStatusList : GitModuleControl
             }
 
             _diffCalculator.SetGrep(searchArg, _isFileTreeMode && string.IsNullOrWhiteSpace(searchArg));
-            var gitItemStatusesWithDescription =
+            IReadOnlyList<FileStatusWithDescription> gitItemStatusesWithDescription =
                 _diffCalculator.Calculate(GitItemStatusesWithDescription, false, true, cancellationToken);
 
             await this.SwitchToMainThreadAsync(cancellationToken);
@@ -2269,7 +2276,7 @@ public sealed partial class FileStatusList : GitModuleControl
                     cboFindInCommitFilesGitGrep.SelectedIndexChanged -=
                         cboFindInCommitFilesGitGrep_SelectedIndexChanged;
                     cboFindInCommitFilesGitGrep.BeginUpdate();
-                    if (cboFindInCommitFilesGitGrep.Items.IndexOf(search) is int index && index >= 0)
+                    if (cboFindInCommitFilesGitGrep.Items.IndexOf(search) is int index and >= 0)
                     {
                         if (index == 0)
                         {

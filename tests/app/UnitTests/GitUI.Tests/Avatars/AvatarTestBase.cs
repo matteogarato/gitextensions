@@ -44,7 +44,7 @@ public abstract class AvatarTestBase : IDisposable
         get => (Cache as IAvatarCacheCleaner)!;
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         Img1.Dispose();
         Img2.Dispose();
@@ -69,7 +69,7 @@ public abstract class AvatarTestBase : IDisposable
     {
         Inner.ClearReceivedCalls();
 
-        var actual = await Cache.GetAvatarAsync(email, name, Size);
+        Image? actual = await Cache.GetAvatarAsync(email, name, Size);
 
         _ = Inner.Received(1).GetAvatarAsync(email, name, Size);
 
@@ -83,7 +83,7 @@ public abstract class AvatarTestBase : IDisposable
     {
         Inner.ClearReceivedCalls();
 
-        var actual = await Cache.GetAvatarAsync(email, name, Size);
+        Image? actual = await Cache.GetAvatarAsync(email, name, Size);
 
         _ = Inner.Received(0).GetAvatarAsync(email, name, Size);
 

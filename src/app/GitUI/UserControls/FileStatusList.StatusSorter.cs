@@ -9,13 +9,13 @@ partial class FileStatusList
         public TreeNode CreateTreeSortedByPath(IEnumerable<GitItemStatus> statuses, bool flat,
             bool mergeSingleItemsWithFolder, Func<GitItemStatus, TreeNode> createNode)
         {
-            var root = CreateParent(RelativePath.From(""));
+            TreeNode root = CreateParent(RelativePath.From(""));
 
-            var parent = root;
-            foreach (var status in statuses.OrderBy(s => s, new PathFirstComparer()))
+            TreeNode parent = root;
+            foreach (GitItemStatus status in statuses.OrderBy(s => s, new PathFirstComparer()))
             {
                 parent = flat ? root : GetOrCreateParent(parent, status.Path, root);
-                var leaf = createNode(status);
+                TreeNode leaf = createNode(status);
                 parent.Nodes.Add(leaf);
             }
 
@@ -28,10 +28,9 @@ partial class FileStatusList
 
             void RemoveParentPath(TreeNode node)
             {
-                if (mergeSingleItemsWithFolder && node.Nodes.Count == 1 && node.Nodes[0].Nodes.Count == 0 &&
-                    node.Parent is not null)
+                if (mergeSingleItemsWithFolder && node is { Nodes: [{ Nodes.Count: 0 }], Parent: not null })
                 {
-                    var singleItem = node.Nodes[0];
+                    TreeNode singleItem = node.Nodes[0];
                     node.Nodes.Clear();
                     node.ImageIndex = singleItem.ImageIndex;
                     node.SelectedImageIndex = singleItem.SelectedImageIndex;
@@ -57,9 +56,9 @@ partial class FileStatusList
 
         private static RelativePath GetCommonPath(RelativePath relativePathA, RelativePath relativePathB)
         {
-            var a = $"{relativePathA}/";
-            var b = $"{relativePathB}/";
-            for (var commonEnd = 0; ; ++commonEnd)
+            string a = $"{relativePathA}/";
+            string b = $"{relativePathB}/";
+            for (int commonEnd = 0;; ++commonEnd)
             {
                 if (commonEnd >= a.Length || commonEnd >= b.Length || a[commonEnd] != b[commonEnd])
                 {
@@ -76,20 +75,20 @@ partial class FileStatusList
         private static TreeNode GetOrCreateParent(TreeNode previousParent, RelativePath currentPath, TreeNode root)
         {
             Validates.NotNull(previousParent.Tag);
-            var previousPath = (RelativePath)previousParent.Tag;
+            RelativePath previousPath = (RelativePath)previousParent.Tag;
             if (previousPath == currentPath)
             {
                 return previousParent;
             }
 
-            var commonPath = GetCommonPath(previousPath, currentPath);
-            var commonParent = GetOrCreateCommonParent();
+            RelativePath commonPath = GetCommonPath(previousPath, currentPath);
+            TreeNode commonParent = GetOrCreateCommonParent();
             if (currentPath == commonPath)
             {
                 return commonParent;
             }
 
-            var parent = CreateParent(currentPath);
+            TreeNode parent = CreateParent(currentPath);
             commonParent.Nodes.Add(parent);
             return parent;
 
@@ -100,8 +99,8 @@ partial class FileStatusList
                     return root;
                 }
 
-                var splitCandidate = previousParent;
-                var splitCandidatePath = previousPath;
+                TreeNode splitCandidate = previousParent;
+                RelativePath splitCandidatePath = previousPath;
                 while (splitCandidate.Parent?.Tag is RelativePath path && path.Value.StartsWith(commonPath.Value))
                 {
                     splitCandidate = splitCandidate.Parent;
@@ -116,11 +115,11 @@ partial class FileStatusList
 
         private static TreeNode Split(TreeNode subNode, RelativePath commonPath)
         {
-            var parentNode = subNode.Parent ??
-                             throw new ArgumentNullException($"{nameof(subNode)}.{nameof(subNode.Parent)}");
-            var index = parentNode.Nodes.IndexOf(subNode);
+            TreeNode parentNode = subNode.Parent ??
+                                  throw new ArgumentNullException($"{nameof(subNode)}.{nameof(subNode.Parent)}");
+            int index = parentNode.Nodes.IndexOf(subNode);
             parentNode.Nodes.Remove(subNode);
-            var commonFolderNode = CreateParent(commonPath);
+            TreeNode commonFolderNode = CreateParent(commonPath);
             commonFolderNode.Nodes.Add(subNode);
             parentNode.Nodes.Insert(index, commonFolderNode);
             return commonFolderNode;
@@ -141,7 +140,7 @@ partial class FileStatusList
 
             private static int CompareNonNull(GitItemStatus l, GitItemStatus r)
             {
-                var pathComparison = (l.Path.Value, r.Path.Value) switch
+                int pathComparison = (l.Path.Value, r.Path.Value) switch
                 {
                     ("", "") => 0,
                     (_, "") => -1,
@@ -163,8 +162,8 @@ partial class FileStatusList
                         return l.IsEmpty && r.IsEmpty ? 0 : l.IsEmpty ? -1 : 1;
                     }
 
-                    Split(l, out var topL, out var subL);
-                    Split(r, out var topR, out var subR);
+                    Split(l, out ReadOnlySpan<char> topL, out ReadOnlySpan<char> subL);
+                    Split(r, out ReadOnlySpan<char> topR, out ReadOnlySpan<char> subR);
                     return topL.CompareTo(topR, StringComparison.InvariantCulture) switch
                     {
                         -1 => -1,
@@ -174,7 +173,7 @@ partial class FileStatusList
 
                     static void Split(ReadOnlySpan<char> path, out ReadOnlySpan<char> top, out ReadOnlySpan<char> sub)
                     {
-                        var separatorIndex = path.IndexOf('/');
+                        int separatorIndex = path.IndexOf('/');
                         if (separatorIndex == -1)
                         {
                             top = path;

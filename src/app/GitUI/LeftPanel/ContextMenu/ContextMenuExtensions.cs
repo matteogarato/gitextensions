@@ -22,7 +22,7 @@ internal static class ContextMenuExtensions
         {
             index = Math.Max(0, menu.Items.IndexOf(before) - 1);
 
-            foreach (var item in items)
+            foreach (ToolStripItem item in items)
             {
                 menu.Items.Insert(++index, item);
             }
@@ -31,7 +31,7 @@ internal static class ContextMenuExtensions
         {
             index = after is null ? 0 : Math.Max(0, menu.Items.IndexOf(after) + 1);
 
-            foreach (var item in items)
+            foreach (ToolStripItem item in items)
             {
                 menu.Items.Insert(index++, item);
             }
@@ -71,7 +71,7 @@ internal static class ContextMenuExtensions
         // toggle all separators (but the last) looking behind for visible items other than separators
         ToolStripItem? lastPrecedingVisibleItem = null;
 
-        foreach (var item in items)
+        foreach (ToolStripItem item in items)
         {
             if (item is ToolStripSeparator)
             {
@@ -87,7 +87,7 @@ internal static class ContextMenuExtensions
         }
 
         // hide the last visible separator that above look-behind loop may have left over
-        var lastVisible = items.LastOrDefault(i => i.Visible);
+        ToolStripItem? lastVisible = items.LastOrDefault(i => i.Visible);
 
         if (lastVisible is ToolStripSeparator)
         {

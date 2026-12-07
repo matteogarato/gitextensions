@@ -2,7 +2,7 @@
 
 public class PathEqualityComparer : IEqualityComparer<string>
 {
-    bool IEqualityComparer<string>.Equals(string? path1, string? path2)
+    public bool Equals(string? path1, string? path2)
     {
         if (path1 is null || path2 is null)
         {
@@ -11,14 +11,14 @@ public class PathEqualityComparer : IEqualityComparer<string>
 
         path1 = Path.GetFullPath(path1).TrimEnd('\\');
         path2 = Path.GetFullPath(path2).TrimEnd('\\');
-        var comparison = !OperatingSystem.IsWindows()
+        StringComparison comparison = !OperatingSystem.IsWindows()
             ? StringComparison.InvariantCulture
             : StringComparison.InvariantCultureIgnoreCase;
 
         return string.Compare(path1, path2, comparison) == 0;
     }
 
-    int IEqualityComparer<string>.GetHashCode(string path)
+    public int GetHashCode(string path)
     {
         path = Path.GetFullPath(path).TrimEnd('\\');
         if (OperatingSystem.IsWindows())

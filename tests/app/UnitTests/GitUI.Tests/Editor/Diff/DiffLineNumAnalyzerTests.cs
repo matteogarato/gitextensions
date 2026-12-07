@@ -3,7 +3,7 @@ using GitCommands.Settings;
 using GitExtUtils.GitUI.Theming;
 using GitUI.Editor.Diff;
 using GitUI.Theming;
-using ICSharpCode.TextEditor;
+using ICSharpCode.TextEditor.Gui;
 using AppSettings = GitCommands.Settings.AppSettings;
 
 namespace GitUITests.Editor.Diff;
@@ -38,8 +38,8 @@ public class DiffLineNumAnalyzerTests : IDisposable
         static string FixGitTerminalColors(string filename)
         {
             // Adjust the colors to match the current theme. (See code comments for limitations.)
-            var added = AppColor.AnsiTerminalGreenBackNormal.GetThemeColor();
-            var removed = AppColor.AnsiTerminalRedBackNormal.GetThemeColor();
+            Color added = AppColor.AnsiTerminalGreenBackNormal.GetThemeColor();
+            Color removed = AppColor.AnsiTerminalRedBackNormal.GetThemeColor();
 
             return File.ReadAllText(Path.Combine(_testDataDir, filename))
                 .Replace(@";200;255;200m", $";{added.R};{added.G};{added.B}m")
@@ -47,7 +47,7 @@ public class DiffLineNumAnalyzerTests : IDisposable
         }
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _textEditor.Dispose();
     }
@@ -56,9 +56,9 @@ public class DiffLineNumAnalyzerTests : IDisposable
     public void CanGetHeaders()
     {
         _textEditor.Text = _sampleDiff;
-        var result = DiffLineNumAnalyzer.Analyze(_textEditor.Text, [], true);
+        DiffLinesInfo result = DiffLineNumAnalyzer.Analyze(_textEditor.Text, [], true);
         List<int> headerLines = [5, 17];
-        foreach (var header in headerLines)
+        foreach (int header in headerLines)
         {
             result.DiffLines[header].LineType.Should().Be(DiffLineType.Header);
             result.DiffLines[header].LeftLineNumber.Should().Be(DiffLineInfo.NotApplicableLineNum);
@@ -70,7 +70,7 @@ public class DiffLineNumAnalyzerTests : IDisposable
     public void CanGetContextLines()
     {
         _textEditor.Text = _sampleDiff;
-        var result = DiffLineNumAnalyzer.Analyze(_textEditor.Text, [], false);
+        DiffLinesInfo result = DiffLineNumAnalyzer.Analyze(_textEditor.Text, [], false);
 
         GenericResultCheck(result);
 
@@ -99,7 +99,7 @@ public class DiffLineNumAnalyzerTests : IDisposable
     public void CanGetMinusLines()
     {
         _textEditor.Text = _sampleDiff;
-        var result = DiffLineNumAnalyzer.Analyze(_textEditor.Text, [], false);
+        DiffLinesInfo result = DiffLineNumAnalyzer.Analyze(_textEditor.Text, [], false);
 
         GenericResultCheck(result);
 
@@ -118,7 +118,7 @@ public class DiffLineNumAnalyzerTests : IDisposable
     public void CanGetPlusLines()
     {
         _textEditor.Text = _sampleDiff;
-        var result = DiffLineNumAnalyzer.Analyze(_textEditor.Text, [], false);
+        DiffLinesInfo result = DiffLineNumAnalyzer.Analyze(_textEditor.Text, [], false);
 
         GenericResultCheck(result);
 
@@ -142,7 +142,7 @@ public class DiffLineNumAnalyzerTests : IDisposable
     public void CanGetLineNumbersForCombinedDiff()
     {
         _textEditor.Text = _sampleCombinedDiff;
-        var result = DiffLineNumAnalyzer.Analyze(_textEditor.Text, [], true);
+        DiffLinesInfo result = DiffLineNumAnalyzer.Analyze(_textEditor.Text, [], true);
 
         GenericResultCheck(result, false);
 
@@ -174,13 +174,13 @@ public class DiffLineNumAnalyzerTests : IDisposable
     [StaFact]
     public void CanGetAddedMovedDiffInfo()
     {
-        var theme = AppSettings.DiffDisplayAppearance.Value;
+        DiffDisplayAppearance theme = AppSettings.DiffDisplayAppearance.Value;
         AppSettings.DiffDisplayAppearance.Value = DiffDisplayAppearance.Patch;
 
-        var text = _sampleAddedDiff;
+        string text = _sampleAddedDiff;
         _ = new PatchHighlightService(ref text, true, _diffViewerLineNumber);
         _textEditor.Text = text;
-        var result = _diffViewerLineNumber.GetTestAccessor().Result;
+        DiffLinesInfo result = _diffViewerLineNumber.GetTestAccessor().Result;
 
         GenericResultCheck(result);
 
@@ -297,13 +297,13 @@ public class DiffLineNumAnalyzerTests : IDisposable
     [StaFact]
     public void CanGetRemovedMovedDiffInfo()
     {
-        var theme = AppSettings.DiffDisplayAppearance.Value;
+        DiffDisplayAppearance theme = AppSettings.DiffDisplayAppearance.Value;
         AppSettings.DiffDisplayAppearance.Value = DiffDisplayAppearance.Patch;
 
-        var text = _sampleRemovedDiff;
+        string text = _sampleRemovedDiff;
         _ = new PatchHighlightService(ref text, true, _diffViewerLineNumber);
         _textEditor.Text = text;
-        var result = _diffViewerLineNumber.GetTestAccessor().Result;
+        DiffLinesInfo result = _diffViewerLineNumber.GetTestAccessor().Result;
 
         GenericResultCheck(result);
 
@@ -369,13 +369,13 @@ public class DiffLineNumAnalyzerTests : IDisposable
     [StaFact]
     public void CanGetGitWordDiffInfo()
     {
-        var theme = AppSettings.DiffDisplayAppearance.Value;
+        DiffDisplayAppearance theme = AppSettings.DiffDisplayAppearance.Value;
         AppSettings.DiffDisplayAppearance.Value = DiffDisplayAppearance.GitWordDiff;
 
-        var text = _sampleGitWordDiff;
+        string text = _sampleGitWordDiff;
         _ = new PatchHighlightService(ref text, true, _diffViewerLineNumber);
         _textEditor.Text = text;
-        var result = _diffViewerLineNumber.GetTestAccessor().Result;
+        DiffLinesInfo result = _diffViewerLineNumber.GetTestAccessor().Result;
 
         GenericResultCheck(result);
 
@@ -424,15 +424,15 @@ public class DiffLineNumAnalyzerTests : IDisposable
     [StaFact]
     public void CanGetDifftasticInfo()
     {
-        var text = _sampleDifftastic;
+        string text = _sampleDifftastic;
         EnvironmentAbstraction env = new();
         env.SetEnvironmentVariable("DFT_WIDTH", "200"); // Matching the value when getting the sample
-        var theme = AppSettings.ReverseGitColoring.Value;
+        bool theme = AppSettings.ReverseGitColoring.Value;
         AppSettings.ReverseGitColoring.Value = false;
 
-        _ = new DifftasticHighlightService(ref text, _diffViewerLineNumber, out var vrulerpos);
+        _ = new DifftasticHighlightService(ref text, _diffViewerLineNumber, out int vrulerpos);
         _textEditor.Text = text;
-        var result = _diffViewerLineNumber.GetTestAccessor().Result;
+        DiffLinesInfo result = _diffViewerLineNumber.GetTestAccessor().Result;
 
         GenericResultCheck(result, false);
 
@@ -471,7 +471,7 @@ public class DiffLineNumAnalyzerTests : IDisposable
 
     private static void GenericResultCheck(DiffLinesInfo result, bool allowNotApplicable = true)
     {
-        foreach (var line in result.DiffLines.Values)
+        foreach (DiffLineInfo line in result.DiffLines.Values)
         {
             if (line.IsMovedLine || line.LineType is DiffLineType.Plus or DiffLineType.Minus)
             {

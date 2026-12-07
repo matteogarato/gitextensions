@@ -81,7 +81,7 @@ public class RememberFileContextMenuControllerTests
             rev,
             new GitRevision(ObjectId.WorkTreeId),
             new GitItemStatus("file1") { IsSubmodule = isSubmodule, IsDeleted = isDeleted });
-        _rememberFileContextMenuController.ShouldEnableSecondItemDiff(item, isSecondRev).Should().Be(result);
+        RememberFileContextMenuController.ShouldEnableSecondItemDiff(item, isSecondRev).Should().Be(result);
     }
 
     [Theory]
@@ -101,7 +101,7 @@ public class RememberFileContextMenuControllerTests
             rev,
             rev,
             new GitItemStatus("file1") { IsSubmodule = isSubmodule, IsDeleted = isDeleted });
-        _rememberFileContextMenuController.ShouldEnableSecondItemDiff(item, isSecondRev).Should().Be(result);
+        RememberFileContextMenuController.ShouldEnableSecondItemDiff(item, isSecondRev).Should().Be(result);
     }
 
     [Fact]
@@ -110,13 +110,13 @@ public class RememberFileContextMenuControllerTests
         GitRevision rev = new(ObjectId.Random());
         GitRevision workTree = new(ObjectId.WorkTreeId);
 
-        _rememberFileContextMenuController.GetGitCommit(null, null, false).Should().BeNull();
+        RememberFileContextMenuController.GetGitCommit(null, null, false).Should().BeNull();
 
         FileStatusItem item = new(
             null,
             rev,
             new GitItemStatus("file"));
-        _rememberFileContextMenuController.GetGitCommit(null, item, false).Should().BeNull();
+        RememberFileContextMenuController.GetGitCommit(null, item, false).Should().BeNull();
     }
 
     [Fact]
@@ -124,12 +124,12 @@ public class RememberFileContextMenuControllerTests
     {
         GitRevision rev = new(ObjectId.Random());
         GitRevision workTree = new(ObjectId.WorkTreeId);
-        var name = "WorkTreeFile";
+        string name = "WorkTreeFile";
         FileStatusItem item = new(
             workTree,
             rev,
             new GitItemStatus(name));
-        _rememberFileContextMenuController.GetGitCommit(null, item, false).Should().Be(name);
+        RememberFileContextMenuController.GetGitCommit(null, item, false).Should().Be(name);
     }
 
     [Fact]
@@ -137,12 +137,12 @@ public class RememberFileContextMenuControllerTests
     {
         GitRevision rev = new(ObjectId.Random());
         GitRevision workTree = new(ObjectId.WorkTreeId);
-        var name = "WorkTreeFile";
+        string name = "WorkTreeFile";
         FileStatusItem item = new(
             rev,
             workTree,
             new GitItemStatus(name));
-        _rememberFileContextMenuController.GetGitCommit(null, item, true).Should().Be(name);
+        RememberFileContextMenuController.GetGitCommit(null, item, true).Should().Be(name);
     }
 
     [Fact]
@@ -155,7 +155,7 @@ public class RememberFileContextMenuControllerTests
             rev,
             index,
             new GitItemStatus(name) { TreeId = ObjectId.Random() });
-        _rememberFileContextMenuController.GetGitCommit(GetFileBlobHash, item, true).Should()
+        RememberFileContextMenuController.GetGitCommit(GetFileBlobHash, item, true).Should()
             .Be(ObjectId.IndexId.ToString());
     }
 
@@ -169,7 +169,7 @@ public class RememberFileContextMenuControllerTests
             rev,
             index,
             new GitItemStatus(name) { TreeId = default });
-        _rememberFileContextMenuController.GetGitCommit(GetFileBlobHash, item, true).Should()
+        RememberFileContextMenuController.GetGitCommit(GetFileBlobHash, item, true).Should()
             .Be(ObjectId.IndexId.ToString());
     }
 
@@ -178,7 +178,7 @@ public class RememberFileContextMenuControllerTests
     [InlineData(true)]
     public void RememberFile_GetGitCommit_Commit(bool isSecondRev)
     {
-        var id = ObjectId.Random();
+        ObjectId id = ObjectId.Random();
         GitRevision rev = new(id);
         const string newName = "newName";
         const string oldName = "oldName";
@@ -186,8 +186,8 @@ public class RememberFileContextMenuControllerTests
             rev,
             rev,
             new GitItemStatus(newName) { OldName = oldName });
-        var expected = $"{id}:{(isSecondRev ? newName : oldName)}";
-        _rememberFileContextMenuController.GetGitCommit(null, item, isSecondRev).Should().Be(expected);
+        string expected = $"{id}:{(isSecondRev ? newName : oldName)}";
+        RememberFileContextMenuController.GetGitCommit(null, item, isSecondRev).Should().Be(expected);
     }
 
     [Theory]
@@ -195,14 +195,14 @@ public class RememberFileContextMenuControllerTests
     [InlineData(true)]
     public void RememberFile_GetGitCommit_CommitNoOld(bool isSecondRev)
     {
-        var id = ObjectId.Random();
+        ObjectId id = ObjectId.Random();
         GitRevision rev = new(id);
         const string newName = "newName";
         FileStatusItem item = new(
             rev,
             rev,
             new GitItemStatus(newName));
-        var expected = $"{id}:{newName}";
-        _rememberFileContextMenuController.GetGitCommit(null, item, isSecondRev).Should().Be(expected);
+        string expected = $"{id}:{newName}";
+        RememberFileContextMenuController.GetGitCommit(null, item, isSecondRev).Should().Be(expected);
     }
 }

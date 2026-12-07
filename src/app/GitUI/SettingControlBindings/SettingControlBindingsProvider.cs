@@ -78,9 +78,9 @@ public static class SettingControlBindingsProvider
     /// <param name="control">An optional pre-existing control to bind to.</param>
     public static ISettingControlBinding CreateControlBinding(NumberSetting<int> setting, Control? control)
     {
-        return control is not TextBox
+        return control is not TextBox box
             ? new NumberSettingNumericUpDownBinding(setting, control as NumericUpDown)
-            : new NumberSettingTextBoxBinding<int>(setting, control as TextBox);
+            : new NumberSettingTextBoxBinding<int>(setting, box);
     }
 
     /// <summary>

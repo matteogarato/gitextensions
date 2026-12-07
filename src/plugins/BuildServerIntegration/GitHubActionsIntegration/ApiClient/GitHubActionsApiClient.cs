@@ -18,7 +18,7 @@ public sealed class GitHubActionsApiClient : IGitHubActionsApiClient
     {
         _repository = repository;
 
-        var baseUrl = apiUrl.TrimEnd('/');
+        string baseUrl = apiUrl.TrimEnd('/');
 
         BaseUrl = $"{baseUrl}/repos/{owner}/{_repository}";
 
@@ -27,7 +27,7 @@ public sealed class GitHubActionsApiClient : IGitHubActionsApiClient
 
     public string BaseUrl { get; }
 
-    async Task<GitHubActionsWorkflowRunsResponse> IGitHubActionsApiClient.GetWorkflowRunsAsync(
+    public async Task<GitHubActionsWorkflowRunsResponse> GetWorkflowRunsAsync(
         bool running,
         DateTime? sinceDate,
         int page,
@@ -51,17 +51,17 @@ public sealed class GitHubActionsApiClient : IGitHubActionsApiClient
 
         if (sinceDate.HasValue)
         {
-            var createdFilter = $">={sinceDate.Value:yyyy-MM-ddTHH:mm:ssZ}";
+            string createdFilter = $">={sinceDate.Value:yyyy-MM-ddTHH:mm:ssZ}";
             queryParams.Add($"created={Uri.EscapeDataString(createdFilter)}");
         }
 
-        var query = string.Join("&", queryParams);
-        var url = $"{BaseUrl}/actions/runs?{query}";
+        string query = string.Join("&", queryParams);
+        string url = $"{BaseUrl}/actions/runs?{query}";
 
         return await GetAsync<GitHubActionsWorkflowRunsResponse>(url, cancellationToken);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _httpClient.Dispose();
     }
@@ -69,7 +69,7 @@ public sealed class GitHubActionsApiClient : IGitHubActionsApiClient
     private async Task<T> GetAsync<T>(string url, CancellationToken cancellationToken)
         where T : class
     {
-        using var response = await _httpClient.GetAsync(url, cancellationToken);
+        using HttpResponseMessage response = await _httpClient.GetAsync(url, cancellationToken);
 
         switch (response.StatusCode)
         {
@@ -83,8 +83,8 @@ public sealed class GitHubActionsApiClient : IGitHubActionsApiClient
 
         response.EnsureSuccessStatusCode();
 
-        var json = await response.Content.ReadAsStringAsync(cancellationToken);
-        var result = JsonSerializer.Deserialize<T>(json, _jsonOptions);
+        string json = await response.Content.ReadAsStringAsync(cancellationToken);
+        T? result = JsonSerializer.Deserialize<T>(json, _jsonOptions);
         Validates.NotNull(result);
 
         return result;

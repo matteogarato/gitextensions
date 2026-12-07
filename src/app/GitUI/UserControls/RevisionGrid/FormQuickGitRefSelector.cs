@@ -30,12 +30,12 @@ internal sealed class FormQuickGitRefSelector : FormQuickItemSelector
 
     public void Init(QuickAction action, IReadOnlyList<IGitRef> refs)
     {
-        var items = Filter(refs, _local, _remote, _tag, r => r.IsHead);
+        List<ItemData> items = Filter(refs, _local, _remote, _tag, r => r.IsHead);
         items.AddRange(Filter(refs, _local, _remote, _tag, r => r.IsRemote));
         items.AddRange(Filter(refs, _local, _remote, _tag, r => r.IsTag));
 
         // if there are any items, then skip the header and select the first actual item.
-        var selectedIndex = 0;
+        int selectedIndex = 0;
         if (items.Count > 0)
         {
             selectedIndex = 1;
@@ -77,9 +77,9 @@ internal sealed class FormQuickGitRefSelector : FormQuickItemSelector
 
             if (list.Count > 0)
             {
-                var gitRef = (IGitRef)list[0].Item;
+                IGitRef gitRef = (IGitRef)list[0].Item;
 
-                var chosenText = gitRef switch
+                TranslationString? chosenText = gitRef switch
                 {
                     { IsHead: true } => localText,
                     { IsRemote: true } => remoteText,
@@ -87,7 +87,7 @@ internal sealed class FormQuickGitRefSelector : FormQuickItemSelector
                     _ => null
                 };
 
-                var label = $"{chosenText} {_separator}"[.._separator.Length];
+                string label = $"{chosenText} {_separator}"[.._separator.Length];
                 list.Insert(0, new ItemData(label, _separator));
             }
 

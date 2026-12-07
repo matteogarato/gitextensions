@@ -49,14 +49,14 @@ public partial class FormFixHome : GitExtensionsForm
         }
 
         // Check default Git config location
-        var gitConfigFile = Path.Join(path, ".gitconfig");
+        string gitConfigFile = Path.Join(path, ".gitconfig");
         if (CanReadFile(gitConfigFile))
         {
             return true;
         }
 
         // Check presence of XDG config directory
-        var xdgConfigDir = Path.Join(path, ".config");
+        string xdgConfigDir = Path.Join(path, ".config");
         if (!Directory.Exists(xdgConfigDir))
         {
             return false;
@@ -66,11 +66,11 @@ public partial class FormFixHome : GitExtensionsForm
         // and contains a git config file in the according subfolder
         // (refer to https://git-scm.com/docs/git-config#Documentation/git-config.txt-XDGCONFIGHOMEgitconfig)
         // Make issues with casing a "user problem" (case-insensitive equality would depend on file system type)
-        var xdgConfigHome = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
+        string? xdgConfigHome = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
         if (string.IsNullOrEmpty(xdgConfigHome) || xdgConfigHome == xdgConfigDir)
         {
             // Consider alternative Git config file
-            var xdgGitConfigFile = Path.Join(xdgConfigDir, "git", "config");
+            string xdgGitConfigFile = Path.Join(xdgConfigDir, "git", "config");
             if (CanReadFile(xdgGitConfigFile))
             {
                 return true;
@@ -102,7 +102,7 @@ public partial class FormFixHome : GitExtensionsForm
     {
         try
         {
-            var home = Environment.GetEnvironmentVariable("HOME");
+            string? home = Environment.GetEnvironmentVariable("HOME");
             if (string.IsNullOrEmpty(home) || !Directory.Exists(home))
             {
                 return true;
@@ -121,7 +121,7 @@ public partial class FormFixHome : GitExtensionsForm
                 Environment.GetFolderPath(Environment.SpecialFolder.Personal)
             ];
 
-            foreach (var candidate in candidates)
+            foreach (string? candidate in candidates)
             {
                 if (HasGlobalGitConfig(candidate))
                 {
@@ -192,7 +192,7 @@ public partial class FormFixHome : GitExtensionsForm
 
         try
         {
-            var userHomeDir = Environment.GetEnvironmentVariable("HOME", EnvironmentVariableTarget.User);
+            string? userHomeDir = Environment.GetEnvironmentVariable("HOME", EnvironmentVariableTarget.User);
             if (HasGlobalGitConfig(userHomeDir))
             {
                 MessageBoxes.Show(this, string.Format(_gitconfigFoundHome.Text, userHomeDir), "Information",
@@ -210,8 +210,8 @@ public partial class FormFixHome : GitExtensionsForm
 
         try
         {
-            var path = Environment.GetEnvironmentVariable("HOMEDRIVE") +
-                       Environment.GetEnvironmentVariable("HOMEPATH");
+            string path = Environment.GetEnvironmentVariable("HOMEDRIVE") +
+                          Environment.GetEnvironmentVariable("HOMEPATH");
             if (HasGlobalGitConfig(path))
             {
                 MessageBoxes.Show(this, string.Format(_gitconfigFoundHomedrive.Text, path), "Information",
@@ -229,7 +229,7 @@ public partial class FormFixHome : GitExtensionsForm
 
         try
         {
-            var path = Environment.GetEnvironmentVariable("USERPROFILE");
+            string? path = Environment.GetEnvironmentVariable("USERPROFILE");
             if (HasGlobalGitConfig(path))
             {
                 MessageBoxes.Show(this, string.Format(_gitconfigFoundUserprofile.Text, path), "Information",
@@ -247,7 +247,7 @@ public partial class FormFixHome : GitExtensionsForm
 
         try
         {
-            var path = Environment.GetFolderPath(Environment.SpecialFolder.Personal);
+            string path = Environment.GetFolderPath(Environment.SpecialFolder.Personal);
             if (HasGlobalGitConfig(path))
             {
                 MessageBoxes.Show(this,
@@ -287,7 +287,7 @@ public partial class FormFixHome : GitExtensionsForm
         AppSettings.UserProfileHomeDir = userprofileHome.Checked;
 
         EnvironmentConfiguration.SetEnvironmentVariables();
-        var path = Environment.GetEnvironmentVariable("HOME");
+        string? path = Environment.GetEnvironmentVariable("HOME");
         if (!Directory.Exists(path) || string.IsNullOrEmpty(path))
         {
             MessageBoxes.Show(this, string.Format(_homeNotAccessible.Text, path), TranslatedStrings.Error,
@@ -301,7 +301,7 @@ public partial class FormFixHome : GitExtensionsForm
 
     private void otherHomeBrowse_Click(object sender, EventArgs e)
     {
-        var userSelectedPath = OsShellUtil.PickFolder(this, Environment.GetEnvironmentVariable("USERPROFILE"));
+        string? userSelectedPath = OsShellUtil.PickFolder(this, Environment.GetEnvironmentVariable("USERPROFILE"));
 
         if (userSelectedPath is not null)
         {

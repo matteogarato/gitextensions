@@ -29,7 +29,7 @@ public partial class SshSettingsPage : SettingsPageWithHeader
         PageantPath.Text = AppSettings.Pageant;
         AutostartPageant.Checked = AppSettings.AutoStartPageant;
 
-        var sshPath = AppSettings.SshPath;
+        string sshPath = AppSettings.SshPath;
         if (string.IsNullOrEmpty(sshPath))
         {
             OpenSSH.Checked = true;
@@ -96,15 +96,15 @@ public partial class SshSettingsPage : SettingsPageWithHeader
 
     private static IEnumerable<string> GetPuttyLocations()
     {
-        var envVariable = Environment.GetEnvironmentVariable("GITEXT_PUTTY");
+        string? envVariable = Environment.GetEnvironmentVariable("GITEXT_PUTTY");
         if (!string.IsNullOrEmpty(envVariable))
         {
             yield return envVariable;
         }
 
-        var programFiles = Environment.GetEnvironmentVariable("ProgramFiles");
-        var programFilesX86 = IntPtr.Size == 8
-                              || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PROCESSOR_ARCHITEW6432"))
+        string? programFiles = Environment.GetEnvironmentVariable("ProgramFiles");
+        string? programFilesX86 = IntPtr.Size == 8
+                                  || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PROCESSOR_ARCHITEW6432"))
             ? Environment.GetEnvironmentVariable("ProgramFiles(x86)")
             : null;
 

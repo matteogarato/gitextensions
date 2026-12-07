@@ -35,7 +35,7 @@ internal static class UserEnvironmentInformation
             gitVer = null;
         }
 
-        var gitVersionInfo =
+        string gitVersionInfo =
             GetGitVersionInfo(gitVer, GitVersion.LastSupportedVersion, GitVersion.LastRecommendedVersion);
 
         // Build and open FormAbout design to make sure info still looks good if you change this code.

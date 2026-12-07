@@ -1,5 +1,4 @@
 using System.Text;
-using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 
@@ -27,9 +26,8 @@ public static class ResetWorkflow
     /// <returns><see langword="true" /> if the file can be reset; otherwise, <see langword="false" />.</returns>
     public static bool CanResetFileToParent(GitRevision? revision, GitItemStatus? item)
     {
-        return revision is { IsArtificial: false, HasParent: true }
-            && !revision.FirstParentId.IsZeroOrArtificial
-            && item is { IsTracked: true, IsNew: false, IsSubmodule: false };
+        return revision is { IsArtificial: false, HasParent: true, FirstParentId.IsZeroOrArtificial: false }
+               && item is { IsTracked: true, IsNew: false, IsSubmodule: false };
     }
 
     /// <summary>
@@ -41,7 +39,7 @@ public static class ResetWorkflow
     public static bool CanResetFileToRevision(GitRevision? revision, GitItemStatus? item)
     {
         return revision is { IsArtificial: false }
-            && item is { IsTracked: true, IsDeleted: false, IsSubmodule: false };
+               && item is { IsTracked: true, IsDeleted: false, IsSubmodule: false };
     }
 
     /// <summary>
@@ -97,9 +95,9 @@ public static class ResetWorkflow
             return false;
         }
 
-        var resetAndDelete = items.Any(item => item.IsNew);
-        var succeeded =
-            module.ResetChanges(default, items, resetAndDelete, fullPathResolver, out var log, null);
+        bool resetAndDelete = items.Any(item => item.IsNew);
+        bool succeeded =
+            module.ResetChanges(default, items, resetAndDelete, fullPathResolver, out StringBuilder log, null);
         output = log.ToString();
         return succeeded && output.Length == 0;
     }
@@ -125,7 +123,8 @@ public static class ResetWorkflow
             throw new ArgumentException("A revision with a parent and a tracked non-submodule file are required.");
         }
 
-        var succeeded = module.ResetChanges(revision.FirstParentId, [item], false, fullPathResolver, out var log,
+        bool succeeded = module.ResetChanges(revision.FirstParentId, [item], false, fullPathResolver,
+            out StringBuilder log,
             null);
         output = log.ToString();
         return succeeded && output.Length == 0;
@@ -152,8 +151,9 @@ public static class ResetWorkflow
             throw new ArgumentException("A real revision and a tracked non-submodule file present in it are required.");
         }
 
-        var resetItem = item.InvertStatus();
-        var succeeded = module.ResetChanges(revision.ObjectId, [resetItem], false, fullPathResolver, out var log,
+        GitItemStatus resetItem = item.InvertStatus();
+        bool succeeded = module.ResetChanges(revision.ObjectId, [resetItem], false, fullPathResolver,
+            out StringBuilder log,
             null);
         output = log.ToString();
         return succeeded && output.Length == 0;

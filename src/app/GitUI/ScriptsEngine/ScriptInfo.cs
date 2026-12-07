@@ -87,7 +87,7 @@ public partial class ScriptInfo
 
                 try
                 {
-                    using var associatedIcon = System.Drawing.Icon.ExtractAssociatedIcon(IconFilePath);
+                    using Icon? associatedIcon = System.Drawing.Icon.ExtractAssociatedIcon(IconFilePath);
                     if (associatedIcon is not null)
                     {
                         return associatedIcon.ToBitmap();
@@ -108,7 +108,7 @@ public partial class ScriptInfo
                 = new("GitUI.Properties.Images",
                     Assembly.GetExecutingAssembly());
 
-            var bitmap = (Bitmap?)rm.GetObject(Icon);
+            Bitmap? bitmap = (Bitmap?)rm.GetObject(Icon);
             if (bitmap is null)
             {
                 // Discard the invalid name in order to not search for it again, which takes long

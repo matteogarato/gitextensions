@@ -40,14 +40,14 @@ public sealed class ProcessDialogTests : IDisposable
         ServiceContainerRegistry.RegisterServices(_serviceContainer);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _serviceContainer.Dispose();
     }
 
     private GitUiCommands CreateCommands(string workingDir)
     {
-        return new(_serviceContainer,
+        return new GitUiCommands(_serviceContainer,
             new GitModule(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), workingDir));
     }
 
@@ -85,7 +85,7 @@ public sealed class ProcessDialogTests : IDisposable
     [AvaloniaFact]
     public void FormStatus_should_be_translated_by_the_designer_constructor()
     {
-        var original = AppSettings.CurrentTranslation ?? "";
+        string original = AppSettings.CurrentTranslation ?? "";
         try
         {
             AppSettings.CurrentTranslation = "German";
@@ -117,7 +117,7 @@ public sealed class ProcessDialogTests : IDisposable
             form.Show();
 
             // The command runs in the background; pump the dispatcher until Done enables OK.
-            var stopwatch = Stopwatch.StartNew();
+            Stopwatch stopwatch = Stopwatch.StartNew();
             while (!form.Ok.IsEnabled && stopwatch.ElapsedMilliseconds < 30_000)
             {
                 Dispatcher.UIThread.RunJobs();
@@ -143,7 +143,7 @@ public sealed class ProcessDialogTests : IDisposable
         {
             form.Show();
 
-            var stopwatch = Stopwatch.StartNew();
+            Stopwatch stopwatch = Stopwatch.StartNew();
             while (!form.Ok.IsEnabled && stopwatch.ElapsedMilliseconds < 30_000)
             {
                 Dispatcher.UIThread.RunJobs();

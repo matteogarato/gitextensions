@@ -22,7 +22,7 @@ div
     padding: 0px;
 }
 
-.entry 
+.entry
 {
     margin-bottom: 1em;
 }
@@ -64,22 +64,20 @@ div
 
     private static List<KeyValuePair<string, string>>? _systemInfoReplacement;
 
-    private static string? _cssData;
-
     private static string CssData
     {
         get
         {
-            if (_cssData is null)
+            if (field is null)
             {
-                _cssData = _cssDataRaw;
-                foreach (var elem in SystemInfoReplacement)
+                field = _cssDataRaw;
+                foreach (KeyValuePair<string, string> elem in SystemInfoReplacement)
                 {
-                    _cssData = _cssData.Replace(elem.Key, elem.Value);
+                    field = field.Replace(elem.Key, elem.Value);
                 }
             }
 
-            return _cssData;
+            return field;
         }
     }
 
@@ -95,19 +93,22 @@ div
                                                           BindingFlags.GetProperty)
                 ];
 
-                var kvps = from prop in props
+                IEnumerable<KeyValuePair<string, string>> kvps = from prop in props
                     where prop.PropertyType == typeof(Color)
                     let c = (Color)prop.GetValue(null, null)!
                     select new KeyValuePair<string, string>("SC." + prop.Name,
-                        string.Format("#{0:X2}{1:X2}{2:X2}", c.R, c.G, c.B));
+                        $"#{c.R:X2}{c.G:X2}{c.B:X2}");
 
-                _systemInfoReplacement = [.. kvps];
+                _systemInfoReplacement =
+                [
+                    .. kvps,
+
+                    new KeyValuePair<string, string>("SF.DialogFont", SystemFonts.MessageBoxFont!.Name),
+                    new KeyValuePair<string, string>("SF.DialogFontSize",
+                        $"{SystemFonts.MessageBoxFont!.SizeInPoints}pt")
+                ];
 
                 // TODO: is it safe to rename the keys ('SF.DialogFont', 'SF.DialogFontSize') to 'SF.MessageBoxFont' or not?
-                _systemInfoReplacement.Add(
-                    new KeyValuePair<string, string>("SF.DialogFont", SystemFonts.MessageBoxFont!.Name));
-                _systemInfoReplacement.Add(new KeyValuePair<string, string>("SF.DialogFontSize",
-                    string.Format("{0}pt", SystemFonts.MessageBoxFont!.SizeInPoints)));
 
                 _systemInfoReplacement.Sort((p1, p2) => p2.Key.CompareTo(p1.Key)); // Required.
             }
@@ -125,9 +126,9 @@ div
 
         if (entries is not null)
         {
-            foreach (var entry in entries)
+            foreach (IDiscussionEntry entry in entries)
             {
-                var cde = entry as ICommitDiscussionEntry;
+                ICommitDiscussionEntry? cde = entry as ICommitDiscussionEntry;
 
                 AddLine(html, "<div class='entry {0}'>", cde is null ? "commentEntry" : " commitEntry");
 
@@ -154,9 +155,11 @@ div
     private static void AddLine(StringBuilder html, string input, params object?[] p)
     {
         html.AppendFormat(input + "\r\n",
-            (from el in p
-                select el is null
-                    ? "[UNKNOWN]"
-                    : el.ToString()!.Replace("\r", "").Replace("\n", "<br/>\n").Replace("\"", "&quot;")).ToArray());
+        [
+            .. from el in p
+            select el is null
+                ? "[UNKNOWN]"
+                : el.ToString()!.Replace("\r", "").Replace("\n", "<br/>\n").Replace("\"", "&quot;")
+        ]);
     }
 }

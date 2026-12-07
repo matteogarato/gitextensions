@@ -40,13 +40,13 @@ public partial class BuildServerIntegrationSettingsPage : DistributedSettingsPag
         {
             await TaskScheduler.Default.SwitchTo(true);
 
-            var exports =
+            IEnumerable<Lazy<IBuildServerAdapter, IBuildServerTypeMetadata>> exports =
                 ManagedExtensibility.GetExports<IBuildServerAdapter, IBuildServerTypeMetadata>();
             string[] buildServerTypes =
             [
                 .. exports.Select(export =>
                 {
-                    var canBeLoaded = export.Metadata.CanBeLoaded;
+                    string? canBeLoaded = export.Metadata.CanBeLoaded;
                     return export.Metadata.BuildServerType.Combine(" - ", canBeLoaded)!;
                 })
             ];
@@ -72,7 +72,7 @@ public partial class BuildServerIntegrationSettingsPage : DistributedSettingsPag
 
             await this.SwitchToMainThreadAsync();
 
-            var currentSettings = GetCurrentSettings();
+            SettingsSource currentSettings = GetCurrentSettings();
 
             checkBoxEnableBuildServerIntegration.SetNullableChecked(
                 BuildServerSettings.IntegrationEnabled[currentSettings]);
@@ -87,7 +87,7 @@ public partial class BuildServerIntegrationSettingsPage : DistributedSettingsPag
 
     protected override void PageToSettings()
     {
-        var currentSettings = GetCurrentSettings();
+        SettingsSource currentSettings = GetCurrentSettings();
 
         BuildServerSettings.ServerName[currentSettings] = GetSelectedBuildServerType();
         BuildServerSettings.IntegrationEnabled[currentSettings] =
@@ -99,7 +99,7 @@ public partial class BuildServerIntegrationSettingsPage : DistributedSettingsPag
                 ? null
                 : checkBoxShowBuildResultPage.Checked;
 
-        var control = buildServerSettingsPanel.Controls
+        IBuildServerSettingsUserControl? control = buildServerSettingsPanel.Controls
             .OfType<IBuildServerSettingsUserControl>().SingleOrDefault();
         control?.SaveSettings(BuildServerSettings.GetSettingsSource(currentSettings));
 
@@ -108,12 +108,12 @@ public partial class BuildServerIntegrationSettingsPage : DistributedSettingsPag
 
     private void ActivateBuildServerSettingsControl()
     {
-        var controls = buildServerSettingsPanel.Controls.OfType<IBuildServerSettingsUserControl>()
+        IEnumerable<Control> controls = buildServerSettingsPanel.Controls.OfType<IBuildServerSettingsUserControl>()
             .Cast<Control>();
-        var previousControl = controls.SingleOrDefault();
+        Control? previousControl = controls.SingleOrDefault();
         previousControl?.Dispose();
 
-        var control = CreateBuildServerSettingsUserControl();
+        IBuildServerSettingsUserControl? control = CreateBuildServerSettingsUserControl();
 
         buildServerSettingsPanel.Controls.Clear();
 
@@ -135,18 +135,18 @@ public partial class BuildServerIntegrationSettingsPage : DistributedSettingsPag
             return null;
         }
 
-        var defaultProjectName =
+        string defaultProjectName =
             Module.WorkingDir.Split(Delimiters.PathSeparators, StringSplitOptions.RemoveEmptyEntries)[^1];
 
-        var exports =
+        IEnumerable<Lazy<IBuildServerSettingsUserControl, IBuildServerTypeMetadata>> exports =
             ManagedExtensibility.GetExports<IBuildServerSettingsUserControl, IBuildServerTypeMetadata>();
-        var selectedExport =
+        Lazy<IBuildServerSettingsUserControl, IBuildServerTypeMetadata>? selectedExport =
             exports.SingleOrDefault(export => export.Metadata.BuildServerType == GetSelectedBuildServerType());
         if (selectedExport is not null)
         {
-            var buildServerSettingsUserControl = selectedExport.Value;
+            IBuildServerSettingsUserControl buildServerSettingsUserControl = selectedExport.Value;
             Validates.NotNull(_remotesManager);
-            var remoteUrls = _remotesManager.LoadRemotes(false)
+            IEnumerable<string> remoteUrls = _remotesManager.LoadRemotes(false)
                 .Select(r => string.IsNullOrEmpty(r.PushUrl) ? r.Url! : r.PushUrl!);
 
             buildServerSettingsUserControl.Initialize(defaultProjectName, remoteUrls);

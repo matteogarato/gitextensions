@@ -22,7 +22,7 @@ partial class FileStatusList
 
     private void ApplyGroupBy()
     {
-        var flatList = btnAsTree.Image == _flatListImage;
+        bool flatList = btnAsTree.Image == _flatListImage;
         DiffListSortService.Instance.DiffListSorting =
             btnByPath.Checked ? flatList ? DiffListSortType.FilePathFlat : DiffListSortType.FilePath
             : btnByExtension.Checked ? flatList ? DiffListSortType.FileExtensionFlat : DiffListSortType.FileExtension
@@ -38,7 +38,7 @@ partial class FileStatusList
 
     private void CollapseGroups_Click(object sender, EventArgs e)
     {
-        var collapsed = false;
+        bool collapsed = false;
 
         if (_showDiffGroups)
         {
@@ -59,7 +59,7 @@ partial class FileStatusList
 
         if (collapsed)
         {
-            var focusedNode = FileStatusListView.FocusedNode;
+            TreeNode? focusedNode = FileStatusListView.FocusedNode;
             while (focusedNode?.Parent is not null)
             {
                 focusedNode = focusedNode.Parent;
@@ -76,7 +76,7 @@ partial class FileStatusList
 
         static bool CollapseGroupByGroups(TreeNodeCollection nodes)
         {
-            var collapsed = false;
+            bool collapsed = false;
 
             foreach (TreeNode group in nodes)
             {
@@ -116,13 +116,13 @@ partial class FileStatusList
 
     private void FindInFilesGitGrep_ButtonClick(object sender, EventArgs e)
     {
-        var usingInputBox = !tsmiFindUsingDialog.Checked;
-        var usingDialog = !tsmiFindUsingInputBox.Checked;
-        var isVisible = (!usingInputBox || cboFindInCommitFilesGitGrep.Visible) &&
-                        (!usingDialog || _formFindInCommitFilesGitGrep?.Visible is true);
-        var setVisible = sender != btnFindInFilesGitGrep || !isVisible;
+        bool usingInputBox = !tsmiFindUsingDialog.Checked;
+        bool usingDialog = !tsmiFindUsingInputBox.Checked;
+        bool isVisible = (!usingInputBox || cboFindInCommitFilesGitGrep.Visible) &&
+                         (!usingDialog || _formFindInCommitFilesGitGrep?.Visible is true);
+        bool setVisible = sender != btnFindInFilesGitGrep || !isVisible;
 
-        var inputBoxVisible = setVisible && usingInputBox;
+        bool inputBoxVisible = setVisible && usingInputBox;
         AppSettings.ShowFindInCommitFilesGitGrep.Value = inputBoxVisible;
         SetFindInCommitFilesGitGrepVisibility(inputBoxVisible);
         if (!inputBoxVisible)
@@ -165,7 +165,7 @@ partial class FileStatusList
             AppSettings.FileStatusFindInFilesGitGrepTypeIndex.Value = Array.IndexOf(FindUsingMenuItems, item);
         }
 
-        foreach (var menuItem in FindUsingMenuItems)
+        foreach (ToolStripMenuItem menuItem in FindUsingMenuItems)
         {
             menuItem.Checked = sender == menuItem;
         }
@@ -228,11 +228,11 @@ partial class FileStatusList
     private void ShowDiffForAllParents_Click(object sender, EventArgs e)
     {
         AppSettings.ShowDiffForAllParents = tsmiShowDiffForAllParents.Checked;
-        var cancellationToken = _reloadSequence.Next();
+        CancellationToken cancellationToken = _reloadSequence.Next();
         FileStatusListLoading();
         ThreadHelper.FileAndForget(async () =>
         {
-            var gitItemStatusesWithDescription =
+            IReadOnlyList<FileStatusWithDescription> gitItemStatusesWithDescription =
                 _diffCalculator.Calculate(GitItemStatusesWithDescription, true, false, cancellationToken);
 
             await this.SwitchToMainThreadAsync(cancellationToken);
@@ -263,17 +263,17 @@ partial class FileStatusList
 
     private void UpdateToolbar()
     {
-        var hasGroups = CanUseFindInCommitFilesGitGrep ||
-                        (FileStatusListView.Nodes.Count > 0 && FileStatusListView.Nodes[0].Tag is GitRevision);
+        bool hasGroups = CanUseFindInCommitFilesGitGrep ||
+                         (FileStatusListView.Nodes.Count > 0 && FileStatusListView.Nodes[0].Tag is GitRevision);
         btnCollapseGroups.Visible = hasGroups;
         sepRefresh.Visible = hasGroups && btnRefresh.Visible;
         sepAsTree.Visible = hasGroups || btnRefresh.Visible;
 
-        var sortType = DiffListSortService.Instance.DiffListSorting;
+        DiffListSortType sortType = DiffListSortService.Instance.DiffListSorting;
         btnByPath.Checked = sortType is DiffListSortType.FilePath or DiffListSortType.FilePathFlat;
         btnByExtension.Checked = sortType is DiffListSortType.FileExtension or DiffListSortType.FileExtensionFlat;
         btnByStatus.Checked = sortType is DiffListSortType.FileStatus or DiffListSortType.FileStatusFlat;
-        var flatList = sortType.ToString().EndsWith("Flat");
+        bool flatList = sortType.ToString().EndsWith("Flat");
         btnAsTree.Image = flatList ? _flatListImage : _treeImage;
         tsmiGroupByFilePathTree.Checked = sortType == DiffListSortType.FilePath;
         tsmiGroupByFilePathFlat.Checked = sortType == DiffListSortType.FilePathFlat;
@@ -287,18 +287,18 @@ partial class FileStatusList
         tsmiShowGroupNodesInFlatList.Checked = AppSettings.FileStatusShowGroupNodesInFlatList.Value;
         tsmiShowGroupNodesInFlatList.Enabled = _groupBy is not null && flatList;
 
-        var filterByDiffStatus = HasDiffAbGroups();
+        bool filterByDiffStatus = HasDiffAbGroups();
         btnUnequalChange.Visible = filterByDiffStatus;
         btnOnlyB.Visible = filterByDiffStatus;
         btnOnlyA.Visible = filterByDiffStatus;
         btnSameChange.Visible = filterByDiffStatus;
         sepFilter.Visible = filterByDiffStatus;
 
-        var findInFilesGitGrepVisible = CanUseFindInCommitFilesGitGrep;
+        bool findInFilesGitGrepVisible = CanUseFindInCommitFilesGitGrep;
         btnFindInFilesGitGrep.Visible = findInFilesGitGrepVisible;
         sepOptions.Visible = findInFilesGitGrepVisible;
 
-        for (var itemIndex = 0; itemIndex < FindUsingMenuItems.Length; ++itemIndex)
+        for (int itemIndex = 0; itemIndex < FindUsingMenuItems.Length; ++itemIndex)
         {
             FindUsingMenuItems[itemIndex].Checked =
                 AppSettings.FileStatusFindInFilesGitGrepTypeIndex.Value == itemIndex;
@@ -306,10 +306,10 @@ partial class FileStatusList
 
         if (tsmiToolbar.DropDown.Items.Count == 0)
         {
-            for (var itemIndex = 0; itemIndex < Toolbar.Items.Count; ++itemIndex)
+            for (int itemIndex = 0; itemIndex < Toolbar.Items.Count; ++itemIndex)
             {
-                var toolbarItem = Toolbar.Items[itemIndex];
-                var settingsKey = $"{nameof(FileStatusList)}.{nameof(Toolbar)}.Visibility.{toolbarItem.Name}";
+                ToolStripItem toolbarItem = Toolbar.Items[itemIndex];
+                string settingsKey = $"{nameof(FileStatusList)}.{nameof(Toolbar)}.Visibility.{toolbarItem.Name}";
                 ToolStripMenuItem menuItem = new()
                 {
                     CheckOnClick = true,
@@ -330,9 +330,9 @@ partial class FileStatusList
             }
         }
 
-        for (var itemIndex = 0; itemIndex < Toolbar.Items.Count; ++itemIndex)
+        for (int itemIndex = 0; itemIndex < Toolbar.Items.Count; ++itemIndex)
         {
-            var menuItem = (ToolStripMenuItem)tsmiToolbar.DropDown.Items[itemIndex];
+            ToolStripMenuItem menuItem = (ToolStripMenuItem)tsmiToolbar.DropDown.Items[itemIndex];
             if (!menuItem.Checked)
             {
                 Toolbar.Items[itemIndex].Visible = false;
@@ -343,7 +343,7 @@ partial class FileStatusList
 
         bool HasDiffAbGroups()
         {
-            foreach (var diffGroup in GitItemStatusesWithDescription)
+            foreach (FileStatusWithDescription diffGroup in GitItemStatusesWithDescription)
             {
                 if (diffGroup.IconName is nameof(Images.DiffB) or nameof(Images.DiffA))
                 {
@@ -357,10 +357,10 @@ partial class FileStatusList
 
     private void UpdateToolbar(IReadOnlyList<GitRevision> revisions)
     {
-        var withArtificial = revisions.Any(revision => revision.IsArtificial);
+        bool withArtificial = revisions.Any(revision => revision.IsArtificial);
         btnRefresh.Enabled = withArtificial;
 
-        var isWorktree = withArtificial && revisions.Any(revision => revision.ObjectId == ObjectId.WorkTreeId);
+        bool isWorktree = withArtificial && revisions.Any(revision => revision.ObjectId == ObjectId.WorkTreeId);
         tsmiShowSkipWorktreeFiles.Enabled = isWorktree;
         tsmiShowUntrackedFiles.Enabled = isWorktree;
     }

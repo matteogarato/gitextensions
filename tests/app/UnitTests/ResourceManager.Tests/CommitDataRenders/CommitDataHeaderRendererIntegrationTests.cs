@@ -15,15 +15,15 @@ public class CommitDataHeaderRendererIntegrationTests : IDisposable
 
     public CommitDataHeaderRendererIntegrationTests()
     {
-        var testCulture = CultureInfo.GetCultureInfo("en-US");
+        CultureInfo testCulture = CultureInfo.GetCultureInfo("en-US");
         CultureInfo.CurrentCulture = testCulture;
         CultureInfo.CurrentUICulture = testCulture;
 
-        var commitId = ObjectId.Random();
-        var parentId1 = ObjectId.Random();
-        var parentId2 = ObjectId.Random();
-        var authorTime = DateTime.UtcNow.AddDays(-3);
-        var commitTime = DateTime.UtcNow.AddDays(-2);
+        ObjectId commitId = ObjectId.Random();
+        ObjectId parentId1 = ObjectId.Random();
+        ObjectId parentId2 = ObjectId.Random();
+        DateTime authorTime = DateTime.UtcNow.AddDays(-3);
+        DateTime commitTime = DateTime.UtcNow.AddDays(-2);
 
         _data = new CommitData(
             commitId,
@@ -46,7 +46,7 @@ public class CommitDataHeaderRendererIntegrationTests : IDisposable
             new MonospacedHeaderRenderStyleProvider(), new LinkFactory());
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         CultureInfo.CurrentCulture = _previousCulture;
         CultureInfo.CurrentUICulture = _previousUiCulture;
@@ -55,7 +55,7 @@ public class CommitDataHeaderRendererIntegrationTests : IDisposable
     [Fact]
     public void Render_with_tabs_and_links()
     {
-        var expectedHeader =
+        string expectedHeader =
             "Author:		<a href='mailto:John.Doe@test.com'>John Doe (Acme Inc) &lt;John.Doe@test.com&gt;</a>" +
             Environment.NewLine +
             "Author date:	3 days ago (" + LocalizationHelpers.GetFullDateString(_data.AuthorDate) + ")" +
@@ -75,7 +75,7 @@ public class CommitDataHeaderRendererIntegrationTests : IDisposable
             "</a> " +
             "<a href='gitext://gotocommit/" + _data.ParentIds![1] + "'>" + _data.ParentIds![1].ToShortString() + "</a>";
 
-        var result = _rendererTabs.Render(_data, true);
+        string result = _rendererTabs.Render(_data, true);
 
         result.Should().Be(expectedHeader);
     }
@@ -83,7 +83,7 @@ public class CommitDataHeaderRendererIntegrationTests : IDisposable
     [Fact]
     public void Render_with_tabs_no_links()
     {
-        var expectedHeader =
+        string expectedHeader =
             "Author:		<a href='mailto:John.Doe@test.com'>John Doe (Acme Inc) &lt;John.Doe@test.com&gt;</a>" +
             Environment.NewLine +
             "Author date:	3 days ago (" + LocalizationHelpers.GetFullDateString(_data.AuthorDate) + ")" +
@@ -101,7 +101,7 @@ public class CommitDataHeaderRendererIntegrationTests : IDisposable
             _data.ParentIds![0].ToShortString() + " " +
             _data.ParentIds![1].ToShortString();
 
-        var result = _rendererTabs.Render(_data, false);
+        string result = _rendererTabs.Render(_data, false);
 
         result.Should().Be(expectedHeader);
     }
@@ -109,7 +109,7 @@ public class CommitDataHeaderRendererIntegrationTests : IDisposable
     [Fact]
     public void Render_with_spaces_with_links()
     {
-        var expectedHeader =
+        string expectedHeader =
             "Author:      <a href='mailto:John.Doe@test.com'>John Doe (Acme Inc) &lt;John.Doe@test.com&gt;</a>" +
             Environment.NewLine +
             "Author date: 3 days ago (" + LocalizationHelpers.GetFullDateString(_data.AuthorDate) + ")" +
@@ -129,7 +129,7 @@ public class CommitDataHeaderRendererIntegrationTests : IDisposable
             "</a> " +
             "<a href='gitext://gotocommit/" + _data.ParentIds![1] + "'>" + _data.ParentIds![1].ToShortString() + "</a>";
 
-        var result = _rendererSpaces.Render(_data, true);
+        string result = _rendererSpaces.Render(_data, true);
 
         result.Should().Be(expectedHeader);
     }
@@ -137,7 +137,7 @@ public class CommitDataHeaderRendererIntegrationTests : IDisposable
     [Fact]
     public void Render_with_spaces_no_links()
     {
-        var expectedHeader =
+        string expectedHeader =
             "Author:      <a href='mailto:John.Doe@test.com'>John Doe (Acme Inc) &lt;John.Doe@test.com&gt;</a>" +
             Environment.NewLine +
             "Author date: 3 days ago (" + LocalizationHelpers.GetFullDateString(_data.AuthorDate) + ")" +
@@ -155,7 +155,7 @@ public class CommitDataHeaderRendererIntegrationTests : IDisposable
             _data.ParentIds![0].ToShortString() + " " +
             _data.ParentIds![1].ToShortString();
 
-        var result = _rendererSpaces.Render(_data, false);
+        string result = _rendererSpaces.Render(_data, false);
 
         result.Should().Be(expectedHeader);
     }
@@ -163,15 +163,15 @@ public class CommitDataHeaderRendererIntegrationTests : IDisposable
     [Fact]
     public void RenderPlain_with_tabs()
     {
-        var expectedHeader = "Author:		John Doe (Acme Inc) <John.Doe@test.com>" + Environment.NewLine +
-                             "Author date:	3 days ago (" + LocalizationHelpers.GetFullDateString(_data.AuthorDate) +
-                             ")" + Environment.NewLine +
-                             "Committer:	Jane Doe <Jane.Doe@test.com>" + Environment.NewLine +
-                             "Commit date:	2 days ago (" + LocalizationHelpers.GetFullDateString(_data.CommitDate) +
-                             ")" + Environment.NewLine +
-                             "Commit hash:	" + _data.ObjectId;
+        string expectedHeader = "Author:		John Doe (Acme Inc) <John.Doe@test.com>" + Environment.NewLine +
+                                "Author date:	3 days ago (" + LocalizationHelpers.GetFullDateString(_data.AuthorDate) +
+                                ")" + Environment.NewLine +
+                                "Committer:	Jane Doe <Jane.Doe@test.com>" + Environment.NewLine +
+                                "Commit date:	2 days ago (" + LocalizationHelpers.GetFullDateString(_data.CommitDate) +
+                                ")" + Environment.NewLine +
+                                "Commit hash:	" + _data.ObjectId;
 
-        var result = _rendererTabs.RenderPlain(_data);
+        string result = _rendererTabs.RenderPlain(_data);
 
         result.Should().Be(expectedHeader);
     }
@@ -179,15 +179,15 @@ public class CommitDataHeaderRendererIntegrationTests : IDisposable
     [Fact]
     public void RenderPlain_with_spaces()
     {
-        var expectedHeader = "Author:      John Doe (Acme Inc) <John.Doe@test.com>" + Environment.NewLine +
-                             "Author date: 3 days ago (" + LocalizationHelpers.GetFullDateString(_data.AuthorDate) +
-                             ")" + Environment.NewLine +
-                             "Committer:   Jane Doe <Jane.Doe@test.com>" + Environment.NewLine +
-                             "Commit date: 2 days ago (" + LocalizationHelpers.GetFullDateString(_data.CommitDate) +
-                             ")" + Environment.NewLine +
-                             "Commit hash: " + _data.ObjectId;
+        string expectedHeader = "Author:      John Doe (Acme Inc) <John.Doe@test.com>" + Environment.NewLine +
+                                "Author date: 3 days ago (" + LocalizationHelpers.GetFullDateString(_data.AuthorDate) +
+                                ")" + Environment.NewLine +
+                                "Committer:   Jane Doe <Jane.Doe@test.com>" + Environment.NewLine +
+                                "Commit date: 2 days ago (" + LocalizationHelpers.GetFullDateString(_data.CommitDate) +
+                                ")" + Environment.NewLine +
+                                "Commit hash: " + _data.ObjectId;
 
-        var result = _rendererSpaces.RenderPlain(_data);
+        string result = _rendererSpaces.RenderPlain(_data);
 
         result.Should().Be(expectedHeader);
     }

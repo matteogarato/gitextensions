@@ -18,39 +18,39 @@ public abstract class GroupSettingsPage : Translate, ISettingsPage
 
     public string Title { get; }
 
-    string ISettingsPage.GetTitle()
+    public string GetTitle()
     {
         return Title;
     }
 
-    Control? ISettingsPage.GuiControl
+    public Control? GuiControl
     {
         get => null;
     }
 
-    void ISettingsPage.OnPageShown()
+    public void OnPageShown()
     {
     }
 
-    void ISettingsPage.LoadSettings()
+    public void LoadSettings()
     {
     }
 
-    void ISettingsPage.SaveSettings()
+    public void SaveSettings()
     {
     }
 
-    IEnumerable<string> ISettingsPage.GetSearchKeywords()
+    public IEnumerable<string> GetSearchKeywords()
     {
         return [];
     }
 
-    bool ISettingsPage.IsInstantSavePage
+    public bool IsInstantSavePage
     {
         get => false;
     }
 
-    SettingsPageReference ISettingsPage.PageReference
+    public SettingsPageReference PageReference
     {
         get => new SettingsPageReferenceByType(GetType());
     }

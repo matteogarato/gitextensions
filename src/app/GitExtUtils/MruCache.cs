@@ -51,7 +51,7 @@ public sealed class MruCache<TKey, TValue> where TKey : notnull where TValue : n
     {
         Entry entry = new(key, value);
 
-        if (_nodeByKey.TryGetValue(key, out var node))
+        if (_nodeByKey.TryGetValue(key, out LinkedListNode<Entry>? node))
         {
             node.Value = entry;
             _entries.Remove(node);
@@ -61,7 +61,7 @@ public sealed class MruCache<TKey, TValue> where TKey : notnull where TValue : n
         {
             if (_entries.Count == Capacity)
             {
-                var last = _entries.Last;
+                LinkedListNode<Entry>? last = _entries.Last;
                 _entries.RemoveLast();
                 _nodeByKey.Remove(last!.Value.Key);
             }
@@ -88,7 +88,7 @@ public sealed class MruCache<TKey, TValue> where TKey : notnull where TValue : n
     /// <returns><c>true</c> if <paramref name="key" /> exists in the cache, otherwise <c>false</c>.</returns>
     public bool TryGetValue(TKey key, [NotNullWhen(true)] out TValue? value)
     {
-        if (!_nodeByKey.TryGetValue(key, out var node))
+        if (!_nodeByKey.TryGetValue(key, out LinkedListNode<Entry>? node))
         {
             value = default;
             return false;
@@ -111,7 +111,7 @@ public sealed class MruCache<TKey, TValue> where TKey : notnull where TValue : n
     [ContractAnnotation("=>false,value:null")]
     public bool TryRemove(TKey key, [NotNullWhen(true)] out TValue? value)
     {
-        if (!_nodeByKey.TryGetValue(key, out var node))
+        if (!_nodeByKey.TryGetValue(key, out LinkedListNode<Entry>? node))
         {
             value = default;
             return false;

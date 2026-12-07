@@ -86,10 +86,10 @@ public class RefsFormatterTests
     [InlineData(13, false)]
     public void LimitNotExceededOrNotLimited(int count, bool showAsLinks)
     {
-        var limit = count <= 12;
+        bool limit = count <= 12;
         IReadOnlyList<string> refs = _refs.Take(count).ToList();
-        var formattedBranches = refs.Select(r => FormatRef(r, "branch", showAsLinks));
-        var formattedTags = refs.Select(r => FormatRef(r, "tag", showAsLinks));
+        IEnumerable<string> formattedBranches = refs.Select(r => FormatRef(r, "branch", showAsLinks));
+        IEnumerable<string> formattedTags = refs.Select(r => FormatRef(r, "tag", showAsLinks));
 
         _refsFormatter.FormatBranches(refs, showAsLinks, limit)
             .Should().Be(TranslatedStrings.ContainedInBranches
@@ -107,8 +107,8 @@ public class RefsFormatterTests
     [InlineData(false)]
     public void LimitExceeded(bool showAsLinks)
     {
-        var formattedBranches = _refs.Take(10).Select(r => FormatRef(r, "branch", showAsLinks));
-        var formattedTags = _refs.Take(10).Select(r => FormatRef(r, "tag", showAsLinks));
+        IEnumerable<string> formattedBranches = _refs.Take(10).Select(r => FormatRef(r, "branch", showAsLinks));
+        IEnumerable<string> formattedTags = _refs.Take(10).Select(r => FormatRef(r, "tag", showAsLinks));
 
         _refsFormatter.FormatBranches(_refs, showAsLinks, true)
             .Should().Be(TranslatedStrings.ContainedInBranches

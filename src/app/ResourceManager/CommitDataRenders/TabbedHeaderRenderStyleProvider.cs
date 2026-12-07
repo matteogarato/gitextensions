@@ -19,7 +19,7 @@ public sealed class TabbedHeaderRenderStyleProvider : IHeaderRenderStyleProvider
             TranslatedStrings.GetParents(10)
         ];
 
-        var tabStop = strings
+        int tabStop = strings
             .Select(s => TextRenderer.MeasureText(s + "  ", AppSettings.Font).Width)
             .Max();
 
@@ -27,17 +27,17 @@ public sealed class TabbedHeaderRenderStyleProvider : IHeaderRenderStyleProvider
         _tabStops = new[] { tabStop, tabStop + 1, tabStop + 2, tabStop + 3 };
     }
 
-    Font IHeaderRenderStyleProvider.GetFont(Graphics g)
+    public Font GetFont(Graphics g)
     {
         return AppSettings.Font;
     }
 
-    int IHeaderRenderStyleProvider.GetMaxWidth()
+    public int GetMaxWidth()
     {
         return 16;
     }
 
-    IEnumerable<int> IHeaderRenderStyleProvider.GetTabStops()
+    public IEnumerable<int> GetTabStops()
     {
         return _tabStops;
     }

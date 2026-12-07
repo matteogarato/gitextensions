@@ -12,7 +12,7 @@ public sealed partial class SerializableExceptionTests : IDisposable
 
     public SerializableExceptionTests()
     {
-        var testCulture = CultureInfo.GetCultureInfo("en-US");
+        CultureInfo testCulture = CultureInfo.GetCultureInfo("en-US");
         CultureInfo.CurrentCulture = testCulture;
         CultureInfo.CurrentUICulture = testCulture;
     }
@@ -24,12 +24,12 @@ public sealed partial class SerializableExceptionTests : IDisposable
     {
         get
         {
-            yield return new object[] { nameof(Code.SimpleException) };
-            yield return new object[] { nameof(Code.NestedException) };
+            yield return [nameof(Code.SimpleException)];
+            yield return [nameof(Code.NestedException)];
         }
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         CultureInfo.CurrentCulture = _previousCulture;
         CultureInfo.CurrentUICulture = _previousUiCulture;
@@ -39,7 +39,7 @@ public sealed partial class SerializableExceptionTests : IDisposable
     [MemberData(nameof(TestCases))]
     public async Task ToString_should_return_expected_details(string testName)
     {
-        var message = string.Empty;
+        string message = string.Empty;
         try
         {
             ThrowException(testName);
@@ -57,7 +57,7 @@ public sealed partial class SerializableExceptionTests : IDisposable
     [MemberData(nameof(TestCases))]
     public async Task ToString_should_be_same_from_round_trip(string testName)
     {
-        var xml = string.Empty;
+        string xml = string.Empty;
         try
         {
             ThrowException(testName);
@@ -67,7 +67,7 @@ public sealed partial class SerializableExceptionTests : IDisposable
             xml = new SerializableException(ex).ToXmlString();
         }
 
-        var exception = SerializableException.FromXmlString(xml);
+        SerializableException exception = SerializableException.FromXmlString(xml);
 
         await Verify(Sanitize(exception.ToString()))
             .UseParameters(testName);
@@ -92,7 +92,7 @@ public sealed partial class SerializableExceptionTests : IDisposable
     {
         // message contains physical file paths, which are machine specific
         StringBuilder m = new();
-        foreach (var line in exceptionMessage.Split(['\n', '\r'], StringSplitOptions.RemoveEmptyEntries))
+        foreach (string line in exceptionMessage.Split(['\n', '\r'], StringSplitOptions.RemoveEmptyEntries))
         {
             m.AppendLine(PathRegex.Replace(line, "${keep}"));
         }

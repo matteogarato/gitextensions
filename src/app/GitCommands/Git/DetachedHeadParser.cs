@@ -26,7 +26,7 @@ public static partial class DetachedHeadParser
             return false;
         }
 
-        var sha1Match = ShaRegex.Match(text);
+        Match sha1Match = ShaRegex.Match(text);
         if (!sha1Match.Success)
         {
             return false;

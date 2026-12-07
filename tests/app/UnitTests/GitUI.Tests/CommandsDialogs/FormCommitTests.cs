@@ -25,7 +25,7 @@ public class FormCommitTests : IDisposable
         _formCommit = new FormCommit(commands);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _formCommit.Dispose();
     }

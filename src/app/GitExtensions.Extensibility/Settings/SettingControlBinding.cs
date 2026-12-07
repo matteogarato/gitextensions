@@ -6,27 +6,26 @@ public abstract class SettingControlBinding<TSetting, TControl>(TSetting setting
     where TSetting : ISetting
 {
     protected readonly TSetting Setting = setting;
-    private TControl? _control = customControl;
 
     private TControl Control
     {
         get
         {
-            if (_control?.IsDisposed is not false)
+            if (field?.IsDisposed is not false)
             {
-                _control = CreateControl();
+                field = CreateControl();
             }
 
-            return _control;
+            return field;
         }
-    }
+    } = customControl;
 
-    Control ISettingControlBinding.GetControl()
+    public Control GetControl()
     {
         return Control;
     }
 
-    void ISettingControlBinding.LoadSetting(SettingsSource settings)
+    public void LoadSetting(SettingsSource settings)
     {
         LoadSetting(settings, Control);
     }
@@ -34,7 +33,7 @@ public abstract class SettingControlBinding<TSetting, TControl>(TSetting setting
     /// <summary>
     ///     Saves value from Control to settings
     /// </summary>
-    void ISettingControlBinding.SaveSetting(SettingsSource settings)
+    public void SaveSetting(SettingsSource settings)
     {
         SaveSetting(settings, Control);
     }
@@ -44,7 +43,7 @@ public abstract class SettingControlBinding<TSetting, TControl>(TSetting setting
         return Setting.Caption;
     }
 
-    ISetting ISettingControlBinding.GetSetting()
+    public ISetting GetSetting()
     {
         return Setting;
     }

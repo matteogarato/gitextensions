@@ -101,9 +101,9 @@ public sealed class LocalRepositoryManager(
         async Task<IList<Repository>> AddAsMostRecentRepositoryAsync(string path)
         {
             await TaskScheduler.Default;
-            var repositoryHistory = await LoadRecentHistoryAsync();
+            IList<Repository> repositoryHistory = await LoadRecentHistoryAsync();
 
-            var repository =
+            Repository? repository =
                 repositoryHistory.FirstOrDefault(r => r.Path.Equals(path, StringComparison.CurrentCultureIgnoreCase));
             if (repository is not null)
             {
@@ -142,8 +142,8 @@ public sealed class LocalRepositoryManager(
 
         await TaskScheduler.Default;
 
-        var favourites = await LoadFavouriteHistoryAsync();
-        var favourite = favourites.FirstOrDefault(f =>
+        IList<Repository> favourites = await LoadFavouriteHistoryAsync();
+        Repository? favourite = favourites.FirstOrDefault(f =>
             string.Equals(f.Path, repository.Path, StringComparison.OrdinalIgnoreCase));
 
         if (favourite is null)
@@ -179,10 +179,10 @@ public sealed class LocalRepositoryManager(
     {
         await TaskScheduler.Default;
 
-        var history = repositoryStorage.Load(_keyFavouriteHistory) ?? [];
+        IReadOnlyList<Repository> history = repositoryStorage.Load(_keyFavouriteHistory) ?? [];
 
         // backwards compatibility - port the existing user's categorised repositories
-        (var migrated, var changed) = await repositoryHistoryMigrator.MigrateAsync(history);
+        (IList<Repository>? migrated, bool changed) = await repositoryHistoryMigrator.MigrateAsync(history);
         if (changed)
         {
             repositoryStorage.Save(_keyFavouriteHistory, migrated);
@@ -199,9 +199,9 @@ public sealed class LocalRepositoryManager(
     {
         await TaskScheduler.Default;
 
-        var size = AppSettings.RecentRepositoriesHistorySize;
+        int size = AppSettings.RecentRepositoriesHistorySize;
 
-        var history = repositoryStorage.Load(_keyRecentHistory);
+        IReadOnlyList<Repository>? history = repositoryStorage.Load(_keyRecentHistory);
         if (history is null)
         {
             return [];
@@ -228,8 +228,8 @@ public sealed class LocalRepositoryManager(
         }
 
         await TaskScheduler.Default;
-        var repositoryHistory = await LoadFavouriteHistoryAsync();
-        var repository = repositoryHistory.FirstOrDefault(r =>
+        IList<Repository> repositoryHistory = await LoadFavouriteHistoryAsync();
+        Repository? repository = repositoryHistory.FirstOrDefault(r =>
             r.Path.Equals(repositoryPath, StringComparison.CurrentCultureIgnoreCase));
         if (repository is null)
         {
@@ -263,8 +263,8 @@ public sealed class LocalRepositoryManager(
         }
 
         await TaskScheduler.Default;
-        var repositoryHistory = await LoadRecentHistoryAsync();
-        var repository = repositoryHistory.FirstOrDefault(r =>
+        IList<Repository> repositoryHistory = await LoadRecentHistoryAsync();
+        Repository? repository = repositoryHistory.FirstOrDefault(r =>
             r.Path.Equals(repositoryPath, StringComparison.CurrentCultureIgnoreCase));
         if (repository is null)
         {
@@ -319,11 +319,11 @@ public sealed class LocalRepositoryManager(
 
         await TaskScheduler.Default;
 
-        var recentRepositoryHistory = await LoadRecentHistoryAsync();
-        var existingRecentCount = recentRepositoryHistory.Count;
+        IList<Repository> recentRepositoryHistory = await LoadRecentHistoryAsync();
+        int existingRecentCount = recentRepositoryHistory.Count;
         List<Repository> invalidRecentRepositories = [.. recentRepositoryHistory.Where(repo => !predicate(repo.Path))];
 
-        foreach (var repo in invalidRecentRepositories)
+        foreach (Repository repo in invalidRecentRepositories)
         {
             recentRepositoryHistory.Remove(repo);
         }
@@ -333,12 +333,12 @@ public sealed class LocalRepositoryManager(
             await SaveRecentHistoryAsync(recentRepositoryHistory);
         }
 
-        var favouriteRepositoryHistory = await LoadFavouriteHistoryAsync();
-        var existingFavouriteCount = favouriteRepositoryHistory.Count;
+        IList<Repository> favouriteRepositoryHistory = await LoadFavouriteHistoryAsync();
+        int existingFavouriteCount = favouriteRepositoryHistory.Count;
         List<Repository> invalidFavouriteRepositories =
             [.. favouriteRepositoryHistory.Where(repo => !predicate(repo.Path))];
 
-        foreach (var repo in invalidFavouriteRepositories)
+        foreach (Repository repo in invalidFavouriteRepositories)
         {
             favouriteRepositoryHistory.Remove(repo);
         }
@@ -355,13 +355,13 @@ public sealed class LocalRepositoryManager(
         // Anchored repositories are kept permanently, so the size limit only applies to unanchored
         // repositories. When the limit is reached, the oldest unanchored repositories (which appear
         // last, as the history is ordered most-recent-first) are dropped first to make space.
-        var orderedRepositories = repositories as List<Repository> ?? [.. repositories];
-        var anchoredCount =
+        List<Repository> orderedRepositories = repositories as List<Repository> ?? [.. repositories];
+        int anchoredCount =
             orderedRepositories.Count(static repository => repository.Anchor is not Repository.RepositoryAnchor.None);
-        var unanchoredAllowed = Math.Max(0, recentRepositoriesHistorySize - anchoredCount);
+        int unanchoredAllowed = Math.Max(0, recentRepositoriesHistorySize - anchoredCount);
 
-        var unanchoredKept = 0;
-        foreach (var repository in orderedRepositories)
+        int unanchoredKept = 0;
+        foreach (Repository repository in orderedRepositories)
         {
             if (repository.Anchor is not Repository.RepositoryAnchor.None)
             {

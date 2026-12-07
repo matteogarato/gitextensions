@@ -58,7 +58,7 @@ public static partial class GitUiExtensions
             return;
         }
 
-        var firstId = item.FirstRevision?.ObjectId ?? item.SecondRevision.FirstParentId;
+        ObjectId firstId = item.FirstRevision?.ObjectId ?? item.SecondRevision.FirstParentId;
 
         openWithDiffTool ??= OpenWithDiffTool;
 
@@ -74,13 +74,13 @@ public static partial class GitUiExtensions
         {
             // Git range-diff has cubic runtime complexity and can be slow and memory consuming,
             // give an indication of what is going on
-            var range = item.BaseA.IsZero || item.BaseB.IsZero
+            string range = item.BaseA.IsZero || item.BaseB.IsZero
                 ? $"{firstId}...{item.SecondRevision.ObjectId}"
                 : $"{item.BaseA}..{firstId} {item.BaseB}..{item.SecondRevision.ObjectId}";
             await fileViewer.ViewTextAsync(null, $"git range-diff {range} -- {additionalCommandInfo}",
                 cancellationToken: cancellationToken);
 
-            var result = await fileViewer.Module.GetRangeDiffAsync(
+            ExecutionResult result = await fileViewer.Module.GetRangeDiffAsync(
                 firstId,
                 item.SecondRevision.ObjectId,
                 item.BaseA,
@@ -93,15 +93,15 @@ public static partial class GitUiExtensions
 
             if (!result.ExitedSuccessfully)
             {
-                var output =
+                string output =
                     $"{result.StandardError}{Environment.NewLine}Git output (exit code: {result.ExitCodeDisplay}): {Environment.NewLine}{result.StandardOutput}";
                 await fileViewer.ViewTextAsync(item?.Item?.Name, output, cancellationToken: cancellationToken);
                 return;
             }
 
             // Try set highlighting from first found filename
-            var match = FileNameRegex.Match(result.StandardOutput);
-            var filename = match.Groups["file"].Success ? match.Groups["file"].Value : item.Item.Name;
+            Match match = FileNameRegex.Match(result.StandardOutput);
+            string filename = match.Groups["file"].Success ? match.Groups["file"].Value : item.Item.Name;
 
             await fileViewer.ViewRangeDiffAsync(filename, result.StandardOutput, cancellationToken);
             return;
@@ -109,9 +109,9 @@ public static partial class GitUiExtensions
 
         if (!string.IsNullOrWhiteSpace(item.Item.GrepString))
         {
-            var commandConfiguration =
+            IGitCommandConfiguration commandConfiguration =
                 GrepHighlightService.GetGitCommandConfiguration(fileViewer.Module);
-            var result = await fileViewer.Module.GetGrepFileAsync(
+            ExecutionResult result = await fileViewer.Module.GetGrepFileAsync(
                 item.SecondRevision.ObjectId,
                 item.Item.Name,
                 fileViewer.GetExtraGrepArguments(),
@@ -124,7 +124,7 @@ public static partial class GitUiExtensions
 
             if (!result.ExitedSuccessfully)
             {
-                var output =
+                string output =
                     $"{result.StandardError}{Environment.NewLine}Git command (exit code: {result.ExitCodeDisplay}): {result}{Environment.NewLine}";
                 await fileViewer.ViewTextAsync(item?.Item?.Name, output, cancellationToken: cancellationToken);
                 return;
@@ -136,10 +136,10 @@ public static partial class GitUiExtensions
 
         if (firstId == ObjectId.CombinedDiffId)
         {
-            var result = fileViewer.Module.GetCombinedDiffContent(item.SecondRevision.ObjectId, item.Item.Name,
+            bool result = fileViewer.Module.GetCombinedDiffContent(item.SecondRevision.ObjectId, item.Item.Name,
                 fileViewer.GetExtraDiffArguments(isCombinedDiff: true),
                 fileViewer.Encoding,
-                out var diffOfConflict,
+                out string diffOfConflict,
                 fileViewer.PatchUseGitColoring,
                 CombinedDiffHighlightService.GetGitCommandConfiguration(fileViewer.Module,
                     AppSettings.UseGitColoring.Value),
@@ -147,7 +147,7 @@ public static partial class GitUiExtensions
 
             if (!result)
             {
-                var output = $"Git command exit code: {result}{Environment.NewLine}{diffOfConflict}";
+                string output = $"Git command exit code: {result}{Environment.NewLine}{diffOfConflict}";
                 await fileViewer.ViewTextAsync(item?.Item?.Name, diffOfConflict, cancellationToken: cancellationToken);
                 return;
             }
@@ -165,7 +165,7 @@ public static partial class GitUiExtensions
 
         if (item.Item.IsSubmodule)
         {
-            var status = item.Item.GetSubmoduleStatusAsync() is { } statusTask
+            GitSubmoduleStatus? status = item.Item.GetSubmoduleStatusAsync() is { } statusTask
 
                 // Patch already evaluated, normal case for e.g. FileStatusList
                 ? await statusTask
@@ -173,7 +173,7 @@ public static partial class GitUiExtensions
                     item.Item.OldName, firstId, item.SecondRevision.ObjectId, cancellationToken);
 
             cancellationToken.ThrowIfCancellationRequested();
-            var subText = status is null
+            string subText = status is null
                 ? $"Failed to get status for submodule \"{item.Item.Name}\""
                 : await Task.Run(() => SubmoduleResources.GetSubmoduleStatusText(fileViewer.Module, status),
                         cancellationToken)
@@ -187,14 +187,14 @@ public static partial class GitUiExtensions
         if (AppSettings.DiffDisplayAppearance.Value == DiffDisplayAppearance.Difftastic &&
             fileViewer.IsDifftasticEnabled.Value)
         {
-            var isTracked = item.Item.IsTracked || (!item.Item.TreeId.IsZero && !item.SecondRevision.ObjectId.IsZero);
-            (var diffArgs, var extraCacheKey) = fileViewer.GetDifftasticArguments();
+            bool isTracked = item.Item.IsTracked || (!item.Item.TreeId.IsZero && !item.SecondRevision.ObjectId.IsZero);
+            (ArgumentString diffArgs, string extraCacheKey) = fileViewer.GetDifftasticArguments();
 
             // set file name as null to not change the restore lineno
             await fileViewer.ViewTextAsync(null, $"git difftool {diffArgs} -- {item.Item.Name}",
                 cancellationToken: cancellationToken);
 
-            var result = await fileViewer.Module.GetSingleDifftoolAsync(firstId,
+            ExecutionResult result = await fileViewer.Module.GetSingleDifftoolAsync(firstId,
                 item.SecondRevision.ObjectId, item.Item.Name, item.Item.OldName,
                 diffArgs,
                 true,
@@ -205,7 +205,7 @@ public static partial class GitUiExtensions
 
             if (!result.ExitedSuccessfully)
             {
-                var output =
+                string output =
                     $"Git command exit code: {result.ExitCodeDisplay}{Environment.NewLine}{result.StandardError}";
                 await fileViewer.ViewTextAsync(item?.Item?.Name, output, cancellationToken: cancellationToken);
                 return;
@@ -216,7 +216,7 @@ public static partial class GitUiExtensions
         }
 
         // diff of text file
-        var selectedPatch =
+        string selectedPatch =
             await GetSelectedPatchAsync(fileViewer, firstId, item.SecondRevision.ObjectId, item.Item, cancellationToken)
             ?? defaultText;
 
@@ -243,8 +243,8 @@ public static partial class GitUiExtensions
             Patch? patch;
             string? errorMessage;
 
-            var module = fileViewer.Module;
-            var isSkipWorktree = file.IsSkipWorktree;
+            IGitModule module = fileViewer.Module;
+            bool isSkipWorktree = file.IsSkipWorktree;
             if (isSkipWorktree)
             {
                 module.SkipWorktreeFiles([file], false, out _);
@@ -287,7 +287,7 @@ public static partial class GitUiExtensions
                 CancellationToken cancellationToken)
             {
                 // Files with tree guid should be presented with normal diff
-                var isTracked = file.IsTracked || (!file.TreeId.IsZero && !secondId.IsZero);
+                bool isTracked = file.IsTracked || (!file.TreeId.IsZero && !secondId.IsZero);
 
                 return await module.GetSingleDiffAsync(firstId, secondId, file.Name, file.OldName, diffArgs, encoding,
                     true, isTracked,
@@ -329,7 +329,7 @@ public static partial class GitUiExtensions
 
     public static void UnMask(this Control control)
     {
-        var panel = FindMaskPanel(control);
+        LoadingControl? panel = FindMaskPanel(control);
         if (panel is not null)
         {
             control.Controls.Remove(panel);
@@ -353,7 +353,7 @@ public static partial class GitUiExtensions
         {
             yield return node;
 
-            foreach (var subNode in node.Nodes.AllNodes())
+            foreach (TreeNode subNode in node.Nodes.AllNodes())
             {
                 yield return subNode;
             }

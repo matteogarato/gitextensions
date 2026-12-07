@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
-using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitUI.Compat;
@@ -15,8 +14,8 @@ namespace GitUI.CommandsDialogs;
 public sealed class AddFilesWindow : GitExtensionsFormBase
 {
     private readonly IGitUiCommands _commands;
-    private readonly TextBox _pathspecs = new() { Name = "pathspecs", AcceptsReturn = true, MinHeight = 75 };
     private readonly CheckBox _force = new() { Name = "force", Content = TranslatedStrings.ForceFull };
+    private readonly TextBox _pathspecs = new() { Name = "pathspecs", AcceptsReturn = true, MinHeight = 75 };
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="AddFilesWindow" /> class.
@@ -34,9 +33,9 @@ public sealed class AddFilesWindow : GitExtensionsFormBase
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         Button preview = new() { Name = "preview", Content = TranslatedStrings.AddFilesPreview };
-        preview.Click += (_, _) => RunAdd(dryRun: true);
+        preview.Click += (_, _) => RunAdd(true);
         Button add = new() { Name = "add", Content = TranslatedStrings.AddFilesTitle, IsDefault = true };
-        add.Click += (_, _) => RunAdd(dryRun: false);
+        add.Click += (_, _) => RunAdd(false);
         Button cancel = new() { Content = TranslatedStrings.Cancel, IsCancel = true };
         cancel.Click += (_, _) => Close(false);
         Content = new StackPanel

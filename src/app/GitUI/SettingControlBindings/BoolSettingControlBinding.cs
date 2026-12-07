@@ -14,7 +14,7 @@ internal sealed class BoolSettingControlBinding(BoolSetting setting, CheckBox? c
 
     public override void LoadSetting(SettingsSource settings, CheckBox control)
     {
-        var settingVal = settings.SettingLevel == SettingLevel.Effective
+        bool? settingVal = settings.SettingLevel == SettingLevel.Effective
             ? Setting.ValueOrDefault(settings)
             : Setting[settings];
 
@@ -23,7 +23,7 @@ internal sealed class BoolSettingControlBinding(BoolSetting setting, CheckBox? c
 
     public override void SaveSetting(SettingsSource settings, CheckBox control)
     {
-        var controlValue = control.GetNullableChecked();
+        bool? controlValue = control.GetNullableChecked();
         if (settings.SettingLevel == SettingLevel.Effective)
         {
             if (Setting.ValueOrDefault(settings) == controlValue)

@@ -85,7 +85,7 @@ public partial class AppearanceFontsSettingsPage : SettingsPageWithHeader
     {
         try
         {
-            var result = fontDialog.ShowDialog(this);
+            DialogResult result = fontDialog.ShowDialog(this);
             if (result is DialogResult.OK or DialogResult.Yes)
             {
                 Validates.NotNull(fontDialog.Font);
@@ -126,7 +126,7 @@ public partial class AppearanceFontsSettingsPage : SettingsPageWithHeader
 
     private static void SetFontButtonText(Font font, Button button)
     {
-        button.Text = string.Format("{0}, {1}", font.FontFamily.Name, (int)(font.Size + 0.5f));
+        button.Text = $"{font.FontFamily.Name}, {(int)(font.Size + 0.5f)}";
         button.Font = font;
     }
 }

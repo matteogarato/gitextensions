@@ -31,7 +31,7 @@ public partial class GeneralSettingsPage : SettingsPageWithHeader
             return;
         }
 
-        var repositoryHistory =
+        IList<Repository> repositoryHistory =
             ThreadHelper.JoinableTaskFactory.Run(RepositoryHistoryManager.Locals.LoadRecentHistoryAsync);
         string[] historicPaths =
         [
@@ -159,7 +159,7 @@ public partial class GeneralSettingsPage : SettingsPageWithHeader
 
     private void DefaultCloneDestinationBrowseClick(object sender, EventArgs e)
     {
-        var userSelectedPath = OsShellUtil.PickFolder(this, cbDefaultCloneDestination.Text);
+        string? userSelectedPath = OsShellUtil.PickFolder(this, cbDefaultCloneDestination.Text);
 
         if (userSelectedPath is not null)
         {

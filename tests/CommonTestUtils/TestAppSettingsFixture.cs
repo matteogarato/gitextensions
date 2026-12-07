@@ -33,7 +33,7 @@ public sealed class TestAppSettingsFixture : IDisposable
         AppSettings.SettingsContainer.SettingsCache.Save();
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         try
         {

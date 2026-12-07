@@ -48,7 +48,7 @@ public static class ThemeFix
         // * FormBrowse menubar background is not overridden.
         // * LinkColor override (in SetupToolStripStatusLabel()).
         strip.RenderMode = ToolStripRenderMode.Professional;
-        foreach (var item in strip.Items.OfType<ToolStripLabel>())
+        foreach (ToolStripLabel item in strip.Items.OfType<ToolStripLabel>())
         {
             item.SetupToolStripStatusLabel();
         }
@@ -58,7 +58,7 @@ public static class ThemeFix
     {
         // e.g. FormAbout
         // Use the parent control's BackColor when the label's own BackColor is empty (inherited).
-        var effectiveBackColor =
+        Color effectiveBackColor =
             label.BackColor.IsEmpty ? label.Parent?.BackColor ?? SystemColors.Control : label.BackColor;
         label.LinkColor = label.LinkColor.AdaptForeColor(effectiveBackColor);
         label.VisitedLinkColor = label.VisitedLinkColor.AdaptForeColor(effectiveBackColor);
@@ -69,7 +69,7 @@ public static class ThemeFix
     {
         // e.g. FormCommit
         // Use the owning strip's BackColor when the label's own BackColor is empty (inherited).
-        var effectiveBackColor =
+        Color effectiveBackColor =
             label.BackColor.IsEmpty ? label.Owner?.BackColor ?? SystemColors.Control : label.BackColor;
         label.LinkColor = label.LinkColor.AdaptForeColor(effectiveBackColor);
         label.VisitedLinkColor = label.VisitedLinkColor.AdaptForeColor(effectiveBackColor);

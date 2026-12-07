@@ -12,7 +12,7 @@ public abstract class GitlabApiClientBase(string instanceUrl, string apiToken) :
 
     public string InstanceUrl { get; } = instanceUrl;
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _httpClient.Dispose();
         GC.SuppressFinalize(this);
@@ -28,7 +28,7 @@ public abstract class GitlabApiClientBase(string instanceUrl, string apiToken) :
 
     private async Task<HttpResponseMessage> HttpGetAsync(Uri url, CancellationToken cancellationToken)
     {
-        var response = await _httpClient.GetAsync(url, cancellationToken);
+        HttpResponseMessage response = await _httpClient.GetAsync(url, cancellationToken);
         switch (response.StatusCode)
         {
             case HttpStatusCode.Unauthorized:
@@ -42,9 +42,9 @@ public abstract class GitlabApiClientBase(string instanceUrl, string apiToken) :
 
     private static int? GetIntHeader(HttpResponseMessage response, string key)
     {
-        if (response.Headers.TryGetValues(key, out var values))
+        if (response.Headers.TryGetValues(key, out IEnumerable<string>? values))
         {
-            if (int.TryParse(values.First(), out var result))
+            if (int.TryParse(values.First(), out int result))
             {
                 return result;
             }
@@ -55,12 +55,12 @@ public abstract class GitlabApiClientBase(string instanceUrl, string apiToken) :
 
     protected async Task<PagedResponse<TItem>> LoadListAsync<TItem>(Uri url, CancellationToken cancellationToken)
     {
-        using var response = await HttpGetAsync(url, cancellationToken);
+        using HttpResponseMessage response = await HttpGetAsync(url, cancellationToken);
         Validates.NotNull(response);
 
-        var json = await response.Content.ReadAsStringAsync(cancellationToken);
+        string json = await response.Content.ReadAsStringAsync(cancellationToken);
 
-        var list = JsonSerializer.Deserialize<IEnumerable<TItem>>(json, _jsonOptions);
+        IEnumerable<TItem>? list = JsonSerializer.Deserialize<IEnumerable<TItem>>(json, _jsonOptions);
 
         PagedResponse<TItem> result = new()
         {
@@ -77,12 +77,12 @@ public abstract class GitlabApiClientBase(string instanceUrl, string apiToken) :
 
     protected async Task<TItem?> LoadItemAsync<TItem>(Uri url)
     {
-        using var response = await HttpGetAsync(url, CancellationToken.None);
+        using HttpResponseMessage response = await HttpGetAsync(url, CancellationToken.None);
         Validates.NotNull(response);
 
-        var json = await response.Content.ReadAsStringAsync();
+        string json = await response.Content.ReadAsStringAsync();
 
-        var item = JsonSerializer.Deserialize<TItem>(json, _jsonOptions);
+        TItem? item = JsonSerializer.Deserialize<TItem>(json, _jsonOptions);
 
         return item;
     }

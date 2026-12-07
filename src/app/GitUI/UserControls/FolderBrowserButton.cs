@@ -52,7 +52,7 @@ public partial class FolderBrowserButton : GitExtensionsControl
         directoryInfoPath ??= getter();
 
         // TODO: do we need ParentForm or is "this" ok?
-        var userSelectedPath = OsShellUtil.PickFolder(ParentForm!, directoryInfoPath!);
+        string? userSelectedPath = OsShellUtil.PickFolder(ParentForm!, directoryInfoPath!);
 
         if (userSelectedPath is not null)
         {

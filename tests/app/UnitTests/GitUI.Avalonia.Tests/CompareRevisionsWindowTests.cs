@@ -1,12 +1,11 @@
 using System.ComponentModel.Design;
 using System.Diagnostics;
 using System.IO.Abstractions;
+using System.Text;
 using Avalonia.Controls;
-using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
-using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
@@ -65,7 +64,8 @@ public sealed class CompareRevisionsWindowTests
         try
         {
             window.Show();
-            ListBox list = window.GetVisualDescendants().OfType<ListBox>().Single(control => control.Name == "lstCompareFiles");
+            ListBox list = window.GetVisualDescendants().OfType<ListBox>()
+                .Single(control => control.Name == "lstCompareFiles");
             FileViewer viewer = window.GetVisualDescendants().OfType<FileViewer>().Single();
             await WaitUntilAsync(() => list.Items.Count == 7);
             list.Items.OfType<GitItemStatus>().Select(item => CompareRevisionsWindow.FormatFile(item))
@@ -108,7 +108,8 @@ public sealed class CompareRevisionsWindowTests
         try
         {
             window.Show();
-            ListBox list = window.GetVisualDescendants().OfType<ListBox>().Single(control => control.Name == "lstCompareFiles");
+            ListBox list = window.GetVisualDescendants().OfType<ListBox>()
+                .Single(control => control.Name == "lstCompareFiles");
             FileViewer viewer = window.GetVisualDescendants().OfType<FileViewer>().Single();
             await WaitUntilAsync(() => viewer.Text.Contains("+second", StringComparison.Ordinal));
             viewer.Text.Should().NotContain("+working");
@@ -152,7 +153,8 @@ public sealed class CompareRevisionsWindowTests
                 token.ThrowIfCancellationRequested();
                 return [];
             });
-        CompareRevisionsWindow window = new(module, new GitRevision(ObjectId.Parse("1234567890123456789012345678901234567890")));
+        CompareRevisionsWindow window = new(module,
+            new GitRevision(ObjectId.Parse("1234567890123456789012345678901234567890")));
         try
         {
             window.Show();
@@ -178,7 +180,7 @@ public sealed class CompareRevisionsWindowTests
             .Returns([first, second]);
         TaskCompletionSource<CancellationToken> started = new(TaskCreationOptions.RunContinuationsAsynchronously);
         module.GetSingleDiffAsync(Arg.Any<ObjectId>(), Arg.Any<ObjectId>(), Arg.Any<string?>(), Arg.Any<string?>(),
-                Arg.Any<string>(), Arg.Any<System.Text.Encoding>(), Arg.Any<bool>(), Arg.Any<bool>(),
+                Arg.Any<string>(), Arg.Any<Encoding>(), Arg.Any<bool>(), Arg.Any<bool>(),
                 Arg.Any<bool>(), Arg.Any<IGitCommandConfiguration>(), Arg.Any<CancellationToken>())
             .Returns(call =>
             {
@@ -191,12 +193,14 @@ public sealed class CompareRevisionsWindowTests
                 started.TrySetResult(token);
                 return WaitForCancellationAsync(token);
             });
-        CompareRevisionsWindow window = new(module, new GitRevision(ObjectId.Parse("1234567890123456789012345678901234567890")));
+        CompareRevisionsWindow window = new(module,
+            new GitRevision(ObjectId.Parse("1234567890123456789012345678901234567890")));
         try
         {
             window.Show();
             CancellationToken firstToken = await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            ListBox list = window.GetVisualDescendants().OfType<ListBox>().Single(control => control.Name == "lstCompareFiles");
+            ListBox list = window.GetVisualDescendants().OfType<ListBox>()
+                .Single(control => control.Name == "lstCompareFiles");
             FileViewer viewer = window.GetVisualDescendants().OfType<FileViewer>().Single();
             list.SelectedItem = second;
             await WaitUntilAsync(() => viewer.Text == "diff failed");
@@ -214,7 +218,8 @@ public sealed class CompareRevisionsWindowTests
         ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
     }
 
-    private static async Task<(Patch? Patch, string? Error)> WaitForCancellationAsync(CancellationToken cancellationToken)
+    private static async Task<(Patch? Patch, string? Error)> WaitForCancellationAsync(
+        CancellationToken cancellationToken)
     {
         await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
         return (null, "obsolete");

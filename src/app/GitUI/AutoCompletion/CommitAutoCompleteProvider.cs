@@ -12,16 +12,16 @@ public class CommitAutoCompleteProvider(Func<IGitModule> getModule) : IAutoCompl
     private static readonly Lazy<Dictionary<string, Regex>> _regexes = new(ParseRegexes);
     private readonly GetAllChangedFilesOutputParser _getAllChangedFilesOutputParser = new(getModule);
 
-    async Task<IEnumerable<AutoCompleteWord>> IAutoCompleteProvider.GetAutoCompleteWordsAsync(
+    public async Task<IEnumerable<AutoCompleteWord>> GetAutoCompleteWordsAsync(
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
         HashSet<string> autoCompleteWords = [];
 
-        var module = GetModule();
-        var cmd = Commands.GetAllChangedFiles(true, UntrackedFilesMode.Default, noLocks: true);
-        var result =
+        IGitModule module = GetModule();
+        ArgumentString cmd = Commands.GetAllChangedFiles(true, UntrackedFilesMode.Default, noLocks: true);
+        ExecutionResult result =
             await module.GitExecutable.ExecuteAsync(cmd, throwOnErrorExit: false, cancellationToken: cancellationToken);
         if (!result.ExitedSuccessfully)
         {
@@ -36,9 +36,9 @@ public class CommitAutoCompleteProvider(Func<IGitModule> getModule) : IAutoCompl
             return [];
         }
 
-        var output = result.StandardOutput;
-        var changedFiles = _getAllChangedFilesOutputParser.Parse(output);
-        foreach (var file in changedFiles)
+        string output = result.StandardOutput;
+        IReadOnlyList<GitItemStatus> changedFiles = GetAllChangedFilesOutputParser.Parse(output);
+        foreach (GitItemStatus file in changedFiles)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -49,17 +49,17 @@ public class CommitAutoCompleteProvider(Func<IGitModule> getModule) : IAutoCompl
                 continue;
             }
 
-            var regex = GetRegexForExtension(Path.GetExtension(file.Name) ?? "");
+            Regex? regex = GetRegexForExtension(Path.GetExtension(file.Name) ?? "");
 
             if (regex is not null)
             {
                 // HACK: need to expose require methods at IGitModule level
-                var text = await GetChangedFileTextAsync((GitModule)module, file);
-                var matches = regex.Matches(text!);
+                string? text = await GetChangedFileTextAsync((GitModule)module, file);
+                MatchCollection matches = regex.Matches(text!);
                 foreach (Match match in matches)
                 {
                     // Skip first group since it always contains the entire matched string (regardless of capture groups)
-                    foreach (var group in match.Groups.OfType<Group>().Skip(1))
+                    foreach (Group group in match.Groups.OfType<Group>().Skip(1))
                     {
                         foreach (Capture capture in group.Captures)
                         {
@@ -87,16 +87,16 @@ public class CommitAutoCompleteProvider(Func<IGitModule> getModule) : IAutoCompl
 
     private static Regex? GetRegexForExtension(string extension)
     {
-        return _regexes.Value.TryGetValue(extension, out var value) ? value : null;
+        return _regexes.Value.GetValueOrDefault(extension);
     }
 
     private static IEnumerable<string> ReadOrInitializeAutoCompleteRegexes()
     {
-        var appDataPath = AppSettings.ApplicationDataPath.Value;
+        string? appDataPath = AppSettings.ApplicationDataPath.Value;
 
         Validates.NotNull(appDataPath);
 
-        var path = Path.Join(appDataPath, "AutoCompleteRegexes.txt");
+        string path = Path.Join(appDataPath, "AutoCompleteRegexes.txt");
 
         if (File.Exists(path))
         {
@@ -109,20 +109,20 @@ public class CommitAutoCompleteProvider(Func<IGitModule> getModule) : IAutoCompl
 
     private static Dictionary<string, Regex> ParseRegexes()
     {
-        var autoCompleteRegexes = ReadOrInitializeAutoCompleteRegexes();
+        IEnumerable<string> autoCompleteRegexes = ReadOrInitializeAutoCompleteRegexes();
 
         Dictionary<string, Regex> regexes = [];
 
-        foreach (var line in autoCompleteRegexes)
+        foreach (string line in autoCompleteRegexes)
         {
-            var i = line.IndexOf('=');
-            var extensionStr = line[..i];
-            var regexStr = line[(i + 1)..].Trim();
+            int i = line.IndexOf('=');
+            string extensionStr = line[..i];
+            string regexStr = line[(i + 1)..].Trim();
 
-            var extensions = extensionStr.LazySplit(',').Select(s => s.Trim()).Distinct();
+            IEnumerable<string> extensions = extensionStr.LazySplit(',').Select(s => s.Trim()).Distinct();
             Regex regex = new(regexStr, RegexOptions.Compiled);
 
-            foreach (var extension in extensions)
+            foreach (string extension in extensions)
             {
                 regexes.Add(extension, regex);
             }
@@ -152,7 +152,7 @@ public class CommitAutoCompleteProvider(Func<IGitModule> getModule) : IAutoCompl
                 return changes.Text;
             }
 
-            var content = await module.GetFileContentsAsync(file).ConfigureAwaitRunInline();
+            string? content = await module.GetFileContentsAsync(file).ConfigureAwaitRunInline();
             if (content is not null)
             {
                 return content;
@@ -162,7 +162,7 @@ public class CommitAutoCompleteProvider(Func<IGitModule> getModule) : IAutoCompl
         // Try to read the contents of the file: if it cannot be read, skip the operation silently.
         try
         {
-            using var reader = File.OpenText(Path.Combine(module.WorkingDir, file.Name));
+            using StreamReader reader = File.OpenText(Path.Combine(module.WorkingDir, file.Name));
             return await reader.ReadToEndAsync();
         }
         catch

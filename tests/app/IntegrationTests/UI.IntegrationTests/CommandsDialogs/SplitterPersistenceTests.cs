@@ -38,7 +38,7 @@ public class SplitterPersistenceTests : IDisposable
             _referenceRepository.Module);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         DisposeTest();
     }
@@ -59,7 +59,7 @@ public class SplitterPersistenceTests : IDisposable
 
         await RunFormTestAsync(async form =>
         {
-            var ta = form.GetTestAccessor();
+            FormBrowse.TestAccessor ta = form.GetTestAccessor();
 
             await WaitForRevisionsToBeLoadedAsync(ta.RevisionGrid);
         });
@@ -73,11 +73,11 @@ public class SplitterPersistenceTests : IDisposable
     {
         AppSettings.CommitInfoPosition = commitInfoPosition;
 
-        var leftPanelWidth = 300;
-        var revisionGridHeight = 125;
-        var commitInfoWidth = 124;
-        var fileTreeWidth = 127;
-        var diffListWidth = 126;
+        int leftPanelWidth = 300;
+        int revisionGridHeight = 125;
+        int commitInfoWidth = 124;
+        int fileTreeWidth = 127;
+        int diffListWidth = 126;
         int expectedCommitInfoWidth;
 
         switch (commitInfoPosition)
@@ -133,7 +133,7 @@ public class SplitterPersistenceTests : IDisposable
 
         await RunFormTestAsync(async form =>
         {
-            var ta = form.GetTestAccessor();
+            FormBrowse.TestAccessor ta = form.GetTestAccessor();
 
             await WaitForRevisionsToBeLoadedAsync(ta.RevisionGrid);
         });
@@ -163,7 +163,7 @@ public class SplitterPersistenceTests : IDisposable
                 {
                     // Collect the persisted splitter settings in a dictionary so that we can perform snapshot validation
                     // instead of manually validating each individual setting.
-                    foreach (var splitterData in form.GetTestAccessor().SplitterManager
+                    foreach (SplitterManager.SplitterData splitterData in form.GetTestAccessor().SplitterManager
                                  .GetTestAccessor().Splitters)
                     {
                         splitters[splitterData.SizeSettingsKey] = null!;
@@ -175,7 +175,7 @@ public class SplitterPersistenceTests : IDisposable
                     }
                 };
 
-                var test = form.GetGitExtensionsFormTestAccessor();
+                GitExtensionsForm.GitExtensionsFormTestAccessor test = form.GetGitExtensionsFormTestAccessor();
                 test.WindowPositionManager = _windowPositionManager;
 
                 if (Application.MessageLoop)
@@ -190,7 +190,7 @@ public class SplitterPersistenceTests : IDisposable
             testDriverAsync);
 
         // Snapshot validation
-        foreach (var key in splitters.Keys)
+        foreach (string key in splitters.Keys)
         {
             if (key.EndsWith("Collapsed"))
             {

@@ -29,8 +29,8 @@ public class GitRevisionSummaryBuilder : IGitRevisionSummaryBuilder
 
         StringBuilder s = new(Math.Min(body.Length, _commitSummaryWorstCaseLength));
 
-        var lineCount = 0;
-        var lineStartPos = 0;
+        int lineCount = 0;
+        int lineStartPos = 0;
         int pos;
         for (pos = 0; pos < body.Length; ++pos)
         {

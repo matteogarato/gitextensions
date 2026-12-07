@@ -20,12 +20,12 @@ public partial class MockGenericBuildServerSettingsUserControl : GitExtensionsCo
         Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
     }
 
-    void IBuildServerSettingsUserControl.Initialize(string defaultProjectName, IEnumerable<string?> remotes)
+    public void Initialize(string defaultProjectName, IEnumerable<string?> remotes)
     {
         _defaultProjectName = defaultProjectName;
     }
 
-    void IBuildServerSettingsUserControl.LoadSettings(SettingsSource buildServerConfig)
+    public void LoadSettings(SettingsSource buildServerConfig)
     {
         txtProjectName.Text = buildServerConfig.GetString("ProjectName", _defaultProjectName);
         txtAccountName.Text = buildServerConfig.GetString("AccountName", null);
@@ -40,7 +40,7 @@ public partial class MockGenericBuildServerSettingsUserControl : GitExtensionsCo
         }
     }
 
-    void IBuildServerSettingsUserControl.SaveSettings(SettingsSource buildServerConfig)
+    public void SaveSettings(SettingsSource buildServerConfig)
     {
         buildServerConfig.SetString("ProjectName", txtProjectName.Text.NullIfEmpty());
         buildServerConfig.SetString("AccountName", txtAccountName.Text.NullIfEmpty());

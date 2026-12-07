@@ -2,7 +2,6 @@
 using GitCommands.Settings;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Plugins;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
 using GitUI.Plugin;
@@ -11,7 +10,7 @@ using ResourceManager;
 
 namespace GitUI.CommandsDialogs.BrowseDialog.DashboardControl;
 
-public partial class Dashboard : GitModuleControl
+public sealed partial class Dashboard : GitModuleControl
 {
     private readonly TranslationString _cloneFork = new("Clone {0} repository");
     private readonly TranslationString _cloneRepository = new("Clone repository");
@@ -57,7 +56,7 @@ public partial class Dashboard : GitModuleControl
 
     public void RefreshContent()
     {
-        var selectedTheme = Application.IsDarkModeEnabled ? DashboardTheme.Dark : DashboardTheme.Light;
+        DashboardTheme selectedTheme = Application.IsDarkModeEnabled ? DashboardTheme.Dark : DashboardTheme.Light;
 
         InitDashboardLayout();
         ApplyTheme();
@@ -81,7 +80,7 @@ public partial class Dashboard : GitModuleControl
             userRepositoriesList.HoverColor = selectedTheme.StartBackColor;
             userRepositoriesList.SearchBackColor = selectedTheme.SearchBackColor;
 
-            foreach (var item in flpnlContribute.Controls.OfType<LinkLabel>()
+            foreach (LinkLabel item in flpnlContribute.Controls.OfType<LinkLabel>()
                          .Union(flpnlStart.Controls.OfType<LinkLabel>()))
             {
                 item.LinkColor = selectedTheme.PrimaryText;
@@ -106,12 +105,12 @@ public partial class Dashboard : GitModuleControl
                         CreateLink(panel, _develop.Text, Images.Develop.AdaptLightness(), GitHubItem_Click);
                         CreateLink(panel, _donate.Text, Images.DollarSign, DonateItem_Click);
                         CreateLink(panel, _translate.Text, Images.Translate.AdaptLightness(), TranslateItem_Click);
-                        var lastControl = CreateLink(panel, _issues.Text, Images.Bug, IssuesItem_Click);
+                        Control lastControl = CreateLink(panel, _issues.Text, Images.Bug, IssuesItem_Click);
                         return lastControl;
                     },
                     (panel, lastControl) =>
                     {
-                        var height = lastControl.Location.Y + lastControl.Size.Height + panel.Padding.Bottom;
+                        int height = lastControl.Location.Y + lastControl.Size.Height + panel.Padding.Bottom;
                         panel.Height = height;
                         panel.MinimumSize = new Size(0, height);
                     });
@@ -121,10 +120,10 @@ public partial class Dashboard : GitModuleControl
                     {
                         CreateLink(panel, _createRepository.Text, Images.RepoCreate, createItem_Click);
                         CreateLink(panel, _openRepository.Text, Images.RepoOpen, openItem_Click);
-                        var lastControl = CreateLink(panel, _cloneRepository.Text, Images.CloneRepoGit,
+                        Control lastControl = CreateLink(panel, _cloneRepository.Text, Images.CloneRepoGit,
                             cloneItem_Click);
 
-                        foreach (var gitHoster in PluginRegistry.GitHosters)
+                        foreach (IRepositoryHostPlugin gitHoster in PluginRegistry.GitHosters)
                         {
                             lastControl = CreateLink(panel, string.Format(_cloneFork.Text, gitHoster.Name),
                                 Images.CloneRepoGitHub,
@@ -136,7 +135,7 @@ public partial class Dashboard : GitModuleControl
                     },
                     (panel, lastControl) =>
                     {
-                        var height = lastControl.Location.Y + lastControl.Size.Height + panel.Padding.Bottom;
+                        int height = lastControl.Location.Y + lastControl.Size.Height + panel.Padding.Bottom;
                         panel.MinimumSize = new Size(0, height);
                     });
             }
@@ -153,7 +152,7 @@ public partial class Dashboard : GitModuleControl
                 panel.SuspendLayout();
                 panel.Controls.Clear();
 
-                var lastControl = addLinks(panel);
+                Control lastControl = addLinks(panel);
 
                 panel.ResumeLayout(false);
                 panel.PerformLayout();
@@ -163,8 +162,8 @@ public partial class Dashboard : GitModuleControl
 
             Control CreateLink(Control container, string text, Image icon, EventHandler handler)
             {
-                var padding24 = DpiUtil.Scale(24);
-                var padding3 = DpiUtil.Scale(3);
+                int padding24 = DpiUtil.Scale(24);
+                int padding3 = DpiUtil.Scale(3);
                 LinkLabel linkLabel = new()
                 {
                     AutoSize = true,
@@ -190,9 +189,9 @@ public partial class Dashboard : GitModuleControl
         }
     }
 
-    protected virtual void OnModuleChanged(object? sender, GitModuleEventArgs e)
+    private void OnModuleChanged(object? sender, GitModuleEventArgs e)
     {
-        var handler = GitModuleChanged;
+        EventHandler<GitModuleEventArgs>? handler = GitModuleChanged;
         handler?.Invoke(this, e);
     }
 
@@ -225,7 +224,7 @@ public partial class Dashboard : GitModuleControl
 
     private void openItem_Click(object? sender, EventArgs e)
     {
-        var module =
+        IGitModule? module =
             FormOpenDirectory.OpenModule(this, UiCommands.GetRequiredService<IGitExecutorProvider>(), null);
         if (module is not null)
         {

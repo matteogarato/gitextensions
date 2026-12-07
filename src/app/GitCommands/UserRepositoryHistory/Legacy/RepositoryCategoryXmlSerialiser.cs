@@ -40,7 +40,7 @@ internal sealed class RepositoryCategoryXmlSerialiser : IRepositorySerialiser<Re
         return null;
     }
 
-    string IRepositorySerialiser<RepositoryCategory>.Serialize(IEnumerable<RepositoryCategory> repositories)
+    public string Serialize(IEnumerable<RepositoryCategory> repositories)
     {
         throw new NotSupportedException("Serialisation is not supported, backwards compatibility only");
     }

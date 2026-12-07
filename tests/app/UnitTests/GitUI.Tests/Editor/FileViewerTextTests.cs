@@ -4,8 +4,9 @@ using GitExtUtils;
 using GitUI;
 using GitUI.Editor;
 using GitUI.ScriptsEngine;
-using ICSharpCode.TextEditor;
 using ICSharpCode.TextEditor.Document;
+using ICSharpCode.TextEditor.Document.HighlightingStrategy;
+using ICSharpCode.TextEditor.Document.Selection;
 using NSubstitute;
 using ResourceManager;
 
@@ -20,7 +21,7 @@ public class FileViewerTextTests : IDisposable
     public FileViewerTextTests()
     {
         ServiceContainer serviceContainer = new();
-        var scriptsManager = Substitute.For<IScriptsManager>();
+        IScriptsManager scriptsManager = Substitute.For<IScriptsManager>();
         scriptsManager.GetScripts().Returns([]);
         serviceContainer.AddService(scriptsManager);
         serviceContainer.AddService(Substitute.For<IHotkeySettingsLoader>());
@@ -30,7 +31,7 @@ public class FileViewerTextTests : IDisposable
         _fileViewer = new FileViewer();
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _fileViewer.Dispose();
     }
@@ -56,7 +57,7 @@ public class FileViewerTextTests : IDisposable
         _uiCommandsSource.UiCommands.Returns(x => uiCommands);
         _fileViewer.UiCommandsSource = _uiCommandsSource;
         _fileViewer.GetTestAccessor().FileViewerInternal.SetText(sampleText, null);
-        var selectionManager = _fileViewer.GetTestAccessor().FileViewerInternal.GetTestAccessor()
+        SelectionManager selectionManager = _fileViewer.GetTestAccessor().FileViewerInternal.GetTestAccessor()
             .TextEditor.ActiveTextAreaControl.TextArea.SelectionManager;
 
         // act
@@ -65,8 +66,9 @@ public class FileViewerTextTests : IDisposable
 
         // assert
         selectionManager.SelectedText.Should().Be(textToSelect);
-        selectionManager.SelectionCollection.Single().StartPosition.Line.Should().Be(1);
-        var caretOffset = _fileViewer.GetTestAccessor().FileViewerInternal.GetTestAccessor().TextEditor
+        SelectionManager.SelectionCollection.Single().StartPosition.Line
+            .Should().Be(1);
+        int caretOffset = _fileViewer.GetTestAccessor().FileViewerInternal.GetTestAccessor().TextEditor
             .ActiveTextAreaControl.TextArea.Caret.Offset;
         caretOffset.Should().Be(0, "Caret position should be in default state");
 
@@ -105,14 +107,14 @@ index 62a5c2f08..2bc482714 100644
         _uiCommandsSource.UiCommands.Returns(x => uiCommands);
         _fileViewer.UiCommandsSource = _uiCommandsSource;
 
-        var testAccessor = _fileViewer.GetTestAccessor();
+        FileViewer.TestAccessor testAccessor = _fileViewer.GetTestAccessor();
         testAccessor.ShowSyntaxHighlightingInDiff = true;
 
         // act
         testAccessor.ViewPatch("FileViewerInternal.cs", sampleCsharpPatch);
 
         // assert
-        var csharpHighlighting =
+        IHighlightingStrategy csharpHighlighting =
             HighlightingManager.Manager.FindHighlighterForFile("anycsharpfile.cs");
 
         csharpHighlighting.Should().NotBe(HighlightingManager.Manager.DefaultHighlighting);
@@ -139,7 +141,7 @@ index 62a5c2f08..2bc482714 100644
         _uiCommandsSource.UiCommands.Returns(x => uiCommands);
         _fileViewer.UiCommandsSource = _uiCommandsSource;
 
-        var testAccessor = _fileViewer.GetTestAccessor();
+        FileViewer.TestAccessor testAccessor = _fileViewer.GetTestAccessor();
         testAccessor.ShowSyntaxHighlightingInDiff = false;
 
         // act
@@ -164,7 +166,7 @@ Binary files a/binaryfile.bin and b/binaryfile.bin differ";
         _uiCommandsSource.UiCommands.Returns(x => uiCommands);
         _fileViewer.UiCommandsSource = _uiCommandsSource;
 
-        var testAccessor = _fileViewer.GetTestAccessor();
+        FileViewer.TestAccessor testAccessor = _fileViewer.GetTestAccessor();
 
         // act
         testAccessor.ViewPatch("binaryfile.bin", sampleBinaryPatch);

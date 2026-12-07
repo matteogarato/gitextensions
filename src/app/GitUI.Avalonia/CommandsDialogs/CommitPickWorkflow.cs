@@ -1,8 +1,6 @@
 using GitCommands;
-using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 
 namespace GitUI.CommandsDialogs;
 
@@ -114,7 +112,7 @@ public static class CommitPickWorkflow
     private static ArgumentString BuildSequence(string verb, IReadOnlyList<GitRevision> revisions, string? option)
     {
         GitArgumentBuilder builder = new(verb) { option };
-        foreach (var revision in revisions)
+        foreach (GitRevision revision in revisions)
         {
             builder.Add(revision.ObjectId.ToString());
         }

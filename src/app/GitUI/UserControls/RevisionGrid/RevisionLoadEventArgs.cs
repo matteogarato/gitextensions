@@ -11,6 +11,6 @@ public class RevisionLoadEventArgs(
     bool forceRefresh)
     : GitUiEventArgs(ownerForm, gitUiCommands, getRefs)
 {
-    public Lazy<IReadOnlyCollection<GitRevision>> GetStashRevs { get; init; } = getStashRevs;
-    public bool ForceRefresh { get; init; } = forceRefresh;
+    public Lazy<IReadOnlyCollection<GitRevision>> GetStashRevs { get; set; } = getStashRevs;
+    public bool ForceRefresh { get; set; } = forceRefresh;
 }

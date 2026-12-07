@@ -17,7 +17,7 @@ namespace SpellChecker;
 ///     the spelling of inputted text.
 /// </summary>
 [ToolboxBitmap(typeof(Spelling), "Spelling.bmp")]
-public partial class Spelling : Component
+public sealed partial class Spelling : Component
 {
     #region private variables
 
@@ -40,7 +40,7 @@ public partial class Spelling : Component
 
     public void AddAutoCompleteWords(IEnumerable<string> words)
     {
-        foreach (var word in words)
+        foreach (string word in words)
         {
             _autoCompleteWords.Add(word);
         }
@@ -110,7 +110,7 @@ public partial class Spelling : Component
     ///     This is the method that is responsible for notifying
     ///     receivers that the event occurred
     /// </summary>
-    protected virtual void OnDeletedWord(SpellingEventArgs e)
+    private void OnDeletedWord(SpellingEventArgs e)
     {
         DeletedWord?.Invoke(this, e);
     }
@@ -119,7 +119,7 @@ public partial class Spelling : Component
     ///     This is the method that is responsible for notifying
     ///     receivers that the event occurred
     /// </summary>
-    protected virtual void OnDoubledWord(SpellingEventArgs e)
+    private void OnDoubledWord(SpellingEventArgs e)
     {
         DoubledWord?.Invoke(this, e);
     }
@@ -128,7 +128,7 @@ public partial class Spelling : Component
     ///     This is the method that is responsible for notifying
     ///     receivers that the event occurred
     /// </summary>
-    protected virtual void OnEndOfText(EventArgs e)
+    private void OnEndOfText(EventArgs e)
     {
         EndOfText?.Invoke(this, e);
     }
@@ -137,7 +137,7 @@ public partial class Spelling : Component
     ///     This is the method that is responsible for notifying
     ///     receivers that the event occurred
     /// </summary>
-    protected virtual void OnIgnoredWord(SpellingEventArgs e)
+    private void OnIgnoredWord(SpellingEventArgs e)
     {
         IgnoredWord?.Invoke(this, e);
     }
@@ -146,7 +146,7 @@ public partial class Spelling : Component
     ///     This is the method that is responsible for notifying
     ///     receivers that the event occurred
     /// </summary>
-    protected virtual void OnMisspelledWord(SpellingEventArgs e)
+    private void OnMisspelledWord(SpellingEventArgs e)
     {
         MisspelledWord?.Invoke(this, e);
     }
@@ -155,7 +155,7 @@ public partial class Spelling : Component
     ///     This is the method that is responsible for notifying
     ///     receivers that the event occurred
     /// </summary>
-    protected virtual void OnReplacedWord(ReplaceWordEventArgs e)
+    private void OnReplacedWord(ReplaceWordEventArgs e)
     {
         ReplacedWord?.Invoke(this, e);
     }
@@ -245,7 +245,7 @@ public partial class Spelling : Component
 
         if (IgnoreHtml)
         {
-            var startIndex = GetWordIndex();
+            int startIndex = GetWordIndex();
 
             foreach (Match item in _htmlTags)
             {
@@ -309,17 +309,17 @@ public partial class Spelling : Component
     /// </summary>
     private void ReplaceChars(List<Word> tempSuggestion)
     {
-        var replacementChars = Dictionary.ReplaceCharacters;
-        for (var i = 0; i < replacementChars.Count; i++)
+        List<string> replacementChars = Dictionary.ReplaceCharacters;
+        for (int i = 0; i < replacementChars.Count; i++)
         {
-            var split = replacementChars[i].IndexOf(' ');
-            var key = replacementChars[i][..split];
-            var replacement = replacementChars[i][(split + 1)..];
+            int split = replacementChars[i].IndexOf(' ');
+            string key = replacementChars[i][..split];
+            string replacement = replacementChars[i][(split + 1)..];
 
-            var pos = CurrentWord.IndexOf(key, StringComparison.InvariantCulture);
+            int pos = CurrentWord.IndexOf(key, StringComparison.InvariantCulture);
             while (pos > -1)
             {
-                var tempWord = $"{CurrentWord[..pos]}{replacement}{CurrentWord[(pos + key.Length)..]}";
+                string tempWord = $"{CurrentWord[..pos]}{replacement}{CurrentWord[(pos + key.Length)..]}";
 
                 if (FindWord(ref tempWord))
                 {
@@ -337,15 +337,15 @@ public partial class Spelling : Component
     /// </summary>
     private void BadChar(List<Word> tempSuggestion)
     {
-        var tryme = Dictionary.TryCharacters;
+        string tryme = Dictionary.TryCharacters;
 
-        for (var i = 0; i < CurrentWord.Length; i++)
+        for (int i = 0; i < CurrentWord.Length; i++)
         {
             StringBuilder tempWord = new(CurrentWord);
-            for (var x = 0; x < tryme.Length; x++)
+            for (int x = 0; x < tryme.Length; x++)
             {
                 tempWord[i] = tryme[x];
-                var word = tempWord.ToString();
+                string word = tempWord.ToString();
                 if (FindWord(ref word))
                 {
                     SuggestWord(word, tempSuggestion);
@@ -361,12 +361,12 @@ public partial class Spelling : Component
     {
         if (CurrentWord.Length > 1)
         {
-            for (var i = 0; i < CurrentWord.Length; i++)
+            for (int i = 0; i < CurrentWord.Length; i++)
             {
                 StringBuilder tempWord = new(CurrentWord);
                 tempWord.Remove(i, 1);
 
-                var word = tempWord.ToString();
+                string word = tempWord.ToString();
                 if (FindWord(ref word))
                 {
                     SuggestWord(word, tempSuggestion);
@@ -380,16 +380,16 @@ public partial class Spelling : Component
     /// </summary>
     private void ForgotChar(List<Word> tempSuggestion)
     {
-        var tryme = Dictionary.TryCharacters;
+        string tryme = Dictionary.TryCharacters;
 
-        for (var i = 0; i <= CurrentWord.Length; i++)
+        for (int i = 0; i <= CurrentWord.Length; i++)
         {
-            for (var x = 0; x < tryme.Length; x++)
+            for (int x = 0; x < tryme.Length; x++)
             {
                 StringBuilder tempWord = new(CurrentWord);
                 tempWord.Insert(i, tryme[x]);
 
-                var word = tempWord.ToString();
+                string word = tempWord.ToString();
                 if (FindWord(ref word))
                 {
                     SuggestWord(word, tempSuggestion);
@@ -403,12 +403,12 @@ public partial class Spelling : Component
     /// </summary>
     private void SwapChar(List<Word> tempSuggestion)
     {
-        for (var i = 0; i < CurrentWord.Length - 1; i++)
+        for (int i = 0; i < CurrentWord.Length - 1; i++)
         {
             StringBuilder tempWord = new(CurrentWord);
 
             (tempWord[i + 1], tempWord[i]) = (tempWord[i], tempWord[i + 1]);
-            var word = tempWord.ToString();
+            string word = tempWord.ToString();
             if (FindWord(ref word))
             {
                 SuggestWord(word, tempSuggestion);
@@ -422,14 +422,14 @@ public partial class Spelling : Component
     /// </summary>
     private void TwoWords(List<Word> tempSuggestion)
     {
-        for (var i = 1; i < CurrentWord.Length - 1; i++)
+        for (int i = 1; i < CurrentWord.Length - 1; i++)
         {
-            var firstWord = CurrentWord[..i];
-            var secondWord = CurrentWord[i..];
+            string firstWord = CurrentWord[..i];
+            string secondWord = CurrentWord[i..];
 
             if (FindWord(ref firstWord) && FindWord(ref secondWord))
             {
-                var tempWord = firstWord + " " + secondWord;
+                string tempWord = firstWord + " " + secondWord;
                 SuggestWord(tempWord, tempSuggestion);
             }
         }
@@ -454,48 +454,43 @@ public partial class Spelling : Component
             return;
         }
 
-        var replacedIndex = WordIndex;
+        int replacedIndex = WordIndex;
 
-        var index = _words[replacedIndex].Index;
-        var length = _words[replacedIndex].Length;
+        int index = _words[replacedIndex].Index;
+        int length = _words[replacedIndex].Length;
 
-        // adjust length to remove extra white space after first word
-        if (index == 0
-            && index + length < _text.Length
-            && _text[index + length] == ' ')
+        switch (index)
         {
-            length++; // removing trailing space
+            // adjust length to remove extra white space after first word
+            case 0
+                when index + length < _text.Length
+                     && _text[index + length] == ' ':
+            // adjust length to remove double white space
+            // removing trailing space
+            case > 0
+                when index + length < _text.Length
+                     && _text[index - 1] == ' '
+                     && _text[index + length] == ' ':
+                length++; // removing trailing space
+                break;
+            // adjust index to remove extra white space before punctuation
+            case > 0
+                when index + length < _text.Length
+                     && _text[index - 1] == ' '
+                     && char.IsPunctuation(_text[index + length]):
+                index--;
+                length++;
+                break;
+            // adjust index to remove extra white space before last word
+            case > 0
+                when index + length == _text.Length
+                     && _text[index - 1] == ' ':
+                index--;
+                length++;
+                break;
         }
 
-        // adjust length to remove double white space
-        else if (index > 0
-                 && index + length < _text.Length
-                 && _text[index - 1] == ' '
-                 && _text[index + length] == ' ')
-        {
-            length++; // removing trailing space
-        }
-
-        // adjust index to remove extra white space before punctuation
-        else if (index > 0
-                 && index + length < _text.Length
-                 && _text[index - 1] == ' '
-                 && char.IsPunctuation(_text[index + length]))
-        {
-            index--;
-            length++;
-        }
-
-        // adjust index to remove extra white space before last word
-        else if (index > 0
-                 && index + length == _text.Length
-                 && _text[index - 1] == ' ')
-        {
-            index--;
-            length++;
-        }
-
-        var deletedWord = _text.ToString(index, length);
+        string deletedWord = _text.ToString(index, length);
         _text.Remove(index, length);
 
         CalculateWords();
@@ -524,46 +519,46 @@ public partial class Spelling : Component
     /// <returns>
     ///     The number of edits to make firstWord equal secondWord
     /// </returns>
-    public int EditDistance(string source, string target, bool positionPriority)
+    public static int EditDistance(string source, string target, bool positionPriority)
     {
         // i.e. 2-D array
-        var matrix = new int[source.Length + 1, target.Length + 1];
+        int[,] matrix = new int[source.Length + 1, target.Length + 1];
 
         // boundary conditions
         matrix[0, 0] = 0;
 
-        for (var j = 1; j <= target.Length; j++)
+        for (int j = 1; j <= target.Length; j++)
         {
             // boundary conditions
-            var val = matrix[0, j - 1];
+            int val = matrix[0, j - 1];
             matrix[0, j] = val + 1;
         }
 
         // outer loop
-        for (var i = 1; i <= source.Length; i++)
+        for (int i = 1; i <= source.Length; i++)
         {
             // boundary conditions
-            var val = matrix[i - 1, 0];
+            int val = matrix[i - 1, 0];
             matrix[i, 0] = val + 1;
 
             // inner loop
-            for (var j = 1; j <= target.Length; j++)
+            for (int j = 1; j <= target.Length; j++)
             {
-                var diag = matrix[i - 1, j - 1];
+                int diag = matrix[i - 1, j - 1];
 
                 if (!source.AsSpan(i - 1, 1).SequenceEqual(target.AsSpan(j - 1, 1)))
                 {
                     diag++;
                 }
 
-                var deletion = matrix[i - 1, j];
-                var insertion = matrix[i, j - 1];
-                var match = Math.Min(deletion + 1, insertion + 1);
+                int deletion = matrix[i - 1, j];
+                int insertion = matrix[i, j - 1];
+                int match = Math.Min(deletion + 1, insertion + 1);
                 matrix[i, j] = Math.Min(diag, match);
             } // for j
         } // for i
 
-        var dist = matrix[source.Length, target.Length];
+        int dist = matrix[source.Length, target.Length];
 
         // extra edit on first and last chars
         if (positionPriority)
@@ -632,15 +627,15 @@ public partial class Spelling : Component
             return 0;
         }
 
-        var low = 0;
-        var high = _words.Count - 1;
+        int low = 0;
+        int high = _words.Count - 1;
 
         // binary search
         while (low <= high)
         {
-            var mid = (low + high) / 2;
-            var wordStartIndex = _words[mid].Index;
-            var wordEndIndex = _words[mid].Index + _words[mid].Length - 1;
+            int mid = (low + high) / 2;
+            int wordStartIndex = _words[mid].Index;
+            int wordEndIndex = _words[mid].Index + _words[mid].Length - 1;
 
             // add white space to end of word by finding the start of the next word
             if (mid + 1 < _words.Count)
@@ -757,11 +752,11 @@ public partial class Spelling : Component
             return;
         }
 
-        var replacedWord = CurrentWord;
-        var replacedIndex = WordIndex;
+        string replacedWord = CurrentWord;
+        int replacedIndex = WordIndex;
 
-        var index = _words[replacedIndex].Index;
-        var length = _words[replacedIndex].Length;
+        int index = _words[replacedIndex].Index;
+        int length = _words[replacedIndex].Length;
 
         _text.Remove(index, length);
 
@@ -865,19 +860,19 @@ public partial class Spelling : Component
 
         Initialize();
 
-        var misspelledWord = false;
+        bool misspelledWord = false;
 
-        for (var i = startWordIndex; i <= endWordIndex; i++)
+        for (int i = startWordIndex; i <= endWordIndex; i++)
         {
             // save the current word index
             WordIndex = i;
-            var currentWord = CurrentWord;
+            string currentWord = CurrentWord;
 
             if (CheckString(currentWord))
             {
                 if (!TestWord())
                 {
-                    if (ReplaceList.TryGetValue(currentWord, out var word))
+                    if (ReplaceList.TryGetValue(currentWord, out string word))
                     {
                         ReplacementWord = word;
                         ReplaceWord();
@@ -1006,15 +1001,14 @@ public partial class Spelling : Component
 
         List<Word> tempSuggestion = [];
 
-        if ((SuggestionMode == SuggestionEnum.PhoneticNearMiss
-             || SuggestionMode == SuggestionEnum.Phonetic)
+        if (SuggestionMode is SuggestionEnum.PhoneticNearMiss or SuggestionEnum.Phonetic
             && _dictionary.PhoneticRules.Count > 0)
         {
             // generate phonetic code for possible root word
             Dictionary<string, string> codes = [];
-            foreach (var tempWord in _dictionary.PossibleBaseWords)
+            foreach (string tempWord in _dictionary.PossibleBaseWords)
             {
-                var tempCode = _dictionary.PhoneticCode(tempWord);
+                string tempCode = _dictionary.PhoneticCode(tempWord);
                 if (tempCode.Length > 0)
                 {
                     codes.TryAdd(tempCode, tempCode);
@@ -1024,14 +1018,14 @@ public partial class Spelling : Component
             if (codes.Count > 0)
             {
                 // search root words for phonetic codes
-                foreach (var word in _dictionary.BaseWords.Values)
+                foreach (Word word in _dictionary.BaseWords.Values)
                 {
                     if (codes.ContainsKey(word.PhoneticCode))
                     {
-                        var words = _dictionary.ExpandWord(word);
+                        List<string> words = _dictionary.ExpandWord(word);
 
                         // add expanded words
-                        foreach (var expandedWord in words)
+                        foreach (string expandedWord in words)
                         {
                             SuggestWord(expandedWord, tempSuggestion);
                         }
@@ -1042,8 +1036,7 @@ public partial class Spelling : Component
             TraceWriter.TraceVerbose("Suggestions Found with Phonetic Strategy: {0}", tempSuggestion.Count);
         }
 
-        if (SuggestionMode == SuggestionEnum.PhoneticNearMiss
-            || SuggestionMode == SuggestionEnum.NearMiss)
+        if (SuggestionMode is SuggestionEnum.PhoneticNearMiss or SuggestionEnum.NearMiss)
         {
             // suggestions for a typical fault of spelling, that
             // differs with more, than 1 letter from the right form.
@@ -1072,9 +1065,9 @@ public partial class Spelling : Component
         tempSuggestion.Sort(); // sorts by edit score
         Suggestions.Clear();
 
-        foreach (var suggestion in tempSuggestion)
+        foreach (Word suggestion in tempSuggestion)
         {
-            var word = suggestion.Text;
+            string word = suggestion.Text;
 
             // looking for duplicates
             if (!Suggestions.Contains(word))
@@ -1123,7 +1116,7 @@ public partial class Spelling : Component
             return true;
         }
 
-        var lowerWord = word.ToLower();
+        string lowerWord = word.ToLower();
         if (word != lowerWord)
         {
             return Dictionary.Contains(lowerWord);
@@ -1154,7 +1147,7 @@ public partial class Spelling : Component
             return true;
         }
 
-        var wordLower = word.ToLowerInvariant();
+        string wordLower = word.ToLowerInvariant();
         if (word != wordLower && Dictionary.Contains(wordLower))
         {
             word = wordLower;

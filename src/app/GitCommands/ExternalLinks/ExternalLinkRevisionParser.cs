@@ -14,7 +14,7 @@ public sealed class ExternalLinkRevisionParser(IConfigFileRemoteSettingsManager 
 {
     public IEnumerable<ExternalLink> Parse(GitRevision revision, ExternalLinkDefinition definition)
     {
-        var remoteMatches = ParseRemotes(definition);
+        IEnumerable<Match?> remoteMatches = ParseRemotes(definition);
         return remoteMatches.SelectMany(remoteMatch => ParseRevision(revision, definition, remoteMatch));
     }
 
@@ -50,10 +50,10 @@ public sealed class ExternalLinkRevisionParser(IConfigFileRemoteSettingsManager 
 
         List<string> remoteUrls = [];
 
-        var remotes = remotesManager.LoadRemotes(false);
-        var matchingRemotes = GetMatchingRemotes(definition, remotes);
+        IEnumerable<ConfigFileRemote> remotes = remotesManager.LoadRemotes(false);
+        IEnumerable<ConfigFileRemote> matchingRemotes = GetMatchingRemotes(definition, remotes);
 
-        foreach (var remote in matchingRemotes)
+        foreach (ConfigFileRemote remote in matchingRemotes)
         {
             if (definition.RemoteSearchInParts.Contains(ExternalLinkDefinition.RemotePart.Url))
             {
@@ -72,12 +72,12 @@ public sealed class ExternalLinkRevisionParser(IConfigFileRemoteSettingsManager 
             }
         }
 
-        foreach (var url in remoteUrls.Distinct())
+        foreach (string url in remoteUrls.Distinct())
         {
-            var matches = definition.RemoteSearchPatternRegex.Value.Matches(url);
-            for (var i = 0; i < matches.Count; i++)
+            MatchCollection matches = definition.RemoteSearchPatternRegex.Value.Matches(url);
+            for (int i = 0; i < matches.Count; i++)
             {
-                var match = matches[i];
+                Match match = matches[i];
                 if (match.Success)
                 {
                     allMatches.Add(match);
@@ -128,10 +128,10 @@ public sealed class ExternalLinkRevisionParser(IConfigFileRemoteSettingsManager 
 
         List<Match> allMatches = [];
 
-        var matches = definition.SearchPatternRegex.Value.Matches(part);
-        for (var i = 0; i < matches.Count; i++)
+        MatchCollection matches = definition.SearchPatternRegex.Value.Matches(part);
+        for (int i = 0; i < matches.Count; i++)
         {
-            var match = matches[i];
+            Match match = matches[i];
             if (match.Success)
             {
                 if (string.IsNullOrEmpty(definition.NestedSearchPattern))
@@ -140,9 +140,9 @@ public sealed class ExternalLinkRevisionParser(IConfigFileRemoteSettingsManager 
                 }
                 else if (definition.NestedSearchPatternRegex?.Value is not null)
                 {
-                    var nestedMatches = definition.NestedSearchPatternRegex.Value.Matches(match.Value);
+                    MatchCollection nestedMatches = definition.NestedSearchPatternRegex.Value.Matches(match.Value);
 
-                    for (var n = 0; n < nestedMatches.Count; n++)
+                    for (int n = 0; n < nestedMatches.Count; n++)
                     {
                         allMatches.Add(nestedMatches[n]);
                     }
@@ -150,9 +150,9 @@ public sealed class ExternalLinkRevisionParser(IConfigFileRemoteSettingsManager 
             }
         }
 
-        foreach (var match in allMatches.Where(m => m.Success))
+        foreach (Match match in allMatches.Where(m => m.Success))
         {
-            foreach (var format in definition.LinkFormats)
+            foreach (ExternalLinkFormat format in definition.LinkFormats)
             {
                 yield return format.Apply(remoteMatch, match, revision);
             }

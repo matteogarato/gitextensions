@@ -39,11 +39,11 @@ internal sealed class BuildStatusColumnProvider : ColumnProvider
 
     public override void ApplySettings()
     {
-        var showIcon = AppSettings.ShowBuildStatusIconColumn;
-        var showText = AppSettings.ShowBuildStatusTextColumn;
+        bool showIcon = AppSettings.ShowBuildStatusIconColumn;
+        bool showText = AppSettings.ShowBuildStatusTextColumn;
 
-        var columnVisible = BuildServerSettings.IntegrationEnabled.ValueOrDefault(_module().GetEffectiveSettings()) &&
-                            (showIcon || showText);
+        bool columnVisible = BuildServerSettings.IntegrationEnabled.ValueOrDefault(_module().GetEffectiveSettings()) &&
+                             (showIcon || showText);
 
         Column.Visible = columnVisible;
 
@@ -59,7 +59,7 @@ internal sealed class BuildStatusColumnProvider : ColumnProvider
             Column.Resizable = showText ? DataGridViewTriState.True : DataGridViewTriState.False;
             Column.AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
 
-            var iconColumnWidth = DpiUtil.Scale(_iconColumnWidth);
+            int iconColumnWidth = DpiUtil.Scale(_iconColumnWidth);
 
             if (showIcon && !showText)
             {
@@ -80,8 +80,8 @@ internal sealed class BuildStatusColumnProvider : ColumnProvider
             return;
         }
 
-        var text = (AppSettings.ShowBuildStatusIconColumn ? revision.BuildStatus.StatusSymbol : string.Empty)
-                   + (AppSettings.ShowBuildStatusTextColumn ? (string)e.FormattedValue! : string.Empty);
+        string text = (AppSettings.ShowBuildStatusIconColumn ? revision.BuildStatus.StatusSymbol : string.Empty)
+                      + (AppSettings.ShowBuildStatusTextColumn ? (string)e.FormattedValue! : string.Empty);
 
         if (_fontWithUnicodeCache?.Size != style.NormalFont.Size)
         {
@@ -94,7 +94,7 @@ internal sealed class BuildStatusColumnProvider : ColumnProvider
 
         Color GetColor(Color foreColor)
         {
-            var isSelected = _gridView.Rows[e.RowIndex].Selected;
+            bool isSelected = _gridView.Rows[e.RowIndex].Selected;
 
             Color customColor;
             switch (revision.BuildStatus.Status)
@@ -125,7 +125,7 @@ internal sealed class BuildStatusColumnProvider : ColumnProvider
 
         Color GetResolvedBackColor()
         {
-            var backColor = e?.CellStyle?.BackColor ?? Theme.Default.GetColor(AppColor.PanelBackground);
+            Color backColor = e?.CellStyle?.BackColor ?? Theme.Default.GetColor(AppColor.PanelBackground);
             if (backColor == Color.Empty && e is not null)
             {
                 return _gridView.Rows[e.RowIndex].Cells[e.ColumnIndex].InheritedStyle.BackColor;

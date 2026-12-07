@@ -4,7 +4,6 @@ using GitCommands;
 using GitCommands.Git;
 using GitCommands.Settings;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitRevision = GitExtensions.Extensibility.Git.GitRevision;
 
 namespace GitUI.UserControls;
@@ -24,7 +23,7 @@ internal partial class GitBlameParser(Func<IGitModule> getModule) : IGitBlamePar
     public int GetOriginalLineInPreviousCommit(GitRevision selectedBlamedRevision, string filename,
         int selectedLine)
     {
-        var parentId = selectedBlamedRevision.FirstParentId;
+        ObjectId parentId = selectedBlamedRevision.FirstParentId;
 
         if (parentId.IsZero)
         {
@@ -50,27 +49,27 @@ internal partial class GitBlameParser(Func<IGitModule> getModule) : IGitBlamePar
                 filename
             };
 
-            var diffOutput = getModule().GitExecutable.GetOutput(args, cache: GitModule.GitCommandCache);
+            string diffOutput = getModule().GitExecutable.GetOutput(args, cache: GitModule.GitCommandCache);
 
             // Find the good chunk of code with current line number (starting from the end), skipping header
-            foreach (var chunk in diffOutput.Split("\n@@").Skip(1).Reverse())
+            foreach (string chunk in diffOutput.Split("\n@@").Skip(1).Reverse())
             {
-                var match = ChunkHeaderRegex.Match($"@@{chunk}");
+                Match match = ChunkHeaderRegex.Match($"@@{chunk}");
                 if (!match.Success)
                 {
                     Trace.WriteLine($"Blame previous commit: chunk/regex not matching\n@@{chunk}");
                     continue;
                 }
 
-                var currentChunkStartingLine = int.Parse(match.Groups["CurrentLineNumber"].ValueSpan);
+                int currentChunkStartingLine = int.Parse(match.Groups["CurrentLineNumber"].ValueSpan);
                 if (currentChunkStartingLine <= selectedLine)
                 {
                     // Calculate the offset thanks to the diff chunk header
-                    var previousChunkStartingLine = int.Parse(match.Groups["PreviousLineNumber"].ValueSpan);
-                    var lineRemovedCount = match.Groups["LineRemovedCount"].Success
+                    int previousChunkStartingLine = int.Parse(match.Groups["PreviousLineNumber"].ValueSpan);
+                    int lineRemovedCount = match.Groups["LineRemovedCount"].Success
                         ? int.Parse(match.Groups["LineRemovedCount"].ValueSpan)
                         : 1;
-                    var lineAddedCount = match.Groups["LineAddedCount"].Success
+                    int lineAddedCount = match.Groups["LineAddedCount"].Success
                         ? int.Parse(match.Groups["LineAddedCount"].ValueSpan)
                         : 1;
 

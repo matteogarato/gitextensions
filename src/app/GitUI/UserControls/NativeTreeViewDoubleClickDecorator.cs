@@ -34,7 +34,7 @@ public class NativeTreeViewDoubleClickDecorator
         // Once detected, reset double-clicked state so that if BeforeDoubleClickExpandCollapse does
         // anything that collapses/expands nodes on the tree, this function won't erroneously resend
         // this event.
-        var doubleClicked = IsDoubleClickStateSet();
+        bool doubleClicked = IsDoubleClickStateSet();
         ResetDoubleClickState();
 
         if (doubleClicked)
@@ -48,7 +48,7 @@ public class NativeTreeViewDoubleClickDecorator
     private void OnMouseDown(object? sender, MouseEventArgs e)
     {
         // We only care about double-clicks on the node itself, not the plus/minus part
-        var hitTest = _treeView.HitTest(e.Location);
+        TreeViewHitTestInfo hitTest = _treeView.HitTest(e.Location);
         if (hitTest.Location == TreeViewHitTestLocations.PlusMinus)
         {
             return;
@@ -57,7 +57,7 @@ public class NativeTreeViewDoubleClickDecorator
         // Use _mouseClicks and _lastMouseDown to detect double-clicks, and set _lastDoubleClick when detected
         ++_mouseClicks;
 
-        var now = _getCurrentTime();
+        DateTime now = _getCurrentTime();
 
         if (_mouseClicks == 2)
         {
@@ -70,7 +70,7 @@ public class NativeTreeViewDoubleClickDecorator
     // Returns true if a double-click occurred very recently
     private bool IsDoubleClickStateSet()
     {
-        var delta = (int)DateTime.Now.Subtract(_lastMouseDown).TotalMilliseconds;
+        int delta = (int)DateTime.Now.Subtract(_lastMouseDown).TotalMilliseconds;
         return delta is >= 0 and < 200;
     }
 

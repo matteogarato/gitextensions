@@ -7,42 +7,38 @@ namespace GitExtensions.Plugins.GitHub3;
 
 internal sealed class GitHubPullRequest(PullRequest pullRequest) : IPullRequestInformation
 {
-    private IHostedRepository? _baseRepo;
-
     private string? _diffData;
 
     private IPullRequestDiscussion? _discussion;
 
-    private IHostedRepository? _headRepo;
-
-    string IPullRequestInformation.Title
+    public string Title
     {
         get => pullRequest.Title;
     }
 
-    string IPullRequestInformation.Body
+    public string Body
     {
         get => pullRequest.Body;
     }
 
-    string IPullRequestInformation.Owner
+    public string Owner
     {
         get => pullRequest.User.Login;
     }
 
-    DateTime IPullRequestInformation.Created
+    public DateTime Created
     {
         get => pullRequest.CreatedAt;
     }
 
-    async Task<string> IPullRequestInformation.GetDiffDataAsync()
+    public async Task<string> GetDiffDataAsync()
     {
         if (_diffData is null)
         {
 #pragma warning disable SYSLIB0014 // 'WebRequest.Create(string)' is obsolete
-            var request = (HttpWebRequest)WebRequest.Create(pullRequest.DiffUrl);
+            HttpWebRequest request = (HttpWebRequest)WebRequest.Create(pullRequest.DiffUrl);
 #pragma warning restore SYSLIB0014 // 'WebRequest.Create(string)' is obsolete
-            using var response = await request.GetResponseAsync();
+            using WebResponse response = await request.GetResponseAsync();
             using StreamReader reader = new(response.GetResponseStream(), Encoding.UTF8);
             _diffData = await reader.ReadToEndAsync();
         }
@@ -52,25 +48,25 @@ internal sealed class GitHubPullRequest(PullRequest pullRequest) : IPullRequestI
 
     public IHostedRepository BaseRepo
     {
-        get => _baseRepo ??= new GitHubRepo(pullRequest.Base.Repo);
+        get => field ??= new GitHubRepo(pullRequest.Base.Repo);
     }
 
     public IHostedRepository HeadRepo
     {
-        get => _headRepo ??= new GitHubRepo(pullRequest.Head.Repo);
+        get => field ??= new GitHubRepo(pullRequest.Head.Repo);
     }
 
-    string IPullRequestInformation.BaseSha
+    public string BaseSha
     {
         get => pullRequest.Base.Sha;
     }
 
-    string IPullRequestInformation.HeadSha
+    public string HeadSha
     {
         get => pullRequest.Head.Sha;
     }
 
-    string IPullRequestInformation.BaseRef
+    public string BaseRef
     {
         get => pullRequest.Base.Ref;
     }
@@ -85,22 +81,22 @@ internal sealed class GitHubPullRequest(PullRequest pullRequest) : IPullRequestI
         get => pullRequest.Number.ToString();
     }
 
-    string IPullRequestInformation.DetailedInfo
+    public string DetailedInfo
     {
-        get => string.Format("Base repo owner: {0}\nHead repo owner: {1}", BaseRepo.Owner, HeadRepo.Owner);
+        get => $"Base repo owner: {BaseRepo.Owner}\nHead repo owner: {HeadRepo.Owner}";
     }
 
-    string IPullRequestInformation.FetchBranch
+    public string FetchBranch
     {
-        get => string.Format("pr/n{0}_{1}", Id, HeadRef);
+        get => $"pr/n{Id}_{HeadRef}";
     }
 
-    void IPullRequestInformation.Close()
+    public void Close()
     {
         pullRequest.Close();
     }
 
-    IPullRequestDiscussion IPullRequestInformation.GetDiscussion()
+    public IPullRequestDiscussion GetDiscussion()
     {
         return _discussion ??= new GitHubPullRequestDiscussion(pullRequest);
     }

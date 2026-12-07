@@ -36,7 +36,7 @@ public static class EncodingHelper
     [Pure]
     public static byte[] ConvertTo(Encoding encoding, string s)
     {
-        var unicodeBytes = Encoding.Unicode.GetBytes(s);
+        byte[] unicodeBytes = Encoding.Unicode.GetBytes(s);
 
         return Encoding.Convert(Encoding.Unicode, encoding, unicodeBytes);
     }
@@ -46,7 +46,7 @@ public static class EncodingHelper
     {
         ArgumentNullException.ThrowIfNull(encoding);
 
-        var outputString = "";
+        string outputString = "";
         if (output?.Length is > 0)
         {
             using Stream ms = new MemoryStream(output);

@@ -23,18 +23,18 @@ public static class PhoneticUtility
     public static void EncodeRule(string ruleText, ref PhoneticRule rule)
     {
         // clear the conditions array
-        for (var i = 0; i < rule.Condition.Length; i++)
+        for (int i = 0; i < rule.Condition.Length; i++)
         {
             rule.Condition[i] = 0;
         }
 
-        var group = false; /* group indicator */
-        var end = false; /* end condition indicator */
+        bool group = false; /* group indicator */
+        bool end = false; /* end condition indicator */
 
         Span<char> memberChars = stackalloc char[200];
-        var numMember = 0; /* number of member in group */
+        int numMember = 0; /* number of member in group */
 
-        foreach (var cond in ruleText)
+        foreach (char cond in ruleText)
         {
             switch (cond)
             {
@@ -88,7 +88,7 @@ public static class PhoneticUtility
                 if (group)
                 {
                     // turn on chars in member group
-                    for (var j = 0; j < numMember; j++)
+                    for (int j = 0; j < numMember; j++)
                     {
                         int charCode = memberChars[j];
                         rule.Condition[charCode] = rule.Condition[charCode] | (1 << rule.ConditionCount);

@@ -13,7 +13,7 @@ public class Graphics
     /// <summary>
     ///     Measures the size, in pixels, of the text when drawn with the font.
     /// </summary>
-    public SizeF MeasureString(string text, Font font)
+    public static SizeF MeasureString(string text, Font font)
     {
         return ShimHost.TextMeasurer.MeasureText(text, font);
     }

@@ -115,11 +115,11 @@ public sealed partial class CommandLogEntry
             // git executable name the log will display only `NativeGitLogName` alternatively `WslGitLogName` when the git command is run via WSL.
             // All other commands are displayed as is without any special treatment.
 
-            var wslCmd = AppSettings.WslCommand;
-            var wslGitCmd = AppSettings.WslGitCommand;
-            var gitCmd = AppSettings.GitCommand;
+            string wslCmd = AppSettings.WslCommand;
+            string wslGitCmd = AppSettings.WslGitCommand;
+            string gitCmd = AppSettings.GitCommand;
 
-            var duration = Duration is null
+            string duration = Duration is null
                 ? "running"
                 : $"{((TimeSpan)Duration).TotalMilliseconds:0,0} ms";
 
@@ -132,7 +132,7 @@ public sealed partial class CommandLogEntry
                 fileName = WslGitLogName;
                 arguments = GetGitArgumentsWithoutConfiguration(Arguments);
             }
-            else if (FileName.Equals(wslCmd) && Arguments.IndexOf($" {wslGitCmd} ") is int gitIndex && gitIndex >= 0)
+            else if (FileName.Equals(wslCmd) && Arguments.IndexOf($" {wslGitCmd} ") is int gitIndex and >= 0)
             {
                 // WSL git commands set in `FormProcess`
                 // E.g. `FileName` = "wsl". `Arguments` = "<wsl args> git <git args>".
@@ -157,8 +157,8 @@ public sealed partial class CommandLogEntry
                 arguments = Arguments;
             }
 
-            var exit = ExitCode is not null ? $"{ExitCode}" : Exception is not null ? "exc" : string.Empty;
-            var ex = Exception is not null ? $"  {Exception.GetType().Name}: {Exception.Message}" : string.Empty;
+            string exit = ExitCode is not null ? $"{ExitCode}" : Exception is not null ? "exc" : string.Empty;
+            string ex = Exception is not null ? $"  {Exception.GetType().Name}: {Exception.Message}" : string.Empty;
 
             return
                 $"{StartedAt:HH:mm:ss.fff} {duration,9} {ProcessId,7} {(IsOnMainThread ? "UI" : "  ")} {exit,3} {fileName} {arguments}{ex}";
@@ -169,7 +169,7 @@ public sealed partial class CommandLogEntry
     {
         get
         {
-            var quoteFileName = FileName.Contains(' ') && !FileName.StartsWith('"') && !FileName.StartsWith("wsl ");
+            bool quoteFileName = FileName.Contains(' ') && !FileName.StartsWith('"') && !FileName.StartsWith("wsl ");
             return quoteFileName
                 ? $"\"{FileName}\" {Arguments}"
                 : $"{FileName} {Arguments}";
@@ -192,7 +192,7 @@ public sealed partial class CommandLogEntry
                 .AppendLine(Duration is not null ? $"{Duration.Value.TotalMilliseconds:0.###} ms" : "still running");
             s.Append("Exit code:   ").AppendLine(ExitCode is { } exitCode ? ExecutionResult.FormatExitCode(exitCode) :
                 Exception is not null ? $"{Exception}" : "unknown");
-            s.Append("Error:       ").AppendLine(Error is not null ? Error : "not captured");
+            s.Append("Error:       ").AppendLine(Error ?? "not captured");
             s.Append("Call stack:  ")
                 .Append(CallStack is not null ? $"{Environment.NewLine}{CallStack}" : "not captured");
 
@@ -202,18 +202,18 @@ public sealed partial class CommandLogEntry
 
     public string FullLine(string sep)
     {
-        var duration = Duration is null ? "" : $"{((TimeSpan)Duration).TotalMilliseconds:0}";
+        string duration = Duration is null ? "" : $"{((TimeSpan)Duration).TotalMilliseconds:0}";
 
-        var fileName = FileName;
+        string fileName = FileName;
 
         if (fileName.EndsWith("git.exe"))
         {
             fileName = "git";
         }
 
-        var exit = ExitCode is not null ? $"{ExitCode}" : Exception is not null ? "exc" : string.Empty;
-        var ex = Exception is not null ? $"{Environment.NewLine}{Exception}" : string.Empty;
-        var callStack = CallStack is not null ? $"{Environment.NewLine}{CallStack}" : string.Empty;
+        string exit = ExitCode is not null ? $"{ExitCode}" : Exception is not null ? "exc" : string.Empty;
+        string ex = Exception is not null ? $"{Environment.NewLine}{Exception}" : string.Empty;
+        string callStack = CallStack is not null ? $"{Environment.NewLine}{CallStack}" : string.Empty;
 
         return
             $"{StartedAt:O}{sep}{duration}{sep}{ProcessId}{sep}{(IsOnMainThread ? "UI" : "")}{sep}{exit}{sep}{fileName}{sep}{Arguments}{sep}{WorkingDir}{callStack}{ex}";

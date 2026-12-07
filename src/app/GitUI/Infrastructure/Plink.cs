@@ -77,9 +77,9 @@ public sealed class Plink
     {
         host = GetPlinkCompatibleUrl(host);
 
-        var args = $"/k \"\"{AppSettings.Plink}\" -T {host}\"";
+        string args = $"/k \"\"{AppSettings.Plink}\" -T {host}\"";
 
-        using var process = _executable.Start(args, createWindow: true, redirectInput: false,
+        using IProcess process = _executable.Start(args, createWindow: true, redirectInput: false,
             redirectOutput: false, outputEncoding: null);
         return await process.WaitForExitAsync() == 0;
     }

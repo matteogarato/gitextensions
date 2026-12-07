@@ -4,7 +4,6 @@ using GitCommands.Git;
 using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitUI.ScriptsEngine;
 using ResourceManager;
@@ -134,7 +133,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
 
     public DialogResult DoDefaultActionOrShow(IWin32Window? owner)
     {
-        var localBranchSelected = !string.IsNullOrWhiteSpace(Branches.Text) && !Remotebranch.Checked;
+        bool localBranchSelected = !string.IsNullOrWhiteSpace(Branches.Text) && !Remotebranch.Checked;
         if (!AppSettings.AlwaysShowCheckoutBranchDlg && localBranchSelected &&
             (!HasUncommittedChanges || AppSettings.UseDefaultCheckoutBranchAction))
         {
@@ -160,9 +159,9 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
         Width = tlpnlMain.PreferredSize.Width + 50;
 
         int height;
-        for (var i = 0; i < controls1.Length; i++)
+        for (int i = 0; i < controls1.Length; i++)
         {
-            var margin = controls1[i].Margin;
+            Padding margin = controls1[i].Margin;
             height = controls1[i].Height + margin.Top + margin.Bottom;
             _controls.Add(controls1[i], height);
 
@@ -185,7 +184,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
 
         if (_containObjectIds is null)
         {
-            var branches = LocalBranch.Checked ? GetLocalBranches() : GetRemoteBranches();
+            IEnumerable<IGitRef> branches = LocalBranch.Checked ? GetLocalBranches() : GetRemoteBranches();
 
             branchNames = branches.Select(b => b.Name);
         }
@@ -210,7 +209,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
             HashSet<string> result = [];
             if (_containObjectIds.Count > 0)
             {
-                var branches = Module.GetAllBranchesWhichContainGivenCommit(_containObjectIds[0],
+                IEnumerable<string> branches = Module.GetAllBranchesWhichContainGivenCommit(_containObjectIds[0],
                         LocalBranch.Checked,
                         !LocalBranch.Checked,
                         default)
@@ -219,10 +218,10 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
                 result.UnionWith(branches);
             }
 
-            for (var index = 1; index < _containObjectIds.Count; index++)
+            for (int index = 1; index < _containObjectIds.Count; index++)
             {
-                var containObjectId = _containObjectIds[index];
-                var branches =
+                ObjectId containObjectId = _containObjectIds[index];
+                IEnumerable<string> branches =
                     Module.GetAllBranchesWhichContainGivenCommit(containObjectId,
                             LocalBranch.Checked,
                             !LocalBranch.Checked,
@@ -251,10 +250,10 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
         // if the user hits [Enter] at any point, we need to trigger txtCustomBranchName Leave event
         Ok.Focus();
 
-        var branchName = Branches.Text.Trim();
-        var isRemote = Remotebranch.Checked;
+        string branchName = Branches.Text.Trim();
+        bool isRemote = Remotebranch.Checked;
         string? newBranchName = null;
-        var newBranchMode = CheckoutNewBranchMode.DontCreate;
+        CheckoutNewBranchMode newBranchMode = CheckoutNewBranchMode.DontCreate;
 
         if (isRemote)
         {
@@ -279,21 +278,21 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
             }
             else if (rbResetBranch.Checked)
             {
-                var localBranchRef = GetLocalBranchRef(_localBranchName);
-                var remoteBranchRef = GetRemoteBranchRef(branchName);
+                IGitRef? localBranchRef = GetLocalBranchRef(_localBranchName);
+                IGitRef? remoteBranchRef = GetRemoteBranchRef(branchName);
                 if (localBranchRef is not null && remoteBranchRef is not null && !localBranchRef.ObjectId.IsZero &&
                     !remoteBranchRef.ObjectId.IsZero)
                 {
-                    var mergeBaseId = Module.GetMergeBase(localBranchRef.ObjectId, remoteBranchRef.ObjectId);
-                    var isResetFastForward = localBranchRef.ObjectId == mergeBaseId;
+                    ObjectId mergeBaseId = Module.GetMergeBase(localBranchRef.ObjectId, remoteBranchRef.ObjectId);
+                    bool isResetFastForward = localBranchRef.ObjectId == mergeBaseId;
 
                     if (!isResetFastForward)
                     {
-                        var mergeBaseText = mergeBaseId.IsZero
+                        string mergeBaseText = mergeBaseId.IsZero
                             ? "merge base"
                             : mergeBaseId.ToShortString();
 
-                        var warningMessage = string.Format(_resetNonFastForwardBranch.Text, _localBranchName,
+                        string warningMessage = string.Format(_resetNonFastForwardBranch.Text, _localBranchName,
                             mergeBaseText);
 
                         if (MessageBoxes.Show(this, warningMessage, _resetCaption.Text, MessageBoxButtons.YesNo,
@@ -314,7 +313,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
             }
         }
 
-        var localChanges = ChangesMode;
+        LocalChangesAction localChanges = ChangesMode;
         if (localChanges != LocalChangesAction.Reset && chkSetLocalChangesActionAsDefault.Checked)
         {
             AppSettings.CheckoutBranchAction = localChanges;
@@ -325,7 +324,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
             localChanges = LocalChangesAction.DontChange;
         }
 
-        var stash = false;
+        bool stash = false;
         if (localChanges == LocalChangesAction.Stash)
         {
             if (_isDirtyDir is null && Visible)
@@ -340,9 +339,9 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
             }
         }
 
-        var originalId = Module.GetCurrentCheckout();
+        ObjectId originalId = Module.GetCurrentCheckout();
 
-        var success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforeCheckout, this);
+        bool success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforeCheckout, this);
         if (!success)
         {
             return DialogResult.Cancel;
@@ -353,7 +352,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
         {
             if (stash)
             {
-                var messageBoxResult = AppSettings.AutoPopStashAfterCheckoutBranch;
+                bool? messageBoxResult = AppSettings.AutoPopStashAfterCheckoutBranch;
                 if (messageBoxResult is null)
                 {
                     TaskDialogPage page = new()
@@ -368,7 +367,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
                         SizeToContent = true
                     };
 
-                    var answer = TaskDialog.ShowDialog(Handle, page);
+                    TaskDialogButton answer = TaskDialog.ShowDialog(Handle, page);
                     messageBoxResult = answer == TaskDialogButton.Yes;
 
                     // Dismissing the dialog is not an answer, so it must not be remembered as one
@@ -384,7 +383,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
                 }
             }
 
-            var currentId = Module.GetCurrentCheckout();
+            ObjectId currentId = Module.GetCurrentCheckout();
 
             if (originalId != currentId)
             {
@@ -442,7 +441,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
     {
         lbChanges.Text = "";
 
-        var branch = Branches.Text;
+        string branch = Branches.Text;
         if (string.IsNullOrWhiteSpace(branch) || !Remotebranch.Checked)
         {
             _remoteName = string.Empty;
@@ -453,9 +452,9 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
         {
             _remoteName = GitRefName.GetRemoteName(branch, Module.GetRemoteNames());
             _localBranchName = Module.GetLocalTrackingBranchName(_remoteName, branch) ?? "";
-            var remoteBranchName = _remoteName.Length > 0 ? branch[(_remoteName.Length + 1)..] : branch;
+            string remoteBranchName = _remoteName.Length > 0 ? branch[(_remoteName.Length + 1)..] : branch;
             _newLocalBranchName = string.Concat(_remoteName, "_", remoteBranchName);
-            var i = 2;
+            int i = 2;
             while (LocalBranchExists(_newLocalBranchName))
             {
                 _newLocalBranchName = string.Concat(_remoteName, "_", _localBranchName, "_", i.ToString());
@@ -463,7 +462,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
             }
         }
 
-        var existsLocalBranch = LocalBranchExists(_localBranchName);
+        bool existsLocalBranch = LocalBranchExists(_localBranchName);
 
         rbResetBranch.Text = existsLocalBranch ? _rbResetBranchDefaultText : _createBranch.Text;
         branchName.Text = "'" + _localBranchName + "'";
@@ -478,9 +477,9 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
             ThreadHelper.FileAndForget(async () =>
             {
                 // not applicable if there is no checkout yet
-                var aheadBehindInfo = "";
+                string aheadBehindInfo = "";
 
-                var currentCheckout = Module.GetCurrentCheckout();
+                ObjectId currentCheckout = Module.GetCurrentCheckout();
                 if (!currentCheckout.IsZero)
                 {
                     aheadBehindInfo = Module.GetCommitCountString(currentCheckout, branch);
@@ -524,7 +523,7 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
         tlpnlMain.RowStyles[2].Height = Remotebranch.Checked ? _controls[tlpnlRemoteOptions] : 0;
         tlpnlMain.Height = _controls.Select(c => c.Key.Visible ? c.Value : 0).Sum() + tlpnlMain.Padding.Top +
                            tlpnlMain.Padding.Bottom;
-        var height = ControlsPanel.Height + MainPanel.Padding.Top + MainPanel.Padding.Bottom
+        int height = ControlsPanel.Height + MainPanel.Padding.Top + MainPanel.Padding.Bottom
                      + tlpnlMain.Height + tlpnlMain.Margin.Top + tlpnlMain.Margin.Bottom + DpiUtil.Scale(30);
 
         MinimumSize = new Size(tlpnlMain.PreferredSize.Width + DpiUtil.Scale(70), height);
@@ -549,8 +548,8 @@ public partial class FormCheckoutBranch : GitExtensionsDialog
             return;
         }
 
-        var caretPosition = txtCustomBranchName.SelectionStart;
-        var normalisedBranchName = _branchNameNormaliser.Normalise(txtCustomBranchName.Text, _gitBranchNameOptions);
+        int caretPosition = txtCustomBranchName.SelectionStart;
+        string normalisedBranchName = _branchNameNormaliser.Normalise(txtCustomBranchName.Text, _gitBranchNameOptions);
         txtCustomBranchName.Text = normalisedBranchName;
         txtCustomBranchName.SelectionStart = caretPosition;
     }

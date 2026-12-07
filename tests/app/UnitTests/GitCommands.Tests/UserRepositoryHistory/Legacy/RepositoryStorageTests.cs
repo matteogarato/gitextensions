@@ -24,7 +24,7 @@ public class RepositoryStorageTests
     {
         AppSettings.SetString("repositories", setting!);
         RepositoryStorage repositoryStorage = new();
-        var repositories = repositoryStorage.Load();
+        IReadOnlyList<RepositoryCategory> repositories = repositoryStorage.Load();
 
         repositories.Should().BeEmpty();
     }
@@ -35,7 +35,7 @@ public class RepositoryStorageTests
         AppSettings.SetString("repositories", "repo");
         _repositoryCategorySerialiser.Deserialize(Arg.Any<string>()).Returns(x => null);
 
-        var repositories = _repositoryStorage.Load();
+        IReadOnlyList<RepositoryCategory> repositories = _repositoryStorage.Load();
 
         repositories.Should().BeEmpty();
     }
@@ -77,7 +77,7 @@ public class RepositoryStorageTests
         ];
         _repositoryCategorySerialiser.Deserialize(Arg.Any<string>()).Returns(x => history);
 
-        var repositories = _repositoryStorage.Load();
+        IReadOnlyList<RepositoryCategory> repositories = _repositoryStorage.Load();
 
         repositories.Should().BeSameAs(history);
     }

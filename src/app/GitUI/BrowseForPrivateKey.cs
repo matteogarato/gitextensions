@@ -12,7 +12,7 @@ public static class BrowseForPrivateKey
     /// </summary>
     public static string? BrowseAndLoad(IWin32Window parent)
     {
-        var sshKeyFile = Browse(parent);
+        string? sshKeyFile = Browse(parent);
         if (!string.IsNullOrEmpty(sshKeyFile))
         {
             if (PuttyHelpers.StartPageantIfConfigured(() => sshKeyFile))

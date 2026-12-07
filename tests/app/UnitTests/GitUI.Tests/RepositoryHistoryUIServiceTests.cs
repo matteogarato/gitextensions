@@ -46,7 +46,7 @@ public sealed class RepositoryHistoryUiServiceTests
 
         _service.GetTestAccessor().AddRecentRepositories(containerMenu, repository, caption, 1);
 
-        var item = (ToolStripMenuItem)containerMenu.DropDownItems[0];
+        ToolStripMenuItem item = (ToolStripMenuItem)containerMenu.DropDownItems[0];
         item.Text.Should().Be($"&1: {caption}");
         item.DisplayStyle.Should().Be(ToolStripItemDisplayStyle.ImageAndText);
         item.ToolTipText.Should().BeEmpty();
@@ -70,7 +70,7 @@ public sealed class RepositoryHistoryUiServiceTests
 
         _service.GetTestAccessor().AddRecentRepositories(containerMenu, repository, caption, 1);
 
-        var item = (ToolStripMenuItem)containerMenu.DropDownItems[0];
+        ToolStripMenuItem item = (ToolStripMenuItem)containerMenu.DropDownItems[0];
         if (string.IsNullOrWhiteSpace(branch))
         {
             item.ShortcutKeyDisplayString.Should().BeNullOrEmpty();
@@ -92,7 +92,7 @@ public sealed class RepositoryHistoryUiServiceTests
 
         _service.GetTestAccessor().AddRecentRepositories(containerMenu, repository, caption, 1);
 
-        var item = (ToolStripMenuItem)containerMenu.DropDownItems[0];
+        ToolStripMenuItem item = (ToolStripMenuItem)containerMenu.DropDownItems[0];
         item.PerformClick();
 
         _invalidRepositoryRemover.Received(1).ShowDeleteInvalidRepositoryDialog(path);

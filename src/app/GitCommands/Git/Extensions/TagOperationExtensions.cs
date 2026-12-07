@@ -6,16 +6,11 @@ public static class TagOperationExtensions
 {
     public static bool CanProvideMessage(this TagOperation operation)
     {
-        switch (operation)
+        return operation switch
         {
-            case TagOperation.Lightweight:
-                return false;
-            case TagOperation.Annotate:
-            case TagOperation.SignWithDefaultKey:
-            case TagOperation.SignWithSpecificKey:
-                return true;
-            default:
-                throw new NotSupportedException($"Invalid tag operation: {operation}");
-        }
+            TagOperation.Lightweight => false,
+            TagOperation.Annotate or TagOperation.SignWithDefaultKey or TagOperation.SignWithSpecificKey => true,
+            _ => throw new NotSupportedException($"Invalid tag operation: {operation}")
+        };
     }
 }

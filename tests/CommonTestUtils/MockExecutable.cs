@@ -17,17 +17,17 @@ public sealed class MockExecutable : IExecutable
     private readonly List<MockProcess> _processes = [];
     private int _nextCommandId;
 
-    string IExecutable.Command
+    public string Command
     {
         get => "mock-git.exe";
     }
 
-    string IExecutable.WorkingDir
+    public string WorkingDir
     {
         get => ".";
     }
 
-    string IExecutable.PrefixArguments
+    public string PrefixArguments
     {
         get => "";
     }
@@ -45,8 +45,8 @@ public sealed class MockExecutable : IExecutable
         Debug.WriteLine($"mock-git {arguments}");
 
         if (_outputStackByArguments.TryRemove(arguments,
-                out var queue) &&
-            queue.TryPop(out var item))
+                out ConcurrentStack<(string output, int? exitCode, string? error)>? queue) &&
+            queue.TryPop(out (string output, int? exitCode, string? error) item))
         {
             if (queue.IsEmpty)
             {
@@ -71,7 +71,7 @@ public sealed class MockExecutable : IExecutable
 
     public IDisposable StageOutput(string arguments, string output, int? exitCode = 0, string? error = null)
     {
-        var stack = _outputStackByArguments.GetOrAdd(
+        ConcurrentStack<(string output, int? exitCode, string? error)> stack = _outputStackByArguments.GetOrAdd(
             arguments,
             args => new ConcurrentStack<(string output, int? exitCode, string? error)>());
 
@@ -80,8 +80,8 @@ public sealed class MockExecutable : IExecutable
         return new DelegateDisposable(() =>
         {
             if (_outputStackByArguments.TryGetValue(arguments,
-                    out var queue) &&
-                queue.TryPeek(out var item) &&
+                    out ConcurrentStack<(string output, int? exitCode, string? error)>? queue) &&
+                queue.TryPeek(out (string output, int? exitCode, string? error) item) &&
                 output == item.output && error == item.error)
             {
                 throw new XunitException(
@@ -92,19 +92,19 @@ public sealed class MockExecutable : IExecutable
 
     public IDisposable StageCommand(string arguments)
     {
-        var id = Interlocked.Increment(ref _nextCommandId);
+        int id = Interlocked.Increment(ref _nextCommandId);
         _commandArgumentsSet[arguments] = id;
 
         return new DelegateDisposable(() =>
         {
-            if (_commandArgumentsSet.TryGetValue(arguments, out var storedId) && storedId != id)
+            if (_commandArgumentsSet.TryGetValue(arguments, out int storedId) && storedId != id)
             {
                 throw new XunitException($"Staged command should have been consumed.\nArguments: {arguments}");
             }
         });
     }
 
-    public bool Exists()
+    public static bool Exists()
     {
         return true;
     }
@@ -114,7 +114,7 @@ public sealed class MockExecutable : IExecutable
         _outputStackByArguments.Should().BeEmpty("All staged output should have been consumed.");
         _commandArgumentsSet.Should().BeEmpty("All staged output should have been consumed.");
 
-        foreach (var process in _processes)
+        foreach (MockProcess process in _processes)
         {
             process.Verify();
         }
@@ -144,11 +144,11 @@ public sealed class MockExecutable : IExecutable
         public StreamReader StandardOutput { get; }
         public string StandardError { get; }
 
-        void IProcess.Kill(bool entireProcessTree)
+        public void Kill(bool entireProcessTree)
         {
         }
 
-        int IProcess.WaitForExit()
+        public int WaitForExit()
         {
             return ThreadHelper.JoinableTaskFactory.Run(WaitForExitAsync);
         }
@@ -161,22 +161,22 @@ public sealed class MockExecutable : IExecutable
             }
 
             using CancellationTokenSource cts = new();
-            var ct = cts.Token;
+            CancellationToken ct = cts.Token;
             ThreadHelper.JoinableTaskFactory.RunAsync(() => cts.CancelAsync());
             return Task.FromCanceled<int>(ct);
         }
 
-        Task<int> IProcess.WaitForExitAsync(CancellationToken token)
+        public Task<int> WaitForExitAsync(CancellationToken token)
         {
             return Task.FromResult(_exitCode ?? 0);
         }
 
-        void IProcess.WaitForInputIdle()
+        public void WaitForInputIdle()
         {
             // TODO implement if needed
         }
 
-        void IDisposable.Dispose()
+        public void Dispose()
         {
             // TODO implement if needed
         }
@@ -198,7 +198,7 @@ public sealed class MockExecutable : IExecutable
 
     private sealed class DelegateDisposable(Action disposeAction) : IDisposable
     {
-        void IDisposable.Dispose()
+        public void Dispose()
         {
             disposeAction();
         }

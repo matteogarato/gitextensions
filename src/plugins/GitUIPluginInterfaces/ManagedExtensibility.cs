@@ -32,10 +32,10 @@ public static class ManagedExtensibility
 
     private static Lazy<ExportProvider> GetOrCreateLazyExportProvider(string? applicationDataFolder)
     {
-        var lazyExportProvider = Volatile.Read(ref _exportProvider);
+        Lazy<ExportProvider>? lazyExportProvider = Volatile.Read(ref _exportProvider);
         if (lazyExportProvider is null)
         {
-            var capturedApplicationDataFolder = applicationDataFolder;
+            string? capturedApplicationDataFolder = applicationDataFolder;
             Lazy<ExportProvider> newLazyExportProvider = new(() => CreateExportProvider(capturedApplicationDataFolder),
                 LazyThreadSafetyMode.ExecutionAndPublication);
             lazyExportProvider = Interlocked.CompareExchange(ref _exportProvider, newLazyExportProvider, null) ??
@@ -47,24 +47,24 @@ public static class ManagedExtensibility
 
     private static ExportProvider CreateExportProvider(string? applicationDataFolder)
     {
-        var stopwatch = Stopwatch.StartNew();
+        Stopwatch stopwatch = Stopwatch.StartNew();
 
-        var defaultPluginsPath = Path.Join(new FileInfo(Application.ExecutablePath).Directory!.FullName, "Plugins");
-        var userPluginsPath = UserPluginsPath;
+        string defaultPluginsPath = Path.Join(new FileInfo(Application.ExecutablePath).Directory!.FullName, "Plugins");
+        string? userPluginsPath = UserPluginsPath;
 
         // The plugins that are bundled up with the app must follow this naming convention: GitExtensions.Plugins.*.dll
-        var pluginFiles = PluginsPathScanner.GetFiles(defaultPluginsPath)
+        IEnumerable<FileInfo> pluginFiles = PluginsPathScanner.GetFiles(defaultPluginsPath)
             .Where(f => f.Name.StartsWith("GitExtensions.Plugins."));
 
         // Custom plugins must follow this naming convention: GitExtensions.*.dll
-        var userPluginFiles =
+        IEnumerable<FileInfo> userPluginFiles =
             PluginsPathScanner.GetFiles(userPluginsPath).Where(f => f.Name.StartsWith("GitExtensions."));
 
-        var cacheFile = Path.Combine(applicationDataFolder ?? "ignored", "Plugins", "composition.cache");
+        string cacheFile = Path.Combine(applicationDataFolder ?? "ignored", "Plugins", "composition.cache");
         IExportProviderFactory exportProviderFactory;
         if (applicationDataFolder is not null && File.Exists(cacheFile))
         {
-            using var cacheStream = File.OpenRead(cacheFile);
+            using FileStream cacheStream = File.OpenRead(cacheFile);
             exportProviderFactory = ThreadHelper.JoinableTaskFactory.Run(() =>
                 new CachedComposition().LoadExportProviderFactoryAsync(cacheStream, Resolver.DefaultInstance));
         }
@@ -77,16 +77,16 @@ public static class ManagedExtensibility
                     .WhereNotNull()
             ];
 
-            var discovery = PartDiscovery.Combine(
+            PartDiscovery discovery = PartDiscovery.Combine(
                 new AttributedPartDiscoveryV1(Resolver.DefaultInstance),
                 new AttributedPartDiscovery(Resolver.DefaultInstance, true));
-            var parts = ThreadHelper.JoinableTaskFactory.Run(() => discovery.CreatePartsAsync(assemblies));
-            var catalog = ComposableCatalog.Create(Resolver.DefaultInstance)
+            DiscoveredParts parts = ThreadHelper.JoinableTaskFactory.Run(() => discovery.CreatePartsAsync(assemblies));
+            ComposableCatalog catalog = ComposableCatalog.Create(Resolver.DefaultInstance)
                 .AddCatalog(_aggregateCatalog!)
                 .AddParts(parts);
 
-            var configuration = CompositionConfiguration.Create(catalog.WithCompositionService());
-            var runtimeComposition = RuntimeComposition.CreateRuntimeComposition(configuration);
+            CompositionConfiguration configuration = CompositionConfiguration.Create(catalog.WithCompositionService());
+            RuntimeComposition runtimeComposition = RuntimeComposition.CreateRuntimeComposition(configuration);
             if (applicationDataFolder is not null)
             {
 #if false // Composition caching currently disabled
@@ -105,7 +105,7 @@ public static class ManagedExtensibility
         {
             try
             {
-                var assembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(file.FullName);
+                Assembly assembly = AssemblyLoadContext.Default.LoadFromAssemblyPath(file.FullName);
 
                 // Eagerly validate that all types in the assembly can be resolved.
                 // Outdated plugins targeting an incompatible interface version succeed
@@ -131,13 +131,13 @@ public static class ManagedExtensibility
         DiscoveredParts? parts = null;
         if (assemblies is not null && assemblies.Count > 0)
         {
-            var discovery = PartDiscovery.Combine(
+            PartDiscovery discovery = PartDiscovery.Combine(
                 new AttributedPartDiscoveryV1(Resolver.DefaultInstance),
                 new AttributedPartDiscovery(Resolver.DefaultInstance, true));
             parts = ThreadHelper.JoinableTaskFactory.Run(() => discovery.CreatePartsAsync(assemblies));
         }
 
-        var catalog = ComposableCatalog.Create(Resolver.DefaultInstance);
+        ComposableCatalog catalog = ComposableCatalog.Create(Resolver.DefaultInstance);
 
         if (parts is not null)
         {
@@ -179,16 +179,16 @@ public static class ManagedExtensibility
                 return null;
             }
 
-            var fullName = Directory.GetParent(args.RequestingAssembly.Location)?.FullName;
+            string? fullName = Directory.GetParent(args.RequestingAssembly.Location)?.FullName;
             if (fullName is null)
             {
                 return null;
             }
 
-            var dll = Directory.GetFiles(fullName)
+            string? dll = Directory.GetFiles(fullName)
                 .FirstOrDefault(f =>
                 {
-                    var fileDescription = FileVersionInfo.GetVersionInfo(f).FileDescription;
+                    string? fileDescription = FileVersionInfo.GetVersionInfo(f).FileDescription;
 
                     return fileDescription is not null && args.Name.StartsWith(fileDescription);
                 });

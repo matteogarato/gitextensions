@@ -13,9 +13,9 @@ public sealed class GitRevisionExternalLinksParser(
     IExternalLinkRevisionParser externalLinkRevisionParser)
     : IGitRevisionExternalLinksParser
 {
-    IEnumerable<ExternalLink> IGitRevisionExternalLinksParser.Parse(GitRevision revision, DistributedSettings settings)
+    public IEnumerable<ExternalLink> Parse(GitRevision revision, DistributedSettings settings)
     {
-        var definitions = effectiveLinkDefinitionsProvider.Get(settings);
+        IReadOnlyList<ExternalLinkDefinition> definitions = effectiveLinkDefinitionsProvider.Get(settings);
         return definitions.Where(definition => definition.Enabled)
             .SelectMany(definition => externalLinkRevisionParser.Parse(revision, definition));
     }

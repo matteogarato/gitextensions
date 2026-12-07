@@ -8,7 +8,7 @@ public class FindLargeFilesFormTests
     [Fact]
     public async Task GenerateCommand_without_deletions_should_return_expected()
     {
-        var original = AppSettings.GitCommandValue;
+        string original = AppSettings.GitCommandValue;
         try
         {
             AppSettings.GitCommandValue = @"C:\Program Files\Git\bin\git.exe";
@@ -23,7 +23,7 @@ public class FindLargeFilesFormTests
     [Fact]
     public async Task GenerateCommand_with_deletions_should_return_expected()
     {
-        var original = AppSettings.GitCommandValue;
+        string original = AppSettings.GitCommandValue;
         try
         {
             AppSettings.GitCommandValue = @"C:\Program Files\Git\bin\git.exe";

@@ -108,7 +108,8 @@
         <Grid Margin="8,0,8,8">
             <Grid x:Name="repositoryWorkspace" ColumnDefinitions="240,4,*">
                 <leftpanel:RepoObjectsTree x:Name="repoObjectsTree" Grid.Column="0" />
-                <GridSplitter x:Name="leftPanelSplitter" Grid.Column="1" Background="Transparent" ResizeDirection="Columns" />
+                <GridSplitter x:Name="leftPanelSplitter" Grid.Column="1" Background="Transparent"
+                              ResizeDirection="Columns" />
                 <Grid x:Name="revisionWorkspace" Grid.Column="2" RowDefinitions="3*,4,2*">
                     <revisionGrid:RevisionGridControl x:Name="RevisionGrid" Grid.Row="0" />
                     <GridSplitter x:Name="detailsSplitter" Grid.Row="1" Background="Transparent" ResizeDirection="Rows" />

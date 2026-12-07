@@ -1,7 +1,7 @@
 ﻿using System.Diagnostics;
 using GitCommands.Settings;
 using GitExtUtils.GitUI.Theming;
-using ICSharpCode.TextEditor.Document;
+using ICSharpCode.TextEditor.Document.HighlightingStrategy;
 
 namespace GitUI.Theming;
 
@@ -22,7 +22,7 @@ public static class ThemeModule
 
     private static void UpdateEditorSettings()
     {
-        var strategy = HighlightingManager.Manager.DefaultHighlighting;
+        DefaultHighlightingStrategy strategy = HighlightingManager.Manager.DefaultHighlighting;
         strategy.SetColorFor("Default",
             new HighlightColor(SystemColors.WindowText, AppColor.EditorBackground.GetThemeColor(), false, false,
                 false));
@@ -60,7 +60,7 @@ public static class ThemeModule
             return ThemeSettings.Default;
         }
 
-        var themeId = AppSettings.ThemeId;
+        ThemeId themeId = AppSettings.ThemeId;
         if (string.IsNullOrEmpty(themeId.Name))
         {
             // Migrate from default invariant/light to Windows default color mode
@@ -68,7 +68,7 @@ public static class ThemeModule
             AppSettings.ThemeId = themeId;
         }
 
-        var systemVisualStyle = AppSettings.UseSystemVisualStyle;
+        bool systemVisualStyle = AppSettings.UseSystemVisualStyle;
         if (themeId == ThemeId.WindowsAppColorModeId)
         {
             // fix systemVisualStyle for WindowsAppColorModeId mode (always for DefaultLight)
@@ -77,7 +77,7 @@ public static class ThemeModule
             systemVisualStyle = themeId == ThemeId.DefaultLight;
         }
 
-        var variations = AppSettings.ThemeVariations;
+        string[] variations = AppSettings.ThemeVariations;
         if (themeId == ThemeId.DefaultLight)
         {
             // default/invariant/light theme

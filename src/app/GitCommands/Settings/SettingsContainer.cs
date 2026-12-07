@@ -37,7 +37,7 @@ public class SettingsContainer<TLowerPriority, TCache>(TLowerPriority? lowerPrio
 
     public override string? GetValue(string name)
     {
-        TryGetValue(name, out var value);
+        TryGetValue(name, out string? value);
         return value;
     }
 

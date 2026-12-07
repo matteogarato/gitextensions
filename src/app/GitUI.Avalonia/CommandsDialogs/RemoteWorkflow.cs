@@ -1,4 +1,3 @@
-using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 
@@ -17,13 +16,13 @@ public static class RemoteWorkflow
     /// </summary>
     public static string? ResolveRemote(IGitModule module)
     {
-        var current = module.GetCurrentRemote();
+        string current = module.GetCurrentRemote();
         if (!string.IsNullOrWhiteSpace(current))
         {
             return current;
         }
 
-        var remotes = module.GetRemoteNames();
+        IReadOnlyList<string> remotes = module.GetRemoteNames();
         if (remotes.Contains(_defaultRemoteName, StringComparer.Ordinal))
         {
             return _defaultRemoteName;
@@ -60,8 +59,8 @@ public static class RemoteWorkflow
     /// </summary>
     public static ArgumentString BuildPush(IGitModule module, string remote, ForcePushOptions force)
     {
-        var branch = module.GetSelectedBranch(true);
-        var track = string.IsNullOrWhiteSpace(module.GetCurrentRemote());
+        string branch = module.GetSelectedBranch(true);
+        bool track = string.IsNullOrWhiteSpace(module.GetCurrentRemote());
         return Commands.Push(remote, branch, null, force, track, 0);
     }
 
@@ -70,7 +69,7 @@ public static class RemoteWorkflow
     /// </summary>
     public static ArgumentString BuildPull(IGitModule module, PullOptions options)
     {
-        var remoteBranch = string.IsNullOrWhiteSpace(options.RemoteBranch) ? null : options.RemoteBranch.Trim();
+        string? remoteBranch = string.IsNullOrWhiteSpace(options.RemoteBranch) ? null : options.RemoteBranch.Trim();
         bool? fetchTags = options.Tags switch
         {
             PullTagsMode.All => true,
@@ -83,7 +82,7 @@ public static class RemoteWorkflow
             return module.FetchCmd(options.Remote, remoteBranch, null, fetchTags, options.Unshallow, options.Prune);
         }
 
-        var pull = module.PullCmd(options.Remote, remoteBranch, options.Mode == PullMode.Rebase, fetchTags,
+        ArgumentString pull = module.PullCmd(options.Remote, remoteBranch, options.Mode == PullMode.Rebase, fetchTags,
             options.Unshallow);
         if (!options.AutoStash)
         {
@@ -92,8 +91,8 @@ public static class RemoteWorkflow
 
         // The shared builder cannot add this flag, and git only accepts it after the verb; the leading -c options never contain that token.
         const string pullVerb = "pull ";
-        var arguments = pull.ToString();
-        var index = arguments.IndexOf(pullVerb, StringComparison.Ordinal);
+        string arguments = pull.ToString();
+        int index = arguments.IndexOf(pullVerb, StringComparison.Ordinal);
         return index < 0 ? pull : arguments.Insert(index + pullVerb.Length, "--autostash ");
     }
 
@@ -110,8 +109,8 @@ public static class RemoteWorkflow
             case PushScope.Tags:
                 return Commands.PushTag(options.Remote, "", true, options.Force);
             default:
-                var branch = module.GetSelectedBranch(true);
-                var remoteBranch = string.IsNullOrWhiteSpace(options.RemoteBranch)
+                string branch = module.GetSelectedBranch(true);
+                string? remoteBranch = string.IsNullOrWhiteSpace(options.RemoteBranch)
                     ? null
                     : options.RemoteBranch.Trim();
                 return Commands.Push(options.Remote, branch, remoteBranch, options.Force, options.TrackUpstream,

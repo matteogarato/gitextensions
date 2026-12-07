@@ -16,7 +16,7 @@ public sealed class GitModuleTests : IDisposable
         Console.WriteLine("Repo path: " + _gitModule.WorkingDir);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         DisposeTest();
     }
@@ -30,20 +30,20 @@ public sealed class GitModuleTests : IDisposable
     public void GetCommitCount_Should_manage_ambiguous_argument()
     {
         const string ambiguousName = "script";
-        var initialCommit = CreateCommitWithAmbiguousFolder("commit1");
+        CommitData initialCommit = CreateCommitWithAmbiguousFolder("commit1");
         CreateCommitWithAmbiguousFolder("commit2");
-        var tipOfMainBranchCommit = CreateCommitWithAmbiguousFolder("commit3");
+        CommitData tipOfMainBranchCommit = CreateCommitWithAmbiguousFolder("commit3");
 
         // Create a branch with same name than a folder inside repo
         _refRepo.CreateBranch(ambiguousName, tipOfMainBranchCommit.Hash);
 
-        var exitCode = _gitModule.GetCommitCount(initialCommit.Hash, ambiguousName);
+        int? exitCode = _gitModule.GetCommitCount(initialCommit.Hash, ambiguousName);
 
         exitCode.Should().Be(0);
 
         CommitData CreateCommitWithAmbiguousFolder(string commitMessage)
         {
-            var hash = _refRepo.CreateCommitRelative(ambiguousName, "main_file.txt", commitMessage, commitMessage);
+            string hash = _refRepo.CreateCommitRelative(ambiguousName, "main_file.txt", commitMessage, commitMessage);
             return new CommitData(hash, commitMessage, $"{hash} {commitMessage}", ObjectId.Parse(hash));
         }
     }

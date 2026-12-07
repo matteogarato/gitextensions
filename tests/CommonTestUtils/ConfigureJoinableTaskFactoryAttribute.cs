@@ -73,7 +73,7 @@ public sealed class ConfigureJoinableTaskFactoryAttribute : BeforeAfterTestAttri
                 catch (OperationCanceledException) when (cts.IsCancellationRequested)
                 {
                     if (int.TryParse(Environment.GetEnvironmentVariable("GE_TEST_SLEEP_SECONDS_ON_HANG"),
-                            out var sleepSeconds) && sleepSeconds > 0)
+                            out int sleepSeconds) && sleepSeconds > 0)
                     {
                         Thread.Sleep(TimeSpan.FromSeconds(sleepSeconds));
                     }
@@ -228,14 +228,14 @@ public sealed class ConfigureJoinableTaskFactoryAttribute : BeforeAfterTestAttri
             output.AppendLine();
             output.AppendLine($"HANG DETECTED: guid {hangId}");
 
-            var report = ((IHangReportContributor)Context).GetHangReport();
+            HangReportContribution report = ((IHangReportContributor)Context).GetHangReport();
             if (report.ContentName!.EndsWith("dgml", StringComparison.InvariantCultureIgnoreCase))
             {
                 try
                 {
-                    var assemblyLocation = Assembly.GetExecutingAssembly().Location;
-                    var reportLocation = Path.GetDirectoryName(assemblyLocation);
-                    var reportFileName = Path.Combine(reportLocation!, $"{hangId}.dgml");
+                    string assemblyLocation = Assembly.GetExecutingAssembly().Location;
+                    string? reportLocation = Path.GetDirectoryName(assemblyLocation);
+                    string reportFileName = Path.Combine(reportLocation!, $"{hangId}.dgml");
 
                     File.WriteAllText(reportFileName, report.Content);
                     output.AppendLine($"HANG report: {reportFileName}");

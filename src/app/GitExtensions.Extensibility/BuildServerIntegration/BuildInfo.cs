@@ -17,14 +17,15 @@ public class BuildInfo
 
     public string StatusSymbol
     {
-        get => Status switch
-        {
-            BuildStatus.Success => "✔",
-            BuildStatus.Failure => "❌",
-            BuildStatus.InProgress => "▶️",
-            BuildStatus.Stopped => "⏹️",
-            BuildStatus.Unstable => "❗",
-            _ => "❓"
-        };
+        get =>
+            Status switch
+            {
+                BuildStatus.Success => "✔",
+                BuildStatus.Failure => "❌",
+                BuildStatus.InProgress => "▶️",
+                BuildStatus.Stopped => "⏹️",
+                BuildStatus.Unstable => "❗",
+                _ => "❓"
+            };
     }
 }

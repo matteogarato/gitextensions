@@ -12,12 +12,12 @@ internal sealed class TagTree(TreeNode treeNode, IGitUiCommandsSource uiCommands
         Nodes nodes = new(this);
         Dictionary<string, BaseRevisionNode> pathToNodes = [];
 
-        foreach (var tag in tags)
+        foreach (IGitRef tag in tags)
         {
             token.ThrowIfCancellationRequested();
 
             TagNode tagNode = new(this, tag.ObjectId, tag.Name, true);
-            var parent =
+            BaseRevisionNode? parent =
                 tagNode.CreateRootNode(pathToNodes, (tree, parentPath) => new BasePathNode(tree, parentPath));
 
             if (parent is not null)

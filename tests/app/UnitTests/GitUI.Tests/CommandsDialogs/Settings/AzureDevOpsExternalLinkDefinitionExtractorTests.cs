@@ -12,13 +12,13 @@ public class AzureDevOpsExternalLinkDefinitionExtractorTests
     [InlineData("owner@vs-ssh.visualstudio.com:v3/owner/project/repo")]
     public void Should_get_link_definitions_When_successfuly_parsing_remote_url(string url)
     {
-        var externalLinkDefinitions =
+        IList<ExternalLinkDefinition> externalLinkDefinitions =
             new AzureDevopsExternalLinkDefinitionExtractor().GetDefinitions(url);
         externalLinkDefinitions.Should().HaveCount(2);
-        foreach (var externalLinkDefinition in externalLinkDefinitions)
+        foreach (ExternalLinkDefinition externalLinkDefinition in externalLinkDefinitions)
         {
             externalLinkDefinition.LinkFormats.Should().HaveCountGreaterThanOrEqualTo(1);
-            foreach (var externalLinkFormat in externalLinkDefinition.LinkFormats)
+            foreach (ExternalLinkFormat externalLinkFormat in externalLinkDefinition.LinkFormats)
             {
                 externalLinkFormat.Format.Should().Contain("owner").And.Contain("repo");
             }
@@ -28,13 +28,13 @@ public class AzureDevOpsExternalLinkDefinitionExtractorTests
     [Fact]
     public void Should_get_link_definitions_When_no_remote_url_provided()
     {
-        var externalLinkDefinitions =
+        IList<ExternalLinkDefinition> externalLinkDefinitions =
             new AzureDevopsExternalLinkDefinitionExtractor().GetDefinitions(null!);
         externalLinkDefinitions.Should().HaveCount(2);
-        foreach (var externalLinkDefinition in externalLinkDefinitions)
+        foreach (ExternalLinkDefinition externalLinkDefinition in externalLinkDefinitions)
         {
             externalLinkDefinition.LinkFormats.Should().HaveCountGreaterThanOrEqualTo(1);
-            foreach (var externalLinkFormat in externalLinkDefinition.LinkFormats)
+            foreach (ExternalLinkFormat externalLinkFormat in externalLinkDefinition.LinkFormats)
             {
                 externalLinkFormat.Format.Should().Contain("ACCOUNT_NAME").And.Contain("REPO_NAME");
             }

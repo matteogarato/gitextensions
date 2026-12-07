@@ -6,11 +6,9 @@ public class ThemeSettings(
     string[] variations,
     bool useSystemVisualStyle)
 {
-    private static ThemeSettings? _default;
-
     public static ThemeSettings Default
     {
-        get => _default ??= new ThemeSettings(Theme.Default, Theme.Default, ThemeVariations.None, true);
+        get => field ??= new ThemeSettings(Theme.Default, Theme.Default, ThemeVariations.None, true);
     }
 
     public Theme Theme { get; } = theme;

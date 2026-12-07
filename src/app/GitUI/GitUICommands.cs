@@ -9,7 +9,6 @@ using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Plugins;
 using GitExtensions.Extensibility.Settings;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.RepoHosting;
@@ -56,7 +55,7 @@ public sealed class GitUiCommands : IGitUiCommands
 
     public IGitModule Module { get; private set; }
 
-    IGitModule IGitUiCommands.Module
+    public IGitModule Module
     {
         get => Module;
     }
@@ -71,7 +70,7 @@ public sealed class GitUiCommands : IGitUiCommands
 
     public void StartBatchFileProcessDialog(string batchFile)
     {
-        var tempFile = Path.Join(Path.GetTempPath(), $"GitExtensions-{Guid.NewGuid():N}.cmd");
+        string tempFile = Path.Join(Path.GetTempPath(), $"GitExtensions-{Guid.NewGuid():N}.cmd");
 
         try
         {
@@ -91,7 +90,7 @@ public sealed class GitUiCommands : IGitUiCommands
 
     public bool StartCommandLineProcessDialog(IWin32Window? owner, IGitCommand command)
     {
-        var success = command.AccessesRemote
+        bool success = command.AccessesRemote
             ? FormRemoteProcess.ShowDialog(owner, this, command.Arguments)
             : FormProcess.ShowDialog(owner, this, command.Arguments, Module.WorkingDir, null, true);
 
@@ -150,7 +149,7 @@ public sealed class GitUiCommands : IGitUiCommands
 
     public bool StartResetCurrentBranchDialog(IWin32Window? owner, string branch)
     {
-        var objectId = Module.RevParse(branch);
+        ObjectId objectId = Module.RevParse(branch);
         if (objectId.IsZero)
         {
             MessageBoxes.Show($"Branch \"{branch}\" could not be resolved.", TranslatedStrings.Error,
@@ -158,7 +157,7 @@ public sealed class GitUiCommands : IGitUiCommands
             return false;
         }
 
-        using var form = FormResetCurrentBranch.Create(this, Module.GetRevision(objectId));
+        using FormResetCurrentBranch form = FormResetCurrentBranch.Create(this, Module.GetRevision(objectId));
         return form.ShowDialog(owner) == DialogResult.OK;
     }
 
@@ -167,7 +166,7 @@ public sealed class GitUiCommands : IGitUiCommands
     {
         bool Action()
         {
-            var arguments = Commands.StashSave(includeUntrackedFiles, keepIndex, message, selectedFiles);
+            ArgumentString arguments = Commands.StashSave(includeUntrackedFiles, keepIndex, message, selectedFiles);
             FormProcess.ShowDialog(owner, this, arguments, Module.WorkingDir, null, true);
 
             // git-stash may have changed commits also if aborted, the grid must be refreshed
@@ -255,7 +254,7 @@ public sealed class GitUiCommands : IGitUiCommands
 
         return DoActionOnRepo(owner, () =>
         {
-            var result = TaskDialog.ShowDialog(owner!,
+            TaskDialogButton result = TaskDialog.ShowDialog(owner!,
                 new TaskDialogPage
                 {
                     Text = string.Format(TranslatedStrings.DeleteWorktreeConfirmation, worktreePath),
@@ -271,7 +270,7 @@ public sealed class GitUiCommands : IGitUiCommands
                 return false;
             }
 
-            if (!worktreePath.TryDeleteDirectory(out var errorMessage))
+            if (!worktreePath.TryDeleteDirectory(out string? errorMessage))
             {
                 TaskDialog.ShowDialog(owner!,
                     new TaskDialogPage
@@ -344,7 +343,7 @@ public sealed class GitUiCommands : IGitUiCommands
             return;
         }
 
-        var form = provideForm();
+        Form form = provideForm();
 
         void FormClosed(object? sender, FormClosedEventArgs e)
         {
@@ -393,7 +392,7 @@ public sealed class GitUiCommands : IGitUiCommands
 
     public bool StartCreateBranchDialog(IWin32Window? owner, string? branch)
     {
-        var objectId = Module.RevParse(branch!);
+        ObjectId objectId = Module.RevParse(branch!);
         if (objectId.IsZero)
         {
             MessageBoxes.Show($"Branch \"{branch}\" could not be resolved.", TranslatedStrings.Error,
@@ -496,7 +495,7 @@ public sealed class GitUiCommands : IGitUiCommands
         // Commit dialog can be opened on its own without the main form
         // If it is opened by itself, we need to ensure plugins are loaded because some of them
         // may have hooks into the commit flow
-        var werePluginsRegistered = PluginRegistry.PluginsRegistered;
+        bool werePluginsRegistered = PluginRegistry.PluginsRegistered;
 
         try
         {
@@ -681,7 +680,7 @@ public sealed class GitUiCommands : IGitUiCommands
         bool onlyWorkTree)
     {
         // Show a form asking the user if they want to reset the changes.
-        var resetType = FormResetChanges.ShowResetDialog(owner,
+        FormResetChanges.ActionEnum resetType = FormResetChanges.ShowResetDialog(owner,
             workTreeFiles.Any(item => !item.IsNew), workTreeFiles.Any(item => item.IsNew));
 
         if (resetType == FormResetChanges.ActionEnum.Cancel)
@@ -741,10 +740,10 @@ public sealed class GitUiCommands : IGitUiCommands
 
             try
             {
-                var repoChanged = false;
+                bool repoChanged = false;
 
                 // ReSharper disable once PossibleMultipleEnumeration
-                foreach (var r in revisions)
+                foreach (GitRevision r in revisions)
                 {
                     FormCherryPick frm = new(this, r);
                     if (prevForm is not null)
@@ -1030,9 +1029,9 @@ public sealed class GitUiCommands : IGitUiCommands
             return;
         }
 
-        var updateSubmodules = AppSettings.UpdateSubmodulesOnCheckout ??
-                               AppSettings.DontConfirmUpdateSubmodulesOnCheckout ??
-                               MessageBoxes.ConfirmUpdateSubmodules(owner);
+        bool updateSubmodules = AppSettings.UpdateSubmodulesOnCheckout ??
+                                AppSettings.DontConfirmUpdateSubmodulesOnCheckout ??
+                                MessageBoxes.ConfirmUpdateSubmodules(owner);
 
         if (updateSubmodules)
         {
@@ -1079,8 +1078,8 @@ public sealed class GitUiCommands : IGitUiCommands
     public void StartFileHistoryDialog(IWin32Window? owner, string fileName, GitRevision? revision = null,
         bool filterByRevision = false, bool showBlame = false)
     {
-        var useBrowseForFileHistory = AppSettings.UseBrowseForFileHistory.Value;
-        var arguments = useBrowseForFileHistory
+        bool useBrowseForFileHistory = AppSettings.UseBrowseForFileHistory.Value;
+        string arguments = useBrowseForFileHistory
             ? $"browse {_pathFilterArg}={fileName.Quote()}{GetCommitIdArg()}"
             : $"{(showBlame ? _blameHistoryCommand : _fileHistoryCommand)} {fileName.Quote()}{GetCommitIdArg()} {(filterByRevision ? _filterByRevisionArg : string.Empty)}";
         Launch(arguments, Module.WorkingDir);
@@ -1115,8 +1114,8 @@ public sealed class GitUiCommands : IGitUiCommands
     {
         // Note: Order in revisions is that first clicked is last in array
 
-        if (!RevisionDiffInfoProvider.TryGet(revisions, diffKind, out var firstRevision, out var secondRevision,
-                out var error))
+        if (!RevisionDiffInfoProvider.TryGet(revisions, diffKind, out string? firstRevision, out string? secondRevision,
+                out string? error))
         {
             MessageBoxes.Show(owner, error, TranslatedStrings.Error, MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
@@ -1130,7 +1129,7 @@ public sealed class GitUiCommands : IGitUiCommands
     public bool StartPushDialog(IWin32Window? owner, bool pushOnShow, bool forceWithLease,
         out bool pushCompleted, string? branchName = null)
     {
-        var pushed = false;
+        bool pushed = false;
 
         bool Action()
         {
@@ -1140,7 +1139,7 @@ public sealed class GitUiCommands : IGitUiCommands
                 form.CheckForceWithLease();
             }
 
-            var dlgResult = pushOnShow
+            DialogResult dlgResult = pushOnShow
                 ? form.PushAndShowDialogWhenFailed(owner)
                 : form.ShowDialog(owner);
 
@@ -1152,7 +1151,7 @@ public sealed class GitUiCommands : IGitUiCommands
             return dlgResult == DialogResult.OK;
         }
 
-        var done = DoActionOnRepo(owner, Action);
+        bool done = DoActionOnRepo(owner, Action);
 
         pushCompleted = pushed;
 
@@ -1223,7 +1222,7 @@ public sealed class GitUiCommands : IGitUiCommands
             {
                 ThreadHelper.FileAndForget(async () =>
                 {
-                    var remoteName = await gh.AddUpstreamRemoteAsync();
+                    string? remoteName = await gh.AddUpstreamRemoteAsync();
                     if (!string.IsNullOrEmpty(remoteName))
                     {
                         StartPullDialogAndPullImmediately(owner, remoteBranch: null, remoteName, GitPullAction.Fetch);
@@ -1237,19 +1236,19 @@ public sealed class GitUiCommands : IGitUiCommands
         List<IRepositoryHostPlugin> relevantHosts =
             [.. PluginRegistry.GitHosters.Where(gh => gh.GitModuleIsRelevantToMe())];
 
-        if (relevantHosts.Count == 0)
+        switch (relevantHosts.Count)
         {
-            MessageBoxes.Show(owner, "Could not find any repo hosts for current working directory",
-                TranslatedStrings.Error, MessageBoxButtons.OK, MessageBoxIcon.Error);
-        }
-        else if (relevantHosts.Count == 1)
-        {
-            StartCreatePullRequest(owner, relevantHosts[0]);
-        }
-        else
-        {
-            MessageBoxes.Show("StartCreatePullRequest:Selection not implemented!", TranslatedStrings.Error,
-                MessageBoxButtons.OK, MessageBoxIcon.Error);
+            case 0:
+                MessageBoxes.Show(owner, "Could not find any repo hosts for current working directory",
+                    TranslatedStrings.Error, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                break;
+            case 1:
+                StartCreatePullRequest(owner, relevantHosts[0]);
+                break;
+            default:
+                MessageBoxes.Show("StartCreatePullRequest:Selection not implemented!", TranslatedStrings.Error,
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                break;
         }
     }
 
@@ -1269,51 +1268,41 @@ public sealed class GitUiCommands : IGitUiCommands
 
     public bool RunCommand(IReadOnlyList<string> args)
     {
-        var arguments = InitializeArguments(args);
+        IReadOnlyDictionary<string, string?> arguments = InitializeArguments(args);
 
         if (args.Count <= 1)
         {
             return false;
         }
 
-        var command = args[1];
+        string command = args[1];
 
-        if (command == "blame" && args.Count <= 2)
+        switch (command)
         {
-            MessageBoxes.Show("Cannot open blame, there is no file selected.", "Blame", MessageBoxButtons.OK,
-                MessageBoxIcon.Error);
-            return false;
+            case "blame" when args.Count <= 2:
+                MessageBoxes.Show("Cannot open blame, there is no file selected.", "Blame", MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+                return false;
+            case "difftool" when args.Count <= 2:
+                MessageBoxes.Show("Cannot open difftool, there is no file selected.", "Difftool", MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+                return false;
+            case _blameHistoryCommand or _fileHistoryCommand when args.Count <= 2:
+                MessageBoxes.Show("Cannot open blame / file history, there is no file selected.",
+                    "Blame / file history",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return false;
+            case "fileeditor" when args.Count <= 2:
+                MessageBoxes.Show("Cannot open file editor, there is no file selected.", "File editor",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return false;
+            case "revert" when args.Count <= 2:
+                MessageBoxes.Show("Cannot open revert, there is no file selected.", "Revert", MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+                return false;
+            default:
+                return RunCommandBasedOnArgument(args, arguments);
         }
-
-        if (command == "difftool" && args.Count <= 2)
-        {
-            MessageBoxes.Show("Cannot open difftool, there is no file selected.", "Difftool", MessageBoxButtons.OK,
-                MessageBoxIcon.Error);
-            return false;
-        }
-
-        if (command is _blameHistoryCommand or _fileHistoryCommand && args.Count <= 2)
-        {
-            MessageBoxes.Show("Cannot open blame / file history, there is no file selected.", "Blame / file history",
-                MessageBoxButtons.OK, MessageBoxIcon.Error);
-            return false;
-        }
-
-        if (command == "fileeditor" && args.Count <= 2)
-        {
-            MessageBoxes.Show("Cannot open file editor, there is no file selected.", "File editor",
-                MessageBoxButtons.OK, MessageBoxIcon.Error);
-            return false;
-        }
-
-        if (command == "revert" && args.Count <= 2)
-        {
-            MessageBoxes.Show("Cannot open revert, there is no file selected.", "Revert", MessageBoxButtons.OK,
-                MessageBoxIcon.Error);
-            return false;
-        }
-
-        return RunCommandBasedOnArgument(args, arguments);
     }
 
     public bool StartFileEditorDialog(string? filename, bool showWarning = false, int? lineNumber = null)
@@ -1379,7 +1368,7 @@ public sealed class GitUiCommands : IGitUiCommands
             window = control.FindForm();
         }
 
-        for (var form = window as Form; form is not null; form = form.Owner)
+        for (Form? form = window as Form; form is not null; form = form.Owner)
         {
             if (form is FormBrowse formBrowse)
             {
@@ -1405,7 +1394,7 @@ public sealed class GitUiCommands : IGitUiCommands
         EventHandler<GitUiEventArgs>? preEvent = null,
         EventHandler<GitUiPostActionEventArgs>? postEvent = null)
     {
-        var actionDone = false;
+        bool actionDone = false;
         RepoChangedNotifier.Lock();
         try
         {
@@ -1432,7 +1421,7 @@ public sealed class GitUiCommands : IGitUiCommands
         {
             // The action may not have required a valid working directory to run, but if there isn't one,
             // we shouldn't send a "repo changed" notify.
-            var requestNotify = actionDone && changesRepo && Module.IsValidGitWorkingDir();
+            bool requestNotify = actionDone && changesRepo && Module.IsValidGitWorkingDir();
             RepoChangedNotifier.UnLock(requestNotify);
         }
 
@@ -1487,12 +1476,12 @@ public sealed class GitUiCommands : IGitUiCommands
     private bool StartPullDialogInternal(IWin32Window? owner, bool pullOnShow, out bool pullCompleted,
         string? remoteBranch, string? remote, GitPullAction pullAction)
     {
-        var pulled = false;
+        bool pulled = false;
 
         bool Action()
         {
             using FormPull formPull = new(this, remoteBranch, remote, pullAction);
-            var dlgResult = pullOnShow
+            DialogResult dlgResult = pullOnShow
                 ? formPull.PullAndShowDialogWhenFailed(owner, remote, pullAction)
                 : formPull.ShowDialog(owner);
 
@@ -1504,7 +1493,7 @@ public sealed class GitUiCommands : IGitUiCommands
             return dlgResult == DialogResult.OK;
         }
 
-        var done = DoActionOnRepo(owner, Action);
+        bool done = DoActionOnRepo(owner, Action);
 
         pullCompleted = pulled;
 
@@ -1522,7 +1511,7 @@ public sealed class GitUiCommands : IGitUiCommands
             [.. names.Select(fileName => Path.GetRelativePath(Module.WorkingDir, fileName).ToPosixPath())];
         ImmutableHashSet<string> relativeFolderPaths =
             [.. relativeFilePaths.Where(name => Directory.Exists(Path.Join(Module.WorkingDir, name)))];
-        var allItems = relativeFolderPaths.Contains(".");
+        bool allItems = relativeFolderPaths.Contains(".");
         GitItemStatus[] selectedItems =
         [
             .. Module.GetAllChangedFilesWithSubmodulesStatus(default)
@@ -1532,7 +1521,7 @@ public sealed class GitUiCommands : IGitUiCommands
         ];
 
         // Show a form asking the user if they want to reset the changes.
-        var resetType = FormResetChanges.ShowResetDialog(null,
+        FormResetChanges.ActionEnum resetType = FormResetChanges.ShowResetDialog(null,
             selectedItems.Any(item => item.IsTracked), selectedItems.Any(item => item.IsNew));
 
         if (resetType == FormResetChanges.ActionEnum.Cancel)
@@ -1554,7 +1543,7 @@ public sealed class GitUiCommands : IGitUiCommands
             }
 
             Module.ResetChanges(default, selectedItems, resetType == FormResetChanges.ActionEnum.ResetAndDelete,
-                _fullPathResolver, out var output, null);
+                _fullPathResolver, out StringBuilder output, null);
             if (output.Length > 0)
             {
                 MessageBoxes.Show(null, output.ToString(), TranslatedStrings.ResetChangesCaption, MessageBoxButtons.OK,
@@ -1611,7 +1600,7 @@ public sealed class GitUiCommands : IGitUiCommands
             catch (Exception ex)
             {
                 MessageBoxes.Show(
-                    string.Format("ERROR: {0} failed. Message: {1}\r\n\r\n{2}", name, ex.Message, ex.StackTrace),
+                    $"ERROR: {name} failed. Message: {ex.Message}\r\n\r\n{ex.StackTrace}",
                     "Error! :(", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
@@ -1621,7 +1610,7 @@ public sealed class GitUiCommands : IGitUiCommands
     private bool RunCommandBasedOnArgument(IReadOnlyList<string> args, IReadOnlyDictionary<string, string?> arguments)
     {
 #pragma warning disable SA1025 // Code should not contain multiple whitespace in a row
-        var command = args[1];
+        string command = args[1];
         switch (command)
         {
             case "about":
@@ -1735,7 +1724,7 @@ public sealed class GitUiCommands : IGitUiCommands
                 }
 
                 // User supplied a path. Open the repository if its a valid path
-                var dir = !string.IsNullOrWhiteSpace(command) && File.Exists(command)
+                string? dir = !string.IsNullOrWhiteSpace(command) && File.Exists(command)
                     ? Path.GetDirectoryName(command)
                     : command;
                 if (args.Count == 2 && Directory.Exists(dir))
@@ -1755,8 +1744,8 @@ public sealed class GitUiCommands : IGitUiCommands
     private static bool UninstallEditor()
     {
         GitConfigSettings globalSettings = new(new Executable(AppSettings.GitCommand), GitSettingLevel.Global);
-        var coreEditor = globalSettings.GetValue("core.editor");
-        var path = AppSettings.GetInstallDir().ToPosixPath();
+        string? coreEditor = globalSettings.GetValue("core.editor");
+        string? path = AppSettings.GetInstallDir().ToPosixPath();
         if (path is not null && coreEditor?.Contains(path, StringComparison.InvariantCultureIgnoreCase) is true)
         {
             globalSettings.SetValue("core.editor", value: null);
@@ -1768,7 +1757,7 @@ public sealed class GitUiCommands : IGitUiCommands
 
     private bool RunMergeCommand(IReadOnlyDictionary<string, string?> arguments)
     {
-        arguments.TryGetValue("branch", out var branch);
+        arguments.TryGetValue("branch", out string? branch);
 
         return StartMergeBranchDialog(null, branch);
     }
@@ -1790,7 +1779,7 @@ public sealed class GitUiCommands : IGitUiCommands
 
     private bool RunBrowseCommand(IReadOnlyList<string> args)
     {
-        var arg = GetParameterOrEmptyStringAsDefault(args, "-commit");
+        string arg = GetParameterOrEmptyStringAsDefault(args, "-commit");
         if (arg == "")
         {
             return StartBrowseDialog(owner: null,
@@ -1802,7 +1791,7 @@ public sealed class GitUiCommands : IGitUiCommands
                 });
         }
 
-        if (TryGetObjectIds(arg, Module, out var selectedId, out var firstId))
+        if (TryGetObjectIds(arg, Module, out ObjectId selectedId, out ObjectId firstId))
         {
             return StartBrowseDialog(owner: null,
                 new BrowseArguments
@@ -1824,7 +1813,7 @@ public sealed class GitUiCommands : IGitUiCommands
             firstId = default;
             foreach (var part in arg.LazySplit(','))
             {
-                if (!module.TryResolvePartialCommitId(part, out var objectId))
+                if (!module.TryResolvePartialCommitId(part, out ObjectId objectId))
                 {
                     return false;
                 }
@@ -1848,11 +1837,11 @@ public sealed class GitUiCommands : IGitUiCommands
 
     private static string GetParameterOrEmptyStringAsDefault(IReadOnlyList<string> args, string paramName)
     {
-        var withEquals = paramName + "=";
+        string withEquals = paramName + "=";
 
-        for (var i = 2; i < args.Count; i++)
+        for (int i = 2; i < args.Count; i++)
         {
-            var arg = args[i];
+            string arg = args[i];
             if (arg.StartsWith(withEquals))
             {
                 return arg.Replace(withEquals, "");
@@ -1869,7 +1858,7 @@ public sealed class GitUiCommands : IGitUiCommands
         {
             if (File.Exists(args[2]))
             {
-                var path = File.ReadAllText(args[2]).Trim().LazySplit('\n').FirstOrDefault();
+                string? path = File.ReadAllText(args[2]).Trim().LazySplit('\n').FirstOrDefault();
                 if (Directory.Exists(path))
                 {
                     c = WithWorkingDirectory(path);
@@ -1887,7 +1876,7 @@ public sealed class GitUiCommands : IGitUiCommands
 
     private bool RunSynchronizeCommand(IReadOnlyDictionary<string, string?> arguments)
     {
-        var successful = true;
+        bool successful = true;
         successful = Commit(arguments) && successful;
         successful = Pull(arguments) && successful;
         successful = Push(arguments) && successful;
@@ -1896,7 +1885,7 @@ public sealed class GitUiCommands : IGitUiCommands
 
     private bool RunRebaseCommand(IReadOnlyDictionary<string, string?> arguments)
     {
-        arguments.TryGetValue("branch", out var branch);
+        arguments.TryGetValue("branch", out string? branch);
 
         return StartRebaseDialog(owner: null, onto: branch);
     }
@@ -1917,7 +1906,7 @@ public sealed class GitUiCommands : IGitUiCommands
     private bool RunFileHistoryCommand(IReadOnlyList<string> args, bool showBlame)
     {
         // Use the capitalization of the filename as passed because filenames in Git may differ from Windows file system.
-        var fileHistoryFileName = NormalizeFileName(args[2]);
+        string fileHistoryFileName = NormalizeFileName(args[2]);
 
         if (string.IsNullOrWhiteSpace(fileHistoryFileName))
         {
@@ -1927,7 +1916,7 @@ public sealed class GitUiCommands : IGitUiCommands
         GitRevision? revision = null;
         if (args.Count > 3)
         {
-            if (!ObjectId.TryParse(args[3], out var objectId))
+            if (!ObjectId.TryParse(args[3], out ObjectId objectId))
             {
                 return false;
             }
@@ -1935,7 +1924,7 @@ public sealed class GitUiCommands : IGitUiCommands
             revision = new GitRevision(objectId);
         }
 
-        var filterByRevision = false;
+        bool filterByRevision = false;
         if (args.Count > 4)
         {
             if (args[4] != _filterByRevisionArg)
@@ -1986,12 +1975,12 @@ public sealed class GitUiCommands : IGitUiCommands
     /// <returns>false on error.</returns>
     private bool RunBlameCommand(IReadOnlyList<string> args)
     {
-        var blameFileName = NormalizeFileName(args[2]);
+        string blameFileName = NormalizeFileName(args[2]);
 
         int? initialLine = null;
         if (args.Count > 3)
         {
-            if (int.TryParse(args[3], out var temp))
+            if (int.TryParse(args[3], out int temp))
             {
                 initialLine = temp;
             }
@@ -2019,7 +2008,7 @@ public sealed class GitUiCommands : IGitUiCommands
     {
         Dictionary<string, string?> arguments = [];
 
-        for (var i = 2; i < args.Count; i++)
+        for (int i = 2; i < args.Count; i++)
         {
             if (args[i].StartsWith("--") && i + 1 < args.Count && !args[i + 1].StartsWith("--"))
             {
@@ -2036,17 +2025,17 @@ public sealed class GitUiCommands : IGitUiCommands
 
     private IEnumerable<string> FindFileMatches(string name)
     {
-        var candidates = Module.GetFullTree("HEAD");
+        IReadOnlyList<string> candidates = Module.GetFullTree("HEAD");
 
-        var predicate = _findFilePredicateProvider.Get(name, Module.WorkingDir);
+        Func<string?, bool> predicate = _findFilePredicateProvider.Get(name, Module.WorkingDir);
 
         return candidates.Where(predicate);
     }
 
     private bool Commit(IReadOnlyDictionary<string, string?> arguments)
     {
-        arguments.TryGetValue("message", out var overridingMessage);
-        var showOnlyWhenChanges = arguments.ContainsKey("quiet");
+        arguments.TryGetValue("message", out string? overridingMessage);
+        bool showOnlyWhenChanges = arguments.ContainsKey("quiet");
         return StartCommitDialog(null, overridingMessage, showOnlyWhenChanges);
     }
 
@@ -2059,9 +2048,9 @@ public sealed class GitUiCommands : IGitUiCommands
     {
         UpdateSettingsBasedOnArguments(arguments);
 
-        arguments.TryGetValue("remotebranch", out var remoteBranch);
+        arguments.TryGetValue("remotebranch", out string? remoteBranch);
 
-        var isQuiet = arguments.ContainsKey("quiet");
+        bool isQuiet = arguments.ContainsKey("quiet");
 
         if (isQuiet)
         {
@@ -2118,17 +2107,17 @@ public sealed class GitUiCommands : IGitUiCommands
         public string? Title { get; set; }
         public string? CommandText { get; set; }
 
-        bool IGitRemoteCommand.ErrorOccurred
+        public bool ErrorOccurred
         {
             get => ErrorOccurred;
         }
 
-        string? IGitRemoteCommand.CommandOutput
+        public string? CommandOutput
         {
             get => CommandOutput;
         }
 
-        event EventHandler<GitRemoteCommandCompletedEventArgs>? IGitRemoteCommand.Completed
+        public event EventHandler<GitRemoteCommandCompletedEventArgs>? Completed
         {
             add => Completed += value;
             remove => Completed -= value;
@@ -2207,7 +2196,7 @@ public sealed class GitUiCommands : IGitUiCommands
 
     public event EventHandler<GitUiEventArgs>? PreCheckoutRevision;
 
-    event EventHandler<GitUiEventArgs>? IGitUiCommands.PreCheckoutRevision
+    public event EventHandler<GitUiEventArgs>? PreCheckoutRevision
     {
         add => PreCheckoutRevision += value;
         remove => PreCheckoutRevision -= value;
@@ -2215,7 +2204,7 @@ public sealed class GitUiCommands : IGitUiCommands
 
     public event EventHandler<GitUiPostActionEventArgs>? PostCheckoutRevision;
 
-    event EventHandler<GitUiPostActionEventArgs>? IGitUiCommands.PostCheckoutRevision
+    public event EventHandler<GitUiPostActionEventArgs>? PostCheckoutRevision
     {
         add => PostCheckoutRevision += value;
         remove => PostCheckoutRevision -= value;
@@ -2223,7 +2212,7 @@ public sealed class GitUiCommands : IGitUiCommands
 
     public event EventHandler<GitUiEventArgs>? PreCheckoutBranch;
 
-    event EventHandler<GitUiEventArgs>? IGitUiCommands.PreCheckoutBranch
+    public event EventHandler<GitUiEventArgs>? PreCheckoutBranch
     {
         add => PreCheckoutBranch += value;
         remove => PreCheckoutBranch -= value;
@@ -2231,7 +2220,7 @@ public sealed class GitUiCommands : IGitUiCommands
 
     public event EventHandler<GitUiPostActionEventArgs>? PostCheckoutBranch;
 
-    event EventHandler<GitUiPostActionEventArgs>? IGitUiCommands.PostCheckoutBranch
+    public event EventHandler<GitUiPostActionEventArgs>? PostCheckoutBranch
     {
         add => PostCheckoutBranch += value;
         remove => PostCheckoutBranch -= value;
@@ -2239,7 +2228,7 @@ public sealed class GitUiCommands : IGitUiCommands
 
     public event EventHandler<GitUiEventArgs>? PreCommit;
 
-    event EventHandler<GitUiEventArgs>? IGitUiCommands.PreCommit
+    public event EventHandler<GitUiEventArgs>? PreCommit
     {
         add => PreCommit += value;
         remove => PreCommit -= value;
@@ -2247,7 +2236,7 @@ public sealed class GitUiCommands : IGitUiCommands
 
     public event EventHandler<GitUiPostActionEventArgs>? PostCommit;
 
-    event EventHandler<GitUiPostActionEventArgs>? IGitUiCommands.PostCommit
+    public event EventHandler<GitUiPostActionEventArgs>? PostCommit
     {
         add => PostCommit += value;
         remove => PostCommit -= value;
@@ -2255,7 +2244,7 @@ public sealed class GitUiCommands : IGitUiCommands
 
     public event EventHandler<GitUiPostActionEventArgs>? PostEditGitIgnore;
 
-    event EventHandler<GitUiPostActionEventArgs>? IGitUiCommands.PostEditGitIgnore
+    public event EventHandler<GitUiPostActionEventArgs>? PostEditGitIgnore
     {
         add => PostEditGitIgnore += value;
         remove => PostEditGitIgnore -= value;
@@ -2263,7 +2252,7 @@ public sealed class GitUiCommands : IGitUiCommands
 
     public event EventHandler<GitUiPostActionEventArgs>? PostSettings;
 
-    event EventHandler<GitUiPostActionEventArgs>? IGitUiCommands.PostSettings
+    public event EventHandler<GitUiPostActionEventArgs>? PostSettings
     {
         add => PostSettings += value;
         remove => PostSettings -= value;
@@ -2271,7 +2260,7 @@ public sealed class GitUiCommands : IGitUiCommands
 
     public event EventHandler<GitUiPostActionEventArgs>? PostUpdateSubmodules;
 
-    event EventHandler<GitUiPostActionEventArgs>? IGitUiCommands.PostUpdateSubmodules
+    public event EventHandler<GitUiPostActionEventArgs>? PostUpdateSubmodules
     {
         add => PostUpdateSubmodules += value;
         remove => PostUpdateSubmodules -= value;
@@ -2279,7 +2268,7 @@ public sealed class GitUiCommands : IGitUiCommands
 
     public event EventHandler<GitUiEventArgs>? PostBrowseInitialize;
 
-    event EventHandler<GitUiEventArgs>? IGitUiCommands.PostBrowseInitialize
+    public event EventHandler<GitUiEventArgs>? PostBrowseInitialize
     {
         add => PostBrowseInitialize += value;
         remove => PostBrowseInitialize -= value;
@@ -2293,7 +2282,7 @@ public sealed class GitUiCommands : IGitUiCommands
     /// <summary>
     ///     listeners for changes being made to repository
     /// </summary>
-    event EventHandler<GitUiEventArgs>? IGitUiCommands.PostRepositoryChanged
+    public event EventHandler<GitUiEventArgs>? PostRepositoryChanged
     {
         add => PostRepositoryChanged += value;
         remove => PostRepositoryChanged -= value;
@@ -2301,7 +2290,7 @@ public sealed class GitUiCommands : IGitUiCommands
 
     public event EventHandler<GitUiEventArgs>? PostRegisterPlugin;
 
-    event EventHandler<GitUiEventArgs>? IGitUiCommands.PostRegisterPlugin
+    public event EventHandler<GitUiEventArgs>? PostRegisterPlugin
     {
         add => PostRegisterPlugin += value;
         remove => PostRegisterPlugin -= value;

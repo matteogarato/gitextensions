@@ -12,7 +12,7 @@ public class AutoCompleteWord : IEquatable<AutoCompleteWord?>
 
     public string Word { get; }
 
-    bool IEquatable<AutoCompleteWord?>.Equals(AutoCompleteWord? other)
+    public bool Equals(AutoCompleteWord? other)
     {
         if (other is null)
         {

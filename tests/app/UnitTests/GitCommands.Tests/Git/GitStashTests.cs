@@ -15,7 +15,7 @@ public sealed class GitStashTests
     [InlineData("stash@{3}: WIP on master: Test", 3, "stash@{3}", "WIP on master: Test")]
     public void Can_parse_stash_names(string rawStash, int index, string name, string message)
     {
-        GitStash.TryParse(rawStash, out var stash).Should().BeTrue();
+        GitStash.TryParse(rawStash, out GitStash? stash).Should().BeTrue();
 
         stash.Should().NotBeNull();
         stash!.Index.Should().Be(index);
@@ -33,7 +33,7 @@ public sealed class GitStashTests
     [InlineData("  ")]
     public void Identifies_invalid_stash_strings(string rawStash)
     {
-        GitStash.TryParse(rawStash, out var stash).Should().BeFalse();
+        GitStash.TryParse(rawStash, out GitStash? stash).Should().BeFalse();
         stash.Should().BeNull();
     }
 }

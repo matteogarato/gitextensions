@@ -2,7 +2,6 @@ using GitCommands;
 using GitCommands.Patches;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 
 namespace GitUI.CommandsDialogs;
 
@@ -49,7 +48,7 @@ public static class PartialStageWorkflow
     public static byte[]? CreatePatch(IGitModule module, GitItemStatus item, string diff, int selectionPosition,
         int selectionLength)
     {
-        var unstage = CanUnstage(item);
+        bool unstage = CanUnstage(item);
         if (!unstage && !CanStage(item))
         {
             return null;

@@ -1,4 +1,4 @@
-using System.IO.Abstractions;
+﻿using System.IO.Abstractions;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 
@@ -79,7 +79,7 @@ public sealed class CommitTemplateManager(
     /// </remarks>
     public string? LoadGitCommitTemplate()
     {
-        var fileName = GetModule().GetEffectiveSetting("commit.template");
+        string? fileName = GetModule().GetEffectiveSetting("commit.template");
         if (string.IsNullOrEmpty(fileName))
         {
             return null;
@@ -91,7 +91,7 @@ public sealed class CommitTemplateManager(
             throw new FileNotFoundException("File not found", fileName);
         }
 
-        var commitTemplate = fileSystem.File.ReadAllText(fileName);
+        string commitTemplate = fileSystem.File.ReadAllText(fileName);
         return commitTemplate;
     }
 

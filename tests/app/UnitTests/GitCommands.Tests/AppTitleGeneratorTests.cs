@@ -27,29 +27,29 @@ public class AppTitleGeneratorTests
     [InlineData("\t")]
     public void Generate_should_return_default_title_if_invalid_working_directory(string? path)
     {
-        var title = _appTitleGenerator.Generate(path, false, null);
+        string title = _appTitleGenerator.Generate(path, false, null);
         title.Should().Be(AppSettings.ApplicationName);
     }
 
     [Fact]
     public void Generate_should_return_default_title_if_not_valid_working_directory()
     {
-        var title = _appTitleGenerator.Generate("a", false, null);
+        string title = _appTitleGenerator.Generate("a", false, null);
         title.Should().Be(AppSettings.ApplicationName);
     }
 
     [Fact]
     public void Generate_should_include_no_branch_if_supplied()
     {
-        var title = _appTitleGenerator.Generate("a", true, null, defaultBranchName: _defaultBranchName);
+        string title = _appTitleGenerator.Generate("a", true, null, defaultBranchName: _defaultBranchName);
         title.Should().StartWith($"{_shortName} ({_defaultBranchName}) - {AppSettings.ApplicationName}");
     }
 
     [Fact]
     public void Generate_should_include_supplied_branch()
     {
-        var branchName = "feature/my_(test)_branch";
-        var title =
+        string branchName = "feature/my_(test)_branch";
+        string title =
             _appTitleGenerator.Generate("a", true, branchName: branchName, defaultBranchName: _defaultBranchName);
         title.Should().StartWith($"{_shortName} ({branchName}) - {AppSettings.ApplicationName}");
     }
@@ -57,17 +57,17 @@ public class AppTitleGeneratorTests
     [Fact]
     public void Generate_should_include_supplied_pathname()
     {
-        var branchName = "feature/my_(test)_branch";
-        var pathName = "folder/folder/file";
-        var title = _appTitleGenerator.Generate("a", true, branchName: branchName, pathName: pathName);
+        string branchName = "feature/my_(test)_branch";
+        string pathName = "folder/folder/file";
+        string title = _appTitleGenerator.Generate("a", true, branchName: branchName, pathName: pathName);
         title.Should().StartWith($@"""file"" {_shortName} ({branchName}) - {AppSettings.ApplicationName}");
     }
 
     [Fact]
     public void Generate_should_not_quote_already_quoted_pathname()
     {
-        var pathName = @"""folder/folder/file""";
-        var title =
+        string pathName = @"""folder/folder/file""";
+        string title =
             _appTitleGenerator.Generate("a", true, pathName: pathName, defaultBranchName: _defaultBranchName);
         title.Should().StartWith($@"""file"" {_shortName} ({_defaultBranchName}) - {AppSettings.ApplicationName}");
     }
@@ -78,7 +78,7 @@ public class AppTitleGeneratorTests
     [InlineData(@"""folder/folder/f*ile extra""", @"f*ile extra")]
     public void Generate_should_quote_paths_where_filenames_cannot_be_resolved(string pathName, string expectedPath)
     {
-        var title =
+        string title =
             _appTitleGenerator.Generate("a", true, pathName: pathName, defaultBranchName: _defaultBranchName);
         title.Should()
             .StartWith($@"""{expectedPath}"" {_shortName} ({_defaultBranchName}) - {AppSettings.ApplicationName}");
@@ -90,9 +90,9 @@ public class AppTitleGeneratorTests
     [InlineData("invalid")]
     public void Generate_should_include_debug_suffix(string? buildSha)
     {
-        var buildBranch = "build_branch";
+        string buildBranch = "build_branch";
         AppTitleGenerator.Initialise(buildSha!, buildBranch);
-        var title = _appTitleGenerator.Generate("a", true, null, defaultBranchName: _defaultBranchName);
+        string title = _appTitleGenerator.Generate("a", true, null, defaultBranchName: _defaultBranchName);
 
         title.Should().Be($"{_shortName} ({_defaultBranchName}) - {AppSettings.ApplicationName} [DEBUG]");
     }
@@ -100,10 +100,10 @@ public class AppTitleGeneratorTests
     [Fact]
     public void Generate_should_include_build_suffix()
     {
-        var buildSha = "1234567812345678123456781234567812345678";
-        var buildBranch = "build_branch";
+        string buildSha = "1234567812345678123456781234567812345678";
+        string buildBranch = "build_branch";
         AppTitleGenerator.Initialise(buildSha, buildBranch);
-        var title = _appTitleGenerator.Generate("a", true, null, defaultBranchName: _defaultBranchName);
+        string title = _appTitleGenerator.Generate("a", true, null, defaultBranchName: _defaultBranchName);
 
         title.Should()
             .Be($"{_shortName} ({_defaultBranchName}) - {AppSettings.ApplicationName} {buildSha[..8]} ({buildBranch})");

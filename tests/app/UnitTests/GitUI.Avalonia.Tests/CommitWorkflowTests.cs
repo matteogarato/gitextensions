@@ -19,9 +19,7 @@ public sealed class CommitWorkflowTests
     {
         GitRevision revision = new(ObjectId.Parse("0123456789012345678901234567890123456789"))
         {
-            Subject = "feature",
-            Body = "feature\n\nbody",
-            HasMultiLineMessage = true
+            Subject = "feature", Body = "feature\n\nbody", HasMultiLineMessage = true
         };
 
         CommitWorkflow.CreateAutosquashMessage(revision, AutosquashCommitKind.Fixup).Should().Be("fixup! feature");
@@ -39,17 +37,17 @@ public sealed class CommitWorkflowTests
     public void PrepareAutosquashCommit_should_clear_head_amend_and_template_selection()
     {
         WorkingTreePanel panel = new();
-        var amend = panel.FindControl<CheckBox>("chkAmend")
-                    ?? throw new InvalidOperationException("Amend option was not created.");
+        CheckBox amend = panel.FindControl<CheckBox>("chkAmend")
+                         ?? throw new InvalidOperationException("Amend option was not created.");
         panel.SetCommitTemplates([new CommitTemplateItem("template", "template text", null, false)]);
-        var templates = panel.FindControl<ComboBox>("cbxCommitTemplates")
-                        ?? throw new InvalidOperationException("Template selector was not created.");
+        ComboBox templates = panel.FindControl<ComboBox>("cbxCommitTemplates")
+                             ?? throw new InvalidOperationException("Template selector was not created.");
         templates.SelectedIndex = 0;
         amend.IsChecked = true;
 
         panel.PrepareAutosquashCommit("fixup! selected");
 
-        var request = panel.GetCommitRequest();
+        CommitRequest request = panel.GetCommitRequest();
         request.Message.Should().Be("fixup! selected");
         request.Amend.Should().BeFalse();
         request.UsingCommitTemplate.Should().BeFalse();
@@ -62,8 +60,8 @@ public sealed class CommitWorkflowTests
     [Fact]
     public void AddCommitTemplate_and_RemoveCommitTemplate_should_share_registered_templates_across_command_instances()
     {
-        var module = Substitute.For<IGitModule>();
-        var serviceProvider = Substitute.For<IServiceProvider>();
+        IGitModule module = Substitute.For<IGitModule>();
+        IServiceProvider serviceProvider = Substitute.For<IServiceProvider>();
         GitUiCommands commands = new(serviceProvider, module);
         IGitUiCommands otherCommands = commands.WithGitModule(Substitute.For<IGitModule>());
         CommitTemplateManager manager = new(() => module);
@@ -76,7 +74,7 @@ public sealed class CommitWorkflowTests
             otherCommands.AddCommitTemplate(key, () => "duplicate", null);
             text = "updated";
 
-            var template = manager.RegisteredTemplates.Single(item => item.Name == key);
+            CommitTemplateItem template = manager.RegisteredTemplates.Single(item => item.Name == key);
             template.Text.Should().Be("updated");
             template.IsRegex.Should().BeTrue();
 
@@ -150,7 +148,7 @@ public sealed class CommitWorkflowTests
     [Fact]
     public void BuildMessageHistory_should_put_last_message_first_and_remove_duplicates()
     {
-        var messages = CommitWorkflow.BuildMessageHistory(
+        IReadOnlyList<CommitMessageHistoryItem> messages = CommitWorkflow.BuildMessageHistory(
             ["first\n", "second\n", "first\n"],
             "second",
             3);
@@ -183,7 +181,7 @@ public sealed class CommitWorkflowTests
     [Fact]
     public void BuildCommand_should_map_all_options()
     {
-        var arguments = CommitWorkflow.BuildCommand(
+        string arguments = CommitWorkflow.BuildCommand(
             new CommitRequest("m", true, true, true),
             0,
             "/tmp/COMMITMESSAGE",
@@ -195,7 +193,7 @@ public sealed class CommitWorkflowTests
     [Fact]
     public void BuildCommand_should_map_author_signing_and_reset_author()
     {
-        var arguments = CommitWorkflow.BuildCommand(
+        string arguments = CommitWorkflow.BuildCommand(
             new CommitRequest(
                 "m",
                 true,
@@ -217,7 +215,7 @@ public sealed class CommitWorkflowTests
     [Fact]
     public void BuildCommand_should_not_allow_empty_when_files_are_staged()
     {
-        var arguments = CommitWorkflow.BuildCommand(_request, 2, "/tmp/COMMITMESSAGE", path => path).ToString();
+        string arguments = CommitWorkflow.BuildCommand(_request, 2, "/tmp/COMMITMESSAGE", path => path).ToString();
 
         arguments.Should().Be("commit -F \"/tmp/COMMITMESSAGE\"");
     }
@@ -225,7 +223,7 @@ public sealed class CommitWorkflowTests
     [Fact]
     public void BuildCommand_should_leave_message_to_git_when_explicit_message_is_disabled()
     {
-        var arguments = CommitWorkflow.BuildCommand(
+        string arguments = CommitWorkflow.BuildCommand(
             _request with { UseExplicitCommitMessage = false },
             1,
             string.Empty,
@@ -237,24 +235,24 @@ public sealed class CommitWorkflowTests
     [Fact]
     public void BuildCommand_should_create_commit_in_real_repository()
     {
-        var directory = Path.Combine(Path.GetTempPath(), $"ge-commit-{Guid.NewGuid():N}");
+        string directory = Path.Combine(Path.GetTempPath(), $"ge-commit-{Guid.NewGuid():N}");
         Directory.CreateDirectory(directory);
         try
         {
             RunGit(directory, "init -q");
             File.WriteAllText(Path.Combine(directory, "a.txt"), "a");
             RunGit(directory, "add a.txt");
-            var messagePath = Path.Combine(directory, ".git", "COMMITMESSAGE");
+            string messagePath = Path.Combine(directory, ".git", "COMMITMESSAGE");
             File.WriteAllText(messagePath, "first commit\n");
 
-            var arguments = CommitWorkflow.BuildCommand(_request, 1, messagePath, path => path).ToString();
+            string arguments = CommitWorkflow.BuildCommand(_request, 1, messagePath, path => path).ToString();
 
             RunGit(directory, $"-c user.name=t -c user.email=t@example.com {arguments}");
             RunGit(directory, "log -1 --format=%s").Should().Be("first commit");
         }
         finally
         {
-            foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+            foreach (string file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
             {
                 File.SetAttributes(file, FileAttributes.Normal);
             }
@@ -266,11 +264,11 @@ public sealed class CommitWorkflowTests
 
         static string RunGit(string workingDirectory, string arguments)
         {
-            using var process = Process.Start(new ProcessStartInfo("git", arguments)
+            using Process process = Process.Start(new ProcessStartInfo("git", arguments)
             {
                 WorkingDirectory = workingDirectory, RedirectStandardOutput = true, RedirectStandardError = true
             })!;
-            var output = process.StandardOutput.ReadToEnd().Trim();
+            string output = process.StandardOutput.ReadToEnd().Trim();
             process.WaitForExit();
             process.ExitCode.Should().Be(0, process.StandardError.ReadToEnd());
             return output;
@@ -280,10 +278,10 @@ public sealed class CommitWorkflowTests
     [AvaloniaFact]
     public void WorkingTreePanel_commit_button_should_raise_request_with_options()
     {
-        var originalLastCommitMessage = GitCommands.Settings.AppSettings.LastCommitMessage;
-        var originalUseFormCommitMessage = GitCommands.Settings.AppSettings.UseFormCommitMessage;
-        GitCommands.Settings.AppSettings.LastCommitMessage = "previous commit";
-        GitCommands.Settings.AppSettings.UseFormCommitMessage = true;
+        string originalLastCommitMessage = AppSettings.LastCommitMessage;
+        bool originalUseFormCommitMessage = AppSettings.UseFormCommitMessage;
+        AppSettings.LastCommitMessage = "previous commit";
+        AppSettings.UseFormCommitMessage = true;
         try
         {
             WorkingTreePanel panel = new();
@@ -313,8 +311,8 @@ public sealed class CommitWorkflowTests
         }
         finally
         {
-            GitCommands.Settings.AppSettings.LastCommitMessage = originalLastCommitMessage;
-            GitCommands.Settings.AppSettings.UseFormCommitMessage = originalUseFormCommitMessage;
+            AppSettings.LastCommitMessage = originalLastCommitMessage;
+            AppSettings.UseFormCommitMessage = originalUseFormCommitMessage;
         }
     }
 
@@ -330,10 +328,10 @@ public sealed class CommitWorkflowTests
             CommitTemplateItem invalid = new("invalid", "{{(}}", null, true);
             panel.CommitTemplateResolver = item => item == template ? "feature" : null;
             panel.SetCommitTemplates([template, invalid]);
-            var selector = panel.FindControl<ComboBox>("cbxCommitTemplates")
-                           ?? throw new InvalidOperationException("Template selector was not created.");
-            var button = panel.FindControl<Button>("btnCommit")
-                         ?? throw new InvalidOperationException("Commit button was not created.");
+            ComboBox selector = panel.FindControl<ComboBox>("cbxCommitTemplates")
+                                ?? throw new InvalidOperationException("Template selector was not created.");
+            Button button = panel.FindControl<Button>("btnCommit")
+                            ?? throw new InvalidOperationException("Commit button was not created.");
             CommitRequest? received = null;
             panel.CommitRequested += (_, request) => received = request;
 

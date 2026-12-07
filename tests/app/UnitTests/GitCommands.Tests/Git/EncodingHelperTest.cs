@@ -16,10 +16,10 @@ public class EncodingHelperTest
     [Fact]
     public void GetStringTestSingleLineOutput()
     {
-        var asciiString = "abcdefghijklmnop";
-        var testBytes = new ASCIIEncoding().GetBytes(asciiString);
+        string asciiString = "abcdefghijklmnop";
+        byte[] testBytes = new ASCIIEncoding().GetBytes(asciiString);
 
-        var getString = EncodingHelper.GetString(testBytes, null, Encoding.ASCII);
+        string getString = EncodingHelper.GetString(testBytes, null, Encoding.ASCII);
 
         getString.Should().Be(asciiString);
     }
@@ -27,10 +27,10 @@ public class EncodingHelperTest
     [Fact]
     public void GetStringTestSingleLineError()
     {
-        var asciiString = "abcdefghijklmnop";
-        var testBytes = new ASCIIEncoding().GetBytes(asciiString);
+        string asciiString = "abcdefghijklmnop";
+        byte[] testBytes = new ASCIIEncoding().GetBytes(asciiString);
 
-        var getString = EncodingHelper.GetString(null, testBytes, Encoding.ASCII);
+        string getString = EncodingHelper.GetString(null, testBytes, Encoding.ASCII);
 
         getString.Should().Be(asciiString);
     }
@@ -38,11 +38,11 @@ public class EncodingHelperTest
     [Fact]
     public void GetStringTestOutputAndError()
     {
-        var asciiString = "abcdefghijklmnop";
-        var testBytesOutput = new ASCIIEncoding().GetBytes(asciiString);
-        var testBytesError = new ASCIIEncoding().GetBytes(asciiString.ToUpper());
+        string asciiString = "abcdefghijklmnop";
+        byte[] testBytesOutput = new ASCIIEncoding().GetBytes(asciiString);
+        byte[] testBytesError = new ASCIIEncoding().GetBytes(asciiString.ToUpper());
 
-        var getString = EncodingHelper.GetString(testBytesOutput, testBytesError, Encoding.ASCII);
+        string getString = EncodingHelper.GetString(testBytesOutput, testBytesError, Encoding.ASCII);
 
         getString.Should().Be(asciiString + Environment.NewLine + asciiString.ToUpper());
     }
@@ -50,14 +50,14 @@ public class EncodingHelperTest
     [Fact]
     public void GetStringTestUtf8()
     {
-        var testBytes = new byte[4];
+        byte[] testBytes = new byte[4];
         testBytes[0] = 0xE3;
         testBytes[1] = 0x82;
         testBytes[2] = 0xA2;
 
-        var utf8String = new UTF8Encoding().GetString(testBytes);
+        string utf8String = new UTF8Encoding().GetString(testBytes);
 
-        var getString = EncodingHelper.GetString(null, testBytes, Encoding.UTF8);
+        string getString = EncodingHelper.GetString(null, testBytes, Encoding.UTF8);
 
         getString.Should().Be(utf8String);
     }
@@ -71,8 +71,8 @@ public class EncodingHelperTest
     [Fact]
     public void ConvertToTestUtf8()
     {
-        var unicodeString = "\u30a2\u30c3";
-        var convertedBytes = EncodingHelper.ConvertTo(Encoding.UTF8, unicodeString);
+        string unicodeString = "\u30a2\u30c3";
+        byte[] convertedBytes = EncodingHelper.ConvertTo(Encoding.UTF8, unicodeString);
 
         6.Should().Be(convertedBytes.Length);
         0xE3.Should().Be(convertedBytes[0]);
@@ -86,8 +86,8 @@ public class EncodingHelperTest
     [Fact]
     public void ConvertToTestUtf16()
     {
-        var unicodeString = "\u30a2\u30c3";
-        var convertedBytes = EncodingHelper.ConvertTo(Encoding.Unicode, unicodeString);
+        string unicodeString = "\u30a2\u30c3";
+        byte[] convertedBytes = EncodingHelper.ConvertTo(Encoding.Unicode, unicodeString);
 
         4.Should().Be(convertedBytes.Length);
         0xA2.Should().Be(convertedBytes[0]);
@@ -106,12 +106,12 @@ public class EncodingHelperTest
     [Fact]
     public void DecodeStringTestSingleLineOutput()
     {
-        var asciiString = "abcdefghijklmnop";
-        var testBytes = new ASCIIEncoding().GetBytes(asciiString);
+        string asciiString = "abcdefghijklmnop";
+        byte[] testBytes = new ASCIIEncoding().GetBytes(asciiString);
 
         Encoding enc = new ASCIIEncoding();
 
-        var decodedString = EncodingHelper.DecodeString(testBytes, null, ref enc);
+        string decodedString = EncodingHelper.DecodeString(testBytes, null, ref enc);
 
         decodedString.Should().Be(asciiString);
     }
@@ -119,12 +119,12 @@ public class EncodingHelperTest
     [Fact]
     public void DecodeStringTestSingleLineError()
     {
-        var asciiString = "abcdefghijklmnop";
-        var testBytes = new ASCIIEncoding().GetBytes(asciiString);
+        string asciiString = "abcdefghijklmnop";
+        byte[] testBytes = new ASCIIEncoding().GetBytes(asciiString);
 
         Encoding enc = new ASCIIEncoding();
 
-        var decodedString = EncodingHelper.DecodeString(null, testBytes, ref enc);
+        string decodedString = EncodingHelper.DecodeString(null, testBytes, ref enc);
 
         decodedString.Should().Be(asciiString);
     }
@@ -132,13 +132,13 @@ public class EncodingHelperTest
     [Fact]
     public void DecodeStringTestOutputAndError()
     {
-        var asciiString = "abcdefghijklmnop";
-        var testBytesOutput = new ASCIIEncoding().GetBytes(asciiString);
-        var testBytesError = new ASCIIEncoding().GetBytes(asciiString.ToUpper());
+        string asciiString = "abcdefghijklmnop";
+        byte[] testBytesOutput = new ASCIIEncoding().GetBytes(asciiString);
+        byte[] testBytesError = new ASCIIEncoding().GetBytes(asciiString.ToUpper());
 
         Encoding enc = new ASCIIEncoding();
 
-        var decodedString = EncodingHelper.DecodeString(testBytesOutput, testBytesError, ref enc);
+        string decodedString = EncodingHelper.DecodeString(testBytesOutput, testBytesError, ref enc);
 
         decodedString.Should().Be(asciiString + Environment.NewLine + asciiString.ToUpper());
     }
@@ -146,16 +146,16 @@ public class EncodingHelperTest
     [Fact]
     public void DecodeStringTestUtf8()
     {
-        var testBytes = new byte[4];
+        byte[] testBytes = new byte[4];
         testBytes[0] = 0xE3;
         testBytes[1] = 0x82;
         testBytes[2] = 0xA2;
 
         Encoding enc = new UTF8Encoding();
 
-        var utf8String = new UTF8Encoding().GetString(testBytes);
+        string utf8String = new UTF8Encoding().GetString(testBytes);
 
-        var decodedString = EncodingHelper.DecodeString(null, testBytes, ref enc);
+        string decodedString = EncodingHelper.DecodeString(null, testBytes, ref enc);
 
         decodedString.Should().Be(utf8String);
         enc.Should().Be(new UTF8Encoding());

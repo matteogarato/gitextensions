@@ -30,8 +30,8 @@ internal static class Program
 
         SerializableException? exception = null;
 
-        var args = Environment.GetCommandLineArgs();
-        foreach (var arg in args)
+        string[] args = Environment.GetCommandLineArgs();
+        foreach (string arg in args)
         {
             string xml;
             try
@@ -57,7 +57,7 @@ internal static class Program
         }
 
         // No specific info extracted from these exceptions
-        var exceptionInfo = "";
+        string exceptionInfo = "";
         exception ??= new SerializableException(new Exception("Missing error payload"));
 
         new BugReportForm().ShowDialog(null, exception, exceptionInfo, UserEnvironmentInformation.GetInformation(),
@@ -66,7 +66,7 @@ internal static class Program
 
     private static string Base64Decode(string base64EncodedData)
     {
-        var base64EncodedBytes = Convert.FromBase64String(base64EncodedData);
+        byte[] base64EncodedBytes = Convert.FromBase64String(base64EncodedData);
         return Encoding.UTF8.GetString(base64EncodedBytes);
     }
 }

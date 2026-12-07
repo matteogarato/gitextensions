@@ -23,10 +23,7 @@ internal abstract class Tree : NodeBase, IDisposable
         uiCommands.UiCommandsChanged += (a, e) =>
         {
             // When GitModule has changed, clear selected node
-            if (TreeViewNode?.TreeView is not null)
-            {
-                TreeViewNode.TreeView.SelectedNode = null;
-            }
+            TreeViewNode?.TreeView?.SelectedNode = null;
 
             // Certain operations need to happen the first time after we change modules. For example,
             // we don't want to use the expanded/collapsed state of existing nodes in the tree, but at
@@ -111,7 +108,7 @@ internal abstract class Tree : NodeBase, IDisposable
         Func<Func<RefsFilter, IReadOnlyList<IGitRef>>, CancellationToken, Task<Nodes>> loadNodesTask,
         Func<RefsFilter, IReadOnlyList<IGitRef>> getRefs)
     {
-        var treeView = TreeViewNode.TreeView;
+        TreeView? treeView = TreeViewNode.TreeView;
 
         return _reloadTaskRunner.RunDetached(async cancellationToken =>
         {
@@ -125,7 +122,7 @@ internal abstract class Tree : NodeBase, IDisposable
                 LoadingCompleted = new TaskCompletionSource();
 
                 // Module is invalid in Dashboard
-                var newNodes = Module.IsValidGitWorkingDir()
+                Nodes newNodes = Module.IsValidGitWorkingDir()
                     ? await loadNodesTask(getRefs, cancellationToken)
                     : new Nodes(null);
 
@@ -148,7 +145,7 @@ internal abstract class Tree : NodeBase, IDisposable
                 // re-apply multi-selection
                 if (multiSelected.Count > 0)
                 {
-                    foreach (var node in GetNodesAndSelf()
+                    foreach (NodeBase node in GetNodesAndSelf()
                                  .Where(node => multiSelected.Contains(node.GetHashCode())))
                     {
                         node.IsSelected = true;
@@ -157,7 +154,7 @@ internal abstract class Tree : NodeBase, IDisposable
 
                 try
                 {
-                    var originalSelectedNodeFullNamePath = treeView.SelectedNode?.GetFullNamePath();
+                    string? originalSelectedNodeFullNamePath = treeView.SelectedNode?.GetFullNamePath();
 
                     treeView.BeginUpdate();
                     IgnoreSelectionChangedEvent = true;
@@ -182,10 +179,10 @@ internal abstract class Tree : NodeBase, IDisposable
     {
         ThreadHelper.ThrowIfNotOnUIThread();
 
-        var expandedNodesState = firstTime ? [] : TreeViewNode.GetExpandedNodesState();
+        HashSet<string> expandedNodesState = firstTime ? [] : TreeViewNode.GetExpandedNodesState();
         Nodes.FillTreeViewNode(TreeViewNode);
 
-        var selectedNode = TreeViewNode.TreeView!.SelectedNode;
+        TreeNode? selectedNode = TreeViewNode.TreeView!.SelectedNode;
 
         if (originalSelectedNodeFullNamePath != selectedNode?.GetFullNamePath()
             && TreeViewNode.GetNodeFromPath(originalSelectedNodeFullNamePath) is { } node)
@@ -215,7 +212,7 @@ internal abstract class Tree : NodeBase, IDisposable
         }
 
         // If no selected node, just make sure that the first node is visible
-        var node = TreeViewNode.TreeView.SelectedNode ?? TreeViewNode.TreeView.Nodes[0];
+        TreeNode node = TreeViewNode.TreeView.SelectedNode ?? TreeViewNode.TreeView.Nodes[0];
         node.EnsureVerticallyVisible();
     }
 }

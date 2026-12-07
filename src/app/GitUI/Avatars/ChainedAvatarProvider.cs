@@ -24,7 +24,7 @@ public sealed class ChainedAvatarProvider : IAvatarProvider
         _avatarProviders = [.. avatarProviders];
     }
 
-    bool IAvatarProvider.PerformsIo
+    public bool PerformsIo
     {
         get => _avatarProviders.Length != 0 && _avatarProviders.Any(p => p.PerformsIo);
     }
@@ -35,7 +35,7 @@ public sealed class ChainedAvatarProvider : IAvatarProvider
     /// </summary>
     public async Task<Image?> GetAvatarAsync(string email, string? name, int imageSize)
     {
-        foreach (var provider in _avatarProviders)
+        foreach (IAvatarProvider provider in _avatarProviders)
         {
             Image? avatar = null;
 

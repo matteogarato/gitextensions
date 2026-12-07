@@ -155,9 +155,9 @@ public sealed class Word : IComparable<Word>
     /// <remarks>
     ///     The compare sorts in desc order, largest EditDistance first
     /// </remarks>
-    int IComparable<Word>.CompareTo(Word word)
+    public int CompareTo(Word word)
     {
-        var result = EditDistance.CompareTo(word.EditDistance);
+        int result = EditDistance.CompareTo(word.EditDistance);
         return result; // * -1; // sorts desc order
     }
 

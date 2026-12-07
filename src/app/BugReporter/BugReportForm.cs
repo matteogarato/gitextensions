@@ -23,7 +23,7 @@ using Report = BugReporter.Info.Report;
 
 namespace BugReporter;
 
-public partial class BugReportForm : Form, ITranslate
+public sealed partial class BugReportForm : Form, ITranslate
 {
     private static readonly IErrorReportUrlBuilder _errorReportBodyBuilder;
     private static readonly GitHubUrlBuilder _urlBuilder;
@@ -129,7 +129,7 @@ Send report?");
         DialogResult = DialogResult.None;
 
         // ToDo: Fill in the 'Report Contents' tab);
-        var result = ShowDialog(owner);
+        DialogResult result = ShowDialog(owner);
 
         // Write back the user description (as we passed 'report' as a reference since it is a reference object anyway)
         _lastReport.GeneralInfo.UserDescription = descriptionTextBox.Text;
@@ -151,7 +151,7 @@ Send report?");
 
     private static bool CheckContainsInfo(string input)
     {
-        var text = WhitespaceRegex.Replace(input, string.Empty);
+        string text = WhitespaceRegex.Replace(input, string.Empty);
         return !string.IsNullOrWhiteSpace(text);
     }
 
@@ -163,7 +163,7 @@ Send report?");
 
     private void SendAndQuitButton_Click(object sender, EventArgs e)
     {
-        var hasUserText = CheckContainsInfo(descriptionTextBox.Text);
+        bool hasUserText = CheckContainsInfo(descriptionTextBox.Text);
         if (!hasUserText)
         {
             MessageBoxes.ShowError(this, _noReproStepsSuppliedErrorMessage.Text, _title.Text);
@@ -179,7 +179,7 @@ Send report?");
 
         Validates.NotNull(_lastException);
 
-        var url = _urlBuilder.Build("https://github.com/gitextensions/gitextensions/issues/new", _lastException,
+        string? url = _urlBuilder.Build("https://github.com/gitextensions/gitextensions/issues/new", _lastException,
             _exceptionInfo, _environmentInfo, descriptionTextBox.Text);
         new Executable(url!).Start(useShellExecute: true, throwOnErrorExit: false);
 
@@ -191,7 +191,7 @@ Send report?");
     {
         Validates.NotNull(_lastException);
 
-        var report = _errorReportBodyBuilder.CopyText(_lastException, _exceptionInfo, _environmentInfo,
+        string report = _errorReportBodyBuilder.CopyText(_lastException, _exceptionInfo, _environmentInfo,
             descriptionTextBox.Text);
         if (string.IsNullOrWhiteSpace(report))
         {
@@ -264,19 +264,19 @@ Send report?");
 
     #region Translation
 
-    public virtual void AddTranslationItems(ITranslation translation)
+    public void AddTranslationItems(ITranslation translation)
     {
         TranslationUtils.AddTranslationItemsFromFields(Name, this, translation);
     }
 
-    public virtual void TranslateItems(ITranslation translation)
+    public void TranslateItems(ITranslation translation)
     {
         TranslationUtils.TranslateItemsFromFields(Name, this, translation);
     }
 
-    protected void TranslateItem(string itemName, object item)
+    private void TranslateItem(string itemName, object item)
     {
-        var translation = Translator.GetTranslation(AppSettings.CurrentTranslation);
+        IDictionary<string, TranslationFile> translation = Translator.GetTranslation(AppSettings.CurrentTranslation);
 
         if (translation.Count == 0)
         {
@@ -285,7 +285,7 @@ Send report?");
 
         (string itemName, object item)[] itemsToTranslate = [(itemName, item)];
 
-        foreach (var pair in translation)
+        foreach (KeyValuePair<string, TranslationFile> pair in translation)
         {
             TranslationUtils.TranslateItemsFromList(Name, pair.Value, itemsToTranslate);
         }

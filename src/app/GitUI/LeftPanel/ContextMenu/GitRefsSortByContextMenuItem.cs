@@ -16,7 +16,7 @@ internal sealed class GitRefsSortByContextMenuItem : ToolStripMenuItem
         Image = Images.SortBy;
         Text = TranslatedStrings.SortBy;
 
-        foreach (var option in EnumHelper.GetValues<GitRefsSortBy>()
+        foreach ((string Text, GitRefsSortBy Value) option in EnumHelper.GetValues<GitRefsSortBy>()
                      .Select(e => (Text: e.GetDescription(), Value: e)))
         {
             ToolStripMenuItem item = new() { Text = option.Text, Image = null, Tag = option.Value };
@@ -31,7 +31,7 @@ internal sealed class GitRefsSortByContextMenuItem : ToolStripMenuItem
 
     private void RequerySortingMethod()
     {
-        var currentSort = AppSettings.RefsSortBy;
+        GitRefsSortBy currentSort = AppSettings.RefsSortBy;
         foreach (ToolStripMenuItem item in DropDownItems)
         {
             item.Checked = currentSort.Equals(item.Tag);
@@ -42,7 +42,7 @@ internal sealed class GitRefsSortByContextMenuItem : ToolStripMenuItem
     {
         if (sender is ToolStripMenuItem item)
         {
-            var sortingType = (GitRefsSortBy)item.Tag!;
+            GitRefsSortBy sortingType = (GitRefsSortBy)item.Tag!;
             AppSettings.RefsSortBy = sortingType;
 
             _onSortByChanged?.Invoke();

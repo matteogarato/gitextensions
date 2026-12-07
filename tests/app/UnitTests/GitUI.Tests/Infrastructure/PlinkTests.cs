@@ -8,12 +8,11 @@ public sealed class PlinkTests
     public void TestGetPlinkCompatibleUrl_Incompatible()
     {
         // Test urls that are incompatible and need to be changed
-        string inUrl, expectUrl, outUrl;
 
         // ssh urls can cause problems
-        inUrl = "ssh://user@example.com/path/to/project.git";
-        expectUrl = "\"user@example.com:path/to/project.git\"";
-        outUrl = Plink.GetPlinkCompatibleUrl(inUrl);
+        string inUrl = "ssh://user@example.com/path/to/project.git";
+        string expectUrl = "\"user@example.com:path/to/project.git\"";
+        string outUrl = Plink.GetPlinkCompatibleUrl(inUrl);
         outUrl.Should().Be(expectUrl);
 
         inUrl = "ssh://user@example.com:29418/path/to/project.git";
@@ -32,11 +31,10 @@ public sealed class PlinkTests
     public void TestGetPlinkCompatibleUrl_Compatible()
     {
         // Test urls that are already compatible, these shouldn't be changed
-        string inUrl, outUrl;
 
         // ssh in compatible form
-        inUrl = "git@github.com:gitextensions/gitextensions.git";
-        outUrl = Plink.GetPlinkCompatibleUrl(inUrl);
+        string inUrl = "git@github.com:gitextensions/gitextensions.git";
+        string outUrl = Plink.GetPlinkCompatibleUrl(inUrl);
         outUrl.Should().Be("\"" + inUrl + "\"");
 
         // ssh in compatible form, no user
@@ -49,11 +47,10 @@ public sealed class PlinkTests
     public void TestGetPlinkCompatibleUrl_NoPlink()
     {
         // Test urls that are no valid uris, these should be ignored
-        string inUrl, outUrl;
 
         // git protocol does not have authentication
-        inUrl = "git://server/path/to/project.git";
-        outUrl = Plink.GetPlinkCompatibleUrl(inUrl);
+        string inUrl = "git://server/path/to/project.git";
+        string outUrl = Plink.GetPlinkCompatibleUrl(inUrl);
         outUrl.Should().Be("\"" + inUrl + "\"");
 
         // git protocol, different port
@@ -96,10 +93,9 @@ public sealed class PlinkTests
     public void TestGetPlinkCompatibleUrl_Invalid()
     {
         // Test urls that are no valid uris, these should be ignored
-        string inUrl, outUrl;
 
-        inUrl = "foo://server/path/to/project.git";
-        outUrl = Plink.GetPlinkCompatibleUrl(inUrl);
+        string inUrl = "foo://server/path/to/project.git";
+        string outUrl = Plink.GetPlinkCompatibleUrl(inUrl);
         outUrl.Should().Be("\"" + inUrl + "\"");
 
         inUrl = @"ssh:\\server\path\to\project.git";

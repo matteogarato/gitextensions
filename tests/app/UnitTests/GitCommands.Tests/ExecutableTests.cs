@@ -9,14 +9,14 @@ namespace GitCommandsTests;
 
 public sealed class ExecutableTests : IDisposable
 {
-    void IDisposable.Dispose()
+    public void Dispose()
     {
     }
 
     [Fact]
     public async Task Process_shall_be_killed_on_cancellation()
     {
-        var cancelDelay = TimeSpan.FromSeconds(1);
+        TimeSpan cancelDelay = TimeSpan.FromSeconds(1);
 
         await TaskScheduler.Default;
 
@@ -24,9 +24,9 @@ public sealed class ExecutableTests : IDisposable
 
         // start a process running for seconds
         IExecutable executable = new Executable("ping.exe");
-        var process =
+        IProcess process =
             executable.Start($"-n {cancelDelay.TotalSeconds + 60} 127.0.0.1", cancellationToken: cts.Token);
-        var startedAt = DateTime.Now;
+        DateTime startedAt = DateTime.Now;
 
         // cancel after delay
         await Task.Delay(cancelDelay, TestContext.Current.CancellationToken);
@@ -38,7 +38,7 @@ public sealed class ExecutableTests : IDisposable
             try
             {
                 ctsWaitExit.CancelAfter(cancelDelay);
-                var exitCode = await process.WaitForExitAsync(ctsWaitExit.Token);
+                int exitCode = await process.WaitForExitAsync(ctsWaitExit.Token);
                 Assert.Fail($"should not have exited, received: {exitCode}");
             }
             catch (OperationCanceledException)
@@ -48,28 +48,28 @@ public sealed class ExecutableTests : IDisposable
 
         process.Dispose();
 
-        var durationWaitTimeout = DateTime.Now - startedAt;
+        TimeSpan durationWaitTimeout = DateTime.Now - startedAt;
         durationWaitTimeout.Should().BeGreaterThan(1.5 * cancelDelay).And.BeLessThan(4 * cancelDelay);
 
-        var cmd = CommandLog.Commands.LastOrDefault();
+        CommandLogEntry? cmd = CommandLog.Commands.LastOrDefault();
         (cmd?.Exception?.Message).Should().Be("Process killed");
     }
 
     [Fact]
     public async Task WaitForProcessExitAsync_shall_return_latest_after_timeout()
     {
-        var halfRuntime = TimeSpan.FromSeconds(3);
+        TimeSpan halfRuntime = TimeSpan.FromSeconds(3);
 
         await TaskScheduler.Default;
 
         // start a process running for seconds
         IExecutable executable = new Executable("ping.exe");
-        using var process = executable.Start($"-n {(halfRuntime.TotalSeconds * 2) + 1} 127.0.0.1",
+        using IProcess process = executable.Start($"-n {(halfRuntime.TotalSeconds * 2) + 1} 127.0.0.1",
             cancellationToken: TestContext.Current.CancellationToken);
 
         // wait for process exit, but cancel the wait while the process is still running
         using CancellationTokenSource cts = new();
-        var startedAt = DateTime.Now;
+        DateTime startedAt = DateTime.Now;
         cts.CancelAfter(halfRuntime);
         try
         {
@@ -80,13 +80,13 @@ public sealed class ExecutableTests : IDisposable
             // ignore
         }
 
-        var durationWaitTimeout = DateTime.Now - startedAt;
+        TimeSpan durationWaitTimeout = DateTime.Now - startedAt;
         durationWaitTimeout.Should().BeGreaterThan(0.5 * halfRuntime).And.BeLessThan(1.5 * halfRuntime);
 
         // wait for process exit without cancellation
         await process.WaitForExitAsync(CancellationToken.None);
 
-        var durationExit = DateTime.Now - startedAt;
+        TimeSpan durationExit = DateTime.Now - startedAt;
         durationExit.Should().BeGreaterThan(1.5 * halfRuntime).And.BeLessThan(2.5 * halfRuntime);
     }
 
@@ -100,12 +100,12 @@ public sealed class ExecutableTests : IDisposable
         const int minRuntime = cancelDelay + exitDelay;
         // cmd.exe with no arguments exits immediately when stdin is not a terminal (e.g., on CI runners).
         // Run a subcommand that blocks for the required duration instead.
-        var arguments = exeFile.Contains("ping") ? $"-n {(minRuntime / 1000) + 2} 127.0.0.1"
+        string arguments = exeFile.Contains("ping") ? $"-n {(minRuntime / 1000) + 2} 127.0.0.1"
             : exeFile.Contains("cmd") ? $"/c ping -n {(minRuntime / 1000) + 2} 127.0.0.1"
             : "";
 
         using CancellationTokenSource cancellationTokenSource = new();
-        var cancellationToken = cancellationTokenSource.Token;
+        CancellationToken cancellationToken = cancellationTokenSource.Token;
         IExecutable executable = new Executable(exeFile);
 
         Exception? exception = null;

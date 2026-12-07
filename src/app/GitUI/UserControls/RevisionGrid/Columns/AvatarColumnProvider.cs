@@ -58,7 +58,7 @@ internal sealed class AvatarColumnProvider : ColumnProvider
 
         Column.Width = e.CellBounds.Height;
 
-        var imageSize = e.CellBounds.Height - _padding - _padding;
+        int imageSize = e.CellBounds.Height - _padding - _padding;
 
         Task<Image?> imageTask;
 
@@ -113,7 +113,7 @@ internal sealed class AvatarColumnProvider : ColumnProvider
                             if (_placeholderImage is null)
                             {
                                 _placeholderImage = new Bitmap(imageSize, imageSize);
-                                using var g = Graphics.FromImage(_placeholderImage);
+                                using Graphics g = Graphics.FromImage(_placeholderImage);
                                 g.InterpolationMode = InterpolationMode.HighQualityBicubic;
                                 g.DrawImage(Images.User80, 0, 0, imageSize, imageSize);
                             }
@@ -128,10 +128,10 @@ internal sealed class AvatarColumnProvider : ColumnProvider
         }
 
 #pragma warning disable VSTHRD002 // Avoid problematic synchronous waits
-        var image = imageTask.Result;
+        Image? image = imageTask.Result;
 #pragma warning restore VSTHRD002 // Avoid problematic synchronous waits
 
-        var container = e.Graphics!.BeginContainer();
+        GraphicsContainer container = e.Graphics!.BeginContainer();
         e.Graphics.DrawImage(image!, rect);
         e.Graphics.EndContainer(container);
 

@@ -2,7 +2,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using GitCommands.Config;
-using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Shims.WinForms;
@@ -121,15 +120,16 @@ public sealed class SubmoduleManagementWindow : GitExtensionsFormBase
 
     private SubmoduleEntry? SelectedSubmodule
     {
-        get => _submoduleList.SelectedIndex >= 0 && _submoduleList.SelectedIndex < _submodules.Count
-            ? _submodules[_submoduleList.SelectedIndex]
-            : null;
+        get =>
+            _submoduleList.SelectedIndex >= 0 && _submoduleList.SelectedIndex < _submodules.Count
+                ? _submodules[_submoduleList.SelectedIndex]
+                : null;
     }
 
     private void ReloadSubmodules(string? selectedPath = null)
     {
         _submodules.Clear();
-        var pathComparer = OperatingSystem.IsWindows()
+        StringComparer pathComparer = OperatingSystem.IsWindows()
             ? StringComparer.OrdinalIgnoreCase
             : StringComparer.Ordinal;
         HashSet<string> ancestorPaths = new(pathComparer) { Path.GetFullPath(_module.WorkingDir) };
@@ -145,9 +145,9 @@ public sealed class SubmoduleManagementWindow : GitExtensionsFormBase
 
     private void LoadSubmodules(IGitModule module, string parentPath, HashSet<string> ancestorPaths)
     {
-        foreach (var submodule in module.GetSubmodulesInfo().OfType<IGitSubmoduleInfo>())
+        foreach (IGitSubmoduleInfo submodule in module.GetSubmodulesInfo().OfType<IGitSubmoduleInfo>())
         {
-            var displayPath = string.IsNullOrEmpty(parentPath)
+            string displayPath = string.IsNullOrEmpty(parentPath)
                 ? submodule.LocalPath
                 : $"{parentPath}/{submodule.LocalPath}";
             _submodules.Add(new SubmoduleEntry(module, submodule, displayPath));
@@ -157,7 +157,7 @@ public sealed class SubmoduleManagementWindow : GitExtensionsFormBase
                 continue;
             }
 
-            var fullPath = Path.GetFullPath(module.GetSubmoduleFullPath(submodule.LocalPath));
+            string fullPath = Path.GetFullPath(module.GetSubmoduleFullPath(submodule.LocalPath));
             if (!ancestorPaths.Add(fullPath))
             {
                 continue;
@@ -170,8 +170,8 @@ public sealed class SubmoduleManagementWindow : GitExtensionsFormBase
 
     private static string GetDisplayText(SubmoduleEntry entry)
     {
-        var submodule = entry.Submodule;
-        var status = !submodule.IsInitialized
+        IGitSubmoduleInfo submodule = entry.Submodule;
+        string status = !submodule.IsInitialized
             ? TranslatedStrings.SubmoduleNotInitialized
             : submodule.IsUpToDate
                 ? TranslatedStrings.SubmoduleUpToDate
@@ -187,8 +187,8 @@ public sealed class SubmoduleManagementWindow : GitExtensionsFormBase
 
     private void UpdateActionState()
     {
-        var selectedSubmodule = SelectedSubmodule;
-        var hasSelection = selectedSubmodule is not null;
+        SubmoduleEntry? selectedSubmodule = SelectedSubmodule;
+        bool hasSelection = selectedSubmodule is not null;
         _open.IsEnabled = selectedSubmodule?.Submodule.IsInitialized is true;
         _pullMerge.IsEnabled = selectedSubmodule?.Submodule.IsInitialized is true;
         _pullRebase.IsEnabled = selectedSubmodule?.Submodule.IsInitialized is true;
@@ -213,7 +213,7 @@ public sealed class SubmoduleManagementWindow : GitExtensionsFormBase
     private async Task AddSubmoduleAsync()
     {
         AddSubmoduleWindow dialog = new(_uiCommands);
-        var added = await dialog.ShowDialog<bool>(this);
+        bool added = await dialog.ShowDialog<bool>(this);
         if (!added)
         {
             return;
@@ -240,8 +240,8 @@ public sealed class SubmoduleManagementWindow : GitExtensionsFormBase
             return;
         }
 
-        var submoduleModule = entry.ParentModule.GetSubmodule(entry.Submodule.LocalPath);
-        var remote = RemoteWorkflow.ResolveRemote(submoduleModule);
+        IGitModule submoduleModule = entry.ParentModule.GetSubmodule(entry.Submodule.LocalPath);
+        string? remote = RemoteWorkflow.ResolveRemote(submoduleModule);
         if (remote is null)
         {
             MessageBoxes.ShowError(this, TranslatedStrings.NoRemoteConfiguredError);
@@ -272,7 +272,7 @@ public sealed class SubmoduleManagementWindow : GitExtensionsFormBase
             return;
         }
 
-        var confirmation = string.Format(TranslatedStrings.ConfirmRemoveSubmodule, entry.DisplayPath);
+        string confirmation = string.Format(TranslatedStrings.ConfirmRemoveSubmodule, entry.DisplayPath);
         if (MessageBoxes.Show(
                 this,
                 confirmation,

@@ -15,7 +15,7 @@ public class ResourcesTests
     {
         // arrange
         // Note: do not dispose it, as it's a global resource used by others.
-        var resourceSet = Images.ResourceManager.GetResourceSet(CultureInfo.InvariantCulture, true, false);
+        ResourceSet? resourceSet = Images.ResourceManager.GetResourceSet(CultureInfo.InvariantCulture, true, false);
 
         // act & assert
         foreach (DictionaryEntry resourceEntry in resourceSet!)
@@ -28,7 +28,7 @@ public class ResourcesTests
             using MemoryStream ms = new();
             bitmap.Save(ms, bitmap.RawFormat);
 
-            var pngSectionsList = GetPngSectionTypesList(ms.ToArray());
+            IEnumerable<string> pngSectionsList = GetPngSectionTypesList(ms.ToArray());
 
             pngSectionsList.Should().NotContain("pHYs",
                 $"Images PNG resource '{resourceEntry.Key}' should not contain the 'pHYs' section. Use http://entropymine.com/jason/tweakpng/ tool to remove it.");
@@ -39,11 +39,11 @@ public class ResourcesTests
     public void ShouldCorrectlyIdentifyPngSections()
     {
         // arrange
-        var pngBytes = Convert.FromBase64String(
+        byte[] pngBytes = Convert.FromBase64String(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAANSURBVBhXY2A4/P8/AAVLAsKqu7MNAAAAAElFTkSuQmCC");
 
         // act
-        var sections = GetPngSectionTypesList(pngBytes);
+        IEnumerable<string> sections = GetPngSectionTypesList(pngBytes);
 
         // assert
         sections.Should().Equal("IHDR", "sRGB", "gAMA", "pHYs", "IDAT", "IEND");
@@ -51,7 +51,7 @@ public class ResourcesTests
 
     private static IEnumerable<string> GetPngSectionTypesList(byte[] pngBytes)
     {
-        var cursor = pngBytes.AsSpan();
+        Span<byte> cursor = pngBytes.AsSpan();
 
         // PNG format is very simple - HEADER + N * SECTION
         // Read more info on format here: https://en.wikipedia.org/wiki/Portable_Network_Graphics#File_format
@@ -71,11 +71,11 @@ public class ResourcesTests
         // Iterate sections
         while (cursor.Length > 0)
         {
-            var type = Encoding.UTF8.GetString(cursor.Slice(4, 4));
+            string type = Encoding.UTF8.GetString(cursor.Slice(4, 4));
             sectionTypes.Add(type);
 
-            var payloadSize = BinaryPrimitives.ReadInt32BigEndian(cursor);
-            var sectionSize = (4 * 3) + payloadSize;
+            int payloadSize = BinaryPrimitives.ReadInt32BigEndian(cursor);
+            int sectionSize = (4 * 3) + payloadSize;
 
             cursor = cursor[sectionSize..];
         }

@@ -4,14 +4,14 @@ namespace GitUI.CommandsDialogs;
 
 internal sealed class FormRemotesController
 {
-    public void RemoteDelete(IList<Repository> remotes, string? oldRemoteUrl)
+    public static void RemoteDelete(IList<Repository> remotes, string? oldRemoteUrl)
     {
         if (string.IsNullOrWhiteSpace(oldRemoteUrl))
         {
             return;
         }
 
-        var oldRemote = remotes.FirstOrDefault(r => r.Path == oldRemoteUrl);
+        Repository? oldRemote = remotes.FirstOrDefault(r => r.Path == oldRemoteUrl);
         if (oldRemote is not null)
         {
             remotes.Remove(oldRemote);

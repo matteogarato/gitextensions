@@ -68,7 +68,7 @@ public partial class SearchControl<T> : UserControl, IDisposable where T : class
         get => (T?)listBoxSearchResult.SelectedItem;
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _backgroundLoader?.Dispose();
         GC.SuppressFinalize(this);
@@ -84,12 +84,12 @@ public partial class SearchControl<T> : UserControl, IDisposable where T : class
 
     private void SearchForCandidates(IEnumerable<T> candidates)
     {
-        var selectionStart = txtSearchBox.SelectionStart;
-        var selectionLength = txtSearchBox.SelectionLength;
+        int selectionStart = txtSearchBox.SelectionStart;
+        int selectionLength = txtSearchBox.SelectionLength;
         listBoxSearchResult.BeginUpdate();
         listBoxSearchResult.Items.Clear();
 
-        foreach (var candidate in candidates.Take(20))
+        foreach (T candidate in candidates.Take(20))
         {
             listBoxSearchResult.Items.Add(candidate);
         }
@@ -115,21 +115,21 @@ public partial class SearchControl<T> : UserControl, IDisposable where T : class
 
         listBoxSearchResult.Visible = true;
 
-        var txtBoxOnScreen = PointToScreen(txtSearchBox.Location + new Size(0, txtSearchBox.Height));
+        Point txtBoxOnScreen = PointToScreen(txtSearchBox.Location + new Size(0, txtSearchBox.Height));
         if (ParentForm is not null && !ParentForm.Controls.Contains(listBoxSearchResult))
         {
             ParentForm.Controls.Add(listBoxSearchResult);
-            var listBoxLocationOnScreen = txtBoxOnScreen;
+            Point listBoxLocationOnScreen = txtBoxOnScreen;
             listBoxSearchResult.Location = ParentForm.PointToClient(listBoxLocationOnScreen);
         }
 
-        var width = 300;
+        int width = 300;
 
-        using (var g = listBoxSearchResult.CreateGraphics())
+        using (Graphics g = listBoxSearchResult.CreateGraphics())
         {
-            for (var i1 = 0; i1 < listBoxSearchResult.Items.Count; i1++)
+            for (int i1 = 0; i1 < listBoxSearchResult.Items.Count; i1++)
             {
-                var itemWidth = Convert.ToInt32(g.MeasureString(Convert.ToString(listBoxSearchResult.Items[i1]),
+                int itemWidth = Convert.ToInt32(g.MeasureString(Convert.ToString(listBoxSearchResult.Items[i1]),
                     listBoxSearchResult.Font).Width);
                 width = Math.Max(width, itemWidth);
             }
@@ -154,25 +154,26 @@ public partial class SearchControl<T> : UserControl, IDisposable where T : class
             return;
         }
 
-        var selectedText = txtSearchBox.Text;
+        string selectedText = txtSearchBox.Text;
 
         _backgroundLoader.LoadAsync(() => _getCandidates(selectedText), SearchForCandidates);
     }
 
     private void txtSearchBox_KeyUp(object sender, KeyEventArgs e)
     {
-        if (e.KeyCode == Keys.Enter)
+        switch (e.KeyCode)
         {
-            e.Handled = true;
-            e.SuppressKeyPress = true;
-            ItemSelectedFromList();
-        }
-        else if (e.KeyCode == Keys.Escape)
-        {
-            listBoxSearchResult.SelectedItem = null;
-            listBoxSearchResult.Visible = false;
-            e.SuppressKeyPress = true;
-            OnCancelled?.Invoke();
+            case Keys.Enter:
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                ItemSelectedFromList();
+                break;
+            case Keys.Escape:
+                listBoxSearchResult.SelectedItem = null;
+                listBoxSearchResult.Visible = false;
+                e.SuppressKeyPress = true;
+                OnCancelled?.Invoke();
+                break;
         }
     }
 
@@ -190,34 +191,39 @@ public partial class SearchControl<T> : UserControl, IDisposable where T : class
 
     private void txtSearchBox_KeyDown(object sender, KeyEventArgs e)
     {
-        if (e.KeyCode == Keys.Down)
+        switch (e.KeyCode)
         {
-            if (listBoxSearchResult.Items.Count > 1)
-            {
-                listBoxSearchResult.SelectedIndex =
-                    (listBoxSearchResult.SelectedIndex + 1) % listBoxSearchResult.Items.Count;
-                e.SuppressKeyPress = true;
-            }
-        }
-
-        if (e.KeyCode == Keys.Up)
-        {
-            if (listBoxSearchResult.Items.Count > 1)
-            {
-                var newSelectedIndex = listBoxSearchResult.SelectedIndex - 1;
-                if (newSelectedIndex < 0)
+            case Keys.Down:
                 {
-                    newSelectedIndex = listBoxSearchResult.Items.Count - 1;
+                    if (listBoxSearchResult.Items.Count > 1)
+                    {
+                        listBoxSearchResult.SelectedIndex =
+                            (listBoxSearchResult.SelectedIndex + 1) % listBoxSearchResult.Items.Count;
+                        e.SuppressKeyPress = true;
+                    }
+
+                    break;
                 }
+            case Keys.Up:
+                {
+                    if (listBoxSearchResult.Items.Count > 1)
+                    {
+                        int newSelectedIndex = listBoxSearchResult.SelectedIndex - 1;
+                        if (newSelectedIndex < 0)
+                        {
+                            newSelectedIndex = listBoxSearchResult.Items.Count - 1;
+                        }
 
-                listBoxSearchResult.SelectedIndex = newSelectedIndex;
+                        listBoxSearchResult.SelectedIndex = newSelectedIndex;
+                        e.SuppressKeyPress = true;
+                    }
+
+                    break;
+                }
+            case Keys.Enter:
+            case Keys.Escape:
                 e.SuppressKeyPress = true;
-            }
-        }
-
-        if (e.KeyCode == Keys.Enter || e.KeyCode == Keys.Escape)
-        {
-            e.SuppressKeyPress = true;
+                break;
         }
     }
 

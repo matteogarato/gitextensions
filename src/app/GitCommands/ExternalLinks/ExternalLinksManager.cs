@@ -52,7 +52,7 @@ public sealed class ExternalLinksManager
     {
         ArgumentNullException.ThrowIfNull(definitions);
 
-        foreach (var externalLinkDefinition in definitions)
+        foreach (ExternalLinkDefinition externalLinkDefinition in definitions)
         {
             Add(externalLinkDefinition);
         }

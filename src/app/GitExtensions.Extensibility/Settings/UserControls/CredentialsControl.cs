@@ -11,16 +11,28 @@ public partial class CredentialsControl : UserControl
 
     public string UserName
     {
-        get => userNameTextBox.Text;
+        get
+        {
+            return userNameTextBox.Text;
+        }
 
-        set => userNameTextBox.Text = value;
+        set
+        {
+            userNameTextBox.Text = value;
+        }
     }
 
     public string Password
     {
-        get => passwordTextBox.Text;
+        get
+        {
+            return passwordTextBox.Text;
+        }
 
-        set => passwordTextBox.Text = value;
+        set
+        {
+            passwordTextBox.Text = value;
+        }
     }
 
     /// <summary>

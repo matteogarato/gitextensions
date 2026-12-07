@@ -104,8 +104,8 @@ public partial class RevisionGridControl : GitExtensionsControl
     {
         get
         {
-            var selected = (lstRevisions.SelectedItems?.OfType<GitRevision>() ?? [])
-                .ToHashSet<GitRevision>();
+            HashSet<GitRevision> selected = (lstRevisions.SelectedItems?.OfType<GitRevision>() ?? [])
+                .ToHashSet();
             return _revisions.Where(selected.Contains).ToArray<GitRevision>();
         }
     }
@@ -120,7 +120,7 @@ public partial class RevisionGridControl : GitExtensionsControl
     /// </summary>
     public void SelectRevision(ObjectId objectId)
     {
-        var revision = _revisions.Find(r => r.ObjectId == objectId);
+        GitRevision? revision = _revisions.Find(r => r.ObjectId == objectId);
         if (revision is not null)
         {
             lstRevisions.SelectedItems?.Clear();
@@ -131,7 +131,7 @@ public partial class RevisionGridControl : GitExtensionsControl
 
     public bool GoToRef(string refName)
     {
-        var revision = _revisions.FirstOrDefault(candidate =>
+        GitRevision? revision = _revisions.FirstOrDefault(candidate =>
             candidate.Refs.Any(gitRef => string.Equals(gitRef.Name, refName, StringComparison.Ordinal)));
         if (revision is null)
         {
@@ -149,7 +149,7 @@ public partial class RevisionGridControl : GitExtensionsControl
     public void ReloadRevisions(IGitModule module)
     {
         _module = module;
-        var cancellationToken = _refreshSequence.Next();
+        CancellationToken cancellationToken = _refreshSequence.Next();
 
         _revisions.Clear();
         _revisionGraph.Clear();
@@ -178,7 +178,7 @@ public partial class RevisionGridControl : GitExtensionsControl
 
     private void ApplyRevisionFilter()
     {
-        var module = _module;
+        IGitModule? module = _module;
         if (module is null)
         {
             return;
@@ -189,7 +189,7 @@ public partial class RevisionGridControl : GitExtensionsControl
             throw new InvalidOperationException("A revision filter field must be selected.");
         }
 
-        var text = txtRevisionFilter.Text ?? string.Empty;
+        string text = txtRevisionFilter.Text ?? string.Empty;
         _filterInfo.Apply(new RevisionFilter(
             text,
             field == RevisionSearchField.Message,
@@ -222,7 +222,7 @@ public partial class RevisionGridControl : GitExtensionsControl
         catch (Exception exception)
         {
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-            MessageBoxes.ShowError(owner as GitExtensions.Shims.WinForms.IWin32Window, exception.ToStringWithData());
+            MessageBoxes.ShowError(owner as IWin32Window, exception.ToStringWithData());
             btnMoreRevisionFilters.IsEnabled = true;
             return;
         }
@@ -239,13 +239,13 @@ public partial class RevisionGridControl : GitExtensionsControl
             DateTo = _filterInfo.ByDateTo ? _filterInfo.DateTo : null,
             PathFilter = _filterInfo.PathFilter,
             BranchFilter = _filterInfo.BranchFilter,
-            HideMergeCommits = _filterInfo.HideMergeCommits,
+            HideMergeCommits = FilterInfo.HideMergeCommits,
             IgnoreCase = _filterInfo.IgnoreCase,
             CommitsLimit = _filterInfo.ByCommitsLimit ? _filterInfo.CommitsLimit : null,
-            ShowOnlyFirstParent = _filterInfo.ShowOnlyFirstParent,
-            ShowCurrentBranchOnly = _filterInfo.ShowCurrentBranchOnly,
-            ShowReflogReferences = _filterInfo.ShowReflogReferences,
-            SimplifyByDecoration = _filterInfo.ShowSimplifyByDecoration
+            ShowOnlyFirstParent = FilterInfo.ShowOnlyFirstParent,
+            ShowCurrentBranchOnly = FilterInfo.ShowCurrentBranchOnly,
+            ShowReflogReferences = FilterInfo.ShowReflogReferences,
+            SimplifyByDecoration = FilterInfo.ShowSimplifyByDecoration
         };
         RevisionFilterOptions? result;
         try
@@ -277,9 +277,9 @@ public partial class RevisionGridControl : GitExtensionsControl
 
         _filterInfo.ByPathFilter = result.PathFilter.Length > 0;
         _filterInfo.PathFilter = result.PathFilter;
-        _filterInfo.ByBranchFilter = result.BranchFilter.Length > 0;
+        FilterInfo.ByBranchFilter = result.BranchFilter.Length > 0;
         _filterInfo.BranchFilter = result.BranchFilter;
-        _filterInfo.HideMergeCommits = result.HideMergeCommits;
+        FilterInfo.HideMergeCommits = result.HideMergeCommits;
         _filterInfo.IgnoreCase = result.IgnoreCase;
         _filterInfo.ByCommitsLimit = result.CommitsLimit.HasValue;
         if (result.CommitsLimit is { } commitsLimit)
@@ -287,10 +287,10 @@ public partial class RevisionGridControl : GitExtensionsControl
             _filterInfo.CommitsLimit = commitsLimit;
         }
 
-        _filterInfo.ShowOnlyFirstParent = result.ShowOnlyFirstParent;
-        _filterInfo.ShowCurrentBranchOnly = result.ShowCurrentBranchOnly;
-        _filterInfo.ShowReflogReferences = result.ShowReflogReferences;
-        _filterInfo.ShowSimplifyByDecoration = result.SimplifyByDecoration;
+        FilterInfo.ShowOnlyFirstParent = result.ShowOnlyFirstParent;
+        FilterInfo.ShowCurrentBranchOnly = result.ShowCurrentBranchOnly;
+        FilterInfo.ShowReflogReferences = result.ShowReflogReferences;
+        FilterInfo.ShowSimplifyByDecoration = result.SimplifyByDecoration;
         ReloadRevisions(module);
     }
 
@@ -309,7 +309,7 @@ public partial class RevisionGridControl : GitExtensionsControl
     /// </summary>
     private void AddToGraph(IReadOnlyList<GitRevision> batch, CancellationToken cancellationToken)
     {
-        foreach (var revision in batch)
+        foreach (GitRevision revision in batch)
         {
             if (cancellationToken.IsCancellationRequested)
             {
@@ -332,7 +332,7 @@ public partial class RevisionGridControl : GitExtensionsControl
             _headHighlighted = true;
         }
 
-        var lastRowIndex = _revisionGraph.Count - 1;
+        int lastRowIndex = _revisionGraph.Count - 1;
         _revisionGraph.CacheTo(lastRowIndex, lastRowIndex, cancellationToken);
     }
 
@@ -390,19 +390,19 @@ public partial class RevisionGridControl : GitExtensionsControl
     private sealed class RevisionObserver(RevisionGridControl owner, CancellationToken cancellationToken)
         : IObserver<IReadOnlyList<GitRevision>>
     {
-        void IObserver<IReadOnlyList<GitRevision>>.OnCompleted()
+        public void OnCompleted()
         {
             owner._revisionGraph.LoadingCompleted();
 
             // Finish the row cache (including segment straightening); before this final pass
             // GetSegmentsForRow reports the cache dirty and rows render without a graph.
-            var lastRowIndex = owner._revisionGraph.Count - 1;
+            int lastRowIndex = owner._revisionGraph.Count - 1;
             owner._revisionGraph.CacheTo(lastRowIndex, lastRowIndex, cancellationToken);
 
             Dispatcher.UIThread.Post(() => owner.OnLoadingCompleted(cancellationToken));
         }
 
-        void IObserver<IReadOnlyList<GitRevision>>.OnError(Exception error)
+        public void OnError(Exception error)
         {
             Dispatcher.UIThread.Post(() => owner.OnLoadingError(error, cancellationToken));
         }
@@ -472,7 +472,7 @@ public partial class RevisionGridControl : GitExtensionsControl
             {
                 // The subject TextBlock is the persistent last child; only ref chips are rebuilt.
                 _messagePanel.Children.RemoveRange(0, _messagePanel.Children.Count - 1);
-                foreach (var gitRef in revision.Refs)
+                foreach (IGitRef gitRef in revision.Refs)
                 {
                     _messagePanel.Children.Insert(_messagePanel.Children.Count - 1, RefLabels.CreateChip(gitRef));
                 }
@@ -498,7 +498,7 @@ public partial class RevisionGridControl : GitExtensionsControl
 
         public static Border CreateChip(IGitRef gitRef)
         {
-            var brush = gitRef switch
+            IBrush brush = gitRef switch
             {
                 { IsTag: true } => _tagBrush,
                 { IsRemote: true } => _remoteBranchBrush,
@@ -526,7 +526,7 @@ public partial class RevisionGridControl : GitExtensionsControl
 
         private static IBrush CreateBrush(AppColor appColor)
         {
-            var color = appColor.GetThemeColor();
+            Color color = appColor.GetThemeColor();
             return new SolidColorBrush(Avalonia.Media.Color.FromArgb(color.A, color.R, color.G, color.B)).ToImmutable();
         }
     }
@@ -552,7 +552,7 @@ public partial class RevisionGridControl : GitExtensionsControl
         {
             if (_revision is null
                 || owner._headId is not { } headId
-                || !owner._revisionGraph.TryGetRowIndex(_revision.ObjectId, out var rowIndex))
+                || !owner._revisionGraph.TryGetRowIndex(_revision.ObjectId, out int rowIndex))
             {
                 return;
             }

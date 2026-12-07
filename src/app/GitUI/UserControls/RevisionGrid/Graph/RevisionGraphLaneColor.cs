@@ -27,7 +27,7 @@ public static class RevisionGraphLaneColor
             branchColors = [Color.Cyan, Color.Magenta, Color.Yellow, Color.Lime];
         }
 
-        foreach (var color in branchColors)
+        foreach (Color color in branchColors)
         {
             PresetGraphBrushes.Add(new SolidBrush(color));
         }

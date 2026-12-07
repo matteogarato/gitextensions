@@ -1,11 +1,11 @@
 using System.ComponentModel.Design;
 using System.IO.Abstractions;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using GitCommands.Git;
-using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
@@ -39,7 +39,7 @@ public sealed class CloneRepositoryWorkflowTests : IDisposable
         Directory.CreateDirectory(_root);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _serviceContainer.Dispose();
         Directory.Delete(_root, true);
@@ -48,22 +48,22 @@ public sealed class CloneRepositoryWorkflowTests : IDisposable
     [Fact]
     public void BuildCloneCommand_should_clone_a_local_repository()
     {
-        var source = CreateRepository(Path.Combine(_root, "source"));
+        GitModule source = CreateRepository(Path.Combine(_root, "source"));
         Commit(source, "source commit");
-        var destination = Path.Combine(_root, "cloned");
+        string destination = Path.Combine(_root, "cloned");
         Directory.CreateDirectory(destination);
-        GitCommands.Git.GitModule destinationModule = new(_executorProvider, destination);
+        GitModule destinationModule = new(_executorProvider, destination);
 
-        var result = destinationModule.GitExecutable.Execute(
+        ExecutionResult result = destinationModule.GitExecutable.Execute(
             CloneRepositoryWorkflow.BuildCloneCommand(
                 destinationModule,
                 source.WorkingDir,
                 destination,
-                bare: false,
-                initializeSubmodules: false),
+                false,
+                false),
             cancellationToken: TestContext.Current.CancellationToken);
 
-        ((bool)result.ExitedSuccessfully).Should().BeTrue(result.AllOutput);
+        result.ExitedSuccessfully.Should().BeTrue(result.AllOutput);
         ((string)destinationModule.GitExecutable.GetOutput("rev-parse HEAD").Trim()).Should()
             .Be(source.GitExecutable.GetOutput("rev-parse HEAD").Trim());
         ((string)destinationModule.GitExecutable.GetOutput("config --get remote.origin.url").Trim()).Should()
@@ -73,14 +73,14 @@ public sealed class CloneRepositoryWorkflowTests : IDisposable
     [Fact]
     public void BuildCloneCommand_should_reject_a_relative_destination()
     {
-        GitCommands.Git.GitModule module = new(_executorProvider, _root);
+        GitModule module = new(_executorProvider, _root);
 
         Action buildCommand = () => CloneRepositoryWorkflow.BuildCloneCommand(
             module,
             "https://example.test/repo.git",
             "relative-path",
-            bare: false,
-            initializeSubmodules: false);
+            false,
+            false);
 
         buildCommand.Should().Throw<ArgumentException>();
     }
@@ -88,17 +88,18 @@ public sealed class CloneRepositoryWorkflowTests : IDisposable
     [Fact]
     public void BuildCloneCommand_should_clone_without_checking_out_files()
     {
-        var source = CreateRepository(Path.Combine(_root, "source"));
+        GitModule source = CreateRepository(Path.Combine(_root, "source"));
         File.WriteAllText(Path.Combine(source.WorkingDir, "tracked.txt"), "content");
         source.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "tracked.txt" });
         Commit(source, "source commit");
         string destination = Path.Combine(_root, "no checkout");
         Directory.CreateDirectory(destination);
-        GitCommands.Git.GitModule module = new(_executorProvider, destination);
+        GitModule module = new(_executorProvider, destination);
 
-        var command = CloneRepositoryWorkflow.BuildCloneCommand(
-            module, source.WorkingDir, destination, bare: false, initializeSubmodules: false, branch: null);
-        module.GitExecutable.Execute(command, cancellationToken: TestContext.Current.CancellationToken).ThrowIfErrorExit();
+        ArgumentString command = CloneRepositoryWorkflow.BuildCloneCommand(
+            module, source.WorkingDir, destination, false, false, null);
+        module.GitExecutable.Execute(command, cancellationToken: TestContext.Current.CancellationToken)
+            .ThrowIfErrorExit();
 
         command.Arguments.Should().Contain("--no-checkout");
         File.Exists(Path.Combine(destination, "tracked.txt")).Should().BeFalse();
@@ -110,14 +111,14 @@ public sealed class CloneRepositoryWorkflowTests : IDisposable
     [Fact]
     public void BuildCloneCommand_should_include_bare_and_submodule_options()
     {
-        GitCommands.Git.GitModule module = new(_executorProvider, _root);
+        GitModule module = new(_executorProvider, _root);
 
-        var command = CloneRepositoryWorkflow.BuildCloneCommand(
+        ArgumentString command = CloneRepositoryWorkflow.BuildCloneCommand(
             module,
             "https://example.test/repo.git",
             Path.Combine(_root, "cloned"),
-            bare: true,
-            initializeSubmodules: true);
+            true,
+            true);
 
         command.Arguments.Should().Contain("--bare");
         command.Arguments.Should().Contain("--recurse-submodules");
@@ -126,7 +127,7 @@ public sealed class CloneRepositoryWorkflowTests : IDisposable
     [Fact]
     public void BuildCloneCommand_should_clone_selected_branch_with_shallow_history()
     {
-        var source = CreateRepository(Path.Combine(_root, "source with spaces"));
+        GitModule source = CreateRepository(Path.Combine(_root, "source with spaces"));
         for (int i = 0; i < 4; i++)
         {
             Commit(source, $"commit-{i}");
@@ -136,11 +137,11 @@ public sealed class CloneRepositoryWorkflowTests : IDisposable
         source.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { "other", "HEAD~1" });
         string destination = Path.Combine(_root, "shallow clone");
         Directory.CreateDirectory(destination);
-        GitCommands.Git.GitModule module = new(_executorProvider, destination);
+        GitModule module = new(_executorProvider, destination);
         string sourceUri = new Uri(source.WorkingDir).AbsoluteUri;
-        var command = CloneRepositoryWorkflow.BuildCloneCommand(
-            module, sourceUri, destination, bare: false, initializeSubmodules: false,
-            branch: "feature", depth: 2, singleBranch: true);
+        ArgumentString command = CloneRepositoryWorkflow.BuildCloneCommand(
+            module, sourceUri, destination, false, false,
+            "feature", 2, true);
 
         module.GitExecutable.Execute(command, cancellationToken: TestContext.Current.CancellationToken)
             .ThrowIfErrorExit();
@@ -153,14 +154,14 @@ public sealed class CloneRepositoryWorkflowTests : IDisposable
     [Fact]
     public void BuildCloneCommand_should_validate_depth_and_quote_branch()
     {
-        GitCommands.Git.GitModule module = new(_executorProvider, _root);
+        GitModule module = new(_executorProvider, _root);
         string destination = Path.Combine(_root, "cloned");
         Action zero = () => CloneRepositoryWorkflow.BuildCloneCommand(
             module, "https://example.test/repo.git", destination, false, false, depth: 0);
         zero.Should().Throw<ArgumentOutOfRangeException>();
-        var arguments = CloneRepositoryWorkflow.BuildCloneCommand(
+        ArgumentString arguments = CloneRepositoryWorkflow.BuildCloneCommand(
             module, "https://example.test/repo.git", destination, false, false,
-            branch: "feature --bare", depth: 3, singleBranch: false);
+            "feature --bare", 3, false);
         arguments.Arguments.Should().Contain("--branch \"feature --bare\"")
             .And.Contain("--depth 3").And.Contain("--no-single-branch");
     }
@@ -168,10 +169,10 @@ public sealed class CloneRepositoryWorkflowTests : IDisposable
     [AvaloniaFact]
     public void CloneRepositoryWindow_should_validate_depth_and_dispatch_selected_options()
     {
-        var module = Substitute.For<IGitModule>();
+        IGitModule module = Substitute.For<IGitModule>();
         module.WorkingDir.Returns(_root);
         module.GetPathForGitExecution(Arg.Any<string?>()).Returns(call => call.ArgAt<string?>(0));
-        var commands = Substitute.For<IGitUiCommands>();
+        IGitUiCommands commands = Substitute.For<IGitUiCommands>();
         commands.Module.Returns(module);
         commands.WithWorkingDirectory(Arg.Any<string>()).Returns(commands);
         commands.StartGitCommandProcessDialog(Arg.Any<IWin32Window>(), Arg.Any<ArgumentString>()).Returns(false);
@@ -185,18 +186,19 @@ public sealed class CloneRepositoryWorkflowTests : IDisposable
             originalMessageBoxHost = Substitute.For<IMessageBoxHost>();
         }
 
-        var messageBoxHost = Substitute.For<IMessageBoxHost>();
+        IMessageBoxHost messageBoxHost = Substitute.For<IMessageBoxHost>();
         ShimHost.MessageBoxHost = messageBoxHost;
         CloneRepositoryWindow window = new(commands, "https://example.test/repo.git");
         window.Show();
         try
         {
-            var controls = window.GetVisualDescendants().ToArray();
-            var destination = controls.OfType<TextBox>().Single(control => control.Name == "txtRepositoryDirectory");
-            var branch = controls.OfType<TextBox>().Single(control => control.Name == "txtCloneBranch");
-            var depth = controls.OfType<TextBox>().Single(control => control.Name == "txtCloneDepth");
-            var scope = controls.OfType<ComboBox>().Single(control => control.Name == "cbxCloneBranchScope");
-            var clone = controls.OfType<Button>().Single(control => control.Name == "btnClone");
+            Visual[] controls = window.GetVisualDescendants().ToArray();
+            TextBox destination =
+                controls.OfType<TextBox>().Single(control => control.Name == "txtRepositoryDirectory");
+            TextBox branch = controls.OfType<TextBox>().Single(control => control.Name == "txtCloneBranch");
+            TextBox depth = controls.OfType<TextBox>().Single(control => control.Name == "txtCloneDepth");
+            ComboBox scope = controls.OfType<ComboBox>().Single(control => control.Name == "cbxCloneBranchScope");
+            Button clone = controls.OfType<Button>().Single(control => control.Name == "btnClone");
             string path = Path.Combine(_root, "destination");
             destination.Text = path;
             branch.Text = "feature";
@@ -226,10 +228,10 @@ public sealed class CloneRepositoryWorkflowTests : IDisposable
     public void CloneRepositoryWindow_should_dispatch_no_checkout_without_branch_or_submodules()
     {
         bool originalInitializeSubmodules = AppSettings.CloneInitializeAllSubmodules;
-        var module = Substitute.For<IGitModule>();
+        IGitModule module = Substitute.For<IGitModule>();
         module.WorkingDir.Returns(_root);
         module.GetPathForGitExecution(Arg.Any<string?>()).Returns(call => call.ArgAt<string?>(0));
-        var commands = Substitute.For<IGitUiCommands>();
+        IGitUiCommands commands = Substitute.For<IGitUiCommands>();
         commands.Module.Returns(module);
         commands.WithWorkingDirectory(Arg.Any<string>()).Returns(commands);
         commands.StartGitCommandProcessDialog(Arg.Any<IWin32Window>(), Arg.Any<ArgumentString>()).Returns(false);
@@ -238,12 +240,14 @@ public sealed class CloneRepositoryWorkflowTests : IDisposable
         try
         {
             window.Show();
-            var controls = window.GetVisualDescendants().ToArray();
-            var destination = controls.OfType<TextBox>().Single(control => control.Name == "txtRepositoryDirectory");
-            var branch = controls.OfType<TextBox>().Single(control => control.Name == "txtCloneBranch");
-            var noCheckout = controls.OfType<CheckBox>().Single(control => control.Name == "chkCloneNoCheckout");
-            var submodules = controls.OfType<CheckBox>().Single(control => control.Name == "chkInitializeSubmodules");
-            var clone = controls.OfType<Button>().Single(control => control.Name == "btnClone");
+            Visual[] controls = window.GetVisualDescendants().ToArray();
+            TextBox destination =
+                controls.OfType<TextBox>().Single(control => control.Name == "txtRepositoryDirectory");
+            TextBox branch = controls.OfType<TextBox>().Single(control => control.Name == "txtCloneBranch");
+            CheckBox noCheckout = controls.OfType<CheckBox>().Single(control => control.Name == "chkCloneNoCheckout");
+            CheckBox submodules = controls.OfType<CheckBox>()
+                .Single(control => control.Name == "chkInitializeSubmodules");
+            Button clone = controls.OfType<Button>().Single(control => control.Name == "btnClone");
             destination.Text = Path.Combine(_root, "destination");
             branch.Text = "feature";
             noCheckout.IsChecked = true;
@@ -256,7 +260,7 @@ public sealed class CloneRepositoryWorkflowTests : IDisposable
                 arguments.ToString().Contains("--no-checkout")
                 && !arguments.ToString().Contains("--branch")
                 && !arguments.ToString().Contains("--recurse-submodules")));
-            ((bool)AppSettings.CloneInitializeAllSubmodules).Should().BeTrue();
+            AppSettings.CloneInitializeAllSubmodules.Should().BeTrue();
             noCheckout.IsChecked = false;
             branch.IsEnabled.Should().BeTrue();
             branch.Text.Should().Be("feature");
@@ -270,18 +274,18 @@ public sealed class CloneRepositoryWorkflowTests : IDisposable
         }
     }
 
-    private GitCommands.Git.GitModule CreateRepository(string path)
+    private GitModule CreateRepository(string path)
     {
         Directory.CreateDirectory(path);
-        GitCommands.Git.GitModule module = new(_executorProvider, path);
-        module.Init(bare: false, shared: false);
+        GitModule module = new(_executorProvider, path);
+        module.Init(false, false);
         module.SetSetting("user.name", "Avalonia Test");
         module.SetSetting("user.email", "avalonia@example.com");
         module.SetSetting("core.safecrlf", "false");
         return module;
     }
 
-    private static void Commit(GitCommands.Git.GitModule module, string message)
+    private static void Commit(GitModule module, string message)
     {
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit")
         {

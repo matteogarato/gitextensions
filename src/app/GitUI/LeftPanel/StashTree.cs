@@ -32,7 +32,7 @@ internal sealed class StashTree(TreeNode treeNode, IGitUiCommandsSource uiComman
         Nodes nodes = new(this);
         Dictionary<string, BaseRevisionNode> pathToNodes = [];
 
-        foreach (var stash in stashes)
+        foreach (GitRevision stash in stashes)
         {
             token.ThrowIfCancellationRequested();
 

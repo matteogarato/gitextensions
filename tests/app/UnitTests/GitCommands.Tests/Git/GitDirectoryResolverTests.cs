@@ -97,8 +97,8 @@ public class GitDirectoryResolverTests
         // lives under the main repo's .git, on a different top-level directory.
         // The resolver must convert that POSIX path back into the \\wsl$ UNC path so that
         // COMMITMESSAGE is written to the same location git reads it from.
-        var workingDir = @"\\wsl$\Ubuntu\home\user\source\MyRepo.wt\ACTIVE";
-        var gitFile = Path.Combine(workingDir, ".git");
+        string workingDir = @"\\wsl$\Ubuntu\home\user\source\MyRepo.wt\ACTIVE";
+        string gitFile = Path.Combine(workingDir, ".git");
 
         _file.Exists(gitFile).Returns(true);
         _file.ReadLines(gitFile).Returns(new[] { "gitdir: /home/user/source/MyRepo/.git/worktrees/ACTIVE" });
@@ -113,8 +113,8 @@ public class GitDirectoryResolverTests
     public void Resolve_should_map_wsl_mnt_path_to_windows_drive()
     {
         // A /mnt/<drive> path (WSL view of a Windows drive) must map back to the drive letter.
-        var workingDir = @"\\wsl$\Ubuntu\mnt\c\dev\repo";
-        var gitFile = Path.Combine(workingDir, ".git");
+        string workingDir = @"\\wsl$\Ubuntu\mnt\c\dev\repo";
+        string gitFile = Path.Combine(workingDir, ".git");
 
         _file.Exists(gitFile).Returns(true);
         _file.ReadLines(gitFile).Returns(new[] { "gitdir: /mnt/c/dev/repo/.git/worktrees/ACTIVE" });
@@ -147,7 +147,7 @@ public class GitDirectoryResolverTests
     public void Resolve_submodule_real_filesystem()
     {
         using GitModuleTestHelper helper = new();
-        var submodulePath = Path.Combine(helper.Module.WorkingDir, "External", "Git.hub");
+        string submodulePath = Path.Combine(helper.Module.WorkingDir, "External", "Git.hub");
         helper.CreateFile(submodulePath, ".git", "\r \r\ngitdir: ../../.git/modules/Externals/Git.hub\r\ntext");
         _resolver = new GitDirectoryResolver();
 

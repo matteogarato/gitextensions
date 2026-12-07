@@ -1,4 +1,4 @@
-using GitExtUtils.GitUI;
+﻿using GitExtUtils.GitUI;
 using Microsoft.VisualStudio.Threading;
 
 namespace GitCommands;
@@ -56,7 +56,7 @@ public sealed class AsyncLoader : IDisposable
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);
 
         // Create a new cancellation token, which requests cancellation of any prior operation
-        var token = _cancellationSequence.Next();
+        CancellationToken token = _cancellationSequence.Next();
 
         T result;
 

@@ -13,7 +13,7 @@ public sealed class IgnoreWorkflowTests
     [Fact]
     public void AddToGitIgnore_should_append_new_patterns_once()
     {
-        var directory = Directory.CreateTempSubdirectory().FullName;
+        string directory = Directory.CreateTempSubdirectory().FullName;
         try
         {
             File.WriteAllText(Path.Combine(directory, ".gitignore"), "/bin");
@@ -34,7 +34,7 @@ public sealed class IgnoreWorkflowTests
     [Fact]
     public void AddToGitIgnore_should_create_the_file_when_missing()
     {
-        var directory = Directory.CreateTempSubdirectory().FullName;
+        string directory = Directory.CreateTempSubdirectory().FullName;
         try
         {
             IgnoreWorkflow.AddToGitIgnore(directory, ["x/y.log"]);

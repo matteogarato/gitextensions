@@ -7,10 +7,10 @@ namespace GitUI.Infrastructure.Telemetry;
 
 internal sealed class ThemingTelemetryInitializer : ITelemetryInitializer
 {
-    void ITelemetryInitializer.Initialize(ITelemetry telemetry)
+    public void Initialize(ITelemetry telemetry)
     {
-        var properties = telemetry.Context.GlobalProperties;
-        var themeSettings = ThemeModule.Settings;
+        IDictionary<string, string> properties = telemetry.Context.GlobalProperties;
+        ThemeSettings themeSettings = ThemeModule.Settings;
         properties["Theme dark"] = FlagString(themeSettings.Theme.SystemColorMode == SystemColorMode.Dark);
         properties["Theme builtin"] = FlagString(themeSettings.Theme.Id.IsBuiltin);
         properties["Theme systemstyles"] = FlagString(themeSettings.UseSystemVisualStyle);

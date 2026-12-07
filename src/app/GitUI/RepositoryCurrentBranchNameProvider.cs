@@ -22,7 +22,7 @@ internal sealed class RepositoryCurrentBranchNameProvider(IGitExecutorProvider e
 {
     private readonly IGitExecutorProvider _executorProvider = executorProvider;
 
-    string IRepositoryCurrentBranchNameProvider.GetCurrentBranchName(string repositoryPath)
+    public string GetCurrentBranchName(string repositoryPath)
     {
         if (!AppSettings.ShowRepoCurrentBranch)
         {

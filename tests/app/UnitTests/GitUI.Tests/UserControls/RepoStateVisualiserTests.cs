@@ -28,7 +28,7 @@ public sealed class RepoStateVisualiserTests
     [Fact]
     public void ReturnsIconCleanWhenThereIsNoChangedFiles()
     {
-        var commitIcon = _repoStateVisualiser.Invoke([]);
+        (Image image, Brush brush) commitIcon = _repoStateVisualiser.Invoke([]);
 
         commitIcon.Should().Be(RepoStateVisualiser.Clean);
     }
@@ -36,7 +36,7 @@ public sealed class RepoStateVisualiserTests
     [Fact]
     public void ReturnsIconDirtySubmodulesWhenThereAreOnlyWorkTreeSubmodules()
     {
-        var commitIcon = _repoStateVisualiser.Invoke(new[]
+        (Image image, Brush brush) commitIcon = _repoStateVisualiser.Invoke(new[]
         {
             CreateGitItemStatus(isSubmodule: true), CreateGitItemStatus(isSubmodule: true)
         });
@@ -47,7 +47,7 @@ public sealed class RepoStateVisualiserTests
     [Fact]
     public void ReturnsIconDirtyWhenThereAreWorkTreeChanges()
     {
-        var commitIcon = _repoStateVisualiser.Invoke(new[]
+        (Image image, Brush brush) commitIcon = _repoStateVisualiser.Invoke(new[]
         {
             CreateGitItemStatus(isSubmodule: true), CreateGitItemStatus()
         });
@@ -58,10 +58,8 @@ public sealed class RepoStateVisualiserTests
     [Fact]
     public void ReturnsIconMixedWhenThereAreIndexAndWorkTreeFiles()
     {
-        var commitIcon = _repoStateVisualiser.Invoke(new[]
-        {
-            CreateGitItemStatus(true), CreateGitItemStatus()
-        });
+        (Image image, Brush brush) commitIcon =
+            _repoStateVisualiser.Invoke(new[] { CreateGitItemStatus(true), CreateGitItemStatus() });
 
         commitIcon.Should().Be(RepoStateVisualiser.Mixed);
     }
@@ -69,10 +67,8 @@ public sealed class RepoStateVisualiserTests
     [Fact]
     public void ReturnsIconStagedWhenThereAreOnlyIndexFiles()
     {
-        var commitIcon = _repoStateVisualiser.Invoke(new[]
-        {
-            CreateGitItemStatus(true), CreateGitItemStatus(true)
-        });
+        (Image image, Brush brush) commitIcon =
+            _repoStateVisualiser.Invoke(new[] { CreateGitItemStatus(true), CreateGitItemStatus(true) });
 
         commitIcon.Should().Be(RepoStateVisualiser.Staged);
     }
@@ -80,7 +76,7 @@ public sealed class RepoStateVisualiserTests
     [Fact]
     public void ReturnsIconUntrackedOnlyWhenThereAreUntrackedFilesOnly()
     {
-        var commitIcon = _repoStateVisualiser.Invoke(new[]
+        (Image image, Brush brush) commitIcon = _repoStateVisualiser.Invoke(new[]
         {
             CreateGitItemStatus(isTracked: false), CreateGitItemStatus(isTracked: false)
         });
@@ -91,7 +87,7 @@ public sealed class RepoStateVisualiserTests
     [Fact]
     public void ReturnsIconUnknownWhenNull()
     {
-        var commitIcon = _repoStateVisualiser.Invoke(null);
+        (Image image, Brush brush) commitIcon = _repoStateVisualiser.Invoke(null);
 
         commitIcon.Should().Be(RepoStateVisualiser.Unknown);
     }

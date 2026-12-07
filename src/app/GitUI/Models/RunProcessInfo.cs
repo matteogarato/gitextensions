@@ -1,4 +1,4 @@
-namespace GitUI;
+namespace GitUI.Models;
 
 public record struct RunProcessInfo(
     string Executable,

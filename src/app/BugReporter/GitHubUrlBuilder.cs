@@ -31,22 +31,22 @@ public sealed class GitHubUrlBuilder(IErrorReportUrlBuilder errorReportUrlBuilde
             return null;
         }
 
-        if (!Uri.TryCreate(url, UriKind.Absolute, out var validatedUri) ||
+        if (!Uri.TryCreate(url, UriKind.Absolute, out Uri? validatedUri) ||
             !(validatedUri.Scheme == Uri.UriSchemeHttp || validatedUri.Scheme == Uri.UriSchemeHttps))
         {
             return null;
         }
 
-        var separator = !string.IsNullOrWhiteSpace(validatedUri.Query) ? "&" : "?";
+        string separator = !string.IsNullOrWhiteSpace(validatedUri.Query) ? "&" : "?";
 
-        var subject = $"[NBug] {exception.Message}";
+        string subject = $"[NBug] {exception.Message}";
         if (subject.Length > 69)
         {
             // if the subject is longer than 70 characters, trim it
             subject = subject[..66] + "...";
         }
 
-        var urlEncodedError = errorReportUrlBuilder.Build(exception, exceptionInfo, environmentInfo, additionalInfo);
+        string urlEncodedError = errorReportUrlBuilder.Build(exception, exceptionInfo, environmentInfo, additionalInfo);
         return $"{validatedUri}{separator}title={Uri.EscapeDataString(subject)}&{urlEncodedError}";
     }
 }

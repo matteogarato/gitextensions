@@ -81,34 +81,34 @@ public sealed class GitlabAdapter(IGitlabApiClientFactory apiClientFactory) : IB
 
         try
         {
-            var firstPage =
+            PagedResponse<GitlabPipeline> firstPage =
                 await _apiClient.GetPipelinesAsync(sinceDate, running, 1, cancellationToken);
             ProcessLoadedBuilds(firstPage.Items, observer);
 
             if (firstPage.TotalPages is > 1)
             {
-                var totalPages = firstPage.TotalPages.Value;
+                int totalPages = firstPage.TotalPages.Value;
                 if (_pagesLimit < totalPages)
                 {
                     totalPages = _pagesLimit.Value;
                 }
 
-                var pagesTasks =
+                Task<PagedResponse<GitlabPipeline>>[] pagesTasks =
                     new Task<PagedResponse<GitlabPipeline>>[totalPages - 1];
-                for (var i = 2; i <= totalPages; i++)
+                for (int i = 2; i <= totalPages; i++)
                 {
                     pagesTasks[i - 2] = _apiClient.GetPipelinesAsync(sinceDate, running, i, cancellationToken);
                 }
 
-                var pages = await Task.WhenAll(pagesTasks);
-                foreach (var page in pages)
+                PagedResponse<GitlabPipeline>[] pages = await Task.WhenAll(pagesTasks);
+                foreach (PagedResponse<GitlabPipeline> page in pages)
                 {
                     ProcessLoadedBuilds(page.Items, observer);
                 }
             }
             else
             {
-                var currentPage = firstPage;
+                PagedResponse<GitlabPipeline> currentPage = firstPage;
 
                 while (currentPage.NextPage.HasValue
                        && (!_pagesLimit.HasValue || currentPage.NextPage.Value <= _pagesLimit.Value)
@@ -130,9 +130,9 @@ public sealed class GitlabAdapter(IGitlabApiClientFactory apiClientFactory) : IB
 
     private void ProcessLoadedBuilds(IEnumerable<GitlabPipeline> items, IObserver<BuildInfo> observer)
     {
-        foreach (var item in items)
+        foreach (GitlabPipeline item in items)
         {
-            if (!_loadedItems.TryGetValue(item.Sha, out var dateTime) || dateTime < item.UpdatedAt)
+            if (!_loadedItems.TryGetValue(item.Sha, out DateTime dateTime) || dateTime < item.UpdatedAt)
             {
                 _loadedItems[item.Sha] = item.UpdatedAt;
                 observer.OnNext(item.ToBuildInfo());

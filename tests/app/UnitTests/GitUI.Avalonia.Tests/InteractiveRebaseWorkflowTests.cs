@@ -7,7 +7,7 @@ public sealed class InteractiveRebaseWorkflowTests
     [Fact]
     public void ParseCommits_should_split_hash_and_subject()
     {
-        var entries =
+        IReadOnlyList<RebaseTodoEntry> entries =
             InteractiveRebaseWorkflow.ParseCommits("aaa\tFirst\nbbb\tSecond with\ttab\n");
 
         entries.Select(entry => entry.CommitId).Should().Equal("aaa", "bbb");

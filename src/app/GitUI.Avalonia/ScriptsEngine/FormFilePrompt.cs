@@ -55,7 +55,7 @@ internal sealed class FormFilePrompt : GitExtensionsFormBase, IUserInputPrompt
 
     private string UserInput { get; set; } = string.Empty;
 
-    string IUserInputPrompt.UserInput
+    public string UserInput
     {
         get => UserInput;
     }
@@ -67,7 +67,7 @@ internal sealed class FormFilePrompt : GitExtensionsFormBase, IUserInputPrompt
 
     private async Task BrowseForFilesAsync()
     {
-        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        IReadOnlyList<IStorageFile> files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             AllowMultiple = true, Title = TranslatedStrings.Open
         });

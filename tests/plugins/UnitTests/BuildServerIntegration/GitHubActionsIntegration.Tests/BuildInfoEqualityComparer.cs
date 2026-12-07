@@ -5,7 +5,7 @@ namespace GitHubActionsIntegrationTests;
 
 internal class BuildInfoEqualityComparer : IEqualityComparer<BuildInfo>
 {
-    bool IEqualityComparer<BuildInfo>.Equals(BuildInfo? x, BuildInfo? y)
+    public bool Equals(BuildInfo? x, BuildInfo? y)
     {
         if (ReferenceEquals(x, y))
         {
@@ -24,12 +24,12 @@ internal class BuildInfoEqualityComparer : IEqualityComparer<BuildInfo>
                && x.ShowInBuildReportTab == y.ShowInBuildReportTab;
     }
 
-    int IEqualityComparer<BuildInfo>.GetHashCode(BuildInfo obj)
+    public int GetHashCode(BuildInfo obj)
     {
         HashCode hashCode = new();
         hashCode.Add(obj.Id);
         hashCode.Add((int)obj.Status);
-        foreach (var commitHash in obj.CommitHashList)
+        foreach (ObjectId commitHash in obj.CommitHashList)
         {
             hashCode.Add(commitHash);
         }

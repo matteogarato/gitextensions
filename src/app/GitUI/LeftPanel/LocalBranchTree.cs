@@ -47,10 +47,10 @@ internal sealed class LocalBranchTree(
         #endregion
 
         Nodes nodes = new(this);
-        var aheadBehindData = aheadBehindDataProvider?.GetData();
-        var currentBranch = revisionGridInfo.GetCurrentBranch();
+        IReadOnlyDictionary<string, AheadBehindData>? aheadBehindData = aheadBehindDataProvider?.GetData();
+        string currentBranch = revisionGridInfo.GetCurrentBranch();
         Dictionary<string, BaseRevisionNode> pathToNode = [];
-        foreach (var branch in PrioritizedBranches(branches))
+        foreach (IGitRef branch in PrioritizedBranches(branches))
         {
             token.ThrowIfCancellationRequested();
 
@@ -62,12 +62,12 @@ internal sealed class LocalBranchTree(
             LocalBranchNode localBranchNode =
                 new(this, branch.ObjectId, branch.Name, branch.Name == currentBranch, true);
 
-            if (aheadBehindData?.TryGetValue(localBranchNode.FullPath, out var aheadBehind) is true)
+            if (aheadBehindData?.TryGetValue(localBranchNode.FullPath, out AheadBehindData aheadBehind) is true)
             {
                 localBranchNode.UpdateAheadBehind(aheadBehind.ToDisplay(), aheadBehind.RemoteRef);
             }
 
-            var parent = localBranchNode.CreateRootNode(pathToNode,
+            BaseRevisionNode? parent = localBranchNode.CreateRootNode(pathToNode,
                 (tree, parentPath) => new BranchPathNode(tree, parentPath));
             if (parent is not null)
             {
@@ -97,7 +97,7 @@ internal sealed class LocalBranchTree(
             return;
         }
 
-        var currentBranch = Nodes.DepthEnumerator<LocalBranchNode>().FirstOrDefault(b => b.IsCurrent);
+        LocalBranchNode? currentBranch = Nodes.DepthEnumerator<LocalBranchNode>().FirstOrDefault(b => b.IsCurrent);
         TreeViewNode.TreeView.SelectedNode = currentBranch?.TreeViewNode;
     }
 }

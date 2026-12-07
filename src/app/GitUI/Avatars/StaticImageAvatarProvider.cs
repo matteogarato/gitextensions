@@ -12,7 +12,7 @@ public sealed class StaticImageAvatarProvider : IAvatarProvider
         _sizeCache.Add(_image.Height, image);
     }
 
-    bool IAvatarProvider.PerformsIo
+    public bool PerformsIo
     {
         get => false;
     }
@@ -27,7 +27,7 @@ public sealed class StaticImageAvatarProvider : IAvatarProvider
     {
         lock (_sizeCacheLock)
         {
-            if (_sizeCache.TryGetValue(imageSize, out var image))
+            if (_sizeCache.TryGetValue(imageSize, out Image? image))
             {
                 return image;
             }

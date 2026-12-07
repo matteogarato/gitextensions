@@ -21,19 +21,19 @@ public sealed partial class CustomAvatarProvider : IAvatarProvider
         _subProvider = subProvider ?? throw new ArgumentNullException(nameof(subProvider));
     }
 
-    bool IAvatarProvider.PerformsIo
+    public bool PerformsIo
     {
         get => true;
     }
 
     /// <inheritdoc />
-    async Task<Image?> IAvatarProvider.GetAvatarAsync(string email, string? name, int imageSize)
+    public async Task<Image?> GetAvatarAsync(string email, string? name, int imageSize)
     {
         UriTemplateData templateData = new(email, name, imageSize);
 
-        foreach (var provider in _subProvider)
+        foreach (IAvatarProvider provider in _subProvider)
         {
-            var avatar = provider switch
+            Image? avatar = provider switch
             {
                 UriTemplateResolver r => await _downloader.DownloadImageAsync(r.ResolveTemplate(templateData)),
                 _ => await provider.GetAvatarAsync(email, name, imageSize)
@@ -83,7 +83,7 @@ public sealed partial class CustomAvatarProvider : IAvatarProvider
         // and try to parse it as an AvatarProvider enum.
         if (providerTemplate.StartsWith('<') && providerTemplate.EndsWith('>'))
         {
-            var providerName = providerTemplate[1..^1];
+            string providerName = providerTemplate[1..^1];
 
             if (Enum.TryParse(providerName, true, out AvatarProvider provider)
                 && provider != AvatarProvider.Custom)

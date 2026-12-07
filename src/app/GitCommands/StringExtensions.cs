@@ -55,7 +55,7 @@ public static class StringExtensions
     [Pure]
     public static string SubstringUntil(this string str, char c)
     {
-        var index = str.IndexOf(c);
+        int index = str.IndexOf(c);
 
         return index != -1
             ? str[..index]
@@ -70,7 +70,7 @@ public static class StringExtensions
     [Pure]
     public static string SubstringUntilLast(this string str, char c)
     {
-        var index = str.LastIndexOf(c);
+        int index = str.LastIndexOf(c);
 
         return index != -1
             ? str[..index]
@@ -85,7 +85,7 @@ public static class StringExtensions
     [Pure]
     public static string SubstringAfter(this string str, char c)
     {
-        var index = str.IndexOf(c);
+        int index = str.IndexOf(c);
 
         return index != -1
             ? str[(index + 1)..]
@@ -101,7 +101,7 @@ public static class StringExtensions
     public static string SubstringAfter(this string str, string s,
         StringComparison comparison = StringComparison.Ordinal)
     {
-        var index = str.IndexOf(s, comparison);
+        int index = str.IndexOf(s, comparison);
 
         return index != -1
             ? str[(index + s.Length)..]
@@ -116,7 +116,7 @@ public static class StringExtensions
     [Pure]
     public static string SubstringAfterLast(this string str, char c)
     {
-        var index = str.LastIndexOf(c);
+        int index = str.LastIndexOf(c);
 
         return index != -1
             ? str[(index + 1)..]
@@ -132,7 +132,7 @@ public static class StringExtensions
     public static string SubstringAfterLast(this string str, string s,
         StringComparison comparison = StringComparison.Ordinal)
     {
-        var index = str.LastIndexOf(s, comparison);
+        int index = str.LastIndexOf(s, comparison);
 
         return index != -1
             ? str[(index + s.Length)..]
@@ -147,9 +147,9 @@ public static class StringExtensions
             return string.Empty;
         }
 
-        var prefixLength = 0;
+        int prefixLength = 0;
 
-        foreach (var c in other)
+        foreach (char c in other)
         {
             if (s.Length <= prefixLength || s[prefixLength] != c)
             {

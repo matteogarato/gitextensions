@@ -66,7 +66,7 @@ public sealed class Font(FontFamily family, float size, FontStyle style) : IDisp
         get => Style.HasFlag(FontStyle.Italic);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         // Immutable data holder; nothing to release. Present because callers dispose fonts.
     }

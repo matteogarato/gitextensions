@@ -21,7 +21,7 @@ public sealed class ControlUtilTests
     [Fact]
     public void FindDescendants()
     {
-        using var root = CreateTestHierarchy();
+        using Control root = CreateTestHierarchy();
 
         // child1, child2, child3, grandchild1, grandchild2
         root.FindDescendants().Count().Should().Be(5);
@@ -31,7 +31,7 @@ public sealed class ControlUtilTests
     [Fact]
     public void FindDescendantsOfType()
     {
-        using var root = CreateTestHierarchy();
+        using Control root = CreateTestHierarchy();
 
         root.FindDescendantsOfType<TextBox>().Count().Should().Be(1);
         root.FindDescendantsOfType<Button>().Count().Should().Be(1);
@@ -41,13 +41,13 @@ public sealed class ControlUtilTests
     [Fact]
     public void FindDescendantsOfTypeWithPredicate()
     {
-        using var root = CreateTestHierarchy();
+        using Control root = CreateTestHierarchy();
 
-        var foundButton = root.FindDescendantOfType<Button>(t => t.Text == "Click me");
+        Button? foundButton = root.FindDescendantOfType<Button>(t => t.Text == "Click me");
         foundButton.Should().NotBeNull();
         foundButton!.Text.Should().Be("Click me");
 
-        var notFoundButton = root.FindDescendantOfType<Button>(t => t.Text == "Non-existent");
+        Button? notFoundButton = root.FindDescendantOfType<Button>(t => t.Text == "Non-existent");
         notFoundButton.Should().BeNull();
     }
 }

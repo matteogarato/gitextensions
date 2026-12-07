@@ -20,7 +20,7 @@ public sealed class BuildServerSettingsTests : IDisposable
     {
         _testHelper = new GitModuleTestHelper();
 
-        var content = EmbeddedResourceLoader.Load(Assembly.GetExecutingAssembly(),
+        string content = EmbeddedResourceLoader.Load(Assembly.GetExecutingAssembly(),
             $"{GetType().Namespace}.MockData.level3_roaming_GitExtensions.settings.xml");
         _userRoamingConfigFilePath = _testHelper.CreateFile(_testHelper.TemporaryPath + "/RoamingProfile",
             "GitExtensions.settings", content);
@@ -40,7 +40,7 @@ public sealed class BuildServerSettingsTests : IDisposable
         _effective = new DistributedSettings(_repoLocal, new GitExtSettingsCache(null!), SettingLevel.Effective);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _userRoaming.SettingsCache.Dispose();
         _repoDistributed.SettingsCache.Dispose();
@@ -59,7 +59,7 @@ public sealed class BuildServerSettingsTests : IDisposable
         BuildServerSettings.ShowBuildResultPage[_userRoaming].Should().BeNull();
 
         // Explicitly set
-        var settingsSource = BuildServerSettings.GetSettingsSource(_userRoaming);
+        SettingsSource settingsSource = BuildServerSettings.GetSettingsSource(_userRoaming);
         settingsSource.Should().BeOfType<SettingsPath>();
         ((SettingsPath)settingsSource).PathFor("").Should()
             .Be("BuildServer.Azure DevOps and Team Foundation Server (since TFS2015).");
@@ -76,7 +76,7 @@ public sealed class BuildServerSettingsTests : IDisposable
         BuildServerSettings.ShowBuildResultPage[_repoLocal].Should().BeFalse();
 
         // No explicit settings, inheriting from the repo local
-        var settingsSource = BuildServerSettings.GetSettingsSource(_repoLocal);
+        SettingsSource settingsSource = BuildServerSettings.GetSettingsSource(_repoLocal);
         settingsSource.Should().BeOfType<SettingsPath>();
         ((SettingsPath)settingsSource).PathFor("").Should().Be("BuildServer.AppVeyor.");
     }
@@ -93,7 +93,7 @@ public sealed class BuildServerSettingsTests : IDisposable
         // No explicit settings, inheriting from the repo distributed
         BuildServerSettings.ShowBuildResultPage[source].Should().BeFalse();
 
-        var settingsSource = BuildServerSettings.GetSettingsSource(source);
+        SettingsSource settingsSource = BuildServerSettings.GetSettingsSource(source);
         settingsSource.Should().BeOfType<SettingsPath>();
         ((SettingsPath)settingsSource).PathFor("").Should().Be("BuildServer.AppVeyor.");
     }

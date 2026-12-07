@@ -43,15 +43,15 @@ public class TranslationItemWithCategory(string? category, TranslationItem item)
 
     private string DebuggerDisplay
     {
-        get => string.Format("\"{0}\" - \"{1}\"", Category, NeutralValue);
+        get => $"\"{Category}\" - \"{NeutralValue}\"";
     }
 
-    object ICloneable.Clone()
+    public object Clone()
     {
         return Clone();
     }
 
-    event PropertyChangedEventHandler? INotifyPropertyChanged.PropertyChanged
+    public event PropertyChangedEventHandler? PropertyChanged
     {
         add => PropertyChanged += value;
         remove => PropertyChanged -= value;
@@ -71,7 +71,7 @@ public class TranslationItemWithCategory(string? category, TranslationItem item)
             return true;
         }
 
-        var equal = value == NeutralValue;
+        bool equal = value == NeutralValue;
         if (!equal && value.Contains('\n'))
         {
             return value.Replace(Environment.NewLine, "\n") == NeutralValue.Replace(Environment.NewLine, "\n");

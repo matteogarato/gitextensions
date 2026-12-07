@@ -2,7 +2,6 @@
 using System.Diagnostics;
 using System.Xml;
 using System.Xml.Serialization;
-using GitCommands.Settings;
 using GitExtensions.Extensibility.Git;
 using ResourceManager;
 
@@ -28,7 +27,7 @@ internal sealed partial class ScriptsManager : IScriptsManager, IScriptsRunner
         {
             HashSet<int> ids = [];
 
-            foreach (var script in loadedScripts)
+            foreach (ScriptInfo script in loadedScripts)
             {
                 if (!ids.Add(script.HotkeyCommandIdentifier))
                 {
@@ -40,7 +39,7 @@ internal sealed partial class ScriptsManager : IScriptsManager, IScriptsRunner
 
     public ScriptInfo? GetScript(int scriptId)
     {
-        foreach (var script in GetScripts())
+        foreach (ScriptInfo script in GetScripts())
         {
             if (script.HotkeyCommandIdentifier == scriptId)
             {
@@ -57,7 +56,7 @@ internal sealed partial class ScriptsManager : IScriptsManager, IScriptsRunner
         {
             XmlWriterSettings xmlWriterSettings = new() { Indent = true };
             using StringWriter sw = new();
-            using var xmlWriter = XmlWriter.Create(sw, xmlWriterSettings);
+            using XmlWriter xmlWriter = XmlWriter.Create(sw, xmlWriterSettings);
 
             _serializer.Serialize(xmlWriter, _scripts);
             return sw.ToString();
@@ -68,13 +67,12 @@ internal sealed partial class ScriptsManager : IScriptsManager, IScriptsRunner
         }
     }
 
-    public bool RunEventScripts<THostForm>(ScriptEvent scriptEvent, THostForm form)
-        where THostForm : IGitModuleForm, IScriptOptionsForm, IWin32Window
+    public bool RunEventScripts<THostForm>(ScriptEvent scriptEvent, THostForm form) where THostForm : IGitModuleForm, IScriptOptionsForm, IWin32Window
     {
-        foreach (var script in GetScripts()
+        foreach (ScriptInfo script in GetScripts()
                      .Where(scriptInfo => scriptInfo.Enabled && scriptInfo.OnEvent == scriptEvent))
         {
-            var executed = ScriptRunner.RunScript(script, form, form.UiCommands, form.GetScriptOptionsProvider());
+            bool executed = ScriptRunner.RunScript(script, form, form.UiCommands, form.GetScriptOptionsProvider());
             if (!executed)
             {
                 return false;
@@ -228,9 +226,9 @@ internal sealed partial class ScriptsManager : IScriptsManager, IScriptsRunner
 
             if (inputString.Contains(paramSeparator) || inputString.Contains(scriptSeparator))
             {
-                foreach (var script in inputString.Split([scriptSeparator], StringSplitOptions.RemoveEmptyEntries))
+                foreach (string script in inputString.Split([scriptSeparator], StringSplitOptions.RemoveEmptyEntries))
                 {
-                    var parameters = script.Split([paramSeparator], StringSplitOptions.None);
+                    string[] parameters = script.Split([paramSeparator], StringSplitOptions.None);
 
                     scripts.Add(new ScriptInfo
                     {

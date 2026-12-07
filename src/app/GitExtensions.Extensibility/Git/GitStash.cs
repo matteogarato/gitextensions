@@ -33,7 +33,7 @@ public sealed partial class GitStash(int index, string message)
         // "stash@{i}: On {branch}: {Message}"
         // "stash@{i}: autostash"
 
-        var match = StashRegex.Match(s);
+        Match match = StashRegex.Match(s);
 
         if (!match.Success)
         {

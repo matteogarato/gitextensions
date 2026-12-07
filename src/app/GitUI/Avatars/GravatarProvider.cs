@@ -28,7 +28,7 @@ public sealed class GravatarProvider : IAvatarProvider, IDisposable
         _fallback = fallback;
         _forceFallback = forceFallback;
 
-        var fallbackString = SerializeFallbackType(_fallback) ?? "404";
+        string fallbackString = SerializeFallbackType(_fallback) ?? "404";
         _queryString = $"r={_rating}&d={fallbackString}";
 
         if (_forceFallback)
@@ -39,22 +39,22 @@ public sealed class GravatarProvider : IAvatarProvider, IDisposable
         _queryString += "&s=";
     }
 
-    bool IAvatarProvider.PerformsIo
+    public bool PerformsIo
     {
         get => true;
     }
 
     /// <inheritdoc />
-    Task<Image?> IAvatarProvider.GetAvatarAsync(string email, string? name, int imageSize)
+    public Task<Image?> GetAvatarAsync(string email, string? name, int imageSize)
     {
-        var hash = ComputeHash(email);
+        string hash = ComputeHash(email);
 
         UriBuilder uri = new("https", "www.gravatar.com")
         {
             Path = $"/avatar/{hash}", Query = _queryString + imageSize
         };
 
-        var avatarUri = uri.Uri;
+        Uri? avatarUri = uri.Uri;
 
         // TODO NULLABLE UriBuilder.Uri doesn't appear to be nullable
         if (avatarUri is null)
@@ -65,7 +65,7 @@ public sealed class GravatarProvider : IAvatarProvider, IDisposable
         return _downloader.DownloadImageAsync(avatarUri);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _md5.Dispose();
     }
@@ -78,8 +78,8 @@ public sealed class GravatarProvider : IAvatarProvider, IDisposable
     private string ComputeHash(string email)
     {
         // Gravatar doesn't specify an encoding
-        var emailBytes = Encoding.UTF8.GetBytes(email.Trim().ToLowerInvariant());
-        var hashBytes = _md5.ComputeHash(emailBytes);
+        byte[] emailBytes = Encoding.UTF8.GetBytes(email.Trim().ToLowerInvariant());
+        byte[] hashBytes = _md5.ComputeHash(emailBytes);
 
         return HexString.FromByteArray(hashBytes);
     }

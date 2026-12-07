@@ -1,6 +1,5 @@
 ﻿using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitUI.CommandsDialogs.BrowseDialog;
 using ResourceManager.Hotkey;
@@ -77,7 +76,7 @@ internal partial class StartToolStripMenuItem : ToolStripMenuItemEx
 
     private void OpenToolStripMenuItemClick(object sender, EventArgs e)
     {
-        var module = FormOpenDirectory.OpenModule(OwnerForm!,
+        IGitModule? module = FormOpenDirectory.OpenModule(OwnerForm!,
             UiCommands.GetRequiredService<IGitExecutorProvider>(), UiCommands.Module);
         if (module is not null)
         {

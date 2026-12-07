@@ -54,8 +54,8 @@ internal sealed class AppVeyorAdapter : IBuildServerAdapter
 
         _buildServerWatcher = buildServerWatcher;
         _isCommitInRevisionGrid = isCommitInRevisionGrid;
-        var accountName = config.GetString("AppVeyorAccountName", null);
-        var accountToken = config.GetString("AppVeyorAccountToken", null);
+        string? accountName = config.GetString("AppVeyorAccountName", null);
+        string? accountToken = config.GetString("AppVeyorAccountToken", null);
         _shouldLoadTestResults = config.GetBool("AppVeyorLoadTestsResults", false);
 
         _fetchBuilds = [];
@@ -65,7 +65,7 @@ internal sealed class AppVeyorAdapter : IBuildServerAdapter
         // projectId has format accountName/repoName
         // accountName may be any accessible project (for instance upstream)
         // if AppVeyorAccountName is set, projectNamesSetting may exclude the accountName part
-        var projectNamesSetting = config.GetString("AppVeyorProjectName", "");
+        string projectNamesSetting = config.GetString("AppVeyorProjectName", "");
         List<string> projectNames =
         [
             .. _buildServerWatcher.ReplaceVariables(projectNamesSetting)
@@ -86,28 +86,28 @@ internal sealed class AppVeyorAdapter : IBuildServerAdapter
 
             // v2 tokens requires a separate prefix
             // (Documentation specifies that this is applicable for all requests, not the case though)
-            var apiBaseUrl = !string.IsNullOrWhiteSpace(accountName) && !string.IsNullOrWhiteSpace(accountToken) &&
-                             accountToken.StartsWith("v2.")
+            string apiBaseUrl = !string.IsNullOrWhiteSpace(accountName) && !string.IsNullOrWhiteSpace(accountToken) &&
+                                accountToken.StartsWith("v2.")
                 ? $"{_webSiteUrl}/api/account/{accountName}/projects/"
                 : _apiBaseUrl;
 
             // get the project ids for this account - no possibility to check if they are for the current repo
-            var result = ThreadHelper.JoinableTaskFactory.Run(() =>
+            string result = ThreadHelper.JoinableTaskFactory.Run(() =>
                 GetResponseAsync(_httpClientAppVeyor, apiBaseUrl, CancellationToken.None));
             if (!string.IsNullOrWhiteSpace(result))
             {
-                var projects = JsonNode.Parse(result)?.AsArray();
+                JsonArray? projects = JsonNode.Parse(result)?.AsArray();
                 if (projects is not null)
                 {
-                    foreach (var project in projects)
+                    foreach (JsonNode? project in projects)
                     {
-                        var repoName = GetNodeString(project?["slug"]);
+                        string? repoName = GetNodeString(project?["slug"]);
                         if (string.IsNullOrEmpty(repoName))
                         {
                             continue;
                         }
 
-                        var projectId = accountName.Combine("/", repoName)!;
+                        string projectId = accountName.Combine("/", repoName)!;
                         projectNames.Add(projectId);
                     }
                 }
@@ -136,7 +136,7 @@ internal sealed class AppVeyorAdapter : IBuildServerAdapter
         List<AppVeyorBuildInfo> FilterBuilds(IEnumerable<AppVeyorBuildInfo> allBuilds)
         {
             List<AppVeyorBuildInfo> filteredBuilds = [];
-            foreach (var build in allBuilds.OrderByDescending(b => b.StartDate))
+            foreach (AppVeyorBuildInfo build in allBuilds.OrderByDescending(b => b.StartDate))
             {
                 if (build.CommitId.IsZero)
                 {
@@ -188,8 +188,8 @@ internal sealed class AppVeyorAdapter : IBuildServerAdapter
         try
         {
             Validates.NotNull(_httpClientAppVeyor);
-            var queryUrl = $"{_apiBaseUrl}{projectId}/history?recordsNumber={_projectsToRetrieveCount}";
-            var result = ThreadHelper.JoinableTaskFactory.Run(() =>
+            string queryUrl = $"{_apiBaseUrl}{projectId}/history?recordsNumber={_projectsToRetrieveCount}";
+            string result = ThreadHelper.JoinableTaskFactory.Run(() =>
                 GetResponseAsync(_httpClientAppVeyor, queryUrl, CancellationToken.None));
             return ExtractBuildInfo(projectId, result);
         }
@@ -208,18 +208,18 @@ internal sealed class AppVeyorAdapter : IBuildServerAdapter
 
         Validates.NotNull(_isCommitInRevisionGrid);
 
-        var content = JsonNode.Parse(result)!;
+        JsonNode content = JsonNode.Parse(result)!;
 
-        var projectData = content["project"];
-        var repositoryName = projectData?["repositoryName"]?.GetValue<string>();
-        var repositoryType = projectData?["repositoryType"]?.GetValue<string>();
+        JsonNode? projectData = content["project"];
+        string? repositoryName = projectData?["repositoryName"]?.GetValue<string>();
+        string? repositoryType = projectData?["repositoryType"]?.GetValue<string>();
 
-        var builds = content["builds"]!.AsArray();
-        var baseWebUrl = $"{_webSiteUrl}/project/{projectId}/build/";
-        var baseApiUrl = $"{_apiBaseUrl}{projectId}/";
+        JsonArray builds = content["builds"]!.AsArray();
+        string baseWebUrl = $"{_webSiteUrl}/project/{projectId}/build/";
+        string baseApiUrl = $"{_apiBaseUrl}{projectId}/";
 
         List<AppVeyorBuildInfo> buildDetails = [];
-        foreach (var b in builds)
+        foreach (JsonNode? b in builds)
         {
             if (b is null)
             {
@@ -228,23 +228,23 @@ internal sealed class AppVeyorAdapter : IBuildServerAdapter
 
             try
             {
-                var commitHash = GetNodeString(b["pullRequestHeadCommitId"])
-                                 ?? GetNodeString(b["commitId"]);
-                if (!ObjectId.TryParse(commitHash, out var objectId) || !_isCommitInRevisionGrid(objectId))
+                string? commitHash = GetNodeString(b["pullRequestHeadCommitId"])
+                                     ?? GetNodeString(b["commitId"]);
+                if (!ObjectId.TryParse(commitHash, out ObjectId objectId) || !_isCommitInRevisionGrid(objectId))
                 {
                     continue;
                 }
 
-                var pullRequestId = GetNodeString(b["pullRequestId"]);
-                var version = GetNodeString(b["version"]);
-                var status = ParseBuildStatus(GetNodeString(b["status"]));
+                string? pullRequestId = GetNodeString(b["pullRequestId"]);
+                string? version = GetNodeString(b["version"]);
+                BuildStatus status = ParseBuildStatus(GetNodeString(b["status"]));
                 long? duration = null;
                 if (status is BuildStatus.Success or BuildStatus.Failure)
                 {
                     duration = GetBuildDuration(b);
                 }
 
-                var pullRequestTitle = GetNodeString(b["pullRequestName"]);
+                string? pullRequestTitle = GetNodeString(b["pullRequestName"]);
 
                 buildDetails.Add(new AppVeyorBuildInfo
                 {
@@ -308,12 +308,11 @@ internal sealed class AppVeyorAdapter : IBuildServerAdapter
             }
 
             // Display all builds found
-            foreach (var build in _allBuilds)
+            foreach (AppVeyorBuildInfo build in _allBuilds)
             {
                 // Update finished build with tests results
                 if (_shouldLoadTestResults
-                    && (build.Status == BuildStatus.Success
-                        || build.Status == BuildStatus.Failure))
+                    && build.Status is BuildStatus.Success or BuildStatus.Failure)
                 {
                     UpdateDescription(build, cancellationToken);
                 }
@@ -330,7 +329,7 @@ internal sealed class AppVeyorAdapter : IBuildServerAdapter
             {
                 const int inProgressRefresh = 10000;
                 Thread.Sleep(inProgressRefresh);
-                foreach (var build in inProgressBuilds)
+                foreach (AppVeyorBuildInfo build in inProgressBuilds)
                 {
                     UpdateDescription(build, cancellationToken);
                     UpdateDisplay(observer, build);
@@ -359,18 +358,18 @@ internal sealed class AppVeyorAdapter : IBuildServerAdapter
 
     private void UpdateDescription(AppVeyorBuildInfo buildDetails, CancellationToken cancellationToken)
     {
-        var buildDetailsParsed = ThreadHelper.JoinableTaskFactory.Run(() =>
+        JsonNode? buildDetailsParsed = ThreadHelper.JoinableTaskFactory.Run(() =>
             FetchBuildDetailsManagingVersionUpdateAsync(buildDetails, cancellationToken));
         if (buildDetailsParsed is null)
         {
             return;
         }
 
-        var buildData = buildDetailsParsed["build"]!;
-        var buildJobs = buildData["jobs"]!.AsArray();
-        var buildDescription = buildJobs[^1]!;
+        JsonNode buildData = buildDetailsParsed["build"]!;
+        JsonArray buildJobs = buildData["jobs"]!.AsArray();
+        JsonNode buildDescription = buildJobs[^1]!;
 
-        var status = GetNodeString(buildDescription["status"]);
+        string? status = GetNodeString(buildDescription["status"]);
         buildDetails.Status = ParseBuildStatus(status);
 
         buildDetails.ChangeProgressCounter();
@@ -379,12 +378,12 @@ internal sealed class AppVeyorAdapter : IBuildServerAdapter
             buildDetails.Duration = GetBuildDuration(buildData);
         }
 
-        var testCount = buildDescription["testsCount"]!.GetValue<int>();
+        int testCount = buildDescription["testsCount"]!.GetValue<int>();
         if (testCount != 0)
         {
-            var failedTestCount = buildDescription["failedTestsCount"]!.GetValue<int>();
-            var skippedTestCount = testCount - buildDescription["passedTestsCount"]!.GetValue<int>();
-            var testResults = testCount + " tests";
+            int failedTestCount = buildDescription["failedTestsCount"]!.GetValue<int>();
+            int skippedTestCount = testCount - buildDescription["passedTestsCount"]!.GetValue<int>();
+            string testResults = testCount + " tests";
             if (failedTestCount != 0 || skippedTestCount != 0)
             {
                 testResults += $" ( {failedTestCount} failed, {skippedTestCount} skipped )";
@@ -396,8 +395,8 @@ internal sealed class AppVeyorAdapter : IBuildServerAdapter
 
     private static long GetBuildDuration(JsonNode buildData)
     {
-        var startTime = (buildData["started"] ?? buildData["created"])?.GetValue<DateTime>();
-        var updateTime = buildData["updated"]?.GetValue<DateTime>();
+        DateTime? startTime = (buildData["started"] ?? buildData["created"])?.GetValue<DateTime>();
+        DateTime? updateTime = buildData["updated"]?.GetValue<DateTime>();
         if (!startTime.HasValue || !updateTime.HasValue)
         {
             return 0;
@@ -420,17 +419,17 @@ internal sealed class AppVeyorAdapter : IBuildServerAdapter
         }
         catch
         {
-            if (!int.TryParse(buildDetails.BuildId, out var buildId))
+            if (!int.TryParse(buildDetails.BuildId, out int buildId))
             {
                 throw;
             }
 
-            var buildHistoryUrl = buildDetails.BaseApiUrl + "/history?recordsNumber=1&startBuildId=" + (buildId + 1);
-            var builds =
+            string buildHistoryUrl = buildDetails.BaseApiUrl + "/history?recordsNumber=1&startBuildId=" + (buildId + 1);
+            JsonNode builds =
                 JsonNode.Parse(await GetResponseAsync(_httpClientAppVeyor, buildHistoryUrl, cancellationToken)
                     .ConfigureAwait(false))!;
 
-            var version = GetNodeString(builds["builds"]?[0]?["version"]);
+            string? version = GetNodeString(builds["builds"]?[0]?["version"]);
             buildDetails.Id = version;
             buildDetails.AppVeyorBuildReportUrl = buildDetails.BaseApiUrl + "/build/" + version;
             buildDetails.Url = buildDetails.BaseWebUrl + version;
@@ -445,17 +444,12 @@ internal sealed class AppVeyorAdapter : IBuildServerAdapter
     // aligned with Newtonsoft's ToObject<string>() behavior.
     private static string? GetNodeString(JsonNode? node)
     {
-        if (node is null)
+        return node switch
         {
-            return null;
-        }
-
-        if (node is JsonValue jsonValue && jsonValue.TryGetValue(out string? stringValue))
-        {
-            return stringValue;
-        }
-
-        return node.GetValue<JsonElement>().ToString();
+            null => null,
+            JsonValue jsonValue when jsonValue.TryGetValue(out string? stringValue) => stringValue,
+            _ => node.GetValue<JsonElement>().ToString()
+        };
     }
 
     private static BuildStatus ParseBuildStatus(string? statusValue)
@@ -491,7 +485,7 @@ internal sealed class AppVeyorAdapter : IBuildServerAdapter
     private Task<Stream?> GetStreamFromHttpResponseAsync(HttpClient httpClient, Task<HttpResponseMessage> task,
         string restServicePath, CancellationToken cancellationToken)
     {
-        var retry = task.IsCanceled && !cancellationToken.IsCancellationRequested;
+        bool retry = task.IsCanceled && !cancellationToken.IsCancellationRequested;
 
         if (retry)
         {
@@ -509,9 +503,9 @@ internal sealed class AppVeyorAdapter : IBuildServerAdapter
     private Task<string> GetResponseAsync(HttpClient httpClient, string relativePath,
         CancellationToken cancellationToken)
     {
-        var getStreamTask = GetStreamAsync(httpClient, relativePath, cancellationToken);
+        Task<Stream?> getStreamTask = GetStreamAsync(httpClient, relativePath, cancellationToken);
 
-        var taskContinuationOptions = relativePath.Contains("github")
+        TaskContinuationOptions taskContinuationOptions = relativePath.Contains("github")
             ? TaskContinuationOptions.None
             : TaskContinuationOptions.AttachedToParent;
         return getStreamTask.ContinueWith(
@@ -522,7 +516,7 @@ internal sealed class AppVeyorAdapter : IBuildServerAdapter
                     return string.Empty;
                 }
 
-                using var responseStream = task.Result;
+                using Stream? responseStream = task.Result;
 
                 if (responseStream is null)
                 {

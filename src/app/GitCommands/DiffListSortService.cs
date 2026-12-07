@@ -10,7 +10,7 @@ public class DiffListSortService : IDiffListSortService
 
     public DiffListSortService()
     {
-        DiffListSorting = GetSettingValueOrDefault();
+        _diffListSorting = GetSettingValueOrDefault();
     }
 
     public static DiffListSortService Instance
@@ -18,7 +18,7 @@ public class DiffListSortService : IDiffListSortService
         get => _lazyDiffListSorting.Value;
     }
 
-    event EventHandler? IDiffListSortService.DiffListSortingChanged
+    public event EventHandler? DiffListSortingChanged
     {
         add => DiffListSortingChanged += value;
         remove => DiffListSortingChanged -= value;
@@ -29,7 +29,7 @@ public class DiffListSortService : IDiffListSortService
         get => _diffListSorting;
         set
         {
-            var previous = _diffListSorting;
+            DiffListSortType previous = _diffListSorting;
             if (previous != value)
             {
                 _diffListSorting = value;

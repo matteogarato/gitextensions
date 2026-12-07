@@ -23,7 +23,7 @@ internal abstract class BaseRevisionTree(TreeNode treeNode, IGitUiCommandsSource
 
     internal virtual void UpdateVisibility()
     {
-        var treeView = TreeViewNode.TreeView;
+        TreeView? treeView = TreeViewNode.TreeView;
 
         if (treeView is null || !IsAttached)
         {
@@ -46,7 +46,7 @@ internal abstract class BaseRevisionTree(TreeNode treeNode, IGitUiCommandsSource
                 return;
             }
 
-            foreach (var node in Nodes.DepthEnumerator<BaseRevisionNode>())
+            foreach (BaseRevisionNode node in Nodes.DepthEnumerator<BaseRevisionNode>())
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (node.ObjectId.IsZero)
@@ -54,7 +54,7 @@ internal abstract class BaseRevisionTree(TreeNode treeNode, IGitUiCommandsSource
                     continue;
                 }
 
-                var isVisible = RefsSource.Contains(node.ObjectId);
+                bool isVisible = RefsSource.Contains(node.ObjectId);
                 if (node.Visible != isVisible)
                 {
                     node.Visible = isVisible;

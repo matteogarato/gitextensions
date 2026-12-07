@@ -31,7 +31,7 @@ public partial class GitConfigAdvancedSettingsPage : GitConfigBaseSettingsPage
 
     private void GitConfigAdvancedSettingsPage_Load(object? sender, EventArgs e)
     {
-        foreach (var gitSetting in _gitSettings)
+        foreach (GitSettingUiMapping gitSetting in _gitSettings)
         {
             gitSetting.MappedCheckbox.Text += $" [{gitSetting.GitSettingKey}]";
         }
@@ -40,7 +40,7 @@ public partial class GitConfigAdvancedSettingsPage : GitConfigBaseSettingsPage
     protected override void SettingsToPage()
     {
         Validates.NotNull(CurrentSettings);
-        foreach (var gitSetting in _gitSettings)
+        foreach (GitSettingUiMapping gitSetting in _gitSettings)
         {
             gitSetting.MappedCheckbox.CheckState = CurrentSettings.GetValue(gitSetting.GitSettingKey) switch
             {
@@ -56,7 +56,7 @@ public partial class GitConfigAdvancedSettingsPage : GitConfigBaseSettingsPage
     protected override void PageToSettings()
     {
         Validates.NotNull(CurrentSettings);
-        foreach (var gitSetting in _gitSettings)
+        foreach (GitSettingUiMapping gitSetting in _gitSettings)
         {
             CurrentSettings.SetValue(gitSetting.GitSettingKey,
                 gitSetting.MappedCheckbox.CheckState switch

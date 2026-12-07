@@ -14,7 +14,7 @@ public class PatchHighlightService : DiffHighlightService
     public PatchHighlightService(ref string text, bool useGitColoring, DiffViewerLineNumberControl lineNumbersControl)
         : base(ref text, useGitColoring)
     {
-        var isGitWordDiff =
+        bool isGitWordDiff =
             UseGitColoring && AppSettings.DiffDisplayAppearance.Value == DiffDisplayAppearance.GitWordDiff;
         DiffLinesInfo = DiffLineNumAnalyzer.Analyze(text, TextMarkers, false, isGitWordDiff);
         lineNumbersControl.DisplayLineNum(DiffLinesInfo, true);

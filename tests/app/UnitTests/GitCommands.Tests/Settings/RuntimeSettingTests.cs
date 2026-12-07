@@ -10,7 +10,7 @@ public sealed class RuntimeSettingTests
         SettingsPath rootSettingsPath = new AppSettingsPath("");
         const string name = "SettingX";
 
-        var persistentSetting = Setting.Create(rootSettingsPath, name, Enum.HardCodedDefault);
+        ISetting<Enum> persistentSetting = Setting.Create(rootSettingsPath, name, Enum.HardCodedDefault);
         RuntimeSetting<Enum> runtimeSetting = new(persistentSetting);
 
         runtimeSetting.Value.Should().Be(Enum.HardCodedDefault);

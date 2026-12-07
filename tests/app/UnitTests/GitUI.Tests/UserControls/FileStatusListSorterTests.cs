@@ -7,7 +7,7 @@ namespace GitUITests.UserControls;
 
 public class FileStatusListSorterTests : IDisposable
 {
-    void IDisposable.Dispose()
+    public void Dispose()
     {
     }
 
@@ -48,12 +48,12 @@ public class FileStatusListSorterTests : IDisposable
             new("5/7/file57a"),
             new($"{oldFolder}5/7/8/file578")
         ];
-        var renamedFile = statuses[^1];
+        GitItemStatus renamedFile = statuses[^1];
         renamedFile.OldName = renamedFile.Name;
         renamedFile.Name = renamedFile.Name[oldFolder.Length..];
 
         FileStatusList.StatusSorter statusSorter = new();
-        var rootNode = statusSorter.CreateTreeSortedByPath(statuses, flat, mergeSingleItemsWithFolder,
+        TreeNode rootNode = statusSorter.CreateTreeSortedByPath(statuses, flat, mergeSingleItemsWithFolder,
             createNode: status => new TreeNode(status.ToString())
             {
                 Tag = new FileStatusItem(firstRev: null, secondRev: new GitRevision(ObjectId.WorkTreeId), status)
@@ -73,7 +73,7 @@ public class FileStatusListSorterTests : IDisposable
         ];
 
         FileStatusList.StatusSorter statusSorter = new();
-        var rootNode = statusSorter.CreateTreeSortedByPath(statuses, flat: false,
+        TreeNode rootNode = statusSorter.CreateTreeSortedByPath(statuses, flat: false,
             mergeSingleItemsWithFolder: false,
             createNode: status => new TreeNode(status.ToString())
             {
@@ -93,7 +93,7 @@ public class FileStatusListSorterTests : IDisposable
         ];
 
         FileStatusList.StatusSorter statusSorter = new();
-        var rootNode = statusSorter.CreateTreeSortedByPath(statuses, flat, mergeSingleItemsWithFolder: true,
+        TreeNode rootNode = statusSorter.CreateTreeSortedByPath(statuses, flat, mergeSingleItemsWithFolder: true,
             createNode: status => new TreeNode(status.ToString())
             {
                 Tag = new FileStatusItem(firstRev: null, secondRev: new GitRevision(ObjectId.WorkTreeId), status)
@@ -114,7 +114,7 @@ public class FileStatusListSorterTests : IDisposable
         ];
 
         FileStatusList.StatusSorter statusSorter = new();
-        var rootNode = statusSorter.CreateTreeSortedByPath(statuses, flat: false, mergeSingleItemsWithFolder,
+        TreeNode rootNode = statusSorter.CreateTreeSortedByPath(statuses, flat: false, mergeSingleItemsWithFolder,
             createNode: status => new TreeNode(status.ToString())
             {
                 Tag = new FileStatusItem(firstRev: null, secondRev: new GitRevision(ObjectId.WorkTreeId), status)

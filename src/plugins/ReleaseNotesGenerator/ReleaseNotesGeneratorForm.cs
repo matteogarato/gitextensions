@@ -61,7 +61,7 @@ public partial class ReleaseNotesGeneratorForm : GitExtensionsFormBase
                 _NO_TRANSLATE_textBoxRevTo.Text)
         };
 
-        var result = _gitUiCommands.GitModule.GitExecutable.GetOutput(args);
+        string result = _gitUiCommands.GitModule.GitExecutable.GetOutput(args);
 
         if (OperatingSystem.IsWindows())
         {
@@ -95,44 +95,44 @@ public partial class ReleaseNotesGeneratorForm : GitExtensionsFormBase
 
     private void buttonCopyAsPlainText_Click(object sender, EventArgs e)
     {
-        var result = CreateTextTable(_lastGeneratedLogLines);
+        string result = CreateTextTable(_lastGeneratedLogLines);
         ClipboardUtil.TrySetText(result);
     }
 
     private void buttonCopyAsTextTableSpace_Click(object sender, EventArgs e)
     {
-        var result = CreateTextTable(_lastGeneratedLogLines, true, false);
+        string result = CreateTextTable(_lastGeneratedLogLines, true, false);
         ClipboardUtil.TrySetText(result);
     }
 
     private void buttonCopyAsHtml_Click(object sender, EventArgs e)
     {
-        var headerHtml = string.Format("<p>Commit log from '{0}' to '{1}' ({2}):</p>", textBoxRevFrom.Text,
-            _NO_TRANSLATE_textBoxRevTo.Text, _mostRecentHint);
-        var tableHtml = CreateHtmlTable(_lastGeneratedLogLines);
+        string headerHtml =
+            $"<p>Commit log from '{textBoxRevFrom.Text}' to '{_NO_TRANSLATE_textBoxRevTo.Text}' ({_mostRecentHint}):</p>";
+        string tableHtml = CreateHtmlTable(_lastGeneratedLogLines);
         HtmlFragment.CopyToClipboard(headerHtml + tableHtml);
     }
 
     private string CreateTextTable(IEnumerable<LogLine> logLines, bool suppressEmptyLines = true,
         bool separateColumnWithTabInsteadOfSpaces = true)
     {
-        var headerText = string.Format(_commitLogFrom.Text,
+        string headerText = string.Format(_commitLogFrom.Text,
             textBoxRevFrom.Text, _NO_TRANSLATE_textBoxRevTo.Text, _mostRecentHint);
 
-        var colSeparatorFirstLine = separateColumnWithTabInsteadOfSpaces ? "\t" : " ";
-        var colSeparatorRestLines = separateColumnWithTabInsteadOfSpaces ? "\t" : "        ";
+        string colSeparatorFirstLine = separateColumnWithTabInsteadOfSpaces ? "\t" : " ";
+        string colSeparatorRestLines = separateColumnWithTabInsteadOfSpaces ? "\t" : "        ";
 
         StringBuilder stringBuilder = new();
 
-        foreach (var logLine in logLines)
+        foreach (LogLine logLine in logLines)
         {
-            var message = string.Join(Environment.NewLine + colSeparatorRestLines,
+            string message = string.Join(Environment.NewLine + colSeparatorRestLines,
                 logLine.MessageLines.Where(a => !suppressEmptyLines || !string.IsNullOrWhiteSpace(a)));
             stringBuilder.AppendFormat("{0}{1}{2}{3}", logLine.Commit, colSeparatorFirstLine, message,
                 Environment.NewLine);
         }
 
-        var result = headerText + Environment.NewLine + stringBuilder;
+        string result = headerText + Environment.NewLine + stringBuilder;
         return result;
     }
 
@@ -140,9 +140,9 @@ public partial class ReleaseNotesGeneratorForm : GitExtensionsFormBase
     {
         StringBuilder stringBuilder = new();
         stringBuilder.Append("<table>\r\n");
-        foreach (var logLine in logLines)
+        foreach (LogLine logLine in logLines)
         {
-            var message = string.Join("<br/>", logLine.MessageLines.Select(a => WebUtility.HtmlEncode(a)));
+            string message = string.Join("<br/>", logLine.MessageLines.Select(a => WebUtility.HtmlEncode(a)));
             stringBuilder.AppendFormat("<tr>\r\n  <td>{0}</td>\r\n  <td>{1}</td>\r\n</tr>\r\n", logLine.Commit,
                 message);
         }

@@ -48,7 +48,7 @@ public class ArgumentBuilder : IEnumerable
     /// </summary>
     /// <exception cref="InvalidOperationException">Always thrown.</exception>
     [DoesNotReturn]
-    IEnumerator IEnumerable.GetEnumerator()
+    public IEnumerator GetEnumerator()
     {
         throw new InvalidOperationException(
             $"{nameof(IEnumerable)} only implemented to support collection initialiser syntax.");
@@ -107,7 +107,7 @@ public class ArgumentBuilder : IEnumerable
     public void AddRange(IEnumerable<string> args)
     {
         args = args.Where(a => !string.IsNullOrEmpty(a));
-        foreach (var s in args)
+        foreach (string s in args)
         {
             Add(s);
         }

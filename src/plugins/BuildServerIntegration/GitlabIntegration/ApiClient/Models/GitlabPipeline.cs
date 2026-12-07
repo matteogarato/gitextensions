@@ -22,24 +22,14 @@ public class GitlabPipeline
     {
         BuildInfo result = new() { Id = Id.ToString(), CommitHashList = new List<ObjectId> { ObjectId.Parse(Sha) } };
 
-        switch (Status)
+        result.Status = Status switch
         {
-            case "running":
-                result.Status = BuildStatus.InProgress;
-                break;
-            case "success":
-                result.Status = BuildStatus.Success;
-                break;
-            case "failed":
-                result.Status = BuildStatus.Failure;
-                break;
-            case "canceled":
-                result.Status = BuildStatus.Stopped;
-                break;
-            default:
-                result.Status = BuildStatus.Unknown;
-                break;
-        }
+            "running" => BuildStatus.InProgress,
+            "success" => BuildStatus.Success,
+            "failed" => BuildStatus.Failure,
+            "canceled" => BuildStatus.Stopped,
+            _ => BuildStatus.Unknown
+        };
 
         result.Url = WebUrl;
         result.Duration = (UpdatedAt - CreatedAt).Ticks;

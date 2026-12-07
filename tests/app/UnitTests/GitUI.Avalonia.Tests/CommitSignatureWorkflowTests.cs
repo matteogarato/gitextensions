@@ -15,7 +15,7 @@ public sealed class CommitSignatureWorkflowTests
     [InlineData("R", "Signing key has been revoked")]
     public void Parse_should_distinguish_git_signature_statuses(string code, string expected)
     {
-        var result = CommitSignatureWorkflow.Parse($"{code}\r\nverification detail\r\n");
+        CommitSignatureInfo result = CommitSignatureWorkflow.Parse($"{code}\r\nverification detail\r\n");
         result.Status.Should().Be(expected);
         result.Details.Should().Be("verification detail");
     }

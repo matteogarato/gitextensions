@@ -51,7 +51,7 @@ public class WordAtCursorExtractorTests
     [InlineData("0  2", 3, 3, 1)]
     public void Test_GetWordBounds(string text, int index, int expectedStart, int expectedLength)
     {
-        var (start, length) = _wordAtCursorExtractor.GetWordBounds(text, index);
+        (int start, int length) = _wordAtCursorExtractor.GetWordBounds(text, index);
         (start == expectedStart && length == expectedLength).Should().BeTrue();
     }
 
@@ -85,7 +85,7 @@ public class WordAtCursorExtractorTests
     [InlineData("012.4", 0, 0)]
     public void Test_FindStartOfWord(string text, int index, int expected)
     {
-        _wordAtCursorExtractor.FindStartOfWord(text, index).Should().Be(expected);
+        WordAtCursorExtractor.FindStartOfWord(text, index).Should().Be(expected);
     }
 
     [Theory]
@@ -117,6 +117,6 @@ public class WordAtCursorExtractorTests
     [InlineData("01/", 3, 3)]
     public void Test_FindEndOfWord(string text, int index, int expected)
     {
-        _wordAtCursorExtractor.FindEndOfWord(text, index).Should().Be(expected);
+        WordAtCursorExtractor.FindEndOfWord(text, index).Should().Be(expected);
     }
 }

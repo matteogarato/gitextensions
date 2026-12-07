@@ -20,9 +20,9 @@ public interface IInvalidRepositoryRemover
 
 internal sealed class InvalidRepositoryRemover : IInvalidRepositoryRemover
 {
-    bool IInvalidRepositoryRemover.ShowDeleteInvalidRepositoryDialog(string repositoryPath)
+    public bool ShowDeleteInvalidRepositoryDialog(string repositoryPath)
     {
-        var invalidPathCount = ThreadHelper.JoinableTaskFactory
+        int invalidPathCount = ThreadHelper.JoinableTaskFactory
             .Run(RepositoryHistoryManager.Locals.LoadRecentHistoryAsync)
             .Count(repo => !GitModule.IsValidGitWorkingDir(repo.Path));
 
@@ -46,7 +46,7 @@ internal sealed class InvalidRepositoryRemover : IInvalidRepositoryRemover
             page.Buttons.Add(btnRemoveAllInvalidRepositories);
         }
 
-        var result = TaskDialog.ShowDialog(page);
+        TaskDialogButton result = TaskDialog.ShowDialog(page);
 
         if (result == btnRemoveSelectedInvalidRepository)
         {

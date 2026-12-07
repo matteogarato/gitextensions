@@ -21,7 +21,7 @@ public class FormBrowseTests : IDisposable, IClassFixture<FormBrowseTestsFixture
         InitializeTest();
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         DisposeTest();
     }
@@ -54,7 +54,7 @@ public class FormBrowseTests : IDisposable, IClassFixture<FormBrowseTestsFixture
         bool reflogEnabled = AppSettings.ShowReflogReferences;
         bool branchFilterEnabled = AppSettings.BranchFilterEnabled;
         bool showCurrentBranchOnly = AppSettings.ShowCurrentBranchOnly;
-        var revisionGraphShowArtificialCommits = AppSettings.RevisionGraphShowArtificialCommits;
+        bool revisionGraphShowArtificialCommits = AppSettings.RevisionGraphShowArtificialCommits;
         AppSettings.ShowReflogReferences.Value = false;
         AppSettings.BranchFilterEnabled.Value = false;
         AppSettings.ShowCurrentBranchOnly.Value = false;
@@ -144,14 +144,14 @@ public class FormBrowseTests : IDisposable, IClassFixture<FormBrowseTestsFixture
         GitUiCommands commands = new(GlobalServiceContainer.CreateDefaultMockServiceContainer(),
             referenceRepository.Module);
 
-        var revision1 = referenceRepository.CreateCommitRelative(fileRelativePath, fileName,
+        string revision1 = referenceRepository.CreateCommitRelative(fileRelativePath, fileName,
             $"Create '{fileName}' in directory '{fileRelativePath}'");
-        var revision2 = referenceRepository.CreateCommitRelative(fileRelativePath, fileName,
+        string revision2 = referenceRepository.CreateCommitRelative(fileRelativePath, fileName,
             $"Update '{fileName}' in directory '{fileRelativePath}'");
-        var revision3 = referenceRepository.CreateCommitRelative(fileRelativePath, fileName,
+        string revision3 = referenceRepository.CreateCommitRelative(fileRelativePath, fileName,
             $"Update '{fileName}' in directory '{fileRelativePath}' again");
 
-        var useBrowseForFileHistory = AppSettings.UseBrowseForFileHistory.Value;
+        bool useBrowseForFileHistory = AppSettings.UseBrowseForFileHistory.Value;
 
         AppSettings.UseBrowseForFileHistory.Value = true;
 
@@ -196,25 +196,25 @@ public class FormBrowseTests : IDisposable, IClassFixture<FormBrowseTestsFixture
         RunFormTest(
             async form =>
             {
-                var ta = form.GetTestAccessor();
+                FormBrowse.TestAccessor ta = form.GetTestAccessor();
                 ((TabControl)ta.DiffTabPage.Parent!).SelectedTab = ta.DiffTabPage;
 
-                var tadiff = ta.RevisionDiffControl.GetTestAccessor();
-                var fileStatusList = tadiff.DiffFiles;
+                RevisionDiffControl.TestAccessor tadiff = ta.RevisionDiffControl.GetTestAccessor();
+                FileStatusList fileStatusList = tadiff.DiffFiles;
 
                 WaitForRevisionsToBeLoaded(form);
 
                 IReadOnlyList<GitItemStatus> files = [];
                 UiTest.ProcessUntil("waiting for files",
                     () => { return (files = fileStatusList.GitItemStatuses).Count == 2; }, maxMilliseconds);
-                var fileToSelect = files[1];
+                GitItemStatus fileToSelect = files[1];
                 fileStatusList.SelectedGitItems = [fileToSelect];
                 await VerifySelectionAsync();
                 const int expectedLine = 2;
                 tadiff.DiffText.GoToLine(expectedLine);
 
                 // repeat: refresh and check selection
-                for (var i = 0; i < 15; ++i)
+                for (int i = 0; i < 15; ++i)
                 {
                     ta.RefreshRevisions();
                     WaitForRevisionsToBeLoaded(form);
@@ -249,8 +249,8 @@ public class FormBrowseTests : IDisposable, IClassFixture<FormBrowseTestsFixture
         referenceRepository.Stash("Stash2");
         referenceRepository.CreateCommit("Commit3");
 
-        var showStashes = AppSettings.ShowStashes;
-        var revisionGraphShowArtificialCommits = AppSettings.RevisionGraphShowArtificialCommits;
+        bool showStashes = AppSettings.ShowStashes;
+        bool revisionGraphShowArtificialCommits = AppSettings.RevisionGraphShowArtificialCommits;
 
         AppSettings.ShowStashes = false;
         AppSettings.RevisionGraphShowArtificialCommits = false;
@@ -297,8 +297,8 @@ public class FormBrowseTests : IDisposable, IClassFixture<FormBrowseTestsFixture
         referenceRepository.Stash("Stash2");
         referenceRepository.CreateCommit("Commit3");
 
-        var showStashes = AppSettings.ShowStashes;
-        var revisionGraphShowArtificialCommits = AppSettings.RevisionGraphShowArtificialCommits;
+        bool showStashes = AppSettings.ShowStashes;
+        bool revisionGraphShowArtificialCommits = AppSettings.RevisionGraphShowArtificialCommits;
 
         AppSettings.ShowStashes = true;
         AppSettings.RevisionGraphShowArtificialCommits = false;
@@ -386,7 +386,7 @@ public sealed class FormBrowseTestsFixture : IDisposable
         AppSettings.ShowAuthorAvatarColumn = false;
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         AppSettings.ShowAuthorAvatarColumn = _originalShowAuthorAvatarColumn;
         AppSettings.ShowAvailableDiffTools = _showAvailableDiffTools;

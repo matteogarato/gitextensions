@@ -24,7 +24,7 @@ internal sealed class SubscribableTraceListener : TraceListener, ISubscribableTr
         Trace.Listeners.Add(this);
     }
 
-    event TraceHandler? ISubscribableTraceListener.TraceReceived
+    public event TraceHandler? TraceReceived
     {
         add => TraceReceived += value;
         remove => TraceReceived -= value;

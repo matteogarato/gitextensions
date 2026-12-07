@@ -27,12 +27,12 @@ internal readonly struct VisibleRowRange : IEnumerable<int>, IEquatable<VisibleR
         return Enumerable.Range(FromIndex, Count).GetEnumerator();
     }
 
-    IEnumerator IEnumerable.GetEnumerator()
+    public IEnumerator GetEnumerator()
     {
         return GetEnumerator();
     }
 
-    bool IEquatable<VisibleRowRange>.Equals(VisibleRowRange other)
+    public bool Equals(VisibleRowRange other)
     {
         return FromIndex == other.FromIndex && Count == other.Count;
     }

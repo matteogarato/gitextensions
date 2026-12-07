@@ -14,16 +14,18 @@ internal sealed class ColorsSettingsPageController(
 
     private bool IsCurrentWinAppMode
     {
-        get => page.SelectedThemeId == ThemeId.WindowsAppColorModeId &&
-               ThemeModule.Settings.Theme.Id == ThemeId.ColorModeThemeId;
+        get =>
+            page.SelectedThemeId == ThemeId.WindowsAppColorModeId &&
+            ThemeModule.Settings.Theme.Id == ThemeId.ColorModeThemeId;
     }
 
     public bool SettingsAreModified
     {
-        get => !(page.SelectedThemeId == ThemeModule.Settings.Theme.Id || IsCurrentWinAppMode)
-               || !(page.UseSystemVisualStyle == ThemeModule.Settings.UseSystemVisualStyle || IsCurrentWinAppMode ||
-                    ThemeModule.Settings.Theme.Id == ThemeId.DefaultLight)
-               || !page.SelectedThemeVariations.SequenceEqual(AppSettings.ThemeVariations);
+        get =>
+            !(page.SelectedThemeId == ThemeModule.Settings.Theme.Id || IsCurrentWinAppMode)
+            || !(page.UseSystemVisualStyle == ThemeModule.Settings.UseSystemVisualStyle || IsCurrentWinAppMode ||
+                 ThemeModule.Settings.Theme.Id == ThemeId.DefaultLight)
+            || !page.SelectedThemeVariations.SequenceEqual(AppSettings.ThemeVariations);
     }
 
     public void ShowThemeSettings()
@@ -78,7 +80,7 @@ internal sealed class ColorsSettingsPageController(
             try
             {
                 // override default (at least dark in .NET10 requires overrides).
-                var theme = themeRepository.GetTheme(page.SelectedThemeId, page.SelectedThemeVariations);
+                Theme theme = themeRepository.GetTheme(page.SelectedThemeId, page.SelectedThemeVariations);
                 page.UseSystemVisualStyle = theme.SystemColorMode == SystemColorMode.Classic;
             }
             catch (Exception)
@@ -118,14 +120,14 @@ internal sealed class ColorsSettingsPageController(
 
     public void EndUpdateThemeSettings()
     {
-        var counter = --_updateThemeSettingsCounter;
+        int counter = --_updateThemeSettingsCounter;
         if (counter < 0)
         {
             throw new InvalidOperationException(
                 $"{nameof(EndUpdateThemeSettings)} must be called after {nameof(BeginUpdateThemeSettings)}");
         }
 
-        var themeId = page.SelectedThemeId == ThemeId.WindowsAppColorModeId
+        ThemeId themeId = page.SelectedThemeId == ThemeId.WindowsAppColorModeId
             ? ThemeId.ColorModeThemeId
             : page.SelectedThemeId;
 

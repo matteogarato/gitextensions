@@ -10,13 +10,13 @@ public class CredentialsSetting(string name, string caption, Func<string?> getWo
     private readonly NetworkCredential _defaultValue = new();
     public CredentialsControl? CustomControl { get; set; }
 
+    public string Name { get; } = name;
+    public string Caption { get; } = caption;
+
     public void Save()
     {
         _credentialsManager.Save();
     }
-
-    public string Name { get; } = name;
-    public string Caption { get; } = caption;
 
     public NetworkCredential GetValueOrDefault(SettingsSource settings)
     {

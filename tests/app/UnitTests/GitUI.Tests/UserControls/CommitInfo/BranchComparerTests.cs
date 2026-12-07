@@ -95,7 +95,7 @@ public class BranchComparerTests
             Array.Sort(branches, new GitUI.CommitInfo.CommitInfo.BranchComparer(branches, currentBranch ?? ""));
 
             branches.Should().HaveCount(expectedBranches.Count);
-            for (var index = 0; index < branches.Length; ++index)
+            for (int index = 0; index < branches.Length; ++index)
             {
                 branches[index].Should().BeSameAs(expectedBranches[index]);
             }

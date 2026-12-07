@@ -45,9 +45,9 @@ public partial class PasswordInput : TranslatedControl
             Password.Focus();
 
             // Workaround for a bug in GetCharIndexFromPosition: It cannot return the position after the last character
-            var original = Password.Text;
+            string original = Password.Text;
             Password.Text = $"{original} ";
-            var pos = Password.GetCharIndexFromPosition(Password.PointToClient(new Point(e.X, e.Y)));
+            int pos = Password.GetCharIndexFromPosition(Password.PointToClient(new Point(e.X, e.Y)));
             Password.Text = original;
             Password.Select(pos, 0);
         }

@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 using GitCommands;
-using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 
@@ -68,7 +67,8 @@ public static partial class CommitWorkflow
             return subject;
         }
 
-        string body = revision.Body ?? throw new InvalidOperationException("The selected commit message was not loaded.");
+        string body = revision.Body ??
+                      throw new InvalidOperationException("The selected commit message was not loaded.");
         return $"{subject}{Environment.NewLine}{Environment.NewLine}{body}";
     }
 
@@ -167,7 +167,7 @@ public static partial class CommitWorkflow
     public static IReadOnlyList<string> GetMessageValidationWarnings(string message)
     {
         List<string> warnings = [];
-        var lines = message.Split(Delimiters.NewLines, StringSplitOptions.RemoveEmptyEntries);
+        string[] lines = message.Split(Delimiters.NewLines, StringSplitOptions.RemoveEmptyEntries);
 
         if (AppSettings.CommitValidationMaxCntCharsFirstLine > 0
             && lines.Length > 0
@@ -178,7 +178,7 @@ public static partial class CommitWorkflow
 
         if (AppSettings.CommitValidationMaxCntCharsPerLine > 0)
         {
-            foreach (var line in lines)
+            foreach (string line in lines)
             {
                 if (line.Length > AppSettings.CommitValidationMaxCntCharsPerLine)
                 {
@@ -189,7 +189,7 @@ public static partial class CommitWorkflow
 
         if (AppSettings.CommitValidationSecondLineMustBeEmpty)
         {
-            var allLines = message.Split(Delimiters.NewLines, StringSplitOptions.None);
+            string[] allLines = message.Split(Delimiters.NewLines, StringSplitOptions.None);
             if (allLines.Length > 2 && allLines[1].Length > 0)
             {
                 warnings.Add(TranslatedStrings.CommitMsgSecondLineNotEmpty);
@@ -215,7 +215,7 @@ public static partial class CommitWorkflow
                 return text;
             }
 
-            var lines = text.Split(Delimiters.NewLines, StringSplitOptions.None);
+            string[] lines = text.Split(Delimiters.NewLines, StringSplitOptions.None);
             if (lines.Length > 2 && lines[1].Length == 0)
             {
                 return string.Join(Environment.NewLine, lines.AsSpan(2));
@@ -253,7 +253,7 @@ public static partial class CommitWorkflow
 
         if (!string.IsNullOrWhiteSpace(lastMessage))
         {
-            var normalizedLastMessage = lastMessage.TrimEnd('\r', '\n');
+            string normalizedLastMessage = lastMessage.TrimEnd('\r', '\n');
             messages.RemoveAll(message => message == normalizedLastMessage);
             messages.Insert(0, normalizedLastMessage);
             if (messages.Count > maxCount)

@@ -1,4 +1,5 @@
 ﻿using System.Reflection;
+using GitUI.Interops;
 using NativeMethods = GitExtUtils.GitUI.Interops.NativeMethods;
 
 namespace GitExtUtils.GitUI;
@@ -12,7 +13,7 @@ public static class ComboBoxExtensions
     {
         ArgumentNullException.ThrowIfNull(comboBox);
 
-        var width = GetPreferredDropDownWidth(comboBox);
+        int width = GetPreferredDropDownWidth(comboBox);
 
         comboBox.Width = width;
 
@@ -43,7 +44,7 @@ public static class ComboBoxExtensions
             maxWidth = DpiUtil.Scale(maxWidth);
         }
 
-        var calculatedWidth = GetPreferredDropDownWidth(comboBox);
+        int calculatedWidth = GetPreferredDropDownWidth(comboBox);
         comboBox.DropDownWidth = Math.Min(Math.Max(calculatedWidth, minWidth), maxWidth);
     }
 
@@ -66,15 +67,15 @@ public static class ComboBoxExtensions
 
     private static int GetPreferredDropDownWidth(ComboBox comboBox)
     {
-        var calculatedWidth = 0;
-        using var graphics = comboBox.CreateGraphics();
+        int calculatedWidth = 0;
+        using Graphics graphics = comboBox.CreateGraphics();
 
-        var displayMemberName = comboBox.DisplayMember;
-        var font = comboBox.Font;
+        string displayMemberName = comboBox.DisplayMember;
+        Font font = comboBox.Font;
 
-        foreach (var item in comboBox.Items)
+        foreach (object item in comboBox.Items)
         {
-            var area = graphics.MeasureString(GetDisplayValue(displayMemberName, item), font);
+            SizeF area = graphics.MeasureString(GetDisplayValue(displayMemberName, item), font);
             calculatedWidth = Math.Max((int)area.Width, calculatedWidth);
         }
 
@@ -88,7 +89,7 @@ public static class ComboBoxExtensions
             return item.ToString();
         }
 
-        var displayMemberProperty = item
+        PropertyInfo? displayMemberProperty = item
             .GetType()
             .GetProperty(displayMemberName);
 
@@ -107,14 +108,15 @@ public static class ComboBoxExtensions
     {
         NativeMethods.Comboboxinfo cboInfo = new() { cbSize = (uint)sizeof(NativeMethods.Comboboxinfo) };
 
-        if (Interops.User32.NativeMethods.GetComboBoxInfo(comboBox.Handle, &cboInfo) != global::GitUI.Interops.Interop.Bool.True)
+        if (Interops.User32.NativeMethods.GetComboBoxInfo(comboBox.Handle, &cboInfo) !=
+            Interop.Bool.True)
         {
             return 0;
         }
 
-        var listStyle =
+        IntPtr listStyle =
             Interops.User32.NativeMethods.GetWindowLongPtrW(cboInfo.hwndList, Interops.User32.NativeMethods.Gwl.Style);
-        var hasVerticalScrollBar = (listStyle & NativeMethods.WsVscroll) == NativeMethods.WsVscroll;
+        bool hasVerticalScrollBar = (listStyle & NativeMethods.WsVscroll) == NativeMethods.WsVscroll;
 
         return hasVerticalScrollBar
             ? SystemInformation.VerticalScrollBarWidth

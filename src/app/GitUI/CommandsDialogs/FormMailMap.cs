@@ -50,7 +50,7 @@ public partial class FormMailMap : GitModuleForm
     {
         try
         {
-            var path = _fullPathResolver.Resolve(".mailmap");
+            string? path = _fullPathResolver.Resolve(".mailmap");
             if (File.Exists(path))
             {
                 _NO_TRANSLATE_MailMapText.ViewFileAsync(path);
@@ -72,7 +72,7 @@ public partial class FormMailMap : GitModuleForm
     {
         try
         {
-            var fileName = _fullPathResolver.Resolve(".mailmap");
+            string? fileName = _fullPathResolver.Resolve(".mailmap");
 
             FileInfoExtensions
                 .MakeFileTemporaryWritable(
@@ -102,7 +102,7 @@ public partial class FormMailMap : GitModuleForm
 
     private void FormMailMapFormClosing(object sender, FormClosingEventArgs e)
     {
-        var needToClose = false;
+        bool needToClose = false;
 
         if (!IsFileUpToDate())
         {

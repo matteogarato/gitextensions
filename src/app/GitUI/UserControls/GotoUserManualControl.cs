@@ -10,10 +10,6 @@ public partial class GotoUserManualControl : GitExtensionsControl
 
     private bool _isLoaded;
 
-    private string _manualSectionAnchorName = null!;
-
-    private string _manualSectionSubfolder = null!;
-
     public GotoUserManualControl()
     {
         InitializeComponent();
@@ -22,29 +18,29 @@ public partial class GotoUserManualControl : GitExtensionsControl
 
     public string ManualSectionAnchorName
     {
-        get => _manualSectionAnchorName;
+        get;
         set
         {
-            _manualSectionAnchorName = value;
+            field = value;
             if (_isLoaded)
             {
                 UpdateTooltip();
             }
         }
-    }
+    } = null!;
 
     public string ManualSectionSubfolder
     {
-        get => _manualSectionSubfolder;
+        get;
         set
         {
-            _manualSectionSubfolder = value;
+            field = value;
             if (_isLoaded)
             {
                 UpdateTooltip();
             }
         }
-    }
+    } = null!;
 
     private void GotoUserManualControl_Load(object sender, EventArgs e)
     {
@@ -54,14 +50,14 @@ public partial class GotoUserManualControl : GitExtensionsControl
 
     private void UpdateTooltip()
     {
-        var caption = string.Format(_gotoUserManualControlTooltip.Text, GetUrl());
+        string caption = string.Format(_gotoUserManualControlTooltip.Text, GetUrl());
         toolTip1.SetToolTip(pictureBoxHelpIcon, caption);
         toolTip1.SetToolTip(linkLabelHelp, caption);
     }
 
     private void OpenManual()
     {
-        var url = GetUrl();
+        string url = GetUrl();
         OsShellUtil.OpenUrlInDefaultBrowser(url);
     }
 

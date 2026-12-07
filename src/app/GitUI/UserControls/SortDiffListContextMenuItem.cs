@@ -67,7 +67,7 @@ public class SortDiffListContextMenuItem : ToolStripMenuItem
             }
         ];
 
-        foreach (var item in AllItems())
+        foreach (ToolStripMenuItem item in AllItems())
         {
             item.Click += Item_Click;
             DropDownItems.Add(item);
@@ -84,8 +84,8 @@ public class SortDiffListContextMenuItem : ToolStripMenuItem
 
     private void RequerySortingMethod()
     {
-        var currentSort = _sortService.DiffListSorting;
-        foreach (var item in AllItems())
+        DiffListSortType currentSort = _sortService.DiffListSorting;
+        foreach (ToolStripMenuItem item in AllItems())
         {
             item.Checked = currentSort.Equals(item.Tag);
         }
@@ -93,8 +93,8 @@ public class SortDiffListContextMenuItem : ToolStripMenuItem
 
     private void Item_Click(object? sender, EventArgs e)
     {
-        var item = (ToolStripMenuItem)sender!;
-        var sortingType = (DiffListSortType)item.Tag!;
+        ToolStripMenuItem item = (ToolStripMenuItem)sender!;
+        DiffListSortType sortingType = (DiffListSortType)item.Tag!;
         _sortService.DiffListSorting = sortingType;
     }
 

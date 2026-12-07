@@ -22,12 +22,6 @@ public class ExternalLinkDefinition
         RemoteBranches
     }
 
-    private string? _nestedSearchPattern;
-    private string? _remoteSearchPattern;
-
-    private string? _searchPattern;
-    private string? _useRemotesPattern;
-
     /// <summary>
     ///     Non-local link def can be locally disabled
     /// </summary>
@@ -47,10 +41,10 @@ public class ExternalLinkDefinition
     /// </summary>
     public string? NestedSearchPattern
     {
-        get => _nestedSearchPattern;
+        get;
         set
         {
-            _nestedSearchPattern = value;
+            field = value;
             NestedSearchPatternRegex = new Lazy<Regex?>(() =>
             {
                 try
@@ -74,10 +68,10 @@ public class ExternalLinkDefinition
     /// </summary>
     public string? RemoteSearchPattern
     {
-        get => _remoteSearchPattern;
+        get;
         set
         {
-            _remoteSearchPattern = value;
+            field = value;
             RemoteSearchPatternRegex = new Lazy<Regex?>(() =>
             {
                 try
@@ -101,10 +95,10 @@ public class ExternalLinkDefinition
     /// </summary>
     public string? SearchPattern
     {
-        get => _searchPattern;
+        get;
         set
         {
-            _searchPattern = value;
+            field = value;
             SearchPatternRegex = new Lazy<Regex?>(() =>
             {
                 try
@@ -126,10 +120,10 @@ public class ExternalLinkDefinition
     /// </summary>
     public string? UseRemotesPattern
     {
-        get => _useRemotesPattern;
+        get;
         set
         {
-            _useRemotesPattern = value;
+            field = value;
             UseRemotesRegex = new Lazy<Regex?>(() =>
             {
                 try
@@ -169,7 +163,7 @@ public class ExternalLinkDefinition
         ExternalLinkFormat[] toRemove =
             [.. LinkFormats.Where(f => string.IsNullOrWhiteSpace(f.Caption) && string.IsNullOrWhiteSpace(f.Format))];
 
-        foreach (var format in toRemove)
+        foreach (ExternalLinkFormat format in toRemove)
         {
             LinkFormats.Remove(format);
         }

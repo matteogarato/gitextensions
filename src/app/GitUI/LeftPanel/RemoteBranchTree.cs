@@ -23,13 +23,13 @@ internal sealed class RemoteBranchTree(
             ?.DistinctBy(r => r.Value.RemoteRef).ToDictionary(r => r.Value.RemoteRef, r => r.Value);
 
         List<RemoteRepoNode> enabledRemoteRepoNodes = [];
-        var remoteByName =
+        Dictionary<string, Remote> remoteByName =
             ThreadHelper.JoinableTaskFactory.Run(Module.GetRemotesAsync).ToDictionary(r => r.Name);
 
         ConfigFileRemoteSettingsManager remotesManager = new(() => Module);
 
         // Create nodes for enabled remotes with branches
-        foreach (var branch in PrioritizedBranches(branches))
+        foreach (IGitRef branch in PrioritizedBranches(branches))
         {
             token.ThrowIfCancellationRequested();
 
@@ -38,17 +38,17 @@ internal sealed class RemoteBranchTree(
                 throw new InvalidOperationException($"Branch '{branch.Name}' has no ObjectId.");
             }
 
-            var remoteName = branch.Name.SubstringUntil('/');
-            if (remoteByName.TryGetValue(remoteName, out var remote))
+            string remoteName = branch.Name.SubstringUntil('/');
+            if (remoteByName.TryGetValue(remoteName, out Remote remote))
             {
                 RemoteBranchNode remoteBranchNode = new(this, branch.ObjectId, branch.Name, true);
-                if (aheadBehindData?.TryGetValue(branch.CompleteName, out var aheadBehind) is true)
+                if (aheadBehindData?.TryGetValue(branch.CompleteName, out AheadBehindData aheadBehind) is true)
                 {
                     remoteBranchNode.UpdateAheadBehind(aheadBehind.ToDisplay(reverse: true),
                         $"{GitRefName.RefsHeadsPrefix}{aheadBehind.Branch}");
                 }
 
-                var parent = remoteBranchNode.CreateRootNode(
+                BaseRevisionNode? parent = remoteBranchNode.CreateRootNode(
                     pathToNodes,
                     (tree, parentPath) => CreateRemoteBranchPathNode(tree, parentPath, remote));
 
@@ -60,10 +60,10 @@ internal sealed class RemoteBranchTree(
         }
 
         // Create nodes for enabled remotes without branches
-        var enabledRemotesNoBranches = GetEnabledRemoteNamesWithoutBranches(branches, remoteByName);
-        foreach (var remoteName in enabledRemotesNoBranches)
+        IReadOnlyList<string> enabledRemotesNoBranches = GetEnabledRemoteNamesWithoutBranches(branches, remoteByName);
+        foreach (string remoteName in enabledRemotesNoBranches)
         {
-            if (remoteByName.TryGetValue(remoteName, out var remote))
+            if (remoteByName.TryGetValue(remoteName, out Remote remote))
             {
                 RemoteRepoNode node = new(this, remoteName, remotesManager, remote, true);
                 enabledRemoteRepoNodes.Add(node);
@@ -71,24 +71,24 @@ internal sealed class RemoteBranchTree(
         }
 
         // Add enabled remote nodes in order
-        foreach (var node in PrioritizedRemotes(enabledRemoteRepoNodes))
+        foreach (RemoteRepoNode node in PrioritizedRemotes(enabledRemoteRepoNodes))
         {
             nodes.AddNode(node);
         }
 
         // Add disabled remotes, if any
-        var disabledRemotes = remotesManager.GetDisabledRemotes();
+        IReadOnlyList<Remote> disabledRemotes = remotesManager.GetDisabledRemotes();
         if (disabledRemotes.Count > 0)
         {
             List<RemoteRepoNode> disabledRemoteRepoNodes = [];
-            foreach (var remote in disabledRemotes)
+            foreach (Remote remote in disabledRemotes)
             {
                 RemoteRepoNode node = new(this, remote.Name, remotesManager, remote, false);
                 disabledRemoteRepoNodes.Add(node);
             }
 
             RemoteRepoFolderNode disabledFolderNode = new(this, TranslatedStrings.Inactive);
-            foreach (var node in PrioritizedRemotes(disabledRemoteRepoNodes))
+            foreach (RemoteRepoNode node in PrioritizedRemotes(disabledRemoteRepoNodes))
             {
                 disabledFolderNode.Nodes.AddNode(node);
             }
@@ -135,7 +135,7 @@ internal sealed class RemoteBranchTree(
     internal bool FetchAll()
     {
         UiCommands.StartPullDialogAndPullImmediately(
-            out var pullCompleted,
+            out bool pullCompleted,
             TreeViewNode.TreeView,
             pullAction: GitPullAction.FetchAll);
         return pullCompleted;
@@ -144,7 +144,7 @@ internal sealed class RemoteBranchTree(
     internal bool FetchPruneAll()
     {
         UiCommands.StartPullDialogAndPullImmediately(
-            out var pullCompleted,
+            out bool pullCompleted,
             TreeViewNode.TreeView,
             pullAction: GitPullAction.FetchPruneAll);
         return pullCompleted;

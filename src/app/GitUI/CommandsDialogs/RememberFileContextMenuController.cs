@@ -27,7 +27,7 @@ public class RememberFileContextMenuController
     /// <param name="rev">The Git revision.</param>
     /// <returns>The FileStatusItem.</returns>
     [Pure]
-    public FileStatusItem CreateFileStatusItem(string name, GitRevision rev)
+    public static FileStatusItem CreateFileStatusItem(string name, GitRevision rev)
     {
         GitItemStatus gis = new(name) { IsNew = true };
         FileStatusItem fsi = new(null, rev, gis);
@@ -63,7 +63,7 @@ public class RememberFileContextMenuController
     /// <param name="isSecondRevision">true if second revision can be used as the second item.</param>
     /// <returns>If the item can be used.</returns>
     [Pure]
-    public bool ShouldEnableSecondItemDiff(FileStatusItem? item, bool isSecondRevision)
+    public static bool ShouldEnableSecondItemDiff(FileStatusItem? item, bool isSecondRevision)
     {
         // Git reference in this revision or work tree file existing on the file system
         return item is not null
@@ -87,7 +87,7 @@ public class RememberFileContextMenuController
     /// <param name="isSecondRevision">true if second revision is used.</param>
     /// <returns>A Git commitish.</returns>
     [Pure]
-    public string? GetGitCommit(Func<string, ObjectId, ObjectId>? getFileBlobHash, FileStatusItem? item,
+    public static string? GetGitCommit(Func<string, ObjectId, ObjectId>? getFileBlobHash, FileStatusItem? item,
         bool isSecondRevision)
     {
         if (item is null)
@@ -95,11 +95,11 @@ public class RememberFileContextMenuController
             return null;
         }
 
-        var name = (!isSecondRevision && !string.IsNullOrWhiteSpace(item.Item.OldName)
+        string? name = (!isSecondRevision && !string.IsNullOrWhiteSpace(item.Item.OldName)
                 ? item.Item.OldName
                 : item.Item.Name)
             ?.ToPosixPath();
-        var id = (isSecondRevision ? item.SecondRevision : item.FirstRevision)?.ObjectId ?? default;
+        ObjectId id = (isSecondRevision ? item.SecondRevision : item.FirstRevision)?.ObjectId ?? default;
         if (string.IsNullOrWhiteSpace(name) || id.IsZero)
         {
             return null;
@@ -115,7 +115,7 @@ public class RememberFileContextMenuController
         {
             // Must be referenced by blob - treeid is mutable.
             // File name presented in difftool will be blob or the other file
-            var blobHash = getFileBlobHash?.Invoke(name, id) ?? default;
+            ObjectId blobHash = getFileBlobHash?.Invoke(name, id) ?? default;
             return blobHash.IsZero ? null : blobHash.ToString();
         }
 

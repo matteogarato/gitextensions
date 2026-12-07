@@ -19,7 +19,7 @@ public class GitExtensionsFormTests
     {
         using MockForm form = new(false) { Location = new Point(-100, -100), Size = new Size(500, 500) };
 
-        var test = form.GetGitExtensionsFormTestAccessor();
+        GitExtensionsForm.GitExtensionsFormTestAccessor test = form.GetGitExtensionsFormTestAccessor();
         test.GetScreensWorkingArea = () => throw new InvalidOperationException();
 
         form.InvokeRestorePosition();
@@ -36,7 +36,7 @@ public class GitExtensionsFormTests
             Location = new Point(-100, -100), Size = new Size(500, 500), WindowState = FormWindowState.Minimized
         };
 
-        var test = form.GetGitExtensionsFormTestAccessor();
+        GitExtensionsForm.GitExtensionsFormTestAccessor test = form.GetGitExtensionsFormTestAccessor();
         test.GetScreensWorkingArea = () => throw new InvalidOperationException();
 
         form.InvokeRestorePosition();
@@ -51,7 +51,7 @@ public class GitExtensionsFormTests
     {
         using MockForm form = new(true) { Location = new Point(-100, -100), Size = new Size(500, 500) };
 
-        var test = form.GetGitExtensionsFormTestAccessor();
+        GitExtensionsForm.GitExtensionsFormTestAccessor test = form.GetGitExtensionsFormTestAccessor();
         test.GetScreensWorkingArea = () => throw new InvalidOperationException();
         test.WindowPositionManager = _windowPositionManager;
 
@@ -82,7 +82,7 @@ public class GitExtensionsFormTests
             new(0, 0, 1920, 1080)
         ];
 
-        var test = form.GetGitExtensionsFormTestAccessor();
+        GitExtensionsForm.GitExtensionsFormTestAccessor test = form.GetGitExtensionsFormTestAccessor();
         test.GetScreensWorkingArea = () => screens;
         test.WindowPositionManager = _windowPositionManager;
 
@@ -118,7 +118,7 @@ public class GitExtensionsFormTests
             new(0, 0, 1920, 1080)
         ];
 
-        var test = form.GetGitExtensionsFormTestAccessor();
+        GitExtensionsForm.GitExtensionsFormTestAccessor test = form.GetGitExtensionsFormTestAccessor();
         test.GetScreensWorkingArea = () => screens;
         test.WindowPositionManager = _windowPositionManager;
 
@@ -153,7 +153,7 @@ public class GitExtensionsFormTests
             new(0, 0, 1920, 1080)
         ];
 
-        var test = form.GetGitExtensionsFormTestAccessor();
+        GitExtensionsForm.GitExtensionsFormTestAccessor test = form.GetGitExtensionsFormTestAccessor();
         test.GetScreensWorkingArea = () => screens;
         test.WindowPositionManager = _windowPositionManager;
         _windowPositionManager.LoadPosition(form)

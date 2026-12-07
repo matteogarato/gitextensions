@@ -3,7 +3,6 @@ using GitCommands.Git;
 using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 
 namespace GitUI.CommandsDialogs.WorktreeDialog;
@@ -48,7 +47,7 @@ public sealed partial class FormCreateWorktree : GitExtensionsDialog
 
         Task LoadBranchesAsync()
         {
-            var selectedBranch = UiCommands.Module.GetSelectedBranch();
+            string selectedBranch = UiCommands.Module.GetSelectedBranch();
             ExistingBranches = Module.GetRefs(RefsFilter.Heads);
             cbxBranches.Text = TranslatedStrings.LoadingData;
             ThreadHelper.FileAndForget(async () =>
@@ -112,7 +111,7 @@ public sealed partial class FormCreateWorktree : GitExtensionsDialog
             return;
         }
 
-        var caretPosition = txtNewBranchName.SelectionStart;
+        int caretPosition = txtNewBranchName.SelectionStart;
         txtNewBranchName.Text = _branchNameNormaliser.Normalise(txtNewBranchName.Text, _gitBranchNameOptions);
         txtNewBranchName.SelectionStart = caretPosition;
     }
@@ -131,8 +130,8 @@ public sealed partial class FormCreateWorktree : GitExtensionsDialog
             NormaliseNewBranchName();
         }
 
-        var relativePath = Path.GetRelativePath(Module.WorkingDir, WorktreeDirectory).ToPosixPath().Quote();
-        var newBranchOption =
+        string relativePath = Path.GetRelativePath(Module.WorkingDir, WorktreeDirectory).ToPosixPath().Quote();
+        string? newBranchOption =
             rbCreateNewBranch.Checked
                 ? $"-b {txtNewBranchName.Text}"
                 : (cbxBranches.SelectedItem as GitRef)?.Name;
@@ -142,7 +141,8 @@ public sealed partial class FormCreateWorktree : GitExtensionsDialog
                 : DialogResult.None;
     }
 
-    private GitArgumentBuilder CreateWorktreeCommand(IGitModule module, string relativePath, string newBranchOption)
+    private static GitArgumentBuilder CreateWorktreeCommand(IGitModule module, string relativePath,
+        string newBranchOption)
     {
         // https://git-scm.com/docs/git-worktree
 
@@ -150,8 +150,8 @@ public sealed partial class FormCreateWorktree : GitExtensionsDialog
         // Similar in DiffHighlightService.
         const string command = "worktree";
         GitCommandConfiguration commandConfiguration = new();
-        var items = GitCommandConfiguration.Default.Get(command);
-        foreach (var cfg in items)
+        IReadOnlyList<GitConfigItem> items = GitCommandConfiguration.Default.Get(command);
+        foreach (GitConfigItem cfg in items)
         {
             commandConfiguration.Add(cfg, command);
         }
@@ -231,7 +231,7 @@ public sealed partial class FormCreateWorktree : GitExtensionsDialog
 
         void UpdateWorktreePath()
         {
-            var branchNameNormalized = NormalizeBranchName(rbCheckoutExistingBranch.Checked
+            string branchNameNormalized = NormalizeBranchName(rbCheckoutExistingBranch.Checked
                 ? ((IGitRef?)cbxBranches.SelectedItem)?.Name ?? string.Empty
                 : txtNewBranchName.Text);
             txtWorktreeDirectory.Text = $"{_initialDirectoryPath}_{branchNameNormalized}";

@@ -5,7 +5,6 @@ using Avalonia.Threading;
 using GitCommands.Git;
 using GitCommands.Settings;
 using GitCommands.UserRepositoryHistory;
-using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
 using GitExtUtils.GitUI;
@@ -42,7 +41,7 @@ public class App : Application
             ManagedExtensibility.Initialise(userPluginsPath: AppSettings.UserPluginsPath);
             ThemePreference.Apply(AppSettings.ThemeId);
 
-            var args = Environment.GetCommandLineArgs();
+            string[] args = Environment.GetCommandLineArgs();
             GitModule module = new(Program.ServiceContainer.GetRequiredService<IGitExecutorProvider>(),
                 GetWorkingDir(args));
             if (module.IsValidGitWorkingDir())
@@ -68,7 +67,7 @@ public class App : Application
             // there is bug in .net
             // while parsing command line arguments, it unescapes " incorrectly
             // https://github.com/gitextensions/gitextensions/issues/3489
-            var dirArg = args[2].TrimEnd('"');
+            string dirArg = args[2].TrimEnd('"');
             if (!string.IsNullOrWhiteSpace(dirArg))
             {
                 if (!Directory.Exists(dirArg))
@@ -85,20 +84,23 @@ public class App : Application
             }
         }
 
-        if (args.Length <= 1 && workingDir is null && AppSettings.StartWithRecentWorkingDir)
+        switch (args.Length)
         {
-            if (GitModule.IsValidGitWorkingDir(AppSettings.RecentWorkingDir))
-            {
-                workingDir = AppSettings.RecentWorkingDir;
-            }
-        }
+            case <= 1 when workingDir is null && AppSettings.StartWithRecentWorkingDir:
+                {
+                    if (GitModule.IsValidGitWorkingDir(AppSettings.RecentWorkingDir))
+                    {
+                        workingDir = AppSettings.RecentWorkingDir;
+                    }
 
-        if (args.Length > 1 && workingDir is null)
-        {
-            // If no working dir is yet found, try to find one relative to the current working directory.
-            // This allows the `fileeditor` command to discover repository configuration which is
-            // required for core.commentchar support.
-            workingDir = GitModule.TryFindGitWorkingDir(Environment.CurrentDirectory);
+                    break;
+                }
+            case > 1 when workingDir is null:
+                // If no working dir is yet found, try to find one relative to the current working directory.
+                // This allows the `fileeditor` command to discover repository configuration which is
+                // required for core.commentchar support.
+                workingDir = GitModule.TryFindGitWorkingDir(Environment.CurrentDirectory);
+                break;
         }
 
         return workingDir;

@@ -58,12 +58,12 @@ internal sealed class JenkinsAdapter : IBuildServerAdapter
 
         _buildServerWatcher = buildServerWatcher;
 
-        var projectName = config.GetString("ProjectName", null);
-        var hostName = config.GetString("BuildServerUrl", null);
+        string? projectName = config.GetString("ProjectName", null);
+        string? hostName = config.GetString("BuildServerUrl", null);
 
         if (!string.IsNullOrEmpty(hostName) && !string.IsNullOrEmpty(projectName))
         {
-            var baseAddress = hostName.Contains("://")
+            Uri baseAddress = hostName.Contains("://")
                 ? new Uri(hostName, UriKind.Absolute)
                 : new Uri($"{Uri.UriSchemeHttp}://{hostName}:8080", UriKind.Absolute);
 
@@ -72,19 +72,19 @@ internal sealed class JenkinsAdapter : IBuildServerAdapter
                 Timeout = TimeSpan.FromMinutes(2), BaseAddress = baseAddress
             };
 
-            var buildServerCredentials = buildServerWatcher.GetBuildServerCredentials(this, true);
+            IBuildServerCredentials? buildServerCredentials = buildServerWatcher.GetBuildServerCredentials(this, true);
 
             UpdateHttpClientOptions(buildServerCredentials);
 
-            var projectUrls = _buildServerWatcher.ReplaceVariables(projectName)
+            string[] projectUrls = _buildServerWatcher.ReplaceVariables(projectName)
                 .Split(_separator, StringSplitOptions.RemoveEmptyEntries);
-            foreach (var projectUrl in projectUrls.Select(s => baseAddress + "job/" + s.Trim() + "/"))
+            foreach (string projectUrl in projectUrls.Select(s => baseAddress + "job/" + s.Trim() + "/"))
             {
                 _lastProjectBuildTime[projectUrl] = -1;
             }
         }
 
-        var ignoreBuilds = config.GetString("IgnoreBuildBranch", string.Empty);
+        string ignoreBuilds = config.GetString("IgnoreBuildBranch", string.Empty);
         _ignoreBuilds = !string.IsNullOrWhiteSpace(ignoreBuilds) ? new Regex(ignoreBuilds) : null;
     }
 
@@ -139,7 +139,7 @@ internal sealed class JenkinsAdapter : IBuildServerAdapter
 
         if (!string.IsNullOrWhiteSpace(t) && !cancellationToken.IsCancellationRequested)
         {
-            var jobDescription = JsonNode.Parse(t)!;
+            JsonNode jobDescription = JsonNode.Parse(t)!;
             if (jobDescription["builds"] is not null)
             {
                 // Freestyle jobs
@@ -151,7 +151,7 @@ internal sealed class JenkinsAdapter : IBuildServerAdapter
                 s = jobDescription["jobs"]!.AsArray()
                     .OfType<JsonNode>()
                     .SelectMany(j => j["builds"]!.AsArray().OfType<JsonNode>());
-                foreach (var j in jobDescription["jobs"]!.AsArray())
+                foreach (JsonNode? j in jobDescription["jobs"]!.AsArray())
                 {
                     try
                     {
@@ -160,7 +160,7 @@ internal sealed class JenkinsAdapter : IBuildServerAdapter
                             continue;
                         }
 
-                        var ts = j!["lastBuild"]!["timestamp"]!.GetValue<long>();
+                        long ts = j!["lastBuild"]!["timestamp"]!.GetValue<long>();
                         timestamp = Math.Max(timestamp, ts);
                     }
                     catch
@@ -197,7 +197,7 @@ internal sealed class JenkinsAdapter : IBuildServerAdapter
             List<JoinableTask<ResponseInfo>> allBuildInfos = [];
             List<JoinableTask<ResponseInfo>> latestBuildInfos = [];
 
-            foreach (var projectUrl in _lastProjectBuildTime.Keys)
+            foreach (string projectUrl in _lastProjectBuildTime.Keys)
             {
                 if (_lastProjectBuildTime[projectUrl] <= 0)
                 {
@@ -216,9 +216,9 @@ internal sealed class JenkinsAdapter : IBuildServerAdapter
             // The simple request will limit the load on the Jenkins server
             // To fetch just new builds is possible too, but it will make the solution more complicated
             // Similar, the build results could be cached so they are available when switching repos
-            foreach (var info in latestBuildInfos.Where(info => !info.Task.IsFaulted))
+            foreach (JoinableTask<ResponseInfo> info in latestBuildInfos.Where(info => !info.Task.IsFaulted))
             {
-                var responseInfo = info.Join(cancellationToken);
+                ResponseInfo responseInfo = info.Join(cancellationToken);
 
                 Validates.NotNull(responseInfo.Url);
 
@@ -237,7 +237,7 @@ internal sealed class JenkinsAdapter : IBuildServerAdapter
             }
 
             Dictionary<ObjectId, BuildStatus> builds = [];
-            foreach (var build in allBuildInfos)
+            foreach (JoinableTask<ResponseInfo> build in allBuildInfos)
             {
                 if (build.Task.IsFaulted)
                 {
@@ -247,7 +247,7 @@ internal sealed class JenkinsAdapter : IBuildServerAdapter
                     continue;
                 }
 
-                var buildResponse = build.Join(cancellationToken);
+                ResponseInfo buildResponse = build.Join(cancellationToken);
                 if (build.Task.IsCanceled || buildResponse.Timestamp <= 0)
                 {
                     // No valid information received for the build
@@ -259,7 +259,7 @@ internal sealed class JenkinsAdapter : IBuildServerAdapter
 
                 _lastProjectBuildTime[buildResponse.Url] = buildResponse.Timestamp;
 
-                foreach (var buildDetails in buildResponse.JobDescription)
+                foreach (JsonNode buildDetails in buildResponse.JobDescription)
                 {
                     if (cancellationToken.IsCancellationRequested)
                     {
@@ -268,7 +268,7 @@ internal sealed class JenkinsAdapter : IBuildServerAdapter
 
                     try
                     {
-                        var buildInfo = CreateBuildInfo(buildDetails);
+                        BuildInfo? buildInfo = CreateBuildInfo(buildDetails);
                         if (buildInfo is null)
                         {
                             continue;
@@ -283,8 +283,8 @@ internal sealed class JenkinsAdapter : IBuildServerAdapter
                         // Normally, there is only one commit per Jenkins build
                         // builds listed with latest first, likely most interesting
                         // Update the observer if at least one of them is better (cannot be selective)
-                        var isBetter = false;
-                        foreach (var commit in buildInfo.CommitHashList)
+                        bool isBetter = false;
+                        foreach (ObjectId commit in buildInfo.CommitHashList)
                         {
                             if (!StatusIsBetter(buildInfo.Status, commit, builds))
                             {
@@ -329,7 +329,7 @@ internal sealed class JenkinsAdapter : IBuildServerAdapter
         static bool StatusIsBetter(BuildStatus newStatus, ObjectId commit, Dictionary<ObjectId, BuildStatus> builds)
         {
             // No existing status
-            if (!builds.TryGetValue(commit, out var existingStatus))
+            if (!builds.TryGetValue(commit, out BuildStatus existingStatus))
             {
                 return true;
             }
@@ -353,23 +353,21 @@ internal sealed class JenkinsAdapter : IBuildServerAdapter
 
         static bool IsBuildCompleted(BuildStatus status)
         {
-            return status == BuildStatus.Success
-                   || status == BuildStatus.Failure
-                   || status == BuildStatus.Unstable;
+            return status is BuildStatus.Success or BuildStatus.Failure or BuildStatus.Unstable;
         }
     }
 
     internal BuildInfo? CreateBuildInfo(JsonNode buildDescription)
     {
-        var idValue = GetNodeString(buildDescription["number"]);
-        var statusValue = GetNodeString(buildDescription["result"]);
-        var startDateTicks = buildDescription["timestamp"]!.GetValue<long>();
-        var webUrl = GetNodeString(buildDescription["url"]);
+        string? idValue = GetNodeString(buildDescription["number"]);
+        string? statusValue = GetNodeString(buildDescription["result"]);
+        long startDateTicks = buildDescription["timestamp"]!.GetValue<long>();
+        string? webUrl = GetNodeString(buildDescription["url"]);
 
-        var action = buildDescription["actions"]?.AsArray();
+        JsonArray? action = buildDescription["actions"]?.AsArray();
         List<ObjectId> commitHashList = [];
-        var testResults = string.Empty;
-        foreach (var element in action ?? [])
+        string testResults = string.Empty;
+        foreach (JsonNode? element in action ?? [])
         {
             if (element is null)
             {
@@ -379,18 +377,18 @@ internal sealed class JenkinsAdapter : IBuildServerAdapter
             if (element["lastBuiltRevision"] is not null)
             {
                 commitHashList.Add(ObjectId.Parse(GetNodeString(element["lastBuiltRevision"]!["SHA1"])!));
-                var branches = element["lastBuiltRevision"]!["branch"]?.AsArray();
+                JsonArray? branches = element["lastBuiltRevision"]!["branch"]?.AsArray();
                 if (_ignoreBuilds is not null && branches is not null)
                 {
                     // Ignore build events for specified branches
-                    foreach (var branch in branches)
+                    foreach (JsonNode? branch in branches)
                     {
                         if (branch is null)
                         {
                             continue;
                         }
 
-                        var name = GetNodeString(branch["name"]);
+                        string? name = GetNodeString(branch["name"]);
                         if (name is null)
                         {
                             continue;
@@ -409,16 +407,16 @@ internal sealed class JenkinsAdapter : IBuildServerAdapter
                 continue;
             }
 
-            var testCount = element["totalCount"]!.GetValue<int>();
+            int testCount = element["totalCount"]!.GetValue<int>();
             if (testCount != 0)
             {
-                var failedTestCount = element["failCount"]!.GetValue<int>();
-                var skippedTestCount = element["skipCount"]!.GetValue<int>();
+                int failedTestCount = element["failCount"]!.GetValue<int>();
+                int skippedTestCount = element["skipCount"]!.GetValue<int>();
                 testResults = $"{testCount} tests ({failedTestCount} failed, {skippedTestCount} skipped)";
             }
         }
 
-        var isRunning = buildDescription["building"]!.GetValue<bool>();
+        bool isRunning = buildDescription["building"]!.GetValue<bool>();
         long? buildDuration;
         if (isRunning)
         {
@@ -429,8 +427,8 @@ internal sealed class JenkinsAdapter : IBuildServerAdapter
             buildDuration = buildDescription["duration"]!.GetValue<long>();
         }
 
-        var status = isRunning ? BuildStatus.InProgress : ParseBuildStatus(statusValue ?? string.Empty);
-        var statusText = status.ToString("G");
+        BuildStatus status = isRunning ? BuildStatus.InProgress : ParseBuildStatus(statusValue ?? string.Empty);
+        string statusText = status.ToString("G");
         BuildInfo buildInfo = new()
         {
             Id = idValue,
@@ -440,7 +438,7 @@ internal sealed class JenkinsAdapter : IBuildServerAdapter
             CommitHashList = commitHashList.ToArray(),
             Url = webUrl
         };
-        var durationText = _buildDurationFormatter.Format(buildInfo.Duration);
+        string durationText = _buildDurationFormatter.Format(buildInfo.Duration);
         buildInfo.Description = $"#{idValue} {durationText} {testResults} {statusText}";
         return buildInfo;
     }
@@ -452,7 +450,7 @@ internal sealed class JenkinsAdapter : IBuildServerAdapter
 
     private static AuthenticationHeaderValue CreateBasicHeader(string username, string password)
     {
-        var byteArray = Encoding.UTF8.GetBytes($"{username}:{password}");
+        byte[] byteArray = Encoding.UTF8.GetBytes($"{username}:{password}");
         return new AuthenticationHeaderValue("Basic", Convert.ToBase64String(byteArray));
     }
 
@@ -460,17 +458,12 @@ internal sealed class JenkinsAdapter : IBuildServerAdapter
     // aligned with Newtonsoft's ToObject<string>() behavior.
     private static string? GetNodeString(JsonNode? node)
     {
-        if (node is null)
+        return node switch
         {
-            return null;
-        }
-
-        if (node is JsonValue jsonValue && jsonValue.TryGetValue(out string? stringValue))
-        {
-            return stringValue;
-        }
-
-        return node.GetValue<JsonElement>().ToString();
+            null => null,
+            JsonValue jsonValue when jsonValue.TryGetValue(out string? stringValue) => stringValue,
+            _ => node.GetValue<JsonElement>().ToString()
+        };
     }
 
     private static BuildStatus ParseBuildStatus(string statusValue)
@@ -493,7 +486,7 @@ internal sealed class JenkinsAdapter : IBuildServerAdapter
 
         Validates.NotNull(_httpClient);
 
-        var response = await _httpClient
+        HttpResponseMessage response = await _httpClient
             .GetAsync(restServicePath, HttpCompletionOption.ResponseHeadersRead, cancellationToken)
             .ConfigureAwait(false);
 
@@ -501,11 +494,11 @@ internal sealed class JenkinsAdapter : IBuildServerAdapter
 
         async Task<Stream?> GetStreamFromHttpResponseAsync(HttpResponseMessage resp)
         {
-            var unauthorized = resp.StatusCode == HttpStatusCode.Unauthorized;
+            bool unauthorized = resp.StatusCode == HttpStatusCode.Unauthorized;
 
             if (resp.IsSuccessStatusCode)
             {
-                var httpContent = resp.Content;
+                HttpContent httpContent = resp.Content;
 
                 if (httpContent.Headers.ContentType?.MediaType == "text/html")
                 {
@@ -517,14 +510,17 @@ internal sealed class JenkinsAdapter : IBuildServerAdapter
                     return await httpContent.ReadAsStreamAsync(cancellationToken);
                 }
             }
-            else if (resp.StatusCode == HttpStatusCode.NotFound)
+            else
             {
-                // The url does not exist, no jobs to retrieve
-                return null;
-            }
-            else if (resp.StatusCode == HttpStatusCode.Forbidden)
-            {
-                unauthorized = true;
+                switch (resp.StatusCode)
+                {
+                    case HttpStatusCode.NotFound:
+                        // The url does not exist, no jobs to retrieve
+                        return null;
+                    case HttpStatusCode.Forbidden:
+                        unauthorized = true;
+                        break;
+                }
             }
 
             if (!unauthorized)
@@ -534,7 +530,7 @@ internal sealed class JenkinsAdapter : IBuildServerAdapter
 
             Validates.NotNull(_buildServerWatcher);
 
-            var buildServerCredentials =
+            IBuildServerCredentials buildServerCredentials =
                 _buildServerWatcher.GetBuildServerCredentials(this, false) ??
                 throw new OperationCanceledException(resp.ReasonPhrase);
             UpdateHttpClientOptions(buildServerCredentials);
@@ -563,25 +559,25 @@ internal sealed class JenkinsAdapter : IBuildServerAdapter
 
     private async Task<string> GetResponseAsync(string relativePath, CancellationToken cancellationToken)
     {
-        using var responseStream = await GetStreamAsync(relativePath, cancellationToken).ConfigureAwait(false);
+        using Stream? responseStream = await GetStreamAsync(relativePath, cancellationToken).ConfigureAwait(false);
         using StreamReader reader = new(responseStream ?? Stream.Null);
         return await reader.ReadToEndAsync(cancellationToken);
     }
 
     private static string FormatToGetJson(string restServicePath, bool buildsInfo = false)
     {
-        var buildTree = "lastBuild[timestamp]";
-        var depth = 1;
-        var postIndex = restServicePath.IndexOf('?');
+        string buildTree = "lastBuild[timestamp]";
+        int depth = 1;
+        int postIndex = restServicePath.IndexOf('?');
         if (postIndex >= 0)
         {
-            var endLen = restServicePath.Length - postIndex;
+            int endLen = restServicePath.Length - postIndex;
             if (restServicePath.EndsWith('/'))
             {
                 endLen--;
             }
 
-            var post = restServicePath.Substring(postIndex, endLen);
+            string post = restServicePath.Substring(postIndex, endLen);
             if (post == "?m")
             {
                 // Multi pipeline project

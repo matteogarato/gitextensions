@@ -124,8 +124,8 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
 
     private IEnumerable<Branch> GetObsoleteBranches(RefreshContext context, string curBranch)
     {
-        var oldBranchLimitDate = DateTime.Now - context.ObsolescenceDuration;
-        foreach (var branchName in GetObsoleteBranchNames(context, curBranch))
+        DateTime oldBranchLimitDate = DateTime.Now - context.ObsolescenceDuration;
+        foreach (string branchName in GetObsoleteBranchNames(context, curBranch))
         {
             context.CancellationToken.ThrowIfCancellationRequested();
 
@@ -134,15 +134,15 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
                 "--pretty=\"format:%ci\n%an\n%s\"", "--max-count=1", branchName.Quote(), "--"
             };
 
-            var commitLog = context.Commands.GitExecutable.GetOutput(args).Split('\n');
-            if (!DateTime.TryParse(commitLog[0], out var commitDate))
+            string[] commitLog = context.Commands.GitExecutable.GetOutput(args).Split('\n');
+            if (!DateTime.TryParse(commitLog[0], out DateTime commitDate))
             {
                 Trace.WriteLine($"Failed to parse commit date from git log output: '{commitLog[0]}' from {commitLog}");
                 commitDate = DateTime.MinValue;
             }
 
-            var authorName = commitLog.Length > 1 ? commitLog[1] : string.Empty;
-            var message = commitLog.Length > 2 ? commitLog[2] : string.Empty;
+            string authorName = commitLog.Length > 1 ? commitLog[1] : string.Empty;
+            string message = commitLog.Length > 2 ? commitLog[2] : string.Empty;
 
             yield return new Branch(branchName, commitDate, authorName, message, commitDate < oldBranchLimitDate);
         }
@@ -150,8 +150,8 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
 
     private IEnumerable<string> GetObsoleteBranchNames(RefreshContext context, string curBranch)
     {
-        var options = context.RegexIgnoreCase ? RegexOptions.IgnoreCase : RegexOptions.None;
-        var regexMustMatch = !context.RegexDoesNotMatch;
+        RegexOptions options = context.RegexIgnoreCase ? RegexOptions.IgnoreCase : RegexOptions.None;
+        bool regexMustMatch = !context.RegexDoesNotMatch;
 
         GitArgumentBuilder args = new("branch")
         {
@@ -160,7 +160,7 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
             { !context.IncludeUnmerged, $"--merged {context.ReferenceBranch}" }
         };
 
-        var result = context.Commands.GitExecutable.Execute(args, throwOnErrorExit: false);
+        ExecutionResult result = context.Commands.GitExecutable.Execute(args, throwOnErrorExit: false);
 
         if (!result.ExitedSuccessfully)
         {
@@ -168,8 +168,8 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
             return [];
         }
 
-        var withoutRegexFilter = string.IsNullOrEmpty(context.RegexFilter);
-        return _commandOutputParser.GetBranchNames(result.StandardOutput, context.RemoteBranches)
+        bool withoutRegexFilter = string.IsNullOrEmpty(context.RegexFilter);
+        return GitBranchOutputCommandParser.GetBranchNames(result.StandardOutput, context.RemoteBranches)
             .Where(branchName => branchName != curBranch && branchName != context.ReferenceBranch)
             .Where(branchName => (!context.RemoteBranches || branchName.StartsWith(context.RemoteRepositoryName + "/"))
                                  && (withoutRegexFilter || Regex.IsMatch(branchName, context.RegexFilter!, options) ==
@@ -193,16 +193,16 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
             return;
         }
 
-        var remoteName = _NO_TRANSLATE_Remote.Text;
-        var remoteBranchPrefix = remoteName + "/";
-        var remoteBranchesSource = IncludeRemoteBranches.Checked
+        string remoteName = _NO_TRANSLATE_Remote.Text;
+        string remoteBranchPrefix = remoteName + "/";
+        IEnumerable<Branch> remoteBranchesSource = IncludeRemoteBranches.Checked
             ? selectedBranches.Where(branch => branch.Name.StartsWith(remoteBranchPrefix))
             : [];
         List<Branch> remoteBranches = [.. remoteBranchesSource];
 
         if (remoteBranches.Count > 0)
         {
-            var message = string.Format(_dangerousAction.Text, remoteName);
+            string message = string.Format(_dangerousAction.Text, remoteName);
             if (MessageBoxes.Show(this, message, _deleteCaption.Text, MessageBoxButtons.YesNo,
                     MessageBoxIcon.Warning) != DialogResult.Yes)
             {
@@ -220,10 +220,10 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
         {
             try
             {
-                foreach (var remoteBranch in remoteBranches)
+                foreach (Branch remoteBranch in remoteBranches)
                 {
                     // Delete branches one by one, because it is possible one fails
-                    var remoteBranchNameOffset = remoteBranchPrefix.Length;
+                    int remoteBranchNameOffset = remoteBranchPrefix.Length;
                     GitArgumentBuilder args = new("push")
                     {
                         remoteName, $":{remoteBranch.Name[remoteBranchNameOffset..]}"
@@ -231,7 +231,7 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
                     _gitCommands.GitExecutable.GetOutput(args);
                 }
 
-                foreach (var localBranch in localBranches)
+                foreach (Branch localBranch in localBranches)
                 {
                     GitArgumentBuilder args = new("branch")
                     {
@@ -300,10 +300,10 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
     {
         BranchesGrid.CommitEdit(DataGridViewDataErrorContexts.Commit);
 
-        for (var i = 0; i < BranchesGrid.Rows.Count; i++)
+        for (int i = 0; i < BranchesGrid.Rows.Count; i++)
         {
-            var row = BranchesGrid.Rows[i];
-            var cell =
+            DataGridViewRow row = BranchesGrid.Rows[i];
+            DataGridViewCheckBoxCell cell =
                 (DataGridViewCheckBoxCell)row.Cells[nameof(_NO_TRANSLATE_deleteDataGridViewCheckBoxColumn)];
             cell.Value = e.Checked;
         }
@@ -340,7 +340,7 @@ public sealed partial class DeleteUnusedBranchesForm : GitExtensionsFormBase
         IsRefreshing = true;
         Validates.NotNull(_refreshCancellation);
 
-        var curBranch = _gitUiCommands.Module.GetSelectedBranch();
+        string curBranch = _gitUiCommands.Module.GetSelectedBranch();
         RefreshContext context = new(
             _gitCommands,
             IncludeRemoteBranches.Checked,

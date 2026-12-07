@@ -33,7 +33,7 @@ public static class TreeViewExtensions
 
         List<TreeNode> parents = [];
         AddParents(parents, node, treeView.Nodes);
-        foreach (var parent in parents)
+        foreach (TreeNode parent in parents)
         {
             parent.Expand();
         }
@@ -42,8 +42,8 @@ public static class TreeViewExtensions
 
         static bool AddParents(List<TreeNode> parentsOfNode, TreeNode node, TreeNodeCollection nodes)
         {
-            var actualNodes = GetActualNodes(nodes);
-            foreach (var parent in actualNodes)
+            IEnumerable<TreeNode> actualNodes = GetActualNodes(nodes);
+            foreach (TreeNode parent in actualNodes)
             {
                 if (parent == node)
                 {
@@ -55,7 +55,7 @@ public static class TreeViewExtensions
                     continue;
                 }
 
-                var found = AddParents(parentsOfNode, node, parent.Nodes);
+                bool found = AddParents(parentsOfNode, node, parent.Nodes);
                 if (found)
                 {
                     parentsOfNode.Insert(0, parent);
@@ -87,10 +87,10 @@ public static class TreeViewExtensions
     /// </summary>
     public static string GetFullNamePath(this TreeNode node)
     {
-        var sep = node.TreeView is not null ? node.TreeView.PathSeparator : "\\";
+        string sep = node.TreeView is not null ? node.TreeView.PathSeparator : "\\";
 
-        var result = GetNameOrText(node);
-        var currNode = node;
+        string result = GetNameOrText(node);
+        TreeNode currNode = node;
         while (currNode.Parent is not null)
         {
             currNode = currNode.Parent;
@@ -137,7 +137,7 @@ public static class TreeViewExtensions
 
         yield return node;
 
-        foreach (var subNode in Recurse(node.Nodes))
+        foreach (TreeNode subNode in Recurse(node.Nodes))
         {
             yield return subNode;
         }
@@ -158,9 +158,9 @@ public static class TreeViewExtensions
     /// </summary>
     public static void RestoreExpandedNodesState(this TreeNode node, HashSet<string> expandedNodes)
     {
-        foreach (var path in expandedNodes)
+        foreach (string path in expandedNodes)
         {
-            var foundNode = node.GetNodeFromPath(path);
+            TreeNode? foundNode = node.GetNodeFromPath(path);
             foundNode?.Expand();
         }
     }
@@ -196,7 +196,7 @@ public static class TreeViewExtensions
 
     private static IEnumerable<TreeNode> GetActualNodes(TreeNodeCollection nodes)
     {
-        return nodes.Count == 1 && nodes[0].Tag is TreeNode[] actualNodes
+        return nodes is [{ Tag: TreeNode[] actualNodes }]
             ? actualNodes
             : nodes.Cast<TreeNode>();
     }
@@ -211,9 +211,9 @@ public static class TreeViewExtensions
 
     private static IEnumerable<TreeNode> Recurse(TreeNodeCollection nodes)
     {
-        foreach (var node in GetActualNodes(nodes))
+        foreach (TreeNode node in GetActualNodes(nodes))
         {
-            foreach (var treeNode in node.Items())
+            foreach (TreeNode treeNode in node.Items())
             {
                 yield return treeNode;
             }

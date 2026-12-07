@@ -22,9 +22,9 @@ public sealed class DateFormatter(Func<DateTime> getUtcNow) : IDateFormatter
     /// </summary>
     /// <param name="date">Date to format.</param>
     /// <returns>Date in relative local date format.</returns>
-    string IDateFormatter.FormatDateAsRelativeLocal(DateTimeOffset date)
+    public string FormatDateAsRelativeLocal(DateTimeOffset date)
     {
-        return string.Format("{0} ({1})", LocalizationHelpers.GetRelativeDateString(getUtcNow(), date.UtcDateTime),
-            LocalizationHelpers.GetFullDateString(date));
+        return
+            $"{LocalizationHelpers.GetRelativeDateString(getUtcNow(), date.UtcDateTime)} ({LocalizationHelpers.GetFullDateString(date)})";
     }
 }

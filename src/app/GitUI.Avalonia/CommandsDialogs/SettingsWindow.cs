@@ -19,31 +19,46 @@ public sealed class SettingsWindow : Window
     private readonly (string Label, Func<bool> Get, Action<bool> Set, CheckBox Box)[] _appSettings;
     private readonly (string Label, Func<bool> Get, Action<bool> Set, CheckBox Box)[] _blameSettings;
     private readonly (string Label, Func<bool> Get, Action<bool> Set, CheckBox Box)[] _commitSettings;
-    private readonly (string Label, Func<bool> Get, Action<bool> Set, CheckBox Box)[] _confirmationSettings;
-    private readonly IGitModule _module;
     private readonly List<CommitTemplateItem> _commitTemplates;
-    private readonly ObservableCollection<string> _templateNames = [];
-    private readonly ComboBox _templateSelector = new() { Name = "cbxCommitTemplate" };
-    private readonly TextBox _templateName = new() { Name = "txtCommitTemplateName", MaxLength = _maximumTemplateNameLength };
-    private readonly TextBox _templateText = new() { Name = "txtCommitTemplateText", AcceptsReturn = true, MinHeight = 100 };
-    private readonly CheckBox _templateRegex = new() { Name = "chkCommitTemplateRegex", Content = TranslatedStrings.CommitTemplateRegex };
+    private readonly (string Label, Func<bool> Get, Action<bool> Set, CheckBox Box)[] _confirmationSettings;
+
     private readonly NumericUpDown _firstLineLimit = new()
     {
         Name = "numCommitFirstLineLimit", Minimum = 0, Maximum = int.MaxValue, FormatString = "0"
     };
+
     private readonly NumericUpDown _lineLimit = new()
     {
         Name = "numCommitLineLimit", Minimum = 0, Maximum = int.MaxValue, FormatString = "0"
     };
+
+    private readonly IGitModule _module;
+    private readonly ComboBox _pullRebase = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
+
     private readonly CheckBox _requireEmptySecondLine = new()
     {
         Name = "chkRequireEmptyCommitSecondLine", Content = TranslatedStrings.SettingsCommitRequireEmptySecondLine
     };
-    private readonly TextBox _validationRegex = new() { Name = "txtCommitValidationRegex" };
-    private readonly ComboBox _pullRebase = new() { HorizontalAlignment = HorizontalAlignment.Stretch };
+
     private readonly ComboBox _scope = new() { SelectedIndex = 0 };
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap };
+
+    private readonly TextBox _templateName =
+        new() { Name = "txtCommitTemplateName", MaxLength = _maximumTemplateNameLength };
+
+    private readonly ObservableCollection<string> _templateNames = [];
+
+    private readonly CheckBox _templateRegex =
+        new() { Name = "chkCommitTemplateRegex", Content = TranslatedStrings.CommitTemplateRegex };
+
+    private readonly ComboBox _templateSelector = new() { Name = "cbxCommitTemplate" };
+
+    private readonly TextBox _templateText =
+        new() { Name = "txtCommitTemplateText", AcceptsReturn = true, MinHeight = 100 };
+
     private readonly Dictionary<string, TextBox> _textBoxes = [];
+
+    private readonly TextBox _validationRegex = new() { Name = "txtCommitValidationRegex" };
     private bool _commitTemplatesChanged;
     private bool _updatingTemplateEditor;
 
@@ -65,9 +80,11 @@ public sealed class SettingsWindow : Window
         _blameSettings = CreateBlameSettings();
         _commitSettings = CreateCommitSettings();
         _confirmationSettings = CreateConfirmationSettings();
-        _commitTemplates = (CommitTemplateItem.LoadFromSettings() ?? [])
+        _commitTemplates =
+        [
+            .. (CommitTemplateItem.LoadFromSettings() ?? [])
             .Select(item => new CommitTemplateItem(item.Name, item.Text, item.Icon, item.IsRegex))
-            .ToList();
+        ];
         while (_commitTemplates.Count < _minimumTemplateCount)
         {
             _commitTemplates.Add(new CommitTemplateItem());
@@ -87,7 +104,7 @@ public sealed class SettingsWindow : Window
         StackPanel gitPage = new() { Margin = new Thickness(12), Spacing = 8 };
         gitPage.Children.Add(new TextBlock { Text = TranslatedStrings.SettingsScopeLabel });
         gitPage.Children.Add(_scope);
-        foreach (var key in GitConfigWorkflow.TextKeys)
+        foreach (string key in GitConfigWorkflow.TextKeys)
         {
             TextBox box = new() { PlaceholderText = TranslatedStrings.SettingsUnset };
             _textBoxes[key] = box;
@@ -125,17 +142,15 @@ public sealed class SettingsWindow : Window
                         },
                         new TabItem
                         {
-                            Header = TranslatedStrings.SettingsConfirmationsTab, Content = confirmationPage
+                            Header = TranslatedStrings.SettingsConfirmationsTab,
+                            Content = confirmationPage
                         },
                         new TabItem
                         {
                             Header = TranslatedStrings.SettingsGitTab,
                             Content = new ScrollViewer { MaxHeight = 460, Content = gitPage }
                         },
-                        new TabItem
-                        {
-                            Header = TranslatedStrings.BlameFile, Content = blamePage
-                        }
+                        new TabItem { Header = TranslatedStrings.BlameFile, Content = blamePage }
                     }
                 },
                 _status,
@@ -174,9 +189,11 @@ public sealed class SettingsWindow : Window
             (TranslatedStrings.SettingsHistogramDiff, () => AppSettings.UseHistogramDiffAlgorithm,
                 value => AppSettings.UseHistogramDiffAlgorithm = value, new CheckBox { Name = "chkHistogramDiff" }),
             (TranslatedStrings.SettingsExactHistoryRenames, () => AppSettings.FollowRenamesInFileHistoryExactOnly,
-                value => AppSettings.FollowRenamesInFileHistoryExactOnly = value, new CheckBox { Name = "chkExactHistoryRenames" }),
+                value => AppSettings.FollowRenamesInFileHistoryExactOnly = value,
+                new CheckBox { Name = "chkExactHistoryRenames" }),
             (TranslatedStrings.SettingsAutoStashUntracked, () => AppSettings.IncludeUntrackedFilesInAutoStash,
-                value => AppSettings.IncludeUntrackedFilesInAutoStash = value, new CheckBox { Name = "chkAutoStashUntracked" })
+                value => AppSettings.IncludeUntrackedFilesInAutoStash = value,
+                new CheckBox { Name = "chkAutoStashUntracked" })
         ];
     }
 
@@ -186,7 +203,8 @@ public sealed class SettingsWindow : Window
         [
             (TranslatedStrings.SettingsComposeCommitMessage, () => AppSettings.UseFormCommitMessage,
                 value => AppSettings.UseFormCommitMessage = value, new CheckBox { Name = "chkComposeCommitMessage" }),
-            (TranslatedStrings.SettingsEnsureCommitMessageSecondLineEmpty, () => AppSettings.EnsureCommitMessageSecondLineEmpty,
+            (TranslatedStrings.SettingsEnsureCommitMessageSecondLineEmpty,
+                () => AppSettings.EnsureCommitMessageSecondLineEmpty,
                 value => AppSettings.EnsureCommitMessageSecondLineEmpty = value,
                 new CheckBox { Name = "chkEnsureCommitMessageSecondLineEmpty" }),
             (TranslatedStrings.SettingsCommitAndPush, () => AppSettings.ShowCommitAndPush,
@@ -203,7 +221,8 @@ public sealed class SettingsWindow : Window
         return
         [
             (TranslatedStrings.BlameIgnoreWhitespace, () => AppSettings.IgnoreWhitespaceOnBlame,
-                value => AppSettings.IgnoreWhitespaceOnBlame = value, new CheckBox { Name = "chkBlameIgnoreWhitespace" }),
+                value => AppSettings.IgnoreWhitespaceOnBlame = value,
+                new CheckBox { Name = "chkBlameIgnoreWhitespace" }),
             (TranslatedStrings.BlameDetectInFile, () => AppSettings.DetectCopyInFileOnBlame,
                 value => AppSettings.DetectCopyInFileOnBlame = value, detectInFile),
             (TranslatedStrings.BlameDetectInAll, () => AppSettings.DetectCopyInAllOnBlame,
@@ -218,13 +237,16 @@ public sealed class SettingsWindow : Window
             (TranslatedStrings.SettingsConfirmAmend, () => !AppSettings.DontConfirmAmend.Value,
                 value => AppSettings.DontConfirmAmend.Value = !value, new CheckBox { Name = "chkConfirmAmend" }),
             (TranslatedStrings.SettingsConfirmUndoCommit, () => !AppSettings.DontConfirmUndoLastCommit.Value,
-                value => AppSettings.DontConfirmUndoLastCommit.Value = !value, new CheckBox { Name = "chkConfirmUndoCommit" }),
+                value => AppSettings.DontConfirmUndoLastCommit.Value = !value,
+                new CheckBox { Name = "chkConfirmUndoCommit" }),
             (TranslatedStrings.SettingsConfirmDetachedCommit, () => !AppSettings.DontConfirmCommitIfNoBranch,
-                value => AppSettings.DontConfirmCommitIfNoBranch = !value, new CheckBox { Name = "chkConfirmDetachedCommit" }),
+                value => AppSettings.DontConfirmCommitIfNoBranch = !value,
+                new CheckBox { Name = "chkConfirmDetachedCommit" }),
             (TranslatedStrings.SettingsConfirmStashDrop, () => !AppSettings.DontConfirmStashDrop,
                 value => AppSettings.DontConfirmStashDrop = !value, new CheckBox { Name = "chkConfirmStashDrop" }),
             (TranslatedStrings.SettingsConfirmSwitchWorktree, () => !AppSettings.DontConfirmSwitchWorktree.Value,
-                value => AppSettings.DontConfirmSwitchWorktree.Value = !value, new CheckBox { Name = "chkConfirmSwitchWorktree" })
+                value => AppSettings.DontConfirmSwitchWorktree.Value = !value,
+                new CheckBox { Name = "chkConfirmSwitchWorktree" })
         ];
     }
 
@@ -232,7 +254,7 @@ public sealed class SettingsWindow : Window
         IEnumerable<(string Label, Func<bool> Get, Action<bool> Set, CheckBox Box)> settings)
     {
         StackPanel page = new() { Margin = new Thickness(12), Spacing = 8 };
-        foreach (var (label, get, _, box) in settings)
+        foreach ((string label, Func<bool> get, Action<bool> _, CheckBox box) in settings)
         {
             box.Content = label;
             box.IsChecked = get();
@@ -280,7 +302,10 @@ public sealed class SettingsWindow : Window
                 new TextBlock { Text = TranslatedStrings.CommitTemplateText },
                 _templateText,
                 _templateRegex,
-                new TextBlock { Text = TranslatedStrings.CommitTemplateRegexHint, TextWrapping = TextWrapping.Wrap }
+                new TextBlock
+                {
+                    Text = TranslatedStrings.CommitTemplateRegexHint, TextWrapping = TextWrapping.Wrap
+                }
             }
         };
     }
@@ -365,13 +390,13 @@ public sealed class SettingsWindow : Window
 
     private void LoadGitConfig()
     {
-        var scope = Scope;
-        foreach ((var key, var box) in _textBoxes)
+        GitConfigScope scope = Scope;
+        foreach ((string key, TextBox box) in _textBoxes)
         {
             box.Text = GitConfigWorkflow.Read(_module, scope, key);
         }
 
-        var pullRebase = GitConfigWorkflow.Read(_module, scope, GitConfigWorkflow.PullRebaseKey);
+        string pullRebase = GitConfigWorkflow.Read(_module, scope, GitConfigWorkflow.PullRebaseKey);
         _pullRebase.SelectedIndex = pullRebase switch
         {
             "true" => 1,
@@ -383,7 +408,8 @@ public sealed class SettingsWindow : Window
     private async Task SaveAsync()
     {
         if (_firstLineLimit.Value is not decimal firstLineLimit || decimal.Truncate(firstLineLimit) != firstLineLimit
-            || _lineLimit.Value is not decimal lineLimit || decimal.Truncate(lineLimit) != lineLimit)
+                                                                || _lineLimit.Value is not decimal lineLimit ||
+                                                                decimal.Truncate(lineLimit) != lineLimit)
         {
             _status.Text = TranslatedStrings.SettingsCommitInvalidLineLimit;
             return;
@@ -400,8 +426,8 @@ public sealed class SettingsWindow : Window
             return;
         }
 
-        var scope = Scope;
-        var values =
+        GitConfigScope scope = Scope;
+        Dictionary<string, string> values =
             _textBoxes.ToDictionary(pair => pair.Key, pair => pair.Value.Text?.Trim() ?? string.Empty);
         values[GitConfigWorkflow.PullRebaseKey] = _pullRebase.SelectedIndex switch
         {
@@ -410,9 +436,9 @@ public sealed class SettingsWindow : Window
             _ => string.Empty
         };
 
-        var error = await Task.Run(() =>
+        string? error = await Task.Run(() =>
         {
-            foreach ((var key, var value) in values)
+            foreach ((string key, string value) in values)
             {
                 if (GitConfigWorkflow.Write(_module, scope, key, value) is { } failure)
                 {
@@ -443,7 +469,7 @@ public sealed class SettingsWindow : Window
             }
         }
 
-        foreach ((var _, var _, var set, var box) in _appSettings.Concat(_commitSettings)
+        foreach ((string _, Func<bool> _, Action<bool> set, CheckBox box) in _appSettings.Concat(_commitSettings)
                      .Concat(_confirmationSettings).Concat(_blameSettings))
         {
             set(box.IsChecked == true);

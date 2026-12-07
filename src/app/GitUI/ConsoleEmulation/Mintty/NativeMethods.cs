@@ -14,10 +14,10 @@ internal static class NativeMethods
 
     internal static HWND FindMinttyWindowForProcess(int processId)
     {
-        var found = HWND.Null;
+        HWND found = HWND.Null;
         PInvoke.EnumWindows((hwnd, _) =>
         {
-            PInvoke.GetWindowThreadProcessId(hwnd, out var pid);
+            PInvoke.GetWindowThreadProcessId(hwnd, out uint pid);
             if (pid != (uint)processId)
             {
                 return true;
@@ -28,7 +28,7 @@ internal static class NativeMethods
             {
                 fixed (char* pBuf = classNameBuf)
                 {
-                    var len = PInvoke.GetClassName(hwnd, pBuf, classNameBuf.Length);
+                    int len = PInvoke.GetClassName(hwnd, pBuf, classNameBuf.Length);
                     if (len > 0 && classNameBuf[..len] is "mintty")
                     {
                         found = hwnd;
@@ -70,13 +70,13 @@ internal static class NativeMethods
     /// </summary>
     internal static void FocusWindowWithAttachedInput(HWND hwnd)
     {
-        var targetThreadId = PInvoke.GetWindowThreadProcessId(hwnd, out _);
+        uint targetThreadId = PInvoke.GetWindowThreadProcessId(hwnd, out _);
         if (targetThreadId == 0)
         {
             return;
         }
 
-        var currentThreadId = PInvoke.GetCurrentThreadId();
+        uint currentThreadId = PInvoke.GetCurrentThreadId();
         if (targetThreadId == currentThreadId)
         {
             PInvoke.SetFocus(hwnd);
@@ -103,7 +103,7 @@ internal static class NativeMethods
         List<HWND> found = [];
         PInvoke.EnumWindows((hwnd, _) =>
         {
-            PInvoke.GetWindowThreadProcessId(hwnd, out var pid);
+            PInvoke.GetWindowThreadProcessId(hwnd, out uint pid);
             if (pid == (uint)processId)
             {
                 found.Add(hwnd);
@@ -116,7 +116,7 @@ internal static class NativeMethods
 
     internal static unsafe HANDLE CreateKillOnCloseJob()
     {
-        var job = PInvoke.CreateJobObject(default(SECURITY_ATTRIBUTES*), null);
+        HANDLE job = PInvoke.CreateJobObject(default(SECURITY_ATTRIBUTES*), null);
         if (job.IsNull)
         {
             return HANDLE.Null;

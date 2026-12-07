@@ -55,14 +55,14 @@ internal sealed class TextBoxEx : TextBox
         {
             case NativeMethods.WmNcpaint:
             case NativeMethods.WmPaint:
-                var penColor = Focused ? _borderFocusedColor
+                Color penColor = Focused ? _borderFocusedColor
                     : _hovered ? _borderHoveredColor
                     : _borderDefaultColor;
 
                 var windowDc = NativeMethods.GetWindowDC(Handle);
                 try
                 {
-                    using var graphics = Graphics.FromHdc(windowDc);
+                    using Graphics graphics = Graphics.FromHdc(windowDc);
                     using Pen pen = new(penColor);
 
                     ControlPaint.DrawBorder(graphics, ClientRectangle, penColor, ButtonBorderStyle.Solid);

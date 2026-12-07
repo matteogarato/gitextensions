@@ -37,9 +37,9 @@ public sealed class CommonLogic : Translate
 
         Module = module;
 
-        var distributedGlobalSettings = DistributedSettings.CreateGlobal(false);
-        var distributedPulledSettings = DistributedSettings.CreateDistributed(module, false);
-        var distributedLocalSettings = DistributedSettings.CreateLocal(module, false);
+        DistributedSettings distributedGlobalSettings = DistributedSettings.CreateGlobal(false);
+        DistributedSettings distributedPulledSettings = DistributedSettings.CreateDistributed(module, false);
+        DistributedSettings distributedLocalSettings = DistributedSettings.CreateLocal(module, false);
         DistributedSettings distributedEffectiveSettings = new(
             new DistributedSettings(distributedGlobalSettings, distributedPulledSettings.SettingsCache,
                 SettingLevel.Distributed),
@@ -51,7 +51,7 @@ public sealed class CommonLogic : Translate
             distributedPulledSettings,
             distributedGlobalSettings);
 
-        var gitExecutable = module.GitExecutable;
+        IExecutable gitExecutable = module.GitExecutable;
         GitConfigSettings systemGitConfigSettings = new(gitExecutable, GitSettingLevel.SystemWide);
         GitConfigSettings globalGitConfigSettings = new(gitExecutable, GitSettingLevel.Global);
         GitConfigSettings localGitConfigSettings = new(gitExecutable, GitSettingLevel.Local);
@@ -75,7 +75,7 @@ public sealed class CommonLogic : Translate
         string? value = null;
         try
         {
-            var registryKey = root.OpenSubKey(subkey, false);
+            RegistryKey? registryKey = root.OpenSubKey(subkey, false);
 
             if (registryKey is not null)
             {

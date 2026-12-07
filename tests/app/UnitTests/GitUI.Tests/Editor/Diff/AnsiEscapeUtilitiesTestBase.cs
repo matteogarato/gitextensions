@@ -57,7 +57,7 @@ public abstract class AnsiEscapeUtilitiesTestBase : IDisposable
         ThemeModule.Load();
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         AppSettings.ThemeId = _themeId;
         AppSettings.ThemeVariations = _themeVariations;

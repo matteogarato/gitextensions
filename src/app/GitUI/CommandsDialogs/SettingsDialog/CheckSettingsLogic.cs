@@ -22,7 +22,7 @@ public class CheckSettingsLogic(CommonLogic commonLogic)
             return SolveGitCommand();
         }
 
-        var valid = SolveGitCommand();
+        bool valid = SolveGitCommand();
         valid = SolveLinuxToolsDir() && valid;
         valid = SolveGitExtensionsDir() && valid;
         valid = SolveEditor(CommonLogic) && valid;
@@ -35,7 +35,7 @@ public class CheckSettingsLogic(CommonLogic commonLogic)
 
     public static bool SolveEditor(CommonLogic commonLogic)
     {
-        var editor = commonLogic.GetGlobalEditor();
+        string? editor = commonLogic.GetGlobalEditor();
 
         if (string.IsNullOrEmpty(editor))
         {
@@ -54,15 +54,15 @@ public class CheckSettingsLogic(CommonLogic commonLogic)
             return true;
         }
 
-        var gitpath = AppSettings.GitCommandValue;
+        string gitpath = AppSettings.GitCommandValue;
         if (!string.IsNullOrWhiteSpace(possibleNewPath))
         {
             gitpath = possibleNewPath.Trim();
         }
 
-        foreach (var toolsPath in new[] { @"usr\bin\", @"bin\" })
+        foreach (string toolsPath in new[] { @"usr\bin\", @"bin\" })
         {
-            var linuxToolsPath = gitpath.Replace(@"\cmd\git.exe", @"\" + toolsPath)
+            string linuxToolsPath = gitpath.Replace(@"\cmd\git.exe", @"\" + toolsPath)
                 .Replace(@"\cmd\git.cmd", @"\" + toolsPath)
                 .Replace(@"\bin\git.exe", @"\" + toolsPath);
 
@@ -83,7 +83,7 @@ public class CheckSettingsLogic(CommonLogic commonLogic)
                 return true;
             }
 
-            foreach (var path in GetGitLocations())
+            foreach (string path in GetGitLocations())
             {
                 linuxToolsPath = path + toolsPath;
                 if (ContainsSh(gitpath))
@@ -104,7 +104,7 @@ public class CheckSettingsLogic(CommonLogic commonLogic)
 
     private static IEnumerable<string> GetGitLocations()
     {
-        var envVariable = Environment.GetEnvironmentVariable("GITEXT_GIT");
+        string? envVariable = Environment.GetEnvironmentVariable("GITEXT_GIT");
         if (!string.IsNullOrEmpty(envVariable))
         {
             yield return envVariable;
@@ -113,7 +113,7 @@ public class CheckSettingsLogic(CommonLogic commonLogic)
         yield return
             CommonLogic.GetRegistryValue(Registry.LocalMachine,
                 "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Git_is1", "InstallLocation");
-        var programFiles = Environment.GetEnvironmentVariable("ProgramFiles");
+        string? programFiles = Environment.GetEnvironmentVariable("ProgramFiles");
         string? programFilesX86 = null;
         if (IntPtr.Size == 8
             || !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PROCESSOR_ARCHITEW6432")))
@@ -151,7 +151,7 @@ public class CheckSettingsLogic(CommonLogic commonLogic)
 
     public static bool SolveGitExtensionsDir()
     {
-        var fileName = AppSettings.GetGitExtensionsDirectory();
+        string? fileName = AppSettings.GetGitExtensionsDirectory();
 
         if (Directory.Exists(fileName))
         {
@@ -166,7 +166,7 @@ public class CheckSettingsLogic(CommonLogic commonLogic)
     {
         if (OperatingSystem.IsWindows())
         {
-            foreach (var command in GetWindowsCommandLocations())
+            foreach (string command in GetWindowsCommandLocations())
             {
                 if (TestGitCommand(command))
                 {
@@ -190,7 +190,7 @@ public class CheckSettingsLogic(CommonLogic commonLogic)
                     return true;
                 }
 
-                var output = new Executable(command).GetOutput("--version");
+                string output = new Executable(command).GetOutput("--version");
                 if (!string.IsNullOrEmpty(output))
                 {
                     if (command is not null)
@@ -220,7 +220,7 @@ public class CheckSettingsLogic(CommonLogic commonLogic)
                 yield return AppSettings.GitCommandValue;
             }
 
-            foreach (var path in GetGitLocations())
+            foreach (string path in GetGitLocations())
             {
                 if (Directory.Exists(path + @"bin\"))
                 {
@@ -228,7 +228,7 @@ public class CheckSettingsLogic(CommonLogic commonLogic)
                 }
             }
 
-            foreach (var path in GetGitLocations())
+            foreach (string path in GetGitLocations())
             {
                 if (Directory.Exists(path + @"cmd\"))
                 {

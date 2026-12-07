@@ -15,7 +15,7 @@ internal partial class FormFilePrompt : GitExtensionsForm, IUserInputPrompt
 
     private string UserInput { get; set; } = string.Empty;
 
-    string IUserInputPrompt.UserInput
+    public string UserInput
     {
         get => UserInput;
     }

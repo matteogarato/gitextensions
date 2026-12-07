@@ -19,8 +19,8 @@ public static class WslUtil
 
         const string envVarNameWslEnvVarControl = "WSLENV";
         const char separator = ':';
-        var wslEnvControlValue = string.Join(separator, envVarNames);
-        if (envVariables.Remove(envVarNameWslEnvVarControl, out var existingWslEnvValue))
+        string wslEnvControlValue = string.Join(separator, envVarNames);
+        if (envVariables.Remove(envVarNameWslEnvVarControl, out string? existingWslEnvValue))
         {
             wslEnvControlValue = $"{existingWslEnvValue}{separator}{wslEnvControlValue}";
         }

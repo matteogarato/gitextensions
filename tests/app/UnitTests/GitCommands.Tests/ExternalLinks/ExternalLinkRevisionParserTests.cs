@@ -37,7 +37,7 @@ public class ExternalLinkRevisionParserTests
             new("Issue 3657", "https://github.com/gitextensions/gitextensions/issues/3657")
         ];
 
-        var actualLinks = _parser.Parse(_revision, _linkDef);
+        IEnumerable<ExternalLink> actualLinks = _parser.Parse(_revision, _linkDef);
         actualLinks.Should().Equal(expectedLinks);
     }
 
@@ -51,7 +51,7 @@ public class ExternalLinkRevisionParserTests
             new("Issue 3657", "https://github.com/jbialobr/gitextensions/issues/3657")
         ];
 
-        var actualLinks = _parser.Parse(_revision, _linkDef);
+        IEnumerable<ExternalLink> actualLinks = _parser.Parse(_revision, _linkDef);
         actualLinks.Should().Equal(expectedLinks);
     }
 
@@ -66,7 +66,7 @@ public class ExternalLinkRevisionParserTests
             new("Issue 3657", "https://github.com/jbialobr/gitextensions/issues/3657")
         ];
 
-        var actualLinks = _parser.Parse(_revision, _linkDef);
+        IEnumerable<ExternalLink> actualLinks = _parser.Parse(_revision, _linkDef);
         actualLinks.Should().Equal(expectedLinks);
     }
 
@@ -83,7 +83,7 @@ public class ExternalLinkRevisionParserTests
             new("Issue 3657", "https://github.com/russkie/gitextensions/issues/3657")
         ];
 
-        var actualLinks = _parser.Parse(_revision, _linkDef);
+        IEnumerable<ExternalLink> actualLinks = _parser.Parse(_revision, _linkDef);
         actualLinks.Should().Equal(expectedLinks);
     }
 
@@ -97,7 +97,7 @@ public class ExternalLinkRevisionParserTests
             new("Issue 3657", "https://github.com/gitextensions/gitextensions/issues/3657")
         ];
 
-        var actualLinks = _parser.Parse(_revision, _linkDef);
+        IEnumerable<ExternalLink> actualLinks = _parser.Parse(_revision, _linkDef);
         actualLinks.Should().Equal(expectedLinks);
     }
 

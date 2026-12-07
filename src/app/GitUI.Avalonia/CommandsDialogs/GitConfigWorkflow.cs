@@ -1,6 +1,5 @@
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 
 namespace GitUI.CommandsDialogs;
 
@@ -69,7 +68,7 @@ public static class GitConfigWorkflow
     /// <returns>An error message, or <see langword="null" /> when the value was stored.</returns>
     public static string? Write(IGitModule module, GitConfigScope scope, string key, string? value)
     {
-        var result = module.GitExecutable.Execute(BuildSet(scope, key, value), throwOnErrorExit: false);
+        ExecutionResult result = module.GitExecutable.Execute(BuildSet(scope, key, value), throwOnErrorExit: false);
 
         // Removing a key that is not set exits with 5 and is not an error for the user.
         const int keyNotSetExitCode = 5;

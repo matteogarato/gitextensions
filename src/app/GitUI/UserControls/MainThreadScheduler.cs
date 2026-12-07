@@ -14,8 +14,8 @@ internal sealed class MainThreadScheduler : LocalScheduler
     {
         CancellationDisposable cancellationDisposable = new();
         SingleAssignmentDisposable disposable = new();
-        var normalizedTime = Scheduler.Normalize(dueTime);
-        var token = cancellationDisposable.Token;
+        TimeSpan normalizedTime = Scheduler.Normalize(dueTime);
+        CancellationToken token = cancellationDisposable.Token;
         ThreadHelper.JoinableTaskFactory.RunAsync(async () =>
         {
             await WithCancellationAsCompletionAsync(Task.Delay(normalizedTime, token)).ConfigureAwaitRunInline();

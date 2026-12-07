@@ -43,7 +43,7 @@ public static class EditorHelper
     private static string GetEditorCommandLine(string executableName, string commandLineParameter,
         params string[] installFolders)
     {
-        var exec = executableName.FindInFolders(installFolders);
+        string exec = executableName.FindInFolders(installFolders);
 
         if (string.IsNullOrEmpty(exec))
         {

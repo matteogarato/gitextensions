@@ -1,4 +1,5 @@
 ﻿using ICSharpCode.TextEditor;
+using ICSharpCode.TextEditor.Gui;
 
 namespace GitUI.Editor;
 

@@ -38,7 +38,7 @@ public static class RevisionTreeWorkflow
     public static IReadOnlyList<RevisionTreeEntry> ListDirectory(IGitModule module, ObjectId revision, string directory,
         CancellationToken cancellationToken = default)
     {
-        var pathSpec = directory.Length == 0 ? string.Empty : directory + "/";
+        string pathSpec = directory.Length == 0 ? string.Empty : directory + "/";
         return Sort(module.GetTree(revision, false, pathSpec, cancellationToken), directory);
     }
 
@@ -47,7 +47,7 @@ public static class RevisionTreeWorkflow
     /// </summary>
     internal static IReadOnlyList<RevisionTreeEntry> Sort(IEnumerable<IObjectGitItem> items, string directory)
     {
-        var prefix = directory.Length == 0 ? string.Empty : directory + "/";
+        string prefix = directory.Length == 0 ? string.Empty : directory + "/";
         return
         [
             .. items
@@ -71,7 +71,7 @@ public static class RevisionTreeWorkflow
             return null;
         }
 
-        var index = directory.LastIndexOf('/');
+        int index = directory.LastIndexOf('/');
         return index < 0 ? string.Empty : directory[..index];
     }
 }

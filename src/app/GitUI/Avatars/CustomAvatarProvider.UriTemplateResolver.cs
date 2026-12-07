@@ -19,7 +19,7 @@ public sealed partial class CustomAvatarProvider
     {
         private readonly Func<UriTemplateData, string> _templateResolver = BuildResolver(uriTemplate);
 
-        bool IAvatarProvider.PerformsIo
+        public bool PerformsIo
         {
             get => false;
         }
@@ -27,7 +27,7 @@ public sealed partial class CustomAvatarProvider
         // create a formatter, so we only have to parse the template once
         // and reuse the formatter for a lot of inputs / user.
 
-        Task<Image?> IAvatarProvider.GetAvatarAsync(string email, string? name, int imageSize)
+        public Task<Image?> GetAvatarAsync(string email, string? name, int imageSize)
         {
             // see remarks for details why we do this.
             throw new InvalidOperationException(
@@ -42,7 +42,7 @@ public sealed partial class CustomAvatarProvider
         {
             ArgumentNullException.ThrowIfNull(templateData);
 
-            var rawUri = _templateResolver(templateData);
+            string rawUri = _templateResolver(templateData);
 
             if (string.IsNullOrWhiteSpace(rawUri))
             {

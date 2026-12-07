@@ -60,9 +60,9 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
 
         CancelBuildStatusFetchOperation();
 
-        var launchToken = _launchCancellation.Next();
+        CancellationToken launchToken = _launchCancellation.Next();
 
-        var buildServerAdapter = await GetBuildServerAdapterAsync().ConfigureAwait(false);
+        IBuildServerAdapter? buildServerAdapter = await GetBuildServerAdapterAsync().ConfigureAwait(false);
 
         await _revisionGridView.SwitchToMainThreadAsync(launchToken);
 
@@ -73,8 +73,8 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
         // ensure the column visibility and width reflect the user's display preferences
         if (buildServerAdapter is not null)
         {
-            var showIcon = AppSettings.ShowBuildStatusIconColumn;
-            var showText = AppSettings.ShowBuildStatusTextColumn;
+            bool showIcon = AppSettings.ShowBuildStatusIconColumn;
+            bool showText = AppSettings.ShowBuildStatusTextColumn;
             ColumnProvider.Column.Visible = showIcon || showText;
 
             if (showIcon && !showText)
@@ -90,25 +90,25 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
             return;
         }
 
-        var scheduler = NewThreadScheduler.Default;
+        NewThreadScheduler scheduler = NewThreadScheduler.Default;
 
         // Run this first as it (may) force start queries
-        var runningBuildsObservable = buildServerAdapter.GetRunningBuilds(scheduler);
+        IObservable<BuildInfo> runningBuildsObservable = buildServerAdapter.GetRunningBuilds(scheduler);
 
-        var fullDayObservable =
+        IObservable<BuildInfo> fullDayObservable =
             buildServerAdapter.GetFinishedBuildsSince(scheduler, DateTime.Today - TimeSpan.FromDays(3));
-        var fullObservable = buildServerAdapter.GetFinishedBuildsSince(scheduler);
+        IObservable<BuildInfo> fullObservable = buildServerAdapter.GetFinishedBuildsSince(scheduler);
 
-        var anyRunningBuilds = false;
-        var delayObservable = Observable.Defer(() => Observable.Empty<BuildInfo>()
+        bool anyRunningBuilds = false;
+        IObservable<BuildInfo> delayObservable = Observable.Defer(() => Observable.Empty<BuildInfo>()
             .DelaySubscription(anyRunningBuilds ? _shortPollInterval : _longPollInterval));
 
-        var shouldLookForNewlyFinishedBuilds = false;
-        var nowFrozen = DateTime.Now;
+        bool shouldLookForNewlyFinishedBuilds = false;
+        DateTime nowFrozen = DateTime.Now;
 
         // All finished builds have already been retrieved,
         // so looking for new finished builds make sense only if running builds have been found previously
-        var fromNowObservable = Observable.If(() => shouldLookForNewlyFinishedBuilds,
+        IObservable<BuildInfo> fromNowObservable = Observable.If(() => shouldLookForNewlyFinishedBuilds,
             buildServerAdapter.GetFinishedBuildsSince(scheduler, nowFrozen)
                 .Finally(() => shouldLookForNewlyFinishedBuilds = false));
 
@@ -151,19 +151,19 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
 
     public void CancelBuildStatusFetchOperation()
     {
-        var cancellationToken = Interlocked.Exchange(ref _buildStatusCancellationToken, null);
+        IDisposable? cancellationToken = Interlocked.Exchange(ref _buildStatusCancellationToken, null);
 
         cancellationToken?.Dispose();
     }
 
-    IBuildServerCredentials? IBuildServerWatcher.GetBuildServerCredentials(IBuildServerAdapter buildServerAdapter,
+    public IBuildServerCredentials? GetBuildServerCredentials(IBuildServerAdapter buildServerAdapter,
         bool useStoredCredentialsIfExisting)
     {
         lock (_buildServerCredentialsLock)
         {
             IBuildServerCredentials? buildServerCredentials =
                 new BuildServerCredentials { BuildServerCredentialsType = BuildServerCredentialsType.Guest };
-            var foundInConfig = false;
+            bool foundInConfig = false;
 
             const string credentialsConfigName = "Credentials";
             const string useGuestAccessKey = "UseGuestAccess";
@@ -171,17 +171,17 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
             const string usernameKey = "Username";
             const string passwordKey = "Password";
             const string bearerTokenKey = "BearerToken";
-            using (var stream =
+            using (IsolatedStorageFileStream stream =
                    GetBuildServerOptionsIsolatedStorageStream(buildServerAdapter, FileAccess.Read, FileShare.Read))
             {
                 if (stream.Position < stream.Length)
                 {
-                    var protectedData = new byte[stream.Length];
+                    byte[] protectedData = new byte[stream.Length];
 
                     stream.ReadExactly(protectedData, 0, (int)stream.Length);
                     try
                     {
-                        var unprotectedData = ProtectedData.Unprotect(protectedData, null,
+                        byte[] unprotectedData = ProtectedData.Unprotect(protectedData, null,
                             DataProtectionScope.CurrentUser);
                         using MemoryStream memoryStream = new(unprotectedData);
                         ConfigFile credentialsConfig = new("");
@@ -246,7 +246,7 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
                 {
                     ConfigFile credentialsConfig = new("");
 
-                    var section = credentialsConfig.FindOrCreateConfigSection(credentialsConfigName);
+                    IConfigSection section = credentialsConfig.FindOrCreateConfigSection(credentialsConfigName);
 
                     section.SetValue(buildServerCredentialsTypeKey,
                         buildServerCredentials.BuildServerCredentialsType.ToString());
@@ -254,7 +254,7 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
                     section.SetValue(passwordKey, buildServerCredentials.Password);
                     section.SetValue(bearerTokenKey, buildServerCredentials.BearerToken);
 
-                    using var stream =
+                    using IsolatedStorageFileStream stream =
                         GetBuildServerOptionsIsolatedStorageStream(buildServerAdapter, FileAccess.Write,
                             FileShare.None);
                     using MemoryStream memoryStream = new();
@@ -263,7 +263,7 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
                         textWriter.Write(credentialsConfig.GetAsString());
                     }
 
-                    var protectedData =
+                    byte[] protectedData =
                         ProtectedData.Protect(memoryStream.ToArray(), null, DataProtectionScope.CurrentUser);
                     stream.Write(protectedData, 0, protectedData.Length);
 
@@ -275,9 +275,9 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
         }
     }
 
-    string IBuildServerWatcher.ReplaceVariables(string projectNames)
+    public string ReplaceVariables(string projectNames)
     {
-        (var repoProject, var repoName) = _repoNameExtractor.Get();
+        (string repoProject, string repoName) = _repoNameExtractor.Get();
 
         if (!string.IsNullOrWhiteSpace(repoProject))
         {
@@ -308,7 +308,7 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
         using FormBuildServerCredentials form = new(buildServerUniqueKey);
         form.BuildServerCredentials = buildServerCredentials;
 
-        var result = await form.ShowDialogAsync(_revisionGrid);
+        DialogResult result = await form.ShowDialogAsync(_revisionGrid);
         if (result == DialogResult.OK)
         {
             return buildServerCredentials;
@@ -327,16 +327,16 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
             }
         }
 
-        foreach (var commitHash in buildInfo.CommitHashList)
+        foreach (ObjectId commitHash in buildInfo.CommitHashList)
         {
-            var index = _revisionGridView.TryGetRevisionIndex(commitHash);
+            int? index = _revisionGridView.TryGetRevisionIndex(commitHash);
 
             if (!index.HasValue)
             {
                 continue;
             }
 
-            var revision = _revisionGridView.GetRevision(index.Value);
+            GitRevision? revision = _revisionGridView.GetRevision(index.Value);
 
             if (revision is null)
             {
@@ -362,9 +362,9 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
     {
         await TaskScheduler.Default;
 
-        var effectiveSettings = _module().GetEffectiveSettings();
+        SettingsSource effectiveSettings = _module().GetEffectiveSettings();
 
-        var buildServerName = BuildServerSettings.ServerName[effectiveSettings];
+        string? buildServerName = BuildServerSettings.ServerName[effectiveSettings];
 
         if (!string.IsNullOrEmpty(buildServerName))
         {
@@ -394,23 +394,23 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
         // When explicitly configured, let the matching detector populate settings from remotes
         TryPopulateSettingsForBuildServer(buildServerName, BuildServerSettings.GetSettingsSource(effectiveSettings));
 
-        var exports =
+        IEnumerable<Lazy<IBuildServerAdapter, IBuildServerTypeMetadata>> exports =
             ManagedExtensibility.GetExports<IBuildServerAdapter, IBuildServerTypeMetadata>();
-        var export =
+        Lazy<IBuildServerAdapter, IBuildServerTypeMetadata>? export =
             exports.SingleOrDefault(x => x.Metadata.BuildServerType == buildServerName);
 
         if (export is not null)
         {
             try
             {
-                var canBeLoaded = export.Metadata.CanBeLoaded;
+                string? canBeLoaded = export.Metadata.CanBeLoaded;
                 if (!string.IsNullOrEmpty(canBeLoaded))
                 {
                     Debug.Write(export.Metadata.BuildServerType + " adapter could not be loaded: " + canBeLoaded);
                     return null;
                 }
 
-                var buildServerAdapter = export.Value;
+                IBuildServerAdapter buildServerAdapter = export.Value;
 
                 buildServerAdapter.Initialize(this, BuildServerSettings.GetSettingsSource(effectiveSettings),
                     () =>
@@ -448,13 +448,13 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
     {
         try
         {
-            var remoteUrls = GetOrderedRemoteUrls();
+            List<string> remoteUrls = GetOrderedRemoteUrls();
             if (remoteUrls.Count == 0)
             {
                 return null;
             }
 
-            foreach (var export in
+            foreach (Lazy<IBuildServerAutoDetector> export in
                      ManagedExtensibility.GetExports<IBuildServerAutoDetector>())
             {
                 if (export.Value.TryDetect(remoteUrls, settingsSource))
@@ -479,13 +479,13 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
     {
         try
         {
-            var remoteUrls = GetOrderedRemoteUrls();
+            List<string> remoteUrls = GetOrderedRemoteUrls();
             if (remoteUrls.Count == 0)
             {
                 return;
             }
 
-            foreach (var export in
+            foreach (Lazy<IBuildServerAutoDetector> export in
                      ManagedExtensibility.GetExports<IBuildServerAutoDetector>())
             {
                 if (export.Value.BuildServerType == buildServerName)
@@ -507,24 +507,24 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
     /// </summary>
     private List<string> GetOrderedRemoteUrls()
     {
-        var module = _module();
-        var remoteNames = module.GetRemoteNames();
+        IGitModule module = _module();
+        IReadOnlyList<string> remoteNames = module.GetRemoteNames();
 
-        var prioritizedNames = AppSettings.PrioritizedBuildServerRemoteNames
+        string[] prioritizedNames = AppSettings.PrioritizedBuildServerRemoteNames
             .Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
         IEnumerable<string> orderedRemotes = remoteNames
             .OrderBy(r =>
             {
-                var index = Array.FindIndex(prioritizedNames,
+                int index = Array.FindIndex(prioritizedNames,
                     n => string.Equals(n, r, StringComparison.OrdinalIgnoreCase));
                 return index >= 0 ? index : prioritizedNames.Length;
             });
 
         List<string> remoteUrls = [];
-        foreach (var remoteName in orderedRemotes)
+        foreach (string remoteName in orderedRemotes)
         {
-            var remoteUrl = module.GetSetting(string.Format(SettingKeyString.RemoteUrl, remoteName));
+            string remoteUrl = module.GetSetting(string.Format(SettingKeyString.RemoteUrl, remoteName));
             if (!string.IsNullOrWhiteSpace(remoteUrl))
             {
                 remoteUrls.Add(remoteUrl);
@@ -537,8 +537,8 @@ public sealed class BuildServerWatcher : IBuildServerWatcher, IDisposable
     private static IsolatedStorageFileStream GetBuildServerOptionsIsolatedStorageStream(
         IBuildServerAdapter buildServerAdapter, FileAccess fileAccess, FileShare fileShare)
     {
-        var fileName = string.Format("BuildServer-{0}.options",
-            Convert.ToBase64String(Encoding.UTF8.GetBytes(buildServerAdapter.UniqueKey)));
+        string fileName =
+            $"BuildServer-{Convert.ToBase64String(Encoding.UTF8.GetBytes(buildServerAdapter.UniqueKey))}.options";
         return new IsolatedStorageFileStream(fileName, FileMode.OpenOrCreate, fileAccess, fileShare);
     }
 

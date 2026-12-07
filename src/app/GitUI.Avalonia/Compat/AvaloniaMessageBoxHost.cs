@@ -14,14 +14,14 @@ namespace GitUI.Compat;
 /// </summary>
 public sealed class AvaloniaMessageBoxHost(IClassicDesktopStyleApplicationLifetime desktop) : IMessageBoxHost
 {
-    DialogResult IMessageBoxHost.Show(IWin32Window? owner, string? text, string? caption, MessageBoxButtons buttons,
+    public DialogResult Show(IWin32Window? owner, string? text, string? caption, MessageBoxButtons buttons,
         MessageBoxIcon icon, MessageBoxDefaultButton defaultButton)
     {
         return DispatcherPump.Wait(ShowDialogAsync);
 
         async Task<DialogResult> ShowDialogAsync()
         {
-            var ownerWindow = desktop.MainWindow;
+            Window? ownerWindow = desktop.MainWindow;
 
             Window dialog = new()
             {
@@ -33,17 +33,17 @@ public sealed class AvaloniaMessageBoxHost(IClassicDesktopStyleApplicationLifeti
                 MaxWidth = 700
             };
 
-            var result = GetCancelResult(buttons);
+            DialogResult result = GetCancelResult(buttons);
 
             StackPanel buttonPanel = new()
             {
                 Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Spacing = 8
             };
 
-            var choices = GetChoices(buttons);
-            for (var index = 0; index < choices.Length; index++)
+            DialogResult[] choices = GetChoices(buttons);
+            for (int index = 0; index < choices.Length; index++)
             {
-                var choice = choices[index];
+                DialogResult choice = choices[index];
                 Button button = new()
                 {
                     Content = choice.ToString(),
@@ -119,7 +119,7 @@ public sealed class AvaloniaMessageBoxHost(IClassicDesktopStyleApplicationLifeti
 
     private static int GetDefaultIndex(MessageBoxDefaultButton defaultButton, int buttonCount)
     {
-        var index = (int)defaultButton >> 8;
+        int index = (int)defaultButton >> 8;
         return index < buttonCount ? index : 0;
     }
 }

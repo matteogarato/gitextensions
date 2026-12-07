@@ -11,10 +11,10 @@ public class AnsiEscapeUtilitiesTryGetColorsTests : AnsiEscapeUtilitiesTestBase
     {
         // currentColorId should be preserved
         List<int> escapeCodes = [];
-        var currentColorId = YellowId;
+        int currentColorId = YellowId;
 
-        var result = AnsiEscapeUtilities.TestAccessor.TryGetColorsFromEscapeSequence(escapeCodes, out var backColor,
-            out var foreColor, ref currentColorId);
+        bool result = AnsiEscapeUtilities.TestAccessor.TryGetColorsFromEscapeSequence(escapeCodes, out Color? backColor,
+            out Color? foreColor, ref currentColorId);
 
         result.Should().BeFalse();
         backColor.Should().BeNull();
@@ -27,10 +27,10 @@ public class AnsiEscapeUtilitiesTryGetColorsTests : AnsiEscapeUtilitiesTestBase
     {
         // currentColorId should be reset
         List<int> escapeCodes = [0];
-        var currentColorId = YellowId;
+        int currentColorId = YellowId;
 
-        var result = AnsiEscapeUtilities.TestAccessor.TryGetColorsFromEscapeSequence(escapeCodes, out var backColor,
-            out var foreColor, ref currentColorId);
+        bool result = AnsiEscapeUtilities.TestAccessor.TryGetColorsFromEscapeSequence(escapeCodes, out Color? backColor,
+            out Color? foreColor, ref currentColorId);
 
         result.Should().BeFalse();
         backColor.Should().BeNull();
@@ -43,10 +43,10 @@ public class AnsiEscapeUtilitiesTryGetColorsTests : AnsiEscapeUtilitiesTestBase
     {
         // currentColorId should be unchanged, just bold
         List<int> escapeCodes = [1];
-        var currentColorId = RedId;
+        int currentColorId = RedId;
 
-        var result = AnsiEscapeUtilities.TestAccessor.TryGetColorsFromEscapeSequence(escapeCodes, out var backColor,
-            out var foreColor, ref currentColorId);
+        bool result = AnsiEscapeUtilities.TestAccessor.TryGetColorsFromEscapeSequence(escapeCodes, out Color? backColor,
+            out Color? foreColor, ref currentColorId);
 
         result.Should().BeTrue();
         backColor.Should().BeNull();
@@ -59,10 +59,10 @@ public class AnsiEscapeUtilitiesTryGetColorsTests : AnsiEscapeUtilitiesTestBase
     {
         // currentColorId should be unchanged, just bold
         List<int> escapeCodes = [1];
-        var currentColorId = RedId;
+        int currentColorId = RedId;
 
-        var result = AnsiEscapeUtilities.TestAccessor.TryGetColorsFromEscapeSequence(escapeCodes, out var backColor,
-            out var foreColor, ref currentColorId);
+        bool result = AnsiEscapeUtilities.TestAccessor.TryGetColorsFromEscapeSequence(escapeCodes, out Color? backColor,
+            out Color? foreColor, ref currentColorId);
 
         result.Should().BeTrue();
         backColor.Should().BeNull();
@@ -74,11 +74,11 @@ public class AnsiEscapeUtilitiesTryGetColorsTests : AnsiEscapeUtilitiesTestBase
     public void TryGetColorsFromEscapeSequence_ShouldSetBold()
     {
         // Some special cases, not fully specified
-        var currentColorId = YellowId;
+        int currentColorId = YellowId;
 
         List<int> escapeCodes = [0, 91];
-        var result = AnsiEscapeUtilities.TestAccessor.TryGetColorsFromEscapeSequence(escapeCodes, out var backColor,
-            out var foreColor, ref currentColorId);
+        bool result = AnsiEscapeUtilities.TestAccessor.TryGetColorsFromEscapeSequence(escapeCodes, out Color? backColor,
+            out Color? foreColor, ref currentColorId);
 
         result.Should().BeTrue();
         backColor.Should().BeNull();
@@ -90,11 +90,11 @@ public class AnsiEscapeUtilitiesTryGetColorsTests : AnsiEscapeUtilitiesTestBase
     public void TryGetColorsFromEscapeSequence_ShouldSetBoldBold()
     {
         // Some special cases, not fully specified
-        var currentColorId = YellowId;
+        int currentColorId = YellowId;
 
         List<int> escapeCodes = [1, 91];
-        var result = AnsiEscapeUtilities.TestAccessor.TryGetColorsFromEscapeSequence(escapeCodes, out var backColor,
-            out var foreColor, ref currentColorId);
+        bool result = AnsiEscapeUtilities.TestAccessor.TryGetColorsFromEscapeSequence(escapeCodes, out Color? backColor,
+            out Color? foreColor, ref currentColorId);
 
         result.Should().BeTrue();
         backColor.Should().BeNull();
@@ -106,11 +106,11 @@ public class AnsiEscapeUtilitiesTryGetColorsTests : AnsiEscapeUtilitiesTestBase
     public void TryGetColorsFromEscapeSequence_ShouldSetBoldDim()
     {
         // Some special cases, not fully specified
-        var currentColorId = YellowId;
+        int currentColorId = YellowId;
 
         List<int> escapeCodes = [1, 2, 31];
-        var result = AnsiEscapeUtilities.TestAccessor.TryGetColorsFromEscapeSequence(escapeCodes, out var backColor,
-            out var foreColor, ref currentColorId);
+        bool result = AnsiEscapeUtilities.TestAccessor.TryGetColorsFromEscapeSequence(escapeCodes, out Color? backColor,
+            out Color? foreColor, ref currentColorId);
 
         result.Should().BeTrue();
         backColor.Should().BeNull();
@@ -122,11 +122,11 @@ public class AnsiEscapeUtilitiesTryGetColorsTests : AnsiEscapeUtilitiesTestBase
     public void TryGetColorsFromEscapeSequence_ShouldSetBoldDim2()
     {
         // Some special cases, not fully specified
-        var currentColorId = YellowId;
+        int currentColorId = YellowId;
 
         List<int> escapeCodes = [2, 91];
-        var result = AnsiEscapeUtilities.TestAccessor.TryGetColorsFromEscapeSequence(escapeCodes, out var backColor,
-            out var foreColor, ref currentColorId);
+        bool result = AnsiEscapeUtilities.TestAccessor.TryGetColorsFromEscapeSequence(escapeCodes, out Color? backColor,
+            out Color? foreColor, ref currentColorId);
 
         result.Should().BeTrue();
         backColor.Should().BeNull();
@@ -138,11 +138,11 @@ public class AnsiEscapeUtilitiesTryGetColorsTests : AnsiEscapeUtilitiesTestBase
     public void TryGetColorsFromEscapeSequence_ShouldSetBackBoldBold()
     {
         // Some special cases, not fully specified
-        var currentColorId = YellowId;
+        int currentColorId = YellowId;
 
         List<int> escapeCodes = [1, 101];
-        var result = AnsiEscapeUtilities.TestAccessor.TryGetColorsFromEscapeSequence(escapeCodes, out var backColor,
-            out var foreColor, ref currentColorId);
+        bool result = AnsiEscapeUtilities.TestAccessor.TryGetColorsFromEscapeSequence(escapeCodes, out Color? backColor,
+            out Color? foreColor, ref currentColorId);
 
         result.Should().BeTrue();
         backColor.Should().Be(GetAnsiColor(fore: false, bold: true, bright: true));
@@ -153,11 +153,11 @@ public class AnsiEscapeUtilitiesTryGetColorsTests : AnsiEscapeUtilitiesTestBase
     public void TryGetColorsFromEscapeSequence_ShouldSetBackDimBold()
     {
         // Some special cases, not fully specified
-        var currentColorId = YellowId;
+        int currentColorId = YellowId;
 
         List<int> escapeCodes = [1, 2, 101];
-        var result = AnsiEscapeUtilities.TestAccessor.TryGetColorsFromEscapeSequence(escapeCodes, out var backColor,
-            out var foreColor, ref currentColorId);
+        bool result = AnsiEscapeUtilities.TestAccessor.TryGetColorsFromEscapeSequence(escapeCodes, out Color? backColor,
+            out Color? foreColor, ref currentColorId);
 
         result.Should().BeTrue();
         backColor.Should().Be(GetAnsiColor(fore: false, bold: true, dim: true, bright: true));
@@ -168,11 +168,11 @@ public class AnsiEscapeUtilitiesTryGetColorsTests : AnsiEscapeUtilitiesTestBase
     public void TryGetColorsFromEscapeSequence_ShouldKeepThemeDim()
     {
         // Some special cases, not fully specified
-        var currentColorId = YellowId;
+        int currentColorId = YellowId;
 
         List<int> escapeCodes = [1, 2, 31];
-        var result = AnsiEscapeUtilities.TestAccessor.TryGetColorsFromEscapeSequence(escapeCodes, out var backColor,
-            out var foreColor, ref currentColorId, true);
+        bool result = AnsiEscapeUtilities.TestAccessor.TryGetColorsFromEscapeSequence(escapeCodes, out Color? backColor,
+            out Color? foreColor, ref currentColorId, true);
 
         result.Should().BeTrue();
         backColor.Should().BeNull();
@@ -184,11 +184,11 @@ public class AnsiEscapeUtilitiesTryGetColorsTests : AnsiEscapeUtilitiesTestBase
     public void TryGetColorsFromEscapeSequence_ShouldSetThemeBold()
     {
         // Adjusting difftastic colors
-        var currentColorId = YellowId;
+        int currentColorId = YellowId;
 
         List<int> escapeCodes = [1, 31];
-        var result = AnsiEscapeUtilities.TestAccessor.TryGetColorsFromEscapeSequence(escapeCodes, out var backColor,
-            out var foreColor, ref currentColorId, true);
+        bool result = AnsiEscapeUtilities.TestAccessor.TryGetColorsFromEscapeSequence(escapeCodes, out Color? backColor,
+            out Color? foreColor, ref currentColorId, true);
 
         result.Should().BeTrue();
         backColor.Should().Be(GetAnsiColor(fore: false));
@@ -200,11 +200,11 @@ public class AnsiEscapeUtilitiesTryGetColorsTests : AnsiEscapeUtilitiesTestBase
     public void TryGetColorsFromEscapeSequence_ShouldSetThemeBold2()
     {
         // Adjusting difftastic colors
-        var currentColorId = YellowId;
+        int currentColorId = YellowId;
 
         List<int> escapeCodes = [1, 91];
-        var result = AnsiEscapeUtilities.TestAccessor.TryGetColorsFromEscapeSequence(escapeCodes, out var backColor,
-            out var foreColor, ref currentColorId, true);
+        bool result = AnsiEscapeUtilities.TestAccessor.TryGetColorsFromEscapeSequence(escapeCodes, out Color? backColor,
+            out Color? foreColor, ref currentColorId, true);
 
         result.Should().BeTrue();
         backColor.Should().Be(GetAnsiColor(fore: false, bold: true));
@@ -216,11 +216,11 @@ public class AnsiEscapeUtilitiesTryGetColorsTests : AnsiEscapeUtilitiesTestBase
     public void TryGetColorsFromEscapeSequence_ShouldSetThemeNormal()
     {
         // Adjusting difftastic colors
-        var currentColorId = YellowId;
+        int currentColorId = YellowId;
 
         List<int> escapeCodes = [0, 31];
-        var result = AnsiEscapeUtilities.TestAccessor.TryGetColorsFromEscapeSequence(escapeCodes, out var backColor,
-            out var foreColor, ref currentColorId, true);
+        bool result = AnsiEscapeUtilities.TestAccessor.TryGetColorsFromEscapeSequence(escapeCodes, out Color? backColor,
+            out Color? foreColor, ref currentColorId, true);
 
         result.Should().BeTrue();
         backColor.Should().Be(GetAnsiColor(fore: false, dim: true));

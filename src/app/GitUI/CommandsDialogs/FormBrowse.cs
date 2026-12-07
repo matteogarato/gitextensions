@@ -13,7 +13,6 @@ using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Plugins;
 using GitExtensions.Extensibility.Settings;
 using GitExtensions.Extensibility.Translations;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
 using GitUI.Avatars;
@@ -138,7 +137,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         InitCommitDetails();
 
         // Please do not ask me why the setting in the Designer has no effect!
-        var splitterBackColor = LeftSplitContainer.BackColor;
+        Color splitterBackColor = LeftSplitContainer.BackColor;
         LeftSplitContainer.Invalidated += FixupSplitterColor;
 
         InitializeComplete();
@@ -162,7 +161,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         _submoduleStatusProvider.StatusUpdating += SubmoduleStatusProvider_StatusUpdating;
         _submoduleStatusProvider.StatusUpdated += SubmoduleStatusProvider_StatusUpdated;
 
-        foreach (var control in this.FindDescendants())
+        foreach (Control control in this.FindDescendants())
         {
             control.AllowDrop = true;
             control.DragEnter += FormBrowse_DragEnter;
@@ -201,7 +200,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
             gitStatusMonitor.GitStatusMonitorStateChanged += (s, e) =>
             {
-                var status = e.State;
+                GitStatusMonitorState status = e.State;
                 if (status == GitStatusMonitorState.Stopped)
                 {
                     // fall back to operation without info in the button
@@ -218,13 +217,13 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
             gitStatusMonitor.GitWorkingDirectoryStatusChanged += (s, e) =>
             {
-                var status = e?.ItemStatuses;
+                IReadOnlyList<GitItemStatus>? status = e?.ItemStatuses;
 
-                var countToolbar = AppSettings.ShowGitStatusInBrowseToolbar;
-                var countArtificial = AppSettings.ShowGitStatusForArtificialCommits &&
-                                      AppSettings.RevisionGraphShowArtificialCommits;
+                bool countToolbar = AppSettings.ShowGitStatusInBrowseToolbar;
+                bool countArtificial = AppSettings.ShowGitStatusForArtificialCommits &&
+                                       AppSettings.RevisionGraphShowArtificialCommits;
 
-                var brush = UpdateCommitButtonAndGetBrush(status, countToolbar);
+                Brush brush = UpdateCommitButtonAndGetBrush(status, countToolbar);
 
                 RevisionGridControl.UpdateArtificialCommitCount(countArtificial ? status : null);
 
@@ -268,13 +267,13 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
                     lastBrush = brush;
 
-                    if (!_overlayIconByBrush.TryGetValue(brush, out var overlay))
+                    if (!_overlayIconByBrush.TryGetValue(brush, out Icon? overlay))
                     {
                         const int imgDim = 32;
                         const int dotDim = 15;
                         const int pad = 2;
                         using Bitmap bmp = new(imgDim, imgDim);
-                        using var g = Graphics.FromImage(bmp);
+                        using Graphics g = Graphics.FromImage(bmp);
                         g.SmoothingMode = SmoothingMode.AntiAlias;
                         g.Clear(Color.Transparent);
                         g.FillEllipse(brush,
@@ -362,7 +361,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         SetGitModule(this,
             new GitModuleEventArgs(new GitModule(UiCommands.GetRequiredService<IGitExecutorProvider>(),
                 Module.WorkingDir)));
-        var isDashboard = _dashboard?.Visible ?? false;
+        bool isDashboard = _dashboard?.Visible ?? false;
         _loadOperations.InvokeAndForget(this, async () =>
         {
             _outputHistoryController = AppSettings.ShowOutputHistoryAsTab.Value
@@ -453,7 +452,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     protected override void OnDeactivate(EventArgs e)
     {
-        var formDeactivatedByOwnModalDialog = ActiveForm is not null;
+        bool formDeactivatedByOwnModalDialog = ActiveForm is not null;
         _windowsJumpListManager.EnableThumbnailToolbar(!formDeactivatedByOwnModalDialog &&
                                                        _dashboard?.Visible is not true &&
                                                        Module.IsValidGitWorkingDir());
@@ -473,7 +472,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
         SaveApplicationSettings();
 
-        foreach (var control in this.FindDescendants())
+        foreach (Control control in this.FindDescendants())
         {
             control.DragEnter -= FormBrowse_DragEnter;
             control.DragDrop -= FormBrowse_DragDrop;
@@ -491,7 +490,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     protected override void OnUICommandsChanged(GitUiCommandsChangedEventArgs e)
     {
-        var oldCommands = e.OldCommands;
+        IGitUiCommands? oldCommands = e.OldCommands;
         RefreshDefaultPullAction();
 
         if (oldCommands is not null)
@@ -516,7 +515,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             // Application close is requested, e.g. using the Taskbar context menu.
             // This request is directed to the main form also if a modal form like FormCommit is on top.
             // So forward the request and try to close the modal form.
-            var modalForm = Application.OpenForms.Cast<Form>().FirstOrDefault(form => form.Modal);
+            Form? modalForm = Application.OpenForms.Cast<Form>().FirstOrDefault(form => form.Modal);
             modalForm?.Close();
 
             Close();
@@ -592,7 +591,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         }
 
         _aheadBehindDataProvider?.ResetCache();
-        var isDashboard = string.IsNullOrEmpty(Module.WorkingDir) || (_dashboard?.Visible ?? false);
+        bool isDashboard = string.IsNullOrEmpty(Module.WorkingDir) || (_dashboard?.Visible ?? false);
         if (isDashboard)
         {
             // Explicit call: Title is normally updated on RevisionGrid filter change
@@ -624,13 +623,13 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void RefreshSelection()
     {
-        var selectedRevisions = RevisionGridControl.GetSelectedRevisions();
-        var selectedRevision = selectedRevisions.Count > 0 ? selectedRevisions[0] : null;
+        IReadOnlyList<GitRevision> selectedRevisions = RevisionGridControl.GetSelectedRevisions();
+        GitRevision? selectedRevision = selectedRevisions.Count > 0 ? selectedRevisions[0] : null;
 
         FillFileTree(selectedRevision);
         FillDiff(selectedRevisions);
 
-        var old = (selectedRevision?.Body, selectedRevision?.Notes);
+        (string? Body, string? Notes) old = (selectedRevision?.Body, selectedRevision?.Notes);
         FillCommitInfo(selectedRevision);
 
         // If the revision's body has been updated then the grid needs to be refreshed to display it
@@ -640,7 +639,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             RevisionGridControl.Refresh();
         }
 
-        var gpgInfoCancellationToken = _gpgInfoSequence.Next();
+        CancellationToken gpgInfoCancellationToken = _gpgInfoSequence.Next();
         revisionGpgInfo1.InvokeAndForget(() => FillGpgInfoAsync(selectedRevision, gpgInfoCancellationToken),
             cancellationToken: gpgInfoCancellationToken);
         FillBuildReport(selectedRevision);
@@ -723,7 +722,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     private void RegisterPlugins()
     {
         const string pluginManagerName = "Plugin Manager";
-        var existingPluginMenus =
+        ILookup<object?, ToolStripMenuItem> existingPluginMenus =
             pluginsToolStripMenuItem.DropDownItems.OfType<ToolStripMenuItem>().ToLookup(c => c.Tag)!;
 
         lock (PluginRegistry.Plugins)
@@ -738,14 +737,14 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
                 pluginsToolStripMenuItem.DropDownItems.Remove(pluginsLoadingToolStripMenuItem);
             }
 
-            var pluginEntries = PluginRegistry.Plugins
+            IOrderedEnumerable<IGitPlugin> pluginEntries = PluginRegistry.Plugins
                 .OrderByDescending(entry => entry.Name, StringComparer.CurrentCultureIgnoreCase);
 
             // pluginsToolStripMenuItem.DropDownItems menu already contains at least 2 items:
             //    [1] Separator
             //    [0] Plugin Settings
             // insert all plugins except 'Plugin Manager' above the separator
-            foreach (var plugin in pluginEntries)
+            foreach (IGitPlugin plugin in pluginEntries)
             {
                 // don't add the plugin to the Plugins menu, if already added
                 if (existingPluginMenus.Contains(plugin))
@@ -771,8 +770,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
                 else
                 {
                     // Handle special case where Git Hosting plugin has already been loaded
-                    var first = pluginsToolStripMenuItem.DropDownItems[0];
-                    var index = first is ToolStripSeparator || string.CompareOrdinal(first.Text, item.Text) >= 0
+                    ToolStripItem first = pluginsToolStripMenuItem.DropDownItems[0];
+                    int index = first is ToolStripSeparator || string.CompareOrdinal(first.Text, item.Text) >= 0
                         ? 0
                         : 1;
 
@@ -823,7 +822,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
                 updateForm.SearchForUpdatesAndShow(this, false);
             }
 
-            var hasWorkingDir = !string.IsNullOrEmpty(Module.WorkingDir);
+            bool hasWorkingDir = !string.IsNullOrEmpty(Module.WorkingDir);
             if (hasWorkingDir)
             {
                 HideDashboard();
@@ -833,9 +832,9 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
                 ShowDashboard();
             }
 
-            var bareRepository = Module.IsBareRepository();
-            var isDashboard = _dashboard?.Visible ?? false;
-            var validBrowseDir = !isDashboard && Module.IsValidGitWorkingDir();
+            bool bareRepository = Module.IsBareRepository();
+            bool isDashboard = _dashboard?.Visible ?? false;
+            bool validBrowseDir = !isDashboard && Module.IsValidGitWorkingDir();
 
             branchSelect.Text = validBrowseDir
                 ? !string.IsNullOrWhiteSpace(RevisionGridControl.CurrentBranch.Value)
@@ -938,7 +937,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
                 if (AppSettings.ShowAheadBehindData)
                 {
-                    var currentBranch = RevisionGridControl.CurrentBranch.Value;
+                    string currentBranch = RevisionGridControl.CurrentBranch.Value;
                     ThreadHelper.FileAndForget(async () =>
                     {
                         // Always query only current branch here
@@ -947,7 +946,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
                         // because getting ahead - behind data for all branches will be (very ?) long
                         // * when there are few branches, we will end up here not in 1st
                         // and the data will be taken from cache (so what we pass as argument is kind of useless)
-                        var aheadBehindData =
+                        IReadOnlyDictionary<string, AheadBehindData>? aheadBehindData =
                             _aheadBehindDataProvider?.GetData(currentBranch);
                         await this.SwitchToMainThreadAsync();
                         toolStripButtonPush.DisplayAheadBehindInformation(aheadBehindData, currentBranch,
@@ -977,10 +976,10 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             List<ScriptInfo> scripts =
             [
                 .. _scriptsManager.GetScripts()
-                    .Where(script => script.Enabled && script.OnEvent == ScriptEvent.ShowInUserMenuBar)
+                    .Where(script => script is { Enabled: true, OnEvent: ScriptEvent.ShowInUserMenuBar })
             ];
 
-            for (var i = ToolStripScripts.Items.Count - 1; i >= 0; i--)
+            for (int i = ToolStripScripts.Items.Count - 1; i >= 0; i--)
             {
                 if (ToolStripScripts.Items[i].Tag as string == "userscript")
                 {
@@ -995,7 +994,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             }
 
             ToolStripScripts.GripStyle = ToolStripGripStyle.Visible;
-            foreach (var script in scripts)
+            foreach (ScriptInfo script in scripts)
             {
                 ToolStripButton button = new()
                 {
@@ -1075,7 +1074,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
                 // Add a delay to not interfere with GUI updates when switching repository
                 await Task.Delay(500);
 
-                var result = Module.GetStashes(true).Count;
+                int result = Module.GetStashes(true).Count;
 
                 await this.SwitchToMainThreadAsync();
 
@@ -1106,13 +1105,13 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     private void FillFileTree(GitRevision? revision)
     {
         // "File Tree" tab implemented using git-grep works for artificial commits, too
-        var showFileTreeTab = true;
+        bool showFileTreeTab = true;
 
         if (showFileTreeTab)
         {
             if (TreeTabPage.Parent is null)
             {
-                var index = CommitInfoTabControl.TabPages.IndexOf(DiffTabPage);
+                int index = CommitInfoTabControl.TabPages.IndexOf(DiffTabPage);
                 DebugHelpers.Assert(index != -1, "TabControl should contain diff tab page");
                 CommitInfoTabControl.TabPages.Insert(index + 1, TreeTabPage);
             }
@@ -1168,14 +1167,14 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var children = RevisionGridControl.GetRevisionChildren(revision.ObjectId);
+        IReadOnlyList<ObjectId> children = RevisionGridControl.GetRevisionChildren(revision.ObjectId);
         RevisionInfo.SetRevisionWithChildren(revision, children);
     }
 
     private async Task FillGpgInfoAsync(GitRevision? revision, CancellationToken cancellationToken)
     {
         // Don't show the "GPG" tab for artificial commits
-        var showGpgInfoTab = revision?.IsArtificial is false && AppSettings.ShowGpgInformation.Value;
+        bool showGpgInfoTab = revision?.IsArtificial is false && AppSettings.ShowGpgInformation.Value;
 
         if (!showGpgInfoTab)
         {
@@ -1185,7 +1184,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
         if (GpgInfoTabPage.Parent is null)
         {
-            var index = CommitInfoTabControl.TabPages.IndexOf(TreeTabPage);
+            int index = CommitInfoTabControl.TabPages.IndexOf(TreeTabPage);
             Debug.Assert(index != -1, "TabControl should contain file tree tab page");
             CommitInfoTabControl.TabPages.Insert(index + 1, GpgInfoTabPage);
         }
@@ -1205,7 +1204,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         // may be presented as if it was verified.
         revisionGpgInfo1.DisplayVerificationPending();
 
-        var info = await _controller.LoadGpgInfoAsync(revision, cancellationToken);
+        GpgInfo? info = await _controller.LoadGpgInfoAsync(revision, cancellationToken);
 
         // A newer selection may have started (and cancelled this token) while awaiting above;
         // avoid overwriting its result with this now-stale verdict.
@@ -1327,7 +1326,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void CherryPickToolStripMenuItemClick(object sender, EventArgs e)
     {
-        var revisions = RevisionGridControl.GetSelectedRevisions(SortDirection.Descending);
+        IReadOnlyList<GitRevision> revisions = RevisionGridControl.GetSelectedRevisions(SortDirection.Descending);
 
         UiCommands.StartCherryPickDialog(this, revisions);
     }
@@ -1344,8 +1343,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void OnShowSettingsClick(object sender, EventArgs e)
     {
-        var translation = AppSettings.Translation;
-        var commitInfoPosition = AppSettings.CommitInfoPosition;
+        string translation = AppSettings.Translation;
+        CommitInfoPosition commitInfoPosition = AppSettings.CommitInfoPosition;
 
         // Await plugin registration
         _loadOperations.JoinPendingOperations();
@@ -1423,15 +1422,15 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void ArchiveToolStripMenuItemClick(object sender, EventArgs e)
     {
-        var revisions = RevisionGridControl.GetSelectedRevisions();
+        IReadOnlyList<GitRevision> revisions = RevisionGridControl.GetSelectedRevisions();
         if (revisions.Count is < 1 or > 2)
         {
             MessageBoxes.SelectOnlyOneOrTwoRevisions(this);
             return;
         }
 
-        var mainRevision = revisions[0];
-        var diffRevision = revisions.Count == 2 ? revisions[1] : null;
+        GitRevision mainRevision = revisions[0];
+        GitRevision? diffRevision = revisions.Count == 2 ? revisions[1] : null;
 
         UiCommands.StartArchiveDialog(this, mainRevision, diffRevision);
     }
@@ -1443,7 +1442,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void EditLocalGitConfigToolStripMenuItemClick(object sender, EventArgs e)
     {
-        var fileName = Path.Combine(Module.ResolveGitInternalPath("config"));
+        string fileName = Path.Combine(Module.ResolveGitInternalPath("config"));
         UiCommands.StartFileEditorDialog(fileName, true);
     }
 
@@ -1464,20 +1463,20 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void RebaseToolStripMenuItemClick(object sender, EventArgs e)
     {
-        var revisions = RevisionGridControl.GetSelectedRevisions();
+        IReadOnlyList<GitRevision> revisions = RevisionGridControl.GetSelectedRevisions();
 
         if (revisions.Count == 0 || revisions[0].IsArtificial)
         {
             return;
         }
 
-        var onto = revisions[0].ObjectId.ToString(); // 2nd selected commit
+        string onto = revisions[0].ObjectId.ToString(); // 2nd selected commit
         if (revisions.Count == 2)
         {
             // Set defaults in rebase form to rebase commits defined by the range *from* first selected commit *to* HEAD
             // *onto* 2nd selected commit
-            var from = revisions[1].ObjectId.ToShortString(); // 1st selected commit (excluded from rebase)
-            var to = RevisionGridControl.CurrentBranch.Value; // current branch checked out (HEAD)
+            string from = revisions[1].ObjectId.ToShortString(); // 1st selected commit (excluded from rebase)
+            string to = RevisionGridControl.CurrentBranch.Value; // current branch checked out (HEAD)
 
             UiCommands.StartRebaseDialog(this, from, to, onto, false, false);
         }
@@ -1517,7 +1516,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     {
         if (sender is ToolStripMenuItem toolStripMenuItem)
         {
-            var submodule = toolStripMenuItem.Tag as string;
+            string? submodule = toolStripMenuItem.Tag as string;
             Validates.NotNull(Module.SuperprojectModule);
             FormProcess.ShowDialog(this, UiCommands, Commands.SubmoduleUpdate(submodule),
                 Module.SuperprojectModule.WorkingDir, null, true);
@@ -1596,7 +1595,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void SetGitModule(object? sender, GitModuleEventArgs e)
     {
-        var originalWorkingDir = Module.WorkingDir;
+        string originalWorkingDir = Module.WorkingDir;
 
         HideVariableMainMenuItems();
         PluginRegistry.Unregister(UiCommands);
@@ -1613,7 +1612,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         if (Module.IsValidGitWorkingDir())
         {
             RevisionGridControl.SuspendRefreshRevisions();
-            var path = Module.WorkingDir;
+            string path = Module.WorkingDir;
             AppSettings.RecentWorkingDir = path;
 
             HideDashboard();
@@ -1729,17 +1728,17 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
         void AddBranchesMenuItems()
         {
-            foreach (var branch in GetBranches())
+            foreach (IGitRef branch in GetBranches())
             {
                 if (branch.ObjectId.IsZero)
                 {
                     throw new InvalidOperationException($"Branch '{branch.Name}' has no ObjectId.");
                 }
 
-                var isBranchVisible = ((ICheckRefs)RevisionGridControl).Contains(branch.ObjectId);
+                bool isBranchVisible = ((ICheckRefs)RevisionGridControl).Contains(branch.ObjectId);
 
-                var toolStripItem = branchSelect.DropDownItems.Add(branch.Name);
-                var effectiveBackColor = toolStripItem.BackColor.IsEmpty
+                ToolStripItem toolStripItem = branchSelect.DropDownItems.Add(branch.Name);
+                Color effectiveBackColor = toolStripItem.BackColor.IsEmpty
                     ? toolStripItem.GetCurrentParent()?.BackColor ?? branchSelect.DropDown.BackColor
                     : toolStripItem.BackColor;
                 toolStripItem.ForeColor = isBranchVisible
@@ -1775,7 +1774,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void _viewPullRequestsToolStripMenuItem_Click(object sender, EventArgs e)
     {
-        if (!TryGetRepositoryHost(out var repoHost))
+        if (!TryGetRepositoryHost(out IRepositoryHostPlugin? repoHost))
         {
             return;
         }
@@ -1785,7 +1784,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void _createPullRequestToolStripMenuItem_Click(object sender, EventArgs e)
     {
-        if (!TryGetRepositoryHost(out var repoHost))
+        if (!TryGetRepositoryHost(out IRepositoryHostPlugin? repoHost))
         {
             return;
         }
@@ -1795,7 +1794,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void _addUpstreamRemoteToolStripMenuItem_Click(object sender, EventArgs e)
     {
-        if (!TryGetRepositoryHost(out var repoHost))
+        if (!TryGetRepositoryHost(out IRepositoryHostPlugin? repoHost))
         {
             return;
         }
@@ -1829,7 +1828,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        foreach (var item in diffFiles.SelectedItems)
+        foreach (FileStatusItem item in diffFiles.SelectedItems)
         {
             OpenInContainingFolder(workindDir, item.Item.Name);
         }
@@ -1838,7 +1837,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
         static void OpenInContainingFolder(string workingDir, string relativePath)
         {
-            var filePath = Path.Combine(workingDir, relativePath.ToNativePath());
+            string filePath = Path.Combine(workingDir, relativePath.ToNativePath());
             if (!string.IsNullOrWhiteSpace(filePath))
             {
                 FormBrowseUtil.ShowFileOrParentFolderInFileExplorer(filePath);
@@ -1897,8 +1896,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     private void CommandsToolStripMenuItem_DropDownOpening(object? sender, EventArgs e)
     {
         // Most options do not make sense for artificial commits or no revision selected at all
-        var selectedRevisions = RevisionGridControl.GetSelectedRevisions();
-        var singleNormalCommit = selectedRevisions.Count == 1 && !selectedRevisions[0].IsArtificial;
+        IReadOnlyList<GitRevision> selectedRevisions = RevisionGridControl.GetSelectedRevisions();
+        bool singleNormalCommit = selectedRevisions is [{ IsArtificial: false }];
 
         // Some commands like stash, undo commit etc has no relation to selections
 
@@ -1946,8 +1945,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     {
         // Clicking on the Pull button toolbar button will perform the default selected action silently,
         // except if that action is to open the dialog (PullAction.None)
-        var isSilent = AppSettings.DefaultPullAction != GitPullAction.None;
-        var pullAction = AppSettings.DefaultPullAction != GitPullAction.None
+        bool isSilent = AppSettings.DefaultPullAction != GitPullAction.None;
+        GitPullAction pullAction = AppSettings.DefaultPullAction != GitPullAction.None
             ? AppSettings.DefaultPullAction
             : AppSettings.FormPullAction;
         DoPull(pullAction, isSilent);
@@ -2011,7 +2010,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         {
             case "gotocommit":
                 Validates.NotNull(e.Data);
-                if (!Module.TryResolvePartialCommitId(e.Data, out var commitId) ||
+                if (!Module.TryResolvePartialCommitId(e.Data, out ObjectId commitId) ||
                     !RevisionGridControl.SetSelectedRevision(commitId))
                 {
                     if (commitId.IsZero)
@@ -2028,7 +2027,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             case "gotobranch":
             case "gototag":
                 Validates.NotNull(e.Data);
-                var commit = _commitDataManager.GetCommitData(e.Data);
+                CommitData? commit = _commitDataManager.GetCommitData(e.Data);
                 if (commit is null)
                 {
                     break;
@@ -2058,7 +2057,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var path = menuSender.Tag as string;
+        string? path = menuSender.Tag as string;
         if (!Directory.Exists(path))
         {
             MessageBoxes.SubmoduleDirectoryDoesNotExist(this, path!);
@@ -2188,17 +2187,17 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         toolStripWorktrees.DropDown.SuspendLayout();
         toolStripWorktrees.DropDownItems.Clear();
 
-        var currentWorkingDir = Module.WorkingDir.TrimEnd(Path.DirectorySeparatorChar);
-        var worktrees = Module.GetWorktrees();
+        string currentWorkingDir = Module.WorkingDir.TrimEnd(Path.DirectorySeparatorChar);
+        IReadOnlyList<GitWorktree> worktrees = Module.GetWorktrees();
 
-        foreach (var worktree in worktrees)
+        foreach (GitWorktree worktree in worktrees)
         {
-            var isCurrent = string.Equals(
+            bool isCurrent = string.Equals(
                 worktree.Path.TrimEnd(Path.DirectorySeparatorChar),
                 currentWorkingDir,
                 StringComparison.OrdinalIgnoreCase);
 
-            var displayName = worktree.GetDisplayName(
+            string displayName = worktree.GetDisplayName(
                 Path.GetFileName(worktree.Path.TrimEnd(Path.DirectorySeparatorChar)));
             ToolStripMenuItem item = new(displayName)
             {
@@ -2222,7 +2221,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         ToolStripMenuItem createItem = new(TranslatedStrings.CreateWorktree, Images.WorkTree);
         createItem.Click += (_, _) =>
         {
-            var mainPath = worktrees.Count > 0 ? worktrees[0].Path : Module.WorkingDir;
+            string mainPath = worktrees.Count > 0 ? worktrees[0].Path : Module.WorkingDir;
             if (UiCommands.WorktreeCreate(this, mainPath))
             {
                 RefreshRevisions();
@@ -2266,12 +2265,12 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void undoLastCommitToolStripMenuItem_Click(object sender, EventArgs e)
     {
-        var confirmed = MessageBoxes.ConfirmSuppressible(this, _undoLastCommitText.Text, _undoLastCommitCaption.Text,
+        bool confirmed = MessageBoxes.ConfirmSuppressible(this, _undoLastCommitText.Text, _undoLastCommitCaption.Text,
             AppSettings.DontConfirmUndoLastCommit, icon: TaskDialogIcon.Warning);
 
         if (confirmed)
         {
-            var args = Commands.Reset(ResetMode.Soft, "HEAD~1");
+            ArgumentString args = Commands.Reset(ResetMode.Soft, "HEAD~1");
             Module.GitExecutable.RunCommand(args);
             refreshToolStripMenuItem.PerformClick();
             RefreshGitStatusMonitor();
@@ -2296,7 +2295,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         }
 
         {
-            var itemPath = (e.Data!.GetData(DataFormats.Text) ?? e.Data.GetData(DataFormats.UnicodeText)) as string;
+            string? itemPath = (e.Data!.GetData(DataFormats.Text) ?? e.Data.GetData(DataFormats.UnicodeText)) as string;
             if (GetRelativePathExistingInRepo(itemPath) is { } relativePath)
             {
                 fileTree.SelectFileOrFolder(FocusView, relativePath);
@@ -2309,7 +2308,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        foreach (var path in paths)
+        foreach (string? path in paths)
         {
             if (GetRelativePathExistingInRepo(path) is not { } relativePath)
             {
@@ -2336,8 +2335,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
                 return null;
             }
 
-            var workingDir = Module.WorkingDir;
-            var relativePathStartIndex = workingDir.EndsWith(Path.DirectorySeparatorChar)
+            string workingDir = Module.WorkingDir;
+            int relativePathStartIndex = workingDir.EndsWith(Path.DirectorySeparatorChar)
                 ? workingDir.Length
                 : workingDir.Length + 1;
             return RelativePath.From(path[relativePathStartIndex..].ToPosixPath());
@@ -2697,7 +2696,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void AddNotes()
     {
-        var revision = RevisionGridControl.GetSelectedRevisionOrDefault();
+        GitRevision? revision = RevisionGridControl.GetSelectedRevisionOrDefault();
         if (revision?.IsArtificial is not false)
         {
             return;
@@ -2709,11 +2708,11 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void FindFileInSelectedCommit()
     {
-        var selectedRevisions = RevisionGridControl.GetSelectedRevisions();
-        if (selectedRevisions.Count > 1 || (selectedRevisions.Count == 1 && selectedRevisions[0].IsArtificial))
+        IReadOnlyList<GitRevision> selectedRevisions = RevisionGridControl.GetSelectedRevisions();
+        if (selectedRevisions.Count > 1 || selectedRevisions is [{ IsArtificial: true }])
         {
-            var potentialRevision = selectedRevisions[0];
-            var targetCommit = potentialRevision.IsArtificial
+            GitRevision potentialRevision = selectedRevisions[0];
+            ObjectId targetCommit = potentialRevision.IsArtificial
                 ? RevisionGridControl.CurrentCheckout
                 : potentialRevision.ObjectId;
             RevisionGridControl.SetSelectedRevision(targetCommit);
@@ -2729,7 +2728,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void QuickFetch()
     {
-        var success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforeFetch, this);
+        bool success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforeFetch, this);
         if (!success)
         {
             return;
@@ -2869,10 +2868,10 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         {
             if (control is not null)
             {
-                var tabPage = control.Parent as TabPage;
+                TabPage? tabPage = control.Parent as TabPage;
                 if (CommitInfoTabControl.TabPages.IndexOf(tabPage!) >= 0)
                 {
-                    var alreadyContainedFocus = control.ContainsFocus;
+                    bool alreadyContainedFocus = control.ContainsFocus;
 
                     if (CommitInfoTabControl.SelectedTab != tabPage)
                     {
@@ -2895,7 +2894,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
         void FocusNextTab(bool forward = true)
         {
-            var tabIndex = CommitInfoTabControl.SelectedIndex;
+            int tabIndex = CommitInfoTabControl.SelectedIndex;
             tabIndex += forward ? 1 : CommitInfoTabControl.TabCount - 1;
             CommitInfoTabControl.SelectedIndex = tabIndex % CommitInfoTabControl.TabCount;
         }
@@ -2942,7 +2941,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
         void RestoreFileStatusListFocus(Action action)
         {
-            var restoreFocus = revisionDiff.ContainsFocus;
+            bool restoreFocus = revisionDiff.ContainsFocus;
 
             action();
 
@@ -3011,7 +3010,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     private void UpdateSubmodulesStructure()
     {
         // Submodule status is updated on git-status updates. To make sure supermodule status is updated, update immediately (once)
-        var updateStatus = AppSettings.ShowSubmoduleStatus && _gitStatusMonitor.Active;
+        bool updateStatus = AppSettings.ShowSubmoduleStatus && _gitStatusMonitor.Active;
 
         toolStripButtonLevelUp.ToolTipText = "";
 
@@ -3115,18 +3114,18 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         }
 
         Validates.NotNull(result.TopProject);
-        var infos = result.AllSubmodules.ToDictionary(info => info.Path, info => info);
+        Dictionary<string, SubmoduleInfo> infos = result.AllSubmodules.ToDictionary(info => info.Path, info => info);
         infos[result.TopProject.Path] = result.TopProject;
-        foreach (var item in _currentSubmoduleMenuItems)
+        foreach (ToolStripItem item in _currentSubmoduleMenuItems)
         {
-            var path = item.Tag as string;
+            string? path = item.Tag as string;
             if (string.IsNullOrWhiteSpace(path))
             {
                 // not a submodule
                 continue;
             }
 
-            if (infos.TryGetValue(path, out var info))
+            if (infos.TryGetValue(path, out SubmoduleInfo? info))
             {
                 UpdateSubmoduleMenuItemStatus(item, info);
             }
@@ -3140,7 +3139,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void RemoveSubmoduleButtons()
     {
-        foreach (var item in toolStripButtonLevelUp.DropDownItems)
+        foreach (object item in toolStripButtonLevelUp.DropDownItems)
         {
             if (item is ToolStripMenuItem toolStripButton)
             {
@@ -3245,8 +3244,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         toggleLeftPanel.Checked = !MainSplitContainer.Panel1Collapsed;
         toggleSplitViewLayout.Checked = AppSettings.ShowSplitViewLayout;
 
-        var commitInfoPositionNumber = (int)AppSettings.CommitInfoPosition;
-        var selectedMenuItem = menuCommitInfoPosition.DropDownItems[commitInfoPositionNumber];
+        int commitInfoPositionNumber = (int)AppSettings.CommitInfoPosition;
+        ToolStripItem selectedMenuItem = menuCommitInfoPosition.DropDownItems[commitInfoPositionNumber];
         menuCommitInfoPosition.Image = selectedMenuItem.Image;
         menuCommitInfoPosition.ToolTipText = selectedMenuItem.Text?.Replace("&", string.Empty);
     }
@@ -3260,7 +3259,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         CommitInfoTabControl.SuspendLayout();
         RevisionsSplitContainer.SuspendLayout();
 
-        var commitInfoPosition = AppSettings.CommitInfoPosition;
+        CommitInfoPosition commitInfoPosition = AppSettings.CommitInfoPosition;
         if (commitInfoPosition == CommitInfoPosition.BelowList)
         {
             CommitInfoTabControl.SelectedIndexChanged -= CommitInfoTabControl_SelectedIndexChanged;
@@ -3276,28 +3275,27 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         else
         {
             // enough to fit CommitInfoHeader in most cases, when the width is (avatar + commit hash)
-            var width = DpiUtil.Scale(490) + SystemInformation.VerticalScrollBarWidth;
+            int width = DpiUtil.Scale(490) + SystemInformation.VerticalScrollBarWidth;
             CommitInfoTabControl.SelectedIndexChanged -= CommitInfoTabControl_SelectedIndexChanged;
             CommitInfoTabControl.RemoveIfExists(CommitInfoTabPage);
             CommitInfoTabControl.SelectedIndexChanged += CommitInfoTabControl_SelectedIndexChanged;
 
-            if (commitInfoPosition == CommitInfoPosition.RightwardFromList)
+            switch (commitInfoPosition)
             {
-                RevisionsSplitContainer.FixedPanel = FixedPanel.Panel2;
-                RevisionsSplitContainer.SplitterDistance = Math.Max(0, RevisionsSplitContainer.Width - width);
-                RevisionInfo.Parent = RevisionsSplitContainer.Panel2;
-                RevisionGridContainer.Parent = RevisionsSplitContainer.Panel1;
-            }
-            else if (commitInfoPosition == CommitInfoPosition.LeftwardFromList)
-            {
-                RevisionsSplitContainer.FixedPanel = FixedPanel.Panel1;
-                RevisionsSplitContainer.SplitterDistance = width;
-                RevisionInfo.Parent = RevisionsSplitContainer.Panel1;
-                RevisionGridContainer.Parent = RevisionsSplitContainer.Panel2;
-            }
-            else
-            {
-                throw new NotSupportedException();
+                case CommitInfoPosition.RightwardFromList:
+                    RevisionsSplitContainer.FixedPanel = FixedPanel.Panel2;
+                    RevisionsSplitContainer.SplitterDistance = Math.Max(0, RevisionsSplitContainer.Width - width);
+                    RevisionInfo.Parent = RevisionsSplitContainer.Panel2;
+                    RevisionGridContainer.Parent = RevisionsSplitContainer.Panel1;
+                    break;
+                case CommitInfoPosition.LeftwardFromList:
+                    RevisionsSplitContainer.FixedPanel = FixedPanel.Panel1;
+                    RevisionsSplitContainer.SplitterDistance = width;
+                    RevisionInfo.Parent = RevisionsSplitContainer.Panel1;
+                    RevisionGridContainer.Parent = RevisionsSplitContainer.Panel2;
+                    break;
+                default:
+                    throw new NotSupportedException();
             }
 
             RevisionsSplitContainer.Panel2Collapsed = false;

@@ -31,7 +31,7 @@ public sealed class InitialsAvatarGeneratorTests
     [InlineData(null, null, "?")]
     public void GetInitialsAndHashCode_return_initials_of_a_user(string? email, string? name, string expected)
     {
-        var (initials, _) = new InitialsAvatarProvider().GetInitialsAndColorIndex(email!, name);
+        (string initials, _) = new InitialsAvatarProvider().GetInitialsAndColorIndex(email!, name);
 
         initials.Should().Be(expected);
     }

@@ -12,13 +12,13 @@ internal sealed class BranchPathNode(Tree tree, string fullPath) : BasePathNode(
 
     public void DeleteAll()
     {
-        var branches = Nodes.DepthEnumerator<LocalBranchNode>().Select(branch => branch.FullPath);
+        IEnumerable<string> branches = Nodes.DepthEnumerator<LocalBranchNode>().Select(branch => branch.FullPath);
         UiCommands.StartDeleteBranchDialog(ParentWindow(), branches);
     }
 
     public void CreateBranch()
     {
-        var newBranchNamePrefix = FullPath + PathSeparator;
+        string newBranchNamePrefix = FullPath + PathSeparator;
         UiCommands.StartCreateBranchDialog(ParentWindow(), default, newBranchNamePrefix);
     }
 }

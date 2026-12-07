@@ -31,7 +31,7 @@ public class FormGoToCommitTests : IDisposable
             _referenceRepository.Module);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         DisposeTest();
     }
@@ -66,7 +66,7 @@ public class FormGoToCommitTests : IDisposable
         form.Controls.Find(_tabStops[0], true).Single().Focus();
 
         List<string> focused = [];
-        for (var step = 0; step < _tabStops.Length; ++step)
+        for (int step = 0; step < _tabStops.Length; ++step)
         {
             form.SelectNextControl(form.ActiveControl, forward, true, true, true);
             focused.Add(form.ActiveControl?.Name ?? "<none>");

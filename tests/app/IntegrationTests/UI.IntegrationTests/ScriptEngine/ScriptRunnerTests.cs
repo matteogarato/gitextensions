@@ -42,7 +42,7 @@ public class ScriptRunnerTests : IDisposable
         ScriptsManager scriptsManager = new();
         scriptsManager.GetScripts();
 
-        var serviceContainer = GlobalServiceContainer.CreateDefaultMockServiceContainer();
+        ServiceContainer serviceContainer = GlobalServiceContainer.CreateDefaultMockServiceContainer();
         serviceContainer.RemoveService<IScriptsManager>();
         serviceContainer.RemoveService<IScriptsRunner>();
         serviceContainer.AddService<IScriptsManager>(scriptsManager);
@@ -70,7 +70,7 @@ public class ScriptRunnerTests : IDisposable
         }
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         DisposeTest();
     }
@@ -87,7 +87,7 @@ public class ScriptRunnerTests : IDisposable
     {
         _exampleScript.Command = command;
 
-        var result = ScriptsManager.ScriptRunner.RunScript(_exampleScript, _mockForm, _mockForm.UiCommands,
+        bool result = ScriptsManager.ScriptRunner.RunScript(_exampleScript, _mockForm, _mockForm.UiCommands,
             ScriptOptionsProviderBase.Default);
 
         result.Should().BeFalse();
@@ -99,7 +99,7 @@ public class ScriptRunnerTests : IDisposable
         _exampleScript.Command = "{git}";
         _exampleScript.Arguments = "";
 
-        var result = ScriptsManager.ScriptRunner.RunScript(_exampleScript, _mockForm, _mockForm.UiCommands,
+        bool result = ScriptsManager.ScriptRunner.RunScript(_exampleScript, _mockForm, _mockForm.UiCommands,
             ScriptOptionsProviderBase.Default);
 
         result.Should().BeTrue();
@@ -111,7 +111,7 @@ public class ScriptRunnerTests : IDisposable
         _exampleScript.Command = "{git}";
         _exampleScript.Arguments = "--version";
 
-        var result = ScriptsManager.ScriptRunner.RunScript(_exampleScript, _mockForm, _mockForm.UiCommands,
+        bool result = ScriptsManager.ScriptRunner.RunScript(_exampleScript, _mockForm, _mockForm.UiCommands,
             ScriptOptionsProviderBase.Default);
 
         result.Should().BeTrue();
@@ -126,7 +126,7 @@ public class ScriptRunnerTests : IDisposable
         GitRevision revision = new(ObjectId.IndexId);
         _module.GetRevision(shortFormat: true, loadRefs: true).Returns(x => revision);
 
-        var result = ScriptsManager.ScriptRunner.RunScript(_exampleScript, _mockForm, _mockForm.UiCommands,
+        bool result = ScriptsManager.ScriptRunner.RunScript(_exampleScript, _mockForm, _mockForm.UiCommands,
             ScriptOptionsProviderBase.Default);
 
         result.Should().BeTrue();
@@ -140,7 +140,7 @@ public class ScriptRunnerTests : IDisposable
 
         _module.GetCurrentCheckout().Returns(default(ObjectId));
 
-        var ex =
+        ExceptionAssertions<UserExternalOperationException> ex =
             ((Action)(() => ExecuteRunScript(_exampleScript, _mockForm, _commands, ScriptOptionsProviderBase.Default)))
             .Should()
             .Throw<UserExternalOperationException>();
@@ -160,7 +160,7 @@ public class ScriptRunnerTests : IDisposable
 
         _mockForm.UiCommands.BrowseRepo = null;
 
-        var ex =
+        ExceptionAssertions<UserExternalOperationException> ex =
             ((Action)(() =>
                 ExecuteRunScript(_exampleScript, _mockForm, _mockForm.UiCommands, ScriptOptionsProviderBase.Default)))
             .Should()
@@ -190,7 +190,7 @@ public class ScriptRunnerTests : IDisposable
             formBrowse.RevisionGridControl.GetSelectedRevisions().Count.Should().Be(0);
             formBrowse.RevisionGridControl.LatestSelectedRevision.Should().BeNull();
 
-            var ex =
+            ExceptionAssertions<UserExternalOperationException> ex =
                 ((Action)(() => ExecuteRunScript(_exampleScript, formBrowse, formBrowse.UiCommands,
                     ScriptOptionsProviderBase.Default))).Should()
                 .Throw<UserExternalOperationException>();
@@ -218,7 +218,7 @@ public class ScriptRunnerTests : IDisposable
             formBrowse.RevisionGridControl.GetSelectedRevisions().Count.Should().Be(1);
 
             string? errorMessage = null;
-            var result = ExecuteRunScript(_exampleScript, formBrowse, formBrowse.UiCommands,
+            bool result = ExecuteRunScript(_exampleScript, formBrowse, formBrowse.UiCommands,
                 ScriptOptionsProviderBase.Default);
 
             errorMessage.Should().BeNull();
@@ -231,7 +231,7 @@ public class ScriptRunnerTests : IDisposable
     {
         try
         {
-            var result = (bool)_miRunScript!.Invoke(null,
+            bool result = (bool)_miRunScript!.Invoke(null,
             [
                 script,
                 owner,
@@ -256,6 +256,6 @@ public class ScriptRunnerTests : IDisposable
     private class MockForm(IGitUiCommands commands) : IWin32Window, IGitModuleForm
     {
         public IGitUiCommands UiCommands { get; } = commands;
-        IntPtr IWin32Window.Handle { get; }
+        public IntPtr Handle { get; }
     }
 }

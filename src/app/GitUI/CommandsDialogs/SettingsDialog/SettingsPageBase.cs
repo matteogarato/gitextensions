@@ -140,7 +140,7 @@ public abstract partial class SettingsPageBase : TranslatedControl, ISettingsPag
     public static T Create<[MeansImplicitUse] T>(ISettingsPageHost pageHost, IServiceProvider serviceProvider)
         where T : SettingsPageBase
     {
-        var result = (T?)Activator.CreateInstance(typeof(T), serviceProvider);
+        T? result = (T?)Activator.CreateInstance(typeof(T), serviceProvider);
         Validates.NotNull(result);
 
         result.AdjustForDpiScaling();
@@ -153,7 +153,7 @@ public abstract partial class SettingsPageBase : TranslatedControl, ISettingsPag
 
     protected virtual void SettingsToPage()
     {
-        foreach (var cb in _controlBindings)
+        foreach (ISettingControlBinding cb in _controlBindings)
         {
             cb.LoadSetting(GetCurrentSettings());
         }
@@ -161,7 +161,7 @@ public abstract partial class SettingsPageBase : TranslatedControl, ISettingsPag
 
     protected virtual void PageToSettings()
     {
-        foreach (var cb in _controlBindings)
+        foreach (ISettingControlBinding cb in _controlBindings)
         {
             cb.SaveSetting(GetCurrentSettings());
         }
@@ -193,7 +193,7 @@ public abstract partial class SettingsPageBase : TranslatedControl, ISettingsPag
 
         while (queue.Count != 0)
         {
-            var next = queue.Dequeue();
+            Control next = queue.Dequeue();
 
             if (!next.Visible || next is NumericUpDown)
             {

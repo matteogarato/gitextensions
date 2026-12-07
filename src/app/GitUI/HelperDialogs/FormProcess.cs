@@ -3,7 +3,6 @@ using GitCommands.Git;
 using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitUI.ConsoleEmulation;
 using GitUI.ConsoleEmulation.PlainText;
@@ -32,7 +31,7 @@ public partial class FormProcess : FormStatus
 
         if (process is null)
         {
-            var wslDistro = AppSettings.WslGitEnabled ? PathUtil.GetWslDistro(workingDirectory) : "";
+            string wslDistro = AppSettings.WslGitEnabled ? PathUtil.GetWslDistro(workingDirectory) : "";
             if (!string.IsNullOrEmpty(wslDistro))
             {
                 process = AppSettings.WslCommand;
@@ -51,7 +50,7 @@ public partial class FormProcess : FormStatus
         ProcessString = process ?? AppSettings.GitCommand;
         ProcessArguments = arguments;
 
-        var displayPath = PathUtil.GetDisplayPath(WorkingDirectory);
+        string displayPath = PathUtil.GetDisplayPath(WorkingDirectory);
         if (!string.IsNullOrWhiteSpace(displayPath))
         {
             Text += $" ({displayPath})";
@@ -217,7 +216,7 @@ public partial class FormProcess : FormStatus
         else
         {
             const string ansiSuffix = "\u001B[K";
-            var line = e.Text.Replace(ansiSuffix, "");
+            string line = e.Text.Replace(ansiSuffix, "");
 
             // To the internal log (which can be then retrieved as full text from this form)
             OutputLog.Append(line);

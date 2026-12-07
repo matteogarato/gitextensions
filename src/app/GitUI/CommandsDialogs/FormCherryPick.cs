@@ -118,9 +118,9 @@ public partial class FormCherryPick : GitExtensionsDialog
 
             if (_isMerge && Revision is not null)
             {
-                var parents = Module.GetParentRevisions(Revision.ObjectId);
+                IReadOnlyList<GitRevision> parents = Module.GetParentRevisions(Revision.ObjectId);
 
-                for (var i = 0; i < parents.Count; i++)
+                for (int i = 0; i < parents.Count; i++)
                 {
                     lvParentsList.Items.Add(new ListViewItem((i + 1).ToString())
                     {
@@ -132,7 +132,7 @@ public partial class FormCherryPick : GitExtensionsDialog
                 }
 
                 lvParentsList.TopItem!.Selected = true;
-                var size = MinimumSize;
+                Size size = MinimumSize;
                 size.Height += DpiUtil.Scale(_parentsListItemHeight * parents.Count);
                 Size = size;
                 MinimumSize = size;
@@ -152,7 +152,7 @@ public partial class FormCherryPick : GitExtensionsDialog
     private void btnPick_Click(object sender, EventArgs e)
     {
         ArgumentBuilder args = [];
-        var canExecute = true;
+        bool canExecute = true;
 
         if (_isMerge)
         {
@@ -175,7 +175,7 @@ public partial class FormCherryPick : GitExtensionsDialog
 
         if (canExecute && Revision is not null)
         {
-            var command = Commands.CherryPick(Revision.ObjectId, cbxAutoCommit.Checked, args.ToString());
+            ArgumentString command = Commands.CherryPick(Revision.ObjectId, cbxAutoCommit.Checked, args.ToString());
 
             // Don't verify whether the command is successful.
             // If it fails, likely there is a conflict that needs to be resolved.

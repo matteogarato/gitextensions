@@ -38,7 +38,7 @@ public class GitHubActionsAdapterTests : IDisposable
         _target.Initialize(Substitute.For<IBuildServerWatcher>(), settings, () => { });
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _target.Dispose();
         _apiClient.Dispose();
@@ -71,7 +71,7 @@ public class GitHubActionsAdapterTests : IDisposable
     [Fact]
     public void Initialize_should_not_create_client_when_owner_is_missing()
     {
-        var freshFactory = Substitute.For<IGitHubActionsApiClientFactory>();
+        IGitHubActionsApiClientFactory freshFactory = Substitute.For<IGitHubActionsApiClientFactory>();
         GitHubActionsAdapter adapter = new(freshFactory);
 
         MemorySettings settings = new();
@@ -94,7 +94,7 @@ public class GitHubActionsAdapterTests : IDisposable
         _apiClient.GetWorkflowRunsAsync(false, Arg.Any<DateTime?>(), 1, Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(emptyResponse);
 
-        var result = ProcessGetFinishedBuildsRequest();
+        List<BuildInfo> result = ProcessGetFinishedBuildsRequest();
 
         result.Should().BeEmpty();
         _apiClient.Received(1).GetWorkflowRunsAsync(false, Arg.Any<DateTime?>(), Arg.Any<int>(), Arg.Any<int>(),
@@ -104,7 +104,7 @@ public class GitHubActionsAdapterTests : IDisposable
     [Fact]
     public void GetFinishedBuildsSince_should_return_single_build()
     {
-        var now = DateTime.UtcNow;
+        DateTime now = DateTime.UtcNow;
         GitHubActionsWorkflowRunsResponse response = new()
         {
             TotalCount = 1,
@@ -130,7 +130,7 @@ public class GitHubActionsAdapterTests : IDisposable
         _apiClient.GetWorkflowRunsAsync(false, Arg.Any<DateTime?>(), 1, Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(response);
 
-        var result = ProcessGetFinishedBuildsRequest();
+        List<BuildInfo> result = ProcessGetFinishedBuildsRequest();
 
         result.Should().HaveCount(1);
         result[0].Status.Should().Be(BuildStatus.Success);
@@ -140,7 +140,7 @@ public class GitHubActionsAdapterTests : IDisposable
     [Fact]
     public void GetRunningBuilds_should_return_in_progress_builds()
     {
-        var now = DateTime.UtcNow;
+        DateTime now = DateTime.UtcNow;
         GitHubActionsWorkflowRunsResponse response = new()
         {
             TotalCount = 1,
@@ -166,7 +166,7 @@ public class GitHubActionsAdapterTests : IDisposable
         _apiClient.GetWorkflowRunsAsync(true, Arg.Any<DateTime?>(), 1, Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(response);
 
-        var result = ProcessGetRunningBuildsRequest();
+        List<BuildInfo> result = ProcessGetRunningBuildsRequest();
 
         result.Should().HaveCount(1);
         result[0].Status.Should().Be(BuildStatus.InProgress);
@@ -175,7 +175,7 @@ public class GitHubActionsAdapterTests : IDisposable
     [Fact]
     public void GetFinishedBuildsSince_should_not_emit_duplicates_for_same_sha()
     {
-        var now = DateTime.UtcNow;
+        DateTime now = DateTime.UtcNow;
         GitHubActionsWorkflowRun run = new()
         {
             Id = 3,
@@ -196,8 +196,8 @@ public class GitHubActionsAdapterTests : IDisposable
         _apiClient.GetWorkflowRunsAsync(false, Arg.Any<DateTime?>(), 1, Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(response);
 
-        var firstResult = ProcessGetFinishedBuildsRequest();
-        var secondResult = ProcessGetFinishedBuildsRequest();
+        List<BuildInfo> firstResult = ProcessGetFinishedBuildsRequest();
+        List<BuildInfo> secondResult = ProcessGetFinishedBuildsRequest();
 
         firstResult.Should().HaveCount(1);
         secondResult.Should().BeEmpty("duplicate SHA should be filtered out");
@@ -206,7 +206,7 @@ public class GitHubActionsAdapterTests : IDisposable
     [Fact]
     public void GetFinishedBuildsSince_should_update_when_sha_has_newer_timestamp()
     {
-        var now = DateTime.UtcNow;
+        DateTime now = DateTime.UtcNow;
         GitHubActionsWorkflowRun firstRun = new()
         {
             Id = 4,
@@ -227,7 +227,7 @@ public class GitHubActionsAdapterTests : IDisposable
         _apiClient.GetWorkflowRunsAsync(false, Arg.Any<DateTime?>(), 1, Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(firstResponse);
 
-        var firstResult = ProcessGetFinishedBuildsRequest();
+        List<BuildInfo> firstResult = ProcessGetFinishedBuildsRequest();
         firstResult.Should().HaveCount(1);
         firstResult[0].Status.Should().Be(BuildStatus.Failure);
 
@@ -251,7 +251,7 @@ public class GitHubActionsAdapterTests : IDisposable
         _apiClient.GetWorkflowRunsAsync(false, Arg.Any<DateTime?>(), 1, Arg.Any<int>(), Arg.Any<CancellationToken>())
             .Returns(updatedResponse);
 
-        var secondResult = ProcessGetFinishedBuildsRequest();
+        List<BuildInfo> secondResult = ProcessGetFinishedBuildsRequest();
         secondResult.Should().HaveCount(1, "updated timestamp should allow re-emission");
         secondResult[0].Status.Should().Be(BuildStatus.Success);
     }
@@ -262,8 +262,8 @@ public class GitHubActionsAdapterTests : IDisposable
         List<BuildInfo> result = [];
         Exception? observableException = null;
 
-        var observable = _target.GetFinishedBuildsSince(_scheduler);
-        using var subscription = observable.Subscribe(
+        IObservable<BuildInfo> observable = _target.GetFinishedBuildsSince(_scheduler);
+        using IDisposable subscription = observable.Subscribe(
             e => result.Add(e),
             ex =>
             {
@@ -284,8 +284,8 @@ public class GitHubActionsAdapterTests : IDisposable
         List<BuildInfo> result = [];
         Exception? observableException = null;
 
-        var observable = _target.GetRunningBuilds(_scheduler);
-        using var subscription = observable.Subscribe(
+        IObservable<BuildInfo> observable = _target.GetRunningBuilds(_scheduler);
+        using IDisposable subscription = observable.Subscribe(
             e => result.Add(e),
             ex =>
             {

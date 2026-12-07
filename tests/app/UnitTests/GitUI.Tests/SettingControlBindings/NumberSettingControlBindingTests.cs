@@ -16,8 +16,8 @@ public sealed class NumberSettingControlBindingTests
         NumberSetting<int> setting = new(_settingName, _defaultValue);
         using TextBox textBox = new();
         setting.CustomControl = textBox;
-        var binding = SettingControlBindingsProvider.CreateControlBinding(setting);
-        var settingsSource = Substitute.For<SettingsSource>();
+        ISettingControlBinding binding = SettingControlBindingsProvider.CreateControlBinding(setting);
+        SettingsSource settingsSource = Substitute.For<SettingsSource>();
 
         textBox.Text = string.Empty;
         binding.SaveSetting(settingsSource);
@@ -32,8 +32,8 @@ public sealed class NumberSettingControlBindingTests
         NumberSetting<int> setting = new(_settingName, _defaultValue);
         using TextBox textBox = new();
         setting.CustomControl = textBox;
-        var binding = SettingControlBindingsProvider.CreateControlBinding(setting);
-        var settingsSource = Substitute.For<SettingsSource>();
+        ISettingControlBinding binding = SettingControlBindingsProvider.CreateControlBinding(setting);
+        SettingsSource settingsSource = Substitute.For<SettingsSource>();
         settingsSource.SettingLevel.Returns(SettingLevel.Effective);
         settingsSource.GetValue(_settingName).Returns((string?)null);
 
@@ -52,8 +52,8 @@ public sealed class NumberSettingControlBindingTests
         NumberSetting<int> setting = new(_settingName, _defaultValue);
         using TextBox textBox = new();
         setting.CustomControl = textBox;
-        var binding = SettingControlBindingsProvider.CreateControlBinding(setting);
-        var settingsSource = Substitute.For<SettingsSource>();
+        ISettingControlBinding binding = SettingControlBindingsProvider.CreateControlBinding(setting);
+        SettingsSource settingsSource = Substitute.For<SettingsSource>();
         settingsSource.SettingLevel.Returns(settingLevel);
         settingsSource.GetValue(_settingName).Returns((string?)null);
 
@@ -69,8 +69,8 @@ public sealed class NumberSettingControlBindingTests
         NumberSetting<int> setting = new(_settingName, _defaultValue);
         using TextBox textBox = new();
         setting.CustomControl = textBox;
-        var binding = SettingControlBindingsProvider.CreateControlBinding(setting);
-        var settingsSource = Substitute.For<SettingsSource>();
+        ISettingControlBinding binding = SettingControlBindingsProvider.CreateControlBinding(setting);
+        SettingsSource settingsSource = Substitute.For<SettingsSource>();
         settingsSource.SettingLevel.Returns(SettingLevel.Effective);
         settingsSource.GetValue(_settingName).Returns((string?)null);
 
@@ -90,8 +90,8 @@ public sealed class NumberSettingControlBindingTests
         NumberSetting<int> setting = new(_settingName, _defaultValue);
         using TextBox textBox = new();
         setting.CustomControl = textBox;
-        var binding = SettingControlBindingsProvider.CreateControlBinding(setting);
-        var settingsSource = Substitute.For<SettingsSource>();
+        ISettingControlBinding binding = SettingControlBindingsProvider.CreateControlBinding(setting);
+        SettingsSource settingsSource = Substitute.For<SettingsSource>();
         settingsSource.SettingLevel.Returns(SettingLevel.Effective);
         settingsSource.GetValue(_settingName).Returns(storedValue.ToString());
 
@@ -110,8 +110,8 @@ public sealed class NumberSettingControlBindingTests
         NumberSetting<int> setting = new(_settingName, _defaultValue);
         using TextBox textBox = new();
         setting.CustomControl = textBox;
-        var binding = SettingControlBindingsProvider.CreateControlBinding(setting);
-        var settingsSource = Substitute.For<SettingsSource>();
+        ISettingControlBinding binding = SettingControlBindingsProvider.CreateControlBinding(setting);
+        SettingsSource settingsSource = Substitute.For<SettingsSource>();
 
         textBox.Text = value.ToString();
         binding.SaveSetting(settingsSource);
@@ -145,8 +145,8 @@ public sealed class NumberSettingControlBindingTests
         NumberSetting<int> setting = new(_settingName, _defaultValue);
         using TextBox textBox = new();
         setting.CustomControl = textBox;
-        var binding = SettingControlBindingsProvider.CreateControlBinding(setting);
-        var settingsSource = Substitute.For<SettingsSource>();
+        ISettingControlBinding binding = SettingControlBindingsProvider.CreateControlBinding(setting);
+        SettingsSource settingsSource = Substitute.For<SettingsSource>();
 
         textBox.Text = invalidText;
         binding.SaveSetting(settingsSource);
@@ -182,8 +182,8 @@ public sealed class NumberSettingControlBindingTests
         NumberSetting<int> setting = new(_settingName, _defaultValue);
         using TextBox textBox = new() { BackColor = Color.Red, ForeColor = Color.WhiteSmoke };
         setting.CustomControl = textBox;
-        var binding = SettingControlBindingsProvider.CreateControlBinding(setting);
-        var settingsSource = Substitute.For<SettingsSource>();
+        ISettingControlBinding binding = SettingControlBindingsProvider.CreateControlBinding(setting);
+        SettingsSource settingsSource = Substitute.For<SettingsSource>();
         settingsSource.SettingLevel.Returns(settingLevel);
         settingsSource.GetValue(_settingName).Returns(_defaultValue.ToString());
 
@@ -203,8 +203,8 @@ public sealed class NumberSettingControlBindingTests
         NumberSetting<int> setting = new(_settingName, _defaultValue);
         using TextBox textBox = new();
         setting.CustomControl = textBox;
-        var binding = SettingControlBindingsProvider.CreateControlBinding(setting);
-        var settingsSource = Substitute.For<SettingsSource>();
+        ISettingControlBinding binding = SettingControlBindingsProvider.CreateControlBinding(setting);
+        SettingsSource settingsSource = Substitute.For<SettingsSource>();
         settingsSource.SettingLevel.Returns(settingLevel);
 
         textBox.Text = _defaultValue.ToString();
@@ -220,8 +220,8 @@ public sealed class NumberSettingControlBindingTests
         NumberSetting<int> setting = new(_settingName, _defaultValue);
         using NumericUpDown numericUpDown = new() { Minimum = 0, Maximum = int.MaxValue };
         setting.CustomControl = numericUpDown;
-        var binding = SettingControlBindingsProvider.CreateControlBinding(setting);
-        var settingsSource = Substitute.For<SettingsSource>();
+        ISettingControlBinding binding = SettingControlBindingsProvider.CreateControlBinding(setting);
+        SettingsSource settingsSource = Substitute.For<SettingsSource>();
         settingsSource.SettingLevel.Returns(SettingLevel.Effective);
         settingsSource.GetValue(_settingName).Returns((string?)null);
 
@@ -241,8 +241,8 @@ public sealed class NumberSettingControlBindingTests
         NumberSetting<int> setting = new(_settingName, _defaultValue);
         using NumericUpDown numericUpDown = new() { Minimum = 0, Maximum = int.MaxValue };
         setting.CustomControl = numericUpDown;
-        var binding = SettingControlBindingsProvider.CreateControlBinding(setting);
-        var settingsSource = Substitute.For<SettingsSource>();
+        ISettingControlBinding binding = SettingControlBindingsProvider.CreateControlBinding(setting);
+        SettingsSource settingsSource = Substitute.For<SettingsSource>();
         settingsSource.SettingLevel.Returns(settingLevel);
         settingsSource.GetValue(_settingName).Returns((string?)null);
 
@@ -262,8 +262,8 @@ public sealed class NumberSettingControlBindingTests
         NumberSetting<int> setting = new(_settingName, _defaultValue);
         using NumericUpDown numericUpDown = new() { Minimum = 0, Maximum = int.MaxValue };
         setting.CustomControl = numericUpDown;
-        var binding = SettingControlBindingsProvider.CreateControlBinding(setting);
-        var settingsSource = Substitute.For<SettingsSource>();
+        ISettingControlBinding binding = SettingControlBindingsProvider.CreateControlBinding(setting);
+        SettingsSource settingsSource = Substitute.For<SettingsSource>();
         settingsSource.SettingLevel.Returns(settingLevel);
         settingsSource.GetValue(_settingName).Returns(storedValue.ToString());
 
@@ -278,8 +278,8 @@ public sealed class NumberSettingControlBindingTests
         NumberSetting<int> setting = new(_settingName, _defaultValue);
         using NumericUpDown numericUpDown = new() { Minimum = 0, Maximum = int.MaxValue };
         setting.CustomControl = numericUpDown;
-        var binding = SettingControlBindingsProvider.CreateControlBinding(setting);
-        var settingsSource = Substitute.For<SettingsSource>();
+        ISettingControlBinding binding = SettingControlBindingsProvider.CreateControlBinding(setting);
+        SettingsSource settingsSource = Substitute.For<SettingsSource>();
 
         numericUpDown.ResetText();
         binding.SaveSetting(settingsSource);
@@ -294,8 +294,8 @@ public sealed class NumberSettingControlBindingTests
         NumberSetting<int> setting = new(_settingName, _defaultValue);
         using NumericUpDown numericUpDown = new() { Minimum = 0, Maximum = int.MaxValue };
         setting.CustomControl = numericUpDown;
-        var binding = SettingControlBindingsProvider.CreateControlBinding(setting);
-        var settingsSource = Substitute.For<SettingsSource>();
+        ISettingControlBinding binding = SettingControlBindingsProvider.CreateControlBinding(setting);
+        SettingsSource settingsSource = Substitute.For<SettingsSource>();
         settingsSource.SettingLevel.Returns(SettingLevel.Effective);
         settingsSource.GetValue(_settingName).Returns((string?)null);
 
@@ -315,11 +315,11 @@ public sealed class NumberSettingControlBindingTests
         NumberSetting<int> setting = new(_settingName, _defaultValue);
         using NumericUpDown numericUpDown = new() { Minimum = 0, Maximum = int.MaxValue };
         setting.CustomControl = numericUpDown;
-        var binding = SettingControlBindingsProvider.CreateControlBinding(setting);
-        var settingsSource = Substitute.For<SettingsSource>();
+        ISettingControlBinding binding = SettingControlBindingsProvider.CreateControlBinding(setting);
+        SettingsSource settingsSource = Substitute.For<SettingsSource>();
         settingsSource.SettingLevel.Returns(SettingLevel.Effective);
         // Store a different value so the effective-level comparison does not skip the write.
-        var storedValue = value == _defaultValue ? _defaultValue + 1 : _defaultValue;
+        int storedValue = value == _defaultValue ? _defaultValue + 1 : _defaultValue;
         settingsSource.GetValue(_settingName).Returns(storedValue.ToString());
 
         numericUpDown.Value = value;
@@ -338,8 +338,8 @@ public sealed class NumberSettingControlBindingTests
         NumberSetting<int> setting = new(_settingName, _defaultValue);
         using NumericUpDown numericUpDown = new() { Minimum = 0, Maximum = int.MaxValue };
         setting.CustomControl = numericUpDown;
-        var binding = SettingControlBindingsProvider.CreateControlBinding(setting);
-        var settingsSource = Substitute.For<SettingsSource>();
+        ISettingControlBinding binding = SettingControlBindingsProvider.CreateControlBinding(setting);
+        SettingsSource settingsSource = Substitute.For<SettingsSource>();
         settingsSource.SettingLevel.Returns(settingLevel);
         settingsSource.GetValue(_settingName).Returns((string?)null);
 

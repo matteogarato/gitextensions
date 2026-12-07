@@ -70,8 +70,8 @@ public class MultiSelectTreeView : NativeTreeView
             }
             else
             {
-                var alreadyFocused = FocusedNode == value;
-                var alreadySelected = _selectedNodes.Count == 1 && _selectedNodes.First() == value;
+                bool alreadyFocused = FocusedNode == value;
+                bool alreadySelected = _selectedNodes.Count == 1 && _selectedNodes.First() == value;
                 if (alreadyFocused && alreadySelected)
                 {
                     return;
@@ -112,7 +112,7 @@ public class MultiSelectTreeView : NativeTreeView
 
     public void SetSelectedNodes(HashSet<TreeNode> selectedNodes, TreeNode? focusedNode)
     {
-        var focusedNodeUnchanged = FocusedNode == focusedNode;
+        bool focusedNodeUnchanged = FocusedNode == focusedNode;
         if (_selectedNodes.SequenceEqual(selectedNodes) && focusedNodeUnchanged)
         {
             return;
@@ -194,7 +194,7 @@ public class MultiSelectTreeView : NativeTreeView
 
     protected override void OnMouseDown(MouseEventArgs e)
     {
-        var modifierKeys = ModifierKeys;
+        Keys modifierKeys = ModifierKeys;
 
         if (e.Button != MouseButtons.Left
 
@@ -261,7 +261,7 @@ public class MultiSelectTreeView : NativeTreeView
                 return;
             }
 
-            var modifierKeys = ModifierKeys;
+            Keys modifierKeys = ModifierKeys;
             if (e.Button == MouseButtons.Left
                 && modifierKeys == Keys.None
                 && HitTest(e.Location).Node is { } newFocusedNode
@@ -306,14 +306,14 @@ public class MultiSelectTreeView : NativeTreeView
     private bool ShallHandleRootIconClick(int x, TreeNode newFocusedNode, Keys modifierKeys)
     {
         Validates.NotNull(ImageList);
-        var spacing = DpiUtil.Scale(8);
+        int spacing = DpiUtil.Scale(8);
         return modifierKeys == Keys.None && !ShowRootLines && newFocusedNode.Parent is null &&
                x <= spacing + ImageList.ImageSize.Width;
     }
 
     private void UpdateSelection(TreeNode newFocusedNode, bool replace, bool addRange)
     {
-        var changed = false;
+        bool changed = false;
 
         if (replace)
         {
@@ -336,9 +336,9 @@ public class MultiSelectTreeView : NativeTreeView
         {
             changed = true;
             _multiselectionStartNode ??= newFocusedNode;
-            var lastNode = _multiselectionStartNode;
-            var foundFirstNode = false;
-            foreach (var node in this.Items())
+            TreeNode lastNode = _multiselectionStartNode;
+            bool foundFirstNode = false;
+            foreach (TreeNode node in this.Items())
             {
                 if (!foundFirstNode)
                 {

@@ -16,7 +16,7 @@ public class FormRebaseTests : IDisposable
             _referenceRepository.Module);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         DisposeTest();
     }
@@ -32,7 +32,7 @@ public class FormRebaseTests : IDisposable
         RunFormTest(
             form =>
             {
-                var accessor = form.GetTestAccessor();
+                FormRebase.TestAccessor accessor = form.GetTestAccessor();
 
                 accessor.ChkInteractive.Checked = true;
 
@@ -47,7 +47,7 @@ public class FormRebaseTests : IDisposable
         RunFormTest(
             form =>
             {
-                var accessor = form.GetTestAccessor();
+                FormRebase.TestAccessor accessor = form.GetTestAccessor();
                 accessor.ChkInteractive.Checked = true;
 
                 accessor.ChkInteractive.Checked = false;
@@ -63,7 +63,7 @@ public class FormRebaseTests : IDisposable
         RunFormTest(
             form =>
             {
-                var accessor = form.GetTestAccessor();
+                FormRebase.TestAccessor accessor = form.GetTestAccessor();
 
                 accessor.ChkIgnoreDate.Checked = true;
 
@@ -81,7 +81,7 @@ public class FormRebaseTests : IDisposable
         RunFormTest(
             form =>
             {
-                var accessor = form.GetTestAccessor();
+                FormRebase.TestAccessor accessor = form.GetTestAccessor();
                 accessor.ChkInteractive.Checked = true;
                 accessor.ChkIgnoreDate.Checked = true;
 
@@ -101,7 +101,7 @@ public class FormRebaseTests : IDisposable
         RunFormTest(
             form =>
             {
-                var accessor = form.GetTestAccessor();
+                FormRebase.TestAccessor accessor = form.GetTestAccessor();
                 accessor.ChkIgnoreDate.Checked = true;
 
                 accessor.ChkIgnoreDate.Checked = false;
@@ -120,7 +120,7 @@ public class FormRebaseTests : IDisposable
         RunFormTest(
             form =>
             {
-                var accessor = form.GetTestAccessor();
+                FormRebase.TestAccessor accessor = form.GetTestAccessor();
 
                 accessor.ChkCommitterDateIsAuthorDate.Checked = true;
 
@@ -138,7 +138,7 @@ public class FormRebaseTests : IDisposable
         RunFormTest(
             form =>
             {
-                var accessor = form.GetTestAccessor();
+                FormRebase.TestAccessor accessor = form.GetTestAccessor();
                 accessor.ChkInteractive.Checked = true;
                 accessor.ChkCommitterDateIsAuthorDate.Checked = true;
 
@@ -158,7 +158,7 @@ public class FormRebaseTests : IDisposable
         RunFormTest(
             form =>
             {
-                var accessor = form.GetTestAccessor();
+                FormRebase.TestAccessor accessor = form.GetTestAccessor();
                 accessor.ChkCommitterDateIsAuthorDate.Checked = true;
 
                 accessor.ChkCommitterDateIsAuthorDate.Checked = false;

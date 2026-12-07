@@ -5,7 +5,7 @@ namespace ResourceManager;
 /// <summary>Provides translation capabilities.</summary>
 public class Translate : ITranslate
 {
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         GC.SuppressFinalize(this);
     }

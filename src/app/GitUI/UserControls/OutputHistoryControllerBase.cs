@@ -23,7 +23,7 @@ internal abstract class OutputHistoryControllerBase : IDisposable
         Update(this, EventArgs.Empty);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         OutputHistoryProvider.HistoryChanged -= Update;
     }
@@ -32,7 +32,7 @@ internal abstract class OutputHistoryControllerBase : IDisposable
 
     private void Update(object? sender, EventArgs args)
     {
-        var history = OutputHistoryProvider.History;
+        string history = OutputHistoryProvider.History;
         TextBox.InvokeAndForget(() =>
         {
             TextBox.Text = history;
@@ -43,7 +43,7 @@ internal abstract class OutputHistoryControllerBase : IDisposable
 
     private void CopyToClipboard(object? sender, EventArgs args)
     {
-        var text = TextBox.SelectedText;
+        string text = TextBox.SelectedText;
         if (string.IsNullOrEmpty(text))
         {
             text = TextBox.Text;

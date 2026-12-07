@@ -78,11 +78,11 @@ public static class PuttyHelpers
         if (!IsPageantRunning())
         {
             // NOTE we leave the process to dangle here
-            var process = pageantExecutable.Start();
+            IProcess process = pageantExecutable.Start();
             process.WaitForInputIdle();
         }
 
-        var sshKeyFile = sshKeyFileLoader();
+        string? sshKeyFile = sshKeyFileLoader();
         if (string.IsNullOrWhiteSpace(sshKeyFile))
         {
             return false;
@@ -94,10 +94,10 @@ public static class PuttyHelpers
 
         static bool IsPageantRunning()
         {
-            var pageantProcName = Path.GetFileNameWithoutExtension(AppSettings.Pageant);
-            var processes = Process.GetProcessesByName(pageantProcName);
-            var running = processes.Length != 0;
-            foreach (var p in processes)
+            string pageantProcName = Path.GetFileNameWithoutExtension(AppSettings.Pageant);
+            Process[] processes = Process.GetProcessesByName(pageantProcName);
+            bool running = processes.Length != 0;
+            foreach (Process p in processes)
             {
                 p.Dispose();
             }

@@ -22,7 +22,7 @@ public class FormCommitSubmoduleTests : IDisposable, IClassFixture<FormCommitSub
         InitializeTest();
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         DisposeTest();
     }
@@ -54,15 +54,15 @@ public class FormCommitSubmoduleTests : IDisposable, IClassFixture<FormCommitSub
     {
         RunFormTest(form =>
         {
-            var ta = form.GetTestAccessor();
+            FormCommit.TestAccessor ta = form.GetTestAccessor();
 
-            var staged = GetSubmoduleItem(ta.StagedList);
+            GitItemStatus staged = GetSubmoduleItem(ta.StagedList);
             staged.IsSubmodule.Should().BeTrue("`git submodule add` stages the submodule");
 
             ta.StagedList.SelectedGitItems = [staged];
             ta.Unstage();
 
-            var afterUnstaging = GetSubmoduleItem(ta.UnstagedList).IsSubmodule;
+            bool afterUnstaging = GetSubmoduleItem(ta.UnstagedList).IsSubmodule;
 
             ta.RescanChanges();
             AsyncTestHelper.JoinPendingOperations();
@@ -108,7 +108,7 @@ public sealed class FormCommitSubmoduleTestsFixture : IDisposable
         AppSettings.ShowAvailableDiffTools = false;
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         AppSettings.ShowAvailableDiffTools = _showAvailableDiffTools;
     }

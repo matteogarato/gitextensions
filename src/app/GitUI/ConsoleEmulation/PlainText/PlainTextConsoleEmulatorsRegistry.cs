@@ -8,17 +8,17 @@ internal sealed class PlainTextConsoleEmulatorsRegistry : IConsoleEmulatorsRegis
 
     public static PlainTextConsoleEmulatorsRegistry Instance { get; } = new();
 
-    IReadOnlyCollection<IConsoleEmulator> IConsoleEmulatorsRegistry.AvailableConsoleEmulators
+    public IReadOnlyCollection<IConsoleEmulator> AvailableConsoleEmulators
     {
         get => [];
     }
 
-    IConsoleCommandRunner IConsoleEmulatorsRegistry.CreateCommandController()
+    public IConsoleCommandRunner CreateCommandController()
     {
         return new PlainTextConsoleCommandRunner();
     }
 
-    IConsoleShellRunner? IConsoleEmulatorsRegistry.CreateShellRunner()
+    public IConsoleShellRunner? CreateShellRunner()
     {
         return null;
     }

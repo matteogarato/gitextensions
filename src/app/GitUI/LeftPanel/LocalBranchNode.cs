@@ -26,15 +26,15 @@ internal sealed class LocalBranchNode(Tree tree, in ObjectId objectId, string fu
     public bool Checkout()
     {
         return MessageBoxes.ConfirmBranchCheckout(ParentWindow(), FullPath) &&
-               UiCommands.StartCheckoutBranch(ParentWindow(), FullPath, false);
+               UiCommands.StartCheckoutBranch(ParentWindow(), FullPath);
     }
 
-    bool IGitRefActions.CreateBranch()
+    public bool CreateBranch()
     {
         return UiCommands.StartCreateBranchDialog(ParentWindow(), FullPath);
     }
 
-    bool IGitRefActions.Merge()
+    public bool Merge()
     {
         return UiCommands.StartMergeBranchDialog(ParentWindow(), FullPath);
     }

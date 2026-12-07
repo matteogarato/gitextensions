@@ -84,7 +84,7 @@ public static partial class ExecutableExtensions
         bool stripAnsiEscapeCodes = true)
     {
         StringBuilder sb = new();
-        foreach (var batch in batchArguments)
+        foreach (BatchArgumentItem batch in batchArguments)
         {
             sb.Append(executable.GetOutput(batch.Argument, input, outputEncoding, cache, stripAnsiEscapeCodes));
         }
@@ -118,12 +118,12 @@ public static partial class ExecutableExtensions
     {
         outputEncoding ??= GitModule.SystemEncoding;
 
-        if (cache?.TryGet(arguments, out var output, out _) is true)
+        if (cache?.TryGet(arguments, out string? output, out _) is true)
         {
             return output;
         }
 
-        using var process = executable.Start(
+        using IProcess process = executable.Start(
             arguments,
             false,
             input is not null,
@@ -146,12 +146,12 @@ public static partial class ExecutableExtensions
 #endif
 
         using MemoryStream outputBuffer = new();
-        var outputTask = process.StandardOutput.BaseStream.CopyToAsync(outputBuffer);
-        var exitTask = process.WaitForExitAsync();
+        Task outputTask = process.StandardOutput.BaseStream.CopyToAsync(outputBuffer);
+        Task<int> exitTask = process.WaitForExitAsync();
 
         await Task.WhenAll(outputTask, exitTask);
 
-        var outputStr = CleanString(stripAnsiEscapeCodes,
+        string outputStr = CleanString(stripAnsiEscapeCodes,
             EncodingHelper.DecodeString(outputBuffer.ToArray(), [], ref outputEncoding));
         if (cache is not null && await exitTask == 0)
         {
@@ -217,12 +217,12 @@ public static partial class ExecutableExtensions
         Action<StreamWriter>? writeInput = null,
         bool throwOnErrorExit = true)
     {
-        var total = batchArguments.Sum(item => item.BatchItemsCount);
+        int total = batchArguments.Sum(item => item.BatchItemsCount);
         ExecutionResult? result = null;
 
-        foreach (var item in batchArguments)
+        foreach (BatchArgumentItem item in batchArguments)
         {
-            var itemResult =
+            ExecutionResult itemResult =
                 executable.Execute(item.Argument, writeInput, throwOnErrorExit: throwOnErrorExit);
             result = result is null
                 ? itemResult
@@ -256,7 +256,7 @@ public static partial class ExecutableExtensions
         bool createWindow = false,
         bool throwOnErrorExit = true)
     {
-        using var process =
+        using IProcess process =
             executable.Start(arguments, createWindow, input is not null, throwOnErrorExit: throwOnErrorExit);
         if (input is not null)
         {
@@ -343,9 +343,9 @@ public static partial class ExecutableExtensions
     {
         outputEncoding ??= GitModule.SystemEncoding;
 
-        var cacheKey =
+        string cacheKey =
             $"{arguments} #{executable.WorkingDir}::{(stripAnsiEscapeCodes ? "stripped" : "plain")}::{outputEncoding.WebName}::{extraCacheKey}";
-        if (cache?.TryGet(cacheKey, out var cachedOutput, out var cachedError) is true)
+        if (cache?.TryGet(cacheKey, out string? cachedOutput, out string? cachedError) is true)
         {
             return new ExecutionResult(
                 executable,
@@ -357,10 +357,10 @@ public static partial class ExecutableExtensions
 
         cancellationToken.ThrowIfCancellationRequested();
 
-        using var process = executable.Start(arguments, false, writeInput is not null, true, outputEncoding,
+        using IProcess process = executable.Start(arguments, false, writeInput is not null, true, outputEncoding,
             throwOnErrorExit: throwOnErrorExit, cancellationToken: cancellationToken);
         using MemoryStream outputBuffer = new();
-        var outputTask = process.StandardOutput.BaseStream.CopyToAsync(outputBuffer, cancellationToken);
+        Task outputTask = process.StandardOutput.BaseStream.CopyToAsync(outputBuffer, cancellationToken);
 
         if (writeInput is not null)
         {
@@ -384,13 +384,13 @@ public static partial class ExecutableExtensions
 #endif
 
         // Wait for the process to exit (or be cancelled) and for the output
-        var exitCode = await process.WaitForExitAsync(cancellationToken);
+        int exitCode = await process.WaitForExitAsync(cancellationToken);
         await outputTask;
         cancellationToken.ThrowIfCancellationRequested();
 
-        var output = CleanString(stripAnsiEscapeCodes,
+        string output = CleanString(stripAnsiEscapeCodes,
             outputEncoding.GetString(outputBuffer.GetBuffer(), 0, (int)outputBuffer.Length));
-        var error = CleanString(stripAnsiEscapeCodes, process.StandardError);
+        string error = CleanString(stripAnsiEscapeCodes, process.StandardError);
         if (cache is not null && exitCode == 0)
         {
             cache.Add(cacheKey, output, error);

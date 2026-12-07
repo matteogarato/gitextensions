@@ -87,13 +87,13 @@ public class BackgroundFetchPlugin : GitPluginBase, IGitPluginForRepository
     {
         CancelBackgroundOperation();
 
-        var fetchInterval = _fetchInterval.ValueOrDefault(Settings);
+        int fetchInterval = _fetchInterval.ValueOrDefault(Settings);
 
         Validates.NotNull(_currentGitUiCommands);
 
-        var gitModule = _currentGitUiCommands.Module;
-        var fetchOnOpening = _fetchImmediatelyOnRepoOpening.ValueOrDefault(Settings);
-        var isRefreshDisabled = fetchInterval <= 0;
+        IGitModule gitModule = _currentGitUiCommands.Module;
+        bool fetchOnOpening = _fetchImmediatelyOnRepoOpening.ValueOrDefault(Settings);
+        bool isRefreshDisabled = fetchInterval <= 0;
         if ((isRefreshDisabled && !fetchOnOpening) || !gitModule.IsValidGitWorkingDir())
         {
             return;
@@ -108,8 +108,8 @@ public class BackgroundFetchPlugin : GitPluginBase, IGitPluginForRepository
         else
         {
             // generate triggers periodically
-            var triggersInterval = TimeSpan.FromSeconds(Math.Max(5, fetchInterval));
-            var firstTrigger = fetchOnOpening ? TimeSpan.FromMilliseconds(10) : triggersInterval;
+            TimeSpan triggersInterval = TimeSpan.FromSeconds(Math.Max(5, fetchInterval));
+            TimeSpan firstTrigger = fetchOnOpening ? TimeSpan.FromMilliseconds(10) : triggersInterval;
             fetchTriggers = Observable
                 .Timer(firstTrigger, triggersInterval)
                 .SelectMany(_ => WaitForRunningGitExitsObservable(gitModule))
@@ -161,13 +161,13 @@ public class BackgroundFetchPlugin : GitPluginBase, IGitPluginForRepository
             }
         }
 
-        var gitCmdString = _gitCommand.ValueOrDefault(Settings);
+        string gitCmdString = _gitCommand.ValueOrDefault(Settings);
         if (string.IsNullOrWhiteSpace(gitCmdString))
         {
             gitCmdString = _defaultGitCommand;
         }
 
-        var gitCmd = gitCmdString.Trim().Split(Delimiters.Space, StringSplitOptions.RemoveEmptyEntries);
+        string[] gitCmd = gitCmdString.Trim().Split(Delimiters.Space, StringSplitOptions.RemoveEmptyEntries);
         args = new GitArgumentBuilder(gitCmd[0]) { gitCmd.Skip(1) };
         string msg;
         try

@@ -79,7 +79,7 @@ public sealed class AvatarPersistentCacheTests : AvatarCacheTestBase
         _fileInfo.ClearReceivedCalls();
         _file.ClearReceivedCalls();
 
-        var image = await Cache.GetAvatarAsync(Email1, Name1, 16);
+        Image? image = await Cache.GetAvatarAsync(Email1, Name1, 16);
 
         image.Should().NotBeNull();
         _ = _fileInfo.Received(1).LastWriteTime;
@@ -120,7 +120,7 @@ public sealed class AvatarPersistentCacheTests : AvatarCacheTestBase
         _file.When(x => x.Delete(Arg.Any<string>()))
             .Do(x => throw new DivideByZeroException());
 
-        var act = () => CacheCleaner.ClearCacheAsync();
+        Func<Task> act = () => CacheCleaner.ClearCacheAsync();
         act.Should().NotThrowAsync();
     }
 }

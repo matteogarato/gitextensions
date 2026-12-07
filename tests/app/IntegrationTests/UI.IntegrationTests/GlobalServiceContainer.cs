@@ -29,7 +29,7 @@ public static class GlobalServiceContainer
         serviceContainer.AddService(Substitute.For<ILinkFactory>());
         serviceContainer.AddService(Substitute.For<IRepositoryHistoryUiService>());
 
-        var scriptsManager = Substitute.For<IScriptsManager>();
+        IScriptsManager scriptsManager = Substitute.For<IScriptsManager>();
         scriptsManager.GetScripts().Returns([]);
         serviceContainer.AddService(scriptsManager);
 
@@ -40,7 +40,7 @@ public static class GlobalServiceContainer
 
         serviceContainer.AddService(Substitute.For<ISubmoduleStatusProvider>());
 
-        var branchNameNormaliser = Substitute.For<IGitBranchNameNormaliser>();
+        IGitBranchNameNormaliser branchNameNormaliser = Substitute.For<IGitBranchNameNormaliser>();
         branchNameNormaliser.Normalise(Arg.Any<string?>(), Arg.Any<GitBranchNameOptions>())
             .Returns(callInfo => callInfo.Arg<string?>());
         serviceContainer.AddService(branchNameNormaliser);

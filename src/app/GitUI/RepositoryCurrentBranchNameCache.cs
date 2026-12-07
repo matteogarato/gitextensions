@@ -42,24 +42,24 @@ internal sealed class RepositoryCurrentBranchNameCache(IRepositoryCurrentBranchN
 {
     private readonly ConcurrentDictionary<string, string> _cache = new(StringComparer.InvariantCulture);
 
-    string? IRepositoryCurrentBranchNameCache.GetCachedBranchName(string repositoryPath)
+    public string? GetCachedBranchName(string repositoryPath)
     {
-        return _cache.TryGetValue(repositoryPath, out var cached) ? cached : null;
+        return _cache.GetValueOrDefault(repositoryPath);
     }
 
     /// <summary>
     ///     Gets the current branch name, reading from the cache when available.
     /// </summary>
-    string IRepositoryCurrentBranchNameProvider.GetCurrentBranchName(string repositoryPath)
+    public string GetCurrentBranchName(string repositoryPath)
     {
-        return _cache.TryGetValue(repositoryPath, out var cached)
+        return _cache.TryGetValue(repositoryPath, out string? cached)
             ? cached
             : GetUpdatedBranchName(repositoryPath);
     }
 
     public string GetUpdatedBranchName(string repositoryPath)
     {
-        var branchName = inner.GetCurrentBranchName(repositoryPath);
+        string branchName = inner.GetCurrentBranchName(repositoryPath);
         UpdateCache(repositoryPath, branchName);
         return branchName;
     }
@@ -76,12 +76,12 @@ internal sealed class RepositoryCurrentBranchNameCache(IRepositoryCurrentBranchN
         }
     }
 
-    void IRepositoryCurrentBranchNameCache.InvalidateAll()
+    public void InvalidateAll()
     {
         _cache.Clear();
     }
 
-    bool IRepositoryCurrentBranchNameCache.IsEmpty
+    public bool IsEmpty
     {
         get => _cache.IsEmpty;
     }

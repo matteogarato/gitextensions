@@ -24,7 +24,7 @@ public class TranslationBody
             throw new InvalidOperationException($"Cannot add {nameof(TranslationItem)} without name");
         }
 
-        var ti = GetTranslationItem(translationItem.Name, translationItem.Property);
+        TranslationItem? ti = GetTranslationItem(translationItem.Name, translationItem.Property);
         if (ti is null)
         {
             if (translationItem.Property == "ToolTipText")

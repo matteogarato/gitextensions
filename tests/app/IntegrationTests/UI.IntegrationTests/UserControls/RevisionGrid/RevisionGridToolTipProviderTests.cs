@@ -18,7 +18,7 @@ public class RevisionGridToolTipProviderTests : IDisposable, IClassFixture<Revis
         InitializeTest();
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         DisposeTest();
     }
@@ -43,8 +43,8 @@ public class RevisionGridToolTipProviderTests : IDisposable, IClassFixture<Revis
     {
         RunProviderTest(provider =>
         {
-            var accessor = provider.GetTestAccessor();
-            var autoPopDelay = accessor.ToolTip.AutoPopDelay;
+            RevisionGridToolTipProvider.TestAccessor accessor = provider.GetTestAccessor();
+            int autoPopDelay = accessor.ToolTip.AutoPopDelay;
 
             provider.Hide();
 
@@ -63,7 +63,7 @@ public class RevisionGridToolTipProviderTests : IDisposable, IClassFixture<Revis
             provider.OnCellMouseMove(new DataGridViewCellMouseEventArgs(1, rowIndex, 0, 0,
                 new MouseEventArgs(MouseButtons.None, 0, 0, 0, 0)), null);
 
-            var accessor = provider.GetTestAccessor();
+            RevisionGridToolTipProvider.TestAccessor accessor = provider.GetTestAccessor();
             accessor.PreviousRowIndex.Should().Be(rowIndex);
 
             provider.Clear();
@@ -79,7 +79,7 @@ public class RevisionGridToolTipProviderTests : IDisposable, IClassFixture<Revis
             () => _commands.StartBrowseDialog(owner: null).Should().BeTrue(),
             async formBrowse =>
             {
-                var revisionGrid = formBrowse.RevisionGridControl;
+                RevisionGridControl revisionGrid = formBrowse.RevisionGridControl;
                 UiTest.ProcessUntil("Loading Revisions", () => revisionGrid.GetTestAccessor().IsDataLoadComplete);
                 await AsyncTestHelper.JoinPendingOperationsAsync(AsyncTestHelper.UnexpectedTimeout);
 

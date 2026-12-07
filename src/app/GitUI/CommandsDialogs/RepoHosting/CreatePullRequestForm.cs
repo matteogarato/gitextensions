@@ -72,7 +72,7 @@ public partial class CreatePullRequestForm : GitModuleForm
 
         if (_chooseRemote is not null)
         {
-            for (var i = 0; i < _pullReqTargetsCB.Items.Count; i++)
+            for (int i = 0; i < _pullReqTargetsCB.Items.Count; i++)
             {
                 if (_pullReqTargetsCB.Items[i] is IHostedRemote ihr && ihr.Name == _chooseRemote)
                 {
@@ -93,7 +93,7 @@ public partial class CreatePullRequestForm : GitModuleForm
 
     private void LoadPrTemplate()
     {
-        var templatePath = Path.Join(Module.WorkingDir, ".github", "PULL_REQUEST_TEMPLATE.md");
+        string templatePath = Path.Join(Module.WorkingDir, ".github", "PULL_REQUEST_TEMPLATE.md");
 
         if (!File.Exists(templatePath))
         {
@@ -104,7 +104,7 @@ public partial class CreatePullRequestForm : GitModuleForm
         {
             try
             {
-                var template = await File.ReadAllTextAsync(templatePath);
+                string template = await File.ReadAllTextAsync(templatePath);
 
                 await this.SwitchToMainThreadAsync();
                 _bodyTB.Text = template;
@@ -137,7 +137,7 @@ public partial class CreatePullRequestForm : GitModuleForm
     {
         _yourBranchesCB.Items.Clear();
 
-        var myRemote = MyRemote;
+        IHostedRemote? myRemote = MyRemote;
 
         if (myRemote is null)
         {
@@ -153,16 +153,16 @@ public partial class CreatePullRequestForm : GitModuleForm
         {
             try
             {
-                var hostedRepository = remote.GetHostedRepository();
-                var branches = hostedRepository.GetBranches();
+                IHostedRepository hostedRepository = remote.GetHostedRepository();
+                IReadOnlyList<IHostedBranch> branches = hostedRepository.GetBranches();
 
                 await this.SwitchToMainThreadAsync();
 
                 comboBox.Items.Clear();
 
-                var selectItem = 0;
-                var defaultBranch = hostedRepository.GetDefaultBranch();
-                for (var i = 0; i < branches.Count; i++)
+                int selectItem = 0;
+                string defaultBranch = hostedRepository.GetDefaultBranch();
+                for (int i = 0; i < branches.Count; i++)
                 {
                     if (branches[i].Name == defaultBranch)
                     {
@@ -197,7 +197,7 @@ public partial class CreatePullRequestForm : GitModuleForm
     {
         if (_prevTitle == _titleTB.Text && !string.IsNullOrWhiteSpace(_yourBranchesCB.Text) && MyRemote is not null)
         {
-            var lastMsg = Module
+            string? lastMsg = Module
                 .GetPreviousCommitMessages(1, MyRemote.Name.Combine("/", _yourBranchesCB.Text)!, string.Empty)
                 .FirstOrDefault();
             _titleTB.Text = lastMsg?.SubstringUntil('\n');
@@ -212,8 +212,8 @@ public partial class CreatePullRequestForm : GitModuleForm
             return;
         }
 
-        var title = _titleTB.Text.Trim();
-        var body = _bodyTB.Text.Trim();
+        string title = _titleTB.Text.Trim();
+        string body = _bodyTB.Text.Trim();
         if (title.Length == 0)
         {
             MessageBoxes.Show(this, _strYouMustSpecifyATitle.Text, TranslatedStrings.Error, MessageBoxButtons.OK,
@@ -223,7 +223,7 @@ public partial class CreatePullRequestForm : GitModuleForm
 
         try
         {
-            var hostedRepo = _currentHostedRemote.GetHostedRepository();
+            IHostedRepository hostedRepo = _currentHostedRemote.GetHostedRepository();
 
             hostedRepo.CreatePullRequest(_yourBranchesCB.Text, _remoteBranchesCB.Text, title, body);
             MessageBoxes.Show(this, _strDone.Text, _strPullRequest.Text, MessageBoxButtons.OK,

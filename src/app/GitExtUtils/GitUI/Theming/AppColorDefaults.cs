@@ -77,24 +77,21 @@ public static class AppColorDefaults
 
     public static Color GetBy(AppColor name, string[]? variations = null)
     {
-        if (!_values.TryGetValue(name, out var result))
-        {
-            result = FallbackColor;
-        }
+        Color result = _values.GetValueOrDefault(name, FallbackColor);
 
         if (variations == null)
         {
             return result;
         }
 
-        foreach (var variation in variations)
+        foreach (string variation in variations)
         {
-            if (!_variations.TryGetValue(variation, out var colorOverrides))
+            if (!_variations.TryGetValue(variation, out Dictionary<AppColor, Color>? colorOverrides))
             {
                 continue;
             }
 
-            if (colorOverrides.TryGetValue(name, out var colorOverride))
+            if (colorOverrides.TryGetValue(name, out Color colorOverride))
             {
                 result = colorOverride;
             }

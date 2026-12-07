@@ -28,7 +28,7 @@ public class GitTagController(IGitUiCommands uiCommands, IFileSystem fileSystem)
     /// <param name="args">tag creation arguments</param>
     /// <param name="parentWindow">the UI window to act as the parent of the create tag dialog</param>
     /// <returns>the true if the tag is created.</returns>
-    bool IGitTagController.CreateTag(GitCreateTagArgs args, IWin32Window parentWindow)
+    public bool CreateTag(GitCreateTagArgs args, IWin32Window parentWindow)
     {
         ArgumentNullException.ThrowIfNull(parentWindow);
 

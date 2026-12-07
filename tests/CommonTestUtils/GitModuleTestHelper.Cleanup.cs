@@ -33,7 +33,7 @@ public partial class GitModuleTestHelper : IDisposable
         try
         {
             // Directory.Delete seems to intermittently fail, so delete the files first before deleting folders
-            foreach (var file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories))
+            foreach (string file in Directory.EnumerateFiles(path, "*", SearchOption.AllDirectories))
             {
                 if (File.GetAttributes(file).HasFlag(FileAttributes.ReparsePoint))
                 {
@@ -47,7 +47,7 @@ public partial class GitModuleTestHelper : IDisposable
             // Delete tends to fail on the first try, so give it a few tries as a best effort.
             // By this point, all files have been deleted anyway, so this is mainly about removing
             // empty directories.
-            for (var tries = 0; tries < 10; ++tries)
+            for (int tries = 0; tries < 10; ++tries)
             {
                 try
                 {

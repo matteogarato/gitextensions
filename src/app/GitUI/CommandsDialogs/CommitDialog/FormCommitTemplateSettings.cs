@@ -40,7 +40,7 @@ public sealed partial class FormCommitTemplateSettings : GitExtensionsDialog
         if (_commitTemplates is null)
         {
             _commitTemplates = new CommitTemplateItem[_maxCommitTemplates];
-            for (var i = 0; i < _commitTemplates.Length; i++)
+            for (int i = 0; i < _commitTemplates.Length; i++)
             {
                 _commitTemplates[i] = new CommitTemplateItem();
             }
@@ -48,9 +48,9 @@ public sealed partial class FormCommitTemplateSettings : GitExtensionsDialog
         else if (_commitTemplates.Length < _maxCommitTemplates)
         {
             // Migration: keep the one configured and complete with empty ones
-            var previousCommitTemplates = _commitTemplates;
+            CommitTemplateItem[] previousCommitTemplates = _commitTemplates;
             _commitTemplates = new CommitTemplateItem[_maxCommitTemplates];
-            for (var i = 0; i < _commitTemplates.Length; i++)
+            for (int i = 0; i < _commitTemplates.Length; i++)
             {
                 _commitTemplates[i] = i < previousCommitTemplates.Length
                     ? previousCommitTemplates[i]
@@ -60,7 +60,7 @@ public sealed partial class FormCommitTemplateSettings : GitExtensionsDialog
 
         _NO_TRANSLATE_comboBoxCommitTemplates.Items.Clear();
 
-        for (var i = 0; i < _commitTemplates.Length; i++)
+        for (int i = 0; i < _commitTemplates.Length; i++)
         {
             _NO_TRANSLATE_comboBoxCommitTemplates.Items.Add(string.Empty);
             RefreshLineInListBox(i);

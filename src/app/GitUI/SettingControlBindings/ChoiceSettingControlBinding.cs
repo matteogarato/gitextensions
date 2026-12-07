@@ -8,13 +8,13 @@ internal sealed class ChoiceSettingControlBinding(ChoiceSetting setting, ComboBo
     public override ComboBox CreateControl()
     {
         Setting.CustomControl = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
-        Setting.CustomControl.Items.AddRange(Setting.Values.ToArray());
+        Setting.CustomControl.Items.AddRange([.. Setting.Values]);
         return Setting.CustomControl;
     }
 
     public override void LoadSetting(SettingsSource settings, ComboBox control)
     {
-        var settingVal = settings.SettingLevel == SettingLevel.Effective
+        string? settingVal = settings.SettingLevel == SettingLevel.Effective
             ? Setting.ValueOrDefault(settings)
             : Setting[settings];
 
@@ -28,7 +28,7 @@ internal sealed class ChoiceSettingControlBinding(ChoiceSetting setting, ComboBo
 
     public override void SaveSetting(SettingsSource settings, ComboBox control)
     {
-        var controlValue = control.SelectedItem?.ToString();
+        string? controlValue = control.SelectedItem?.ToString();
         if (settings.SettingLevel == SettingLevel.Effective)
         {
             if (Setting.ValueOrDefault(settings) == controlValue)

@@ -4,7 +4,6 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using GitExtensions.Extensibility.Git;
 using GitUI.UserControls;
-using ResourceManager;
 
 namespace GitUI.AvaloniaTests;
 
@@ -20,7 +19,7 @@ public sealed class FileStatusListTests
         list.SetDiffs([new GitItemStatus("a.txt"), new GitItemStatus("b.txt")]);
         Dispatcher.UIThread.RunJobs();
 
-        var act = () =>
+        Action act = () =>
         {
             list.Clear();
             Dispatcher.UIThread.RunJobs();
@@ -41,9 +40,9 @@ public sealed class FileStatusListTests
         list.PathActionRequested += (_, action) => requestedAction = action;
 
         ListBox listBox = list.FindControl<ListBox>("lstFiles")
-            ?? throw new InvalidOperationException("The changed-file list was not created.");
+                          ?? throw new InvalidOperationException("The changed-file list was not created.");
         ContextMenu menu = listBox.ContextMenu
-            ?? throw new InvalidOperationException("The changed-file context menu was not created.");
+                           ?? throw new InvalidOperationException("The changed-file context menu was not created.");
         MenuItem menuItem = ((IEnumerable<MenuItem>)menu.ItemsSource!)
             .Single(item => Equals(item.Header, TranslatedStrings.OpenWithDifftoolMenu));
         menuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
@@ -64,9 +63,9 @@ public sealed class FileStatusListTests
         list.PathActionRequested += (_, action) => requestedAction = action;
 
         ListBox listBox = list.FindControl<ListBox>("lstFiles")
-            ?? throw new InvalidOperationException("The changed-file list was not created.");
+                          ?? throw new InvalidOperationException("The changed-file list was not created.");
         ContextMenu menu = listBox.ContextMenu
-            ?? throw new InvalidOperationException("The changed-file context menu was not created.");
+                           ?? throw new InvalidOperationException("The changed-file context menu was not created.");
         MenuItem menuItem = ((IEnumerable<MenuItem>)menu.ItemsSource!)
             .Single(item => Equals(item.Header, TranslatedStrings.ResetFileToFirstParentMenu));
         menuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
@@ -87,9 +86,9 @@ public sealed class FileStatusListTests
         list.PathActionRequested += (_, action) => requestedAction = action;
 
         ListBox listBox = list.FindControl<ListBox>("lstFiles")
-            ?? throw new InvalidOperationException("The changed-file list was not created.");
+                          ?? throw new InvalidOperationException("The changed-file list was not created.");
         ContextMenu menu = listBox.ContextMenu
-            ?? throw new InvalidOperationException("The changed-file context menu was not created.");
+                           ?? throw new InvalidOperationException("The changed-file context menu was not created.");
         MenuItem menuItem = ((IEnumerable<MenuItem>)menu.ItemsSource!)
             .Single(item => Equals(item.Header, TranslatedStrings.ResetFileToSelectedRevisionMenu));
         menuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));

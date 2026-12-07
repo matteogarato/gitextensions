@@ -52,7 +52,7 @@ public sealed partial class FileStatusDiffCalculator(Func<IGitModule> getModule)
             return [];
         }
 
-        var fileStatusDescs = refreshDiff
+        List<FileStatusWithDescription> fileStatusDescs = refreshDiff
             ? CalculateDiffs(_fileStatusDiffCalculatorInfo.Revisions,
                 selectedRev,
                 _fileStatusDiffCalculatorInfo.HeadId,
@@ -62,7 +62,7 @@ public sealed partial class FileStatusDiffCalculator(Func<IGitModule> getModule)
                 cancellationToken)
             : [.. prevList.Where(p => !IsGrepItemStatuses(p))];
 
-        var grepItemStatuses = refreshGrep
+        FileStatusWithDescription? grepItemStatuses = refreshGrep
             ? GetGrepItemStatuses(selectedRev, cancellationToken)
             : prevList.FirstOrDefault(IsGrepItemStatuses);
 
@@ -83,18 +83,18 @@ public sealed partial class FileStatusDiffCalculator(Func<IGitModule> getModule)
         UntrackedFilesMode untrackedFilesMode,
         CancellationToken cancellationToken)
     {
-        var module = GetModule();
+        IGitModule module = GetModule();
         List<FileStatusWithDescription> fileStatusDescs = [];
         if (revisions.Count == 1)
         {
             // If the grid is filtered, parents may be rewritten
-            var actualRev = GetActualRevisionForRevision(selectedRev);
+            GitRevision actualRev = GetActualRevisionForRevision(selectedRev);
 
             if (actualRev.ParentIds?.Count is > 0)
             {
                 // Get the parents for the selected revision
                 // Exclude the optional third group with the diff to the orphan commit containing the untracked files of a stash
-                var multipleParents = AppSettings.ShowDiffForAllParents ? actualRev.ParentIds.Count : 1;
+                int multipleParents = AppSettings.ShowDiffForAllParents ? actualRev.ParentIds.Count : 1;
                 fileStatusDescs.AddRange(actualRev
                     .ParentIds
                     .Take(multipleParents)
@@ -132,10 +132,10 @@ public sealed partial class FileStatusDiffCalculator(Func<IGitModule> getModule)
             }
 
             // Show combined (merge conflicts) when a single merge commit is selected
-            var isMergeCommit = (selectedRev.ParentIds?.Count ?? 0) > 1;
+            bool isMergeCommit = (selectedRev.ParentIds?.Count ?? 0) > 1;
             if (isMergeCommit && AppSettings.ShowDiffForAllParents)
             {
-                var conflicts = module.GetCombinedDiffFileList(selectedRev.ObjectId);
+                IReadOnlyList<GitItemStatus> conflicts = module.GetCombinedDiffFileList(selectedRev.ObjectId);
                 if (conflicts.Count != 0)
                 {
                     // Create an artificial commit
@@ -154,7 +154,7 @@ public sealed partial class FileStatusDiffCalculator(Func<IGitModule> getModule)
 
         // With 4 selected, assume that ranges are selected: baseA..headA baseB..headB
         // the first item is therefore the second selected
-        var firstRev = AppSettings.ShowDiffForAllParents && revisions.Count == maxMultiCompare
+        GitRevision firstRev = AppSettings.ShowDiffForAllParents && revisions.Count == maxMultiCompare
             ? revisions[2]
             : revisions[^1];
 
@@ -171,8 +171,8 @@ public sealed partial class FileStatusDiffCalculator(Func<IGitModule> getModule)
         }
 
         // Get merge base commit, use HEAD for artificial
-        var firstRevHead = GetRevisionOrHead(firstRev, headId);
-        var selectedRevHead = GetRevisionOrHead(selectedRev, headId);
+        ObjectId firstRevHead = GetRevisionOrHead(firstRev, headId);
+        ObjectId selectedRevHead = GetRevisionOrHead(selectedRev, headId);
         ObjectId baseRevId = default;
         if (revisions.Count != 3)
         {
@@ -182,7 +182,7 @@ public sealed partial class FileStatusDiffCalculator(Func<IGitModule> getModule)
         {
             // Check whether the middle commit is base to the first/second
             // Allow commits earlier to the actual base commit
-            var middleId = revisions[1].ObjectId;
+            ObjectId middleId = revisions[1].ObjectId;
             if (!middleId.IsArtificial
                 && GetMergeBase(firstRevHead, middleId) == middleId
                 && GetMergeBase(selectedRevHead, middleId) == middleId)
@@ -245,10 +245,10 @@ public sealed partial class FileStatusDiffCalculator(Func<IGitModule> getModule)
             return fileStatusDescs;
         }
 
-        var allAToB = fileStatusDescs[0].Statuses;
-        var allBaseToB = module.GetDiffFilesWithSubmodulesStatus(baseRevId,
+        IReadOnlyList<GitItemStatus> allAToB = fileStatusDescs[0].Statuses;
+        IReadOnlyList<GitItemStatus> allBaseToB = module.GetDiffFilesWithSubmodulesStatus(baseRevId,
             selectedRev.ObjectId, selectedRev.FirstParentId, cancellationToken: cancellationToken);
-        var allBaseToA = module.GetDiffFilesWithSubmodulesStatus(baseRevId, firstRev.ObjectId,
+        IReadOnlyList<GitItemStatus> allBaseToA = module.GetDiffFilesWithSubmodulesStatus(baseRevId, firstRev.ObjectId,
             firstRev.FirstParentId, cancellationToken: cancellationToken);
 
         GitItemStatusNameEqualityComparer comparer = new();
@@ -259,9 +259,9 @@ public sealed partial class FileStatusDiffCalculator(Func<IGitModule> getModule)
         GitItemStatus[] onlyA = [.. allBaseToA.Except(allBaseToB, comparer)];
         GitItemStatus[] onlyB = [.. allBaseToB.Except(allBaseToA, comparer)];
 
-        foreach (var l in new[] { allAToB, allBaseToB, allBaseToA })
+        foreach (IReadOnlyList<GitItemStatus> l in new[] { allAToB, allBaseToB, allBaseToA })
         {
-            foreach (var f in l)
+            foreach (GitItemStatus f in l)
             {
                 f.DiffStatus = GetDiffStatus(f, l == allAToB);
             }
@@ -298,14 +298,14 @@ public sealed partial class FileStatusDiffCalculator(Func<IGitModule> getModule)
         }
 
         // Add rangeDiff as a FileStatus item (even with artificial commits)
-        var first = firstRev.ObjectId == firstRevHead ? firstRev : new GitRevision(firstRevHead);
-        var selected = selectedRev.ObjectId == selectedRevHead ? selectedRev : new GitRevision(selectedRevHead);
-        (var baseToFirstCount, var baseToSecondCount) =
+        GitRevision first = firstRev.ObjectId == firstRevHead ? firstRev : new GitRevision(firstRevHead);
+        GitRevision selected = selectedRev.ObjectId == selectedRevHead ? selectedRev : new GitRevision(selectedRevHead);
+        (int? baseToFirstCount, int? baseToSecondCount) =
             module.GetCommitRangeDiffCount(first.ObjectId, selected.ObjectId);
 
         // first and selected has a common merge base and count must be available
         // Only a printout, so no Validates
-        var desc =
+        string desc =
             $"{TranslatedStrings.DiffRange} {baseToFirstCount ?? -1}↓ {baseToSecondCount ?? -1}↑ BASE {GetDescriptionForRevision(baseRevId)}";
         fileStatusDescs.Insert(1, new FileStatusWithDescription(
             firstRev,
@@ -345,8 +345,8 @@ public sealed partial class FileStatusDiffCalculator(Func<IGitModule> getModule)
             return null;
         }
 
-        var module = GetModule();
-        var statuses = string.IsNullOrEmpty(_fileStatusDiffCalculatorInfo.GrepArguments)
+        IGitModule module = GetModule();
+        IReadOnlyList<GitItemStatus> statuses = string.IsNullOrEmpty(_fileStatusDiffCalculatorInfo.GrepArguments)
             ? module.GetTreeFiles(selectedRev.ObjectId, true, cancellationToken)
             : module.GetGrepFilesStatus(selectedRev.ObjectId, _fileStatusDiffCalculatorInfo.GrepArguments, true,
                 cancellationToken);
@@ -366,7 +366,7 @@ public sealed partial class FileStatusDiffCalculator(Func<IGitModule> getModule)
 
     private IGitModule GetModule()
     {
-        var module =
+        IGitModule module =
             getModule() ?? throw new ArgumentException($"Require a valid instance of {nameof(IGitModule)}");
 
         if (!module.IsValidGitWorkingDir())

@@ -19,7 +19,7 @@ public class AutoCrlfExtensionsTests
     [InlineData(AutoCrlfType.Input, "WindowsLines")]
     public async Task DoAutoCRLF_should_not_unnecessarily_duplicate_line_ending(AutoCrlfType autoCrlfType, string file)
     {
-        var content = EmbeddedResourceLoader.Load(Assembly.GetExecutingAssembly(),
+        string content = EmbeddedResourceLoader.Load(Assembly.GetExecutingAssembly(),
             $"{GetType().Namespace}.MockData.{file}.bin");
 
         await Verify(content.AdjustLineEndings(autoCrlfType));

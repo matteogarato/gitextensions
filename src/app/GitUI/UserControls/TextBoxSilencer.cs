@@ -24,14 +24,14 @@ internal sealed class TextBoxSilencer
             return;
         }
 
-        var text = _textBox.Text;
-        var position = _textBox.SelectionStart;
+        string text = _textBox.Text;
+        int position = _textBox.SelectionStart;
 
-        var isAtFirstColumn = position == _textBox.GetFirstCharIndexOfCurrentLine();
-        var isAtEndColumn = position == text.GetLineEnd(position);
-        var isAtFirstLine = position <= text.GetLineEnd();
-        var isAtLastLine = text.IndexOfAny(Delimiters.LineFeedAndCarriageReturnSearchValues, position) < 0;
-        var ctrl = e.Control;
+        bool isAtFirstColumn = position == _textBox.GetFirstCharIndexOfCurrentLine();
+        bool isAtEndColumn = position == text.GetLineEnd(position);
+        bool isAtFirstLine = position <= text.GetLineEnd();
+        bool isAtLastLine = text.IndexOfAny(Delimiters.LineFeedAndCarriageReturnSearchValues, position) < 0;
+        bool ctrl = e.Control;
 
         switch (e.KeyCode)
         {

@@ -137,8 +137,8 @@ internal sealed partial class GitBranchNameNormaliser : IGitBranchNameNormaliser
     /// <returns>Normalised branch name.</returns>
     internal static string Rule01(string branchName, GitBranchNameOptions options)
     {
-        var tokens = branchName.Split(Delimiters.ForwardSlash);
-        for (var i = 0; i < tokens.Length; i++)
+        string[] tokens = branchName.Split(Delimiters.ForwardSlash);
+        for (int i = 0; i < tokens.Length; i++)
         {
             if (tokens[i].StartsWith('.'))
             {
@@ -176,7 +176,7 @@ internal sealed partial class GitBranchNameNormaliser : IGitBranchNameNormaliser
     internal static string Rule04(string branchName, GitBranchNameOptions options)
     {
         StringBuilder result = new(branchName.Length);
-        foreach (var t in branchName)
+        foreach (char t in branchName)
         {
             if (PathUtil.IsValidPathChar(t) || char.IsLetterOrDigit(t))
             {

@@ -1,9 +1,7 @@
 using System.Text.RegularExpressions;
 using GitCommands;
-using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 
 namespace GitUI.CommandsDialogs;
 
@@ -36,10 +34,10 @@ internal static class VerifyWorkflow
         ArgumentNullException.ThrowIfNull(output);
 
         List<VerifyObject> objects = [];
-        foreach (var line in output.Split(Delimiters.LineFeedAndCarriageReturn,
+        foreach (string line in output.Split(Delimiters.LineFeedAndCarriageReturn,
                      StringSplitOptions.RemoveEmptyEntries))
         {
-            var match = _fsckOutputRegex.Match(line);
+            Match match = _fsckOutputRegex.Match(line);
             if (match.Success)
             {
                 objects.Add(new VerifyObject(

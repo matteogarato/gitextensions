@@ -104,10 +104,10 @@ public partial class RepoObjectsTree : GitExtensionsControl
                 .ToArray(),
             IsExpanded = worktrees.Count > 0
         };
-        var branchesNode = CreateGroupNode(TranslatedStrings.Branches,
-            refs.Where(gitRef => gitRef.IsHead && !gitRef.IsTag));
-        var remotesNode = CreateGroupNode(TranslatedStrings.Remotes, refs.Where(gitRef => gitRef.IsRemote));
-        var tagsNode = CreateGroupNode(TranslatedStrings.Tags, refs.Where(gitRef => gitRef.IsTag));
+        TreeViewItem branchesNode = CreateGroupNode(TranslatedStrings.Branches,
+            refs.Where(gitRef => gitRef is { IsHead: true, IsTag: false }));
+        TreeViewItem remotesNode = CreateGroupNode(TranslatedStrings.Remotes, refs.Where(gitRef => gitRef.IsRemote));
+        TreeViewItem tagsNode = CreateGroupNode(TranslatedStrings.Tags, refs.Where(gitRef => gitRef.IsTag));
         branchesNode.IsExpanded = true;
 
         treeMain.ItemsSource = new[] { branchesNode, remotesNode, tagsNode, worktreesNode, stashesNode };
@@ -135,14 +135,13 @@ public partial class RepoObjectsTree : GitExtensionsControl
         {
             string normalizedWorktreePath = Path.TrimEndingDirectorySeparator(worktree.Path);
             bool isCurrent = normalizedCurrentWorkingDir is not null
-                && string.Equals(normalizedWorktreePath, normalizedCurrentWorkingDir, pathComparison);
+                             && string.Equals(normalizedWorktreePath, normalizedCurrentWorkingDir, pathComparison);
             string name = Path.GetFileName(normalizedWorktreePath);
             name = string.IsNullOrEmpty(name) ? worktree.Path : name;
 
             TreeViewItem node = new()
             {
-                Header = $"{(isCurrent ? "* " : "")}{worktree.GetDisplayName(name)}",
-                Tag = worktree
+                Header = $"{(isCurrent ? "* " : "")}{worktree.GetDisplayName(name)}", Tag = worktree
             };
             MenuItem openWorktree = new() { Header = TranslatedStrings.SwitchWorktreeCaption };
             MenuItem deleteWorktree = new() { Header = TranslatedStrings.DeleteWorktreeMenu };
@@ -200,9 +199,11 @@ public partial class RepoObjectsTree : GitExtensionsControl
             {
                 foreach (TreeViewItem child in children)
                 {
-                    string name = child.Tag is GitWorktree worktree ? worktree.Path : child.Header?.ToString() ?? string.Empty;
+                    string name = child.Tag is GitWorktree worktree
+                        ? worktree.Path
+                        : child.Header?.ToString() ?? string.Empty;
                     bool visible = !searching || TreeSearch.Matches(name, filter)
-                                   || TreeSearch.Matches(child.Header?.ToString() ?? string.Empty, filter);
+                                              || TreeSearch.Matches(child.Header?.ToString() ?? string.Empty, filter);
                     if (!visible && child.IsSelected)
                     {
                         child.IsSelected = false;
@@ -214,7 +215,7 @@ public partial class RepoObjectsTree : GitExtensionsControl
             }
 
             group.IsVisible = !searching || anyVisible;
-            if (!group.IsVisible && group.IsSelected)
+            if (group is { IsVisible: false, IsSelected: true })
             {
                 group.IsSelected = false;
             }

@@ -20,7 +20,7 @@ public class DiffKindRevisionTests
         RevisionDiffInfoProvider.TryGet(revisions, RevisionDiffKind.DiffAb, out _, out _, out _).Should()
             .BeFalse("2 null rev");
 
-        var head = ObjectId.Random();
+        ObjectId head = ObjectId.Random();
         revisions = new List<GitRevision> { new(head), null! };
         RevisionDiffInfoProvider.TryGet(revisions, RevisionDiffKind.DiffBLocal, out _, out _, out _).Should()
             .BeFalse("2nd null rev DiffBLocal");
@@ -29,12 +29,12 @@ public class DiffKindRevisionTests
     [Fact]
     public void DiffKindRevisionTests_AB_1p()
     {
-        var parent = ObjectId.Random();
-        var head = ObjectId.Random();
+        ObjectId parent = ObjectId.Random();
+        ObjectId head = ObjectId.Random();
         GitRevision[] revisions = [new(head) { ParentIds = new[] { parent } }];
 
         RevisionDiffInfoProvider
-            .TryGet(revisions, RevisionDiffKind.DiffAb, out var firstRevision, out var secondRevision, out _)
+            .TryGet(revisions, RevisionDiffKind.DiffAb, out string? firstRevision, out string? secondRevision, out _)
             .Should().BeTrue("null rev");
         firstRevision.Should().Be(parent.ToString(), "first");
         secondRevision.Should().Be(head.ToString(), "second");
@@ -43,11 +43,11 @@ public class DiffKindRevisionTests
     [Fact]
     public void DiffKindRevisionTests_AB_1h()
     {
-        var head = ObjectId.Random();
+        ObjectId head = ObjectId.Random();
         GitRevision[] revisions = [new(head)];
 
         RevisionDiffInfoProvider
-            .TryGet(revisions, RevisionDiffKind.DiffAb, out var firstRevision, out var secondRevision, out _)
+            .TryGet(revisions, RevisionDiffKind.DiffAb, out string? firstRevision, out string? secondRevision, out _)
             .Should().BeTrue("null rev");
         firstRevision.Should().Be($"{head}^", "first");
         secondRevision.Should().Be(head.ToString(), "second");
@@ -56,12 +56,12 @@ public class DiffKindRevisionTests
     [Fact]
     public void DiffKindRevisionTests_AB_2()
     {
-        var head = ObjectId.Random();
-        var headParent = ObjectId.Random();
+        ObjectId head = ObjectId.Random();
+        ObjectId headParent = ObjectId.Random();
         GitRevision[] revisions = [new(head), new(headParent)];
 
         RevisionDiffInfoProvider
-            .TryGet(revisions, RevisionDiffKind.DiffAb, out var firstRevision, out var secondRevision, out _)
+            .TryGet(revisions, RevisionDiffKind.DiffAb, out string? firstRevision, out string? secondRevision, out _)
             .Should().BeTrue("null rev");
         firstRevision.Should().Be(headParent.ToString(), "first");
         secondRevision.Should().Be(head.ToString(), "second");
@@ -70,11 +70,11 @@ public class DiffKindRevisionTests
     [Fact]
     public void DiffKindRevisionTests_AB_null()
     {
-        var head = ObjectId.Random();
+        ObjectId head = ObjectId.Random();
         GitRevision[] revisions = [new(head), null!];
 
         RevisionDiffInfoProvider
-            .TryGet(revisions, RevisionDiffKind.DiffAb, out var firstRevision, out var secondRevision, out _)
+            .TryGet(revisions, RevisionDiffKind.DiffAb, out string? firstRevision, out string? secondRevision, out _)
             .Should().BeTrue("null rev");
         firstRevision.Should().Be("--root", "first");
         secondRevision.Should().Be(head.ToString(), "second");
@@ -83,11 +83,11 @@ public class DiffKindRevisionTests
     [Fact]
     public void DiffKindRevisionTests_AL_1()
     {
-        var head = ObjectId.Random();
+        ObjectId head = ObjectId.Random();
         GitRevision[] revisions = [new(head)];
 
         RevisionDiffInfoProvider
-            .TryGet(revisions, RevisionDiffKind.DiffALocal, out var firstRevision, out var secondRevision,
+            .TryGet(revisions, RevisionDiffKind.DiffALocal, out string? firstRevision, out string? secondRevision,
                 out _).Should().BeTrue("null rev");
         firstRevision.Should().Be($"{head}^", "first");
         secondRevision.Should().Be(null, "second");
@@ -96,12 +96,12 @@ public class DiffKindRevisionTests
     [Fact]
     public void DiffKindRevisionTests_AL_2()
     {
-        var head = ObjectId.Random();
-        var headParent = ObjectId.Random();
+        ObjectId head = ObjectId.Random();
+        ObjectId headParent = ObjectId.Random();
         GitRevision[] revisions = [new(head), new(headParent)];
 
         RevisionDiffInfoProvider
-            .TryGet(revisions, RevisionDiffKind.DiffALocal, out var firstRevision, out var secondRevision,
+            .TryGet(revisions, RevisionDiffKind.DiffALocal, out string? firstRevision, out string? secondRevision,
                 out _).Should().BeTrue("null rev");
         firstRevision.Should().Be(headParent.ToString(), "first");
         secondRevision.Should().Be(null, "second");
@@ -110,11 +110,11 @@ public class DiffKindRevisionTests
     [Fact]
     public void DiffKindRevisionTests_AL_3()
     {
-        var head = ObjectId.Random();
+        ObjectId head = ObjectId.Random();
         GitRevision[] revisions = [new(head), null!];
 
         RevisionDiffInfoProvider
-            .TryGet(revisions, RevisionDiffKind.DiffALocal, out var firstRevision, out var secondRevision,
+            .TryGet(revisions, RevisionDiffKind.DiffALocal, out string? firstRevision, out string? secondRevision,
                 out _).Should().BeTrue("null rev");
         firstRevision.Should().Be("--root", "first");
         secondRevision.Should().Be(null, "second");
@@ -123,11 +123,11 @@ public class DiffKindRevisionTests
     [Fact]
     public void DiffKindRevisionTests_BL_1()
     {
-        var head = ObjectId.Random();
+        ObjectId head = ObjectId.Random();
         GitRevision[] revisions = [new(head)];
 
         RevisionDiffInfoProvider
-            .TryGet(revisions, RevisionDiffKind.DiffBLocal, out var firstRevision, out var secondRevision,
+            .TryGet(revisions, RevisionDiffKind.DiffBLocal, out string? firstRevision, out string? secondRevision,
                 out _).Should().BeTrue("null rev");
         firstRevision.Should().Be(head.ToString(), "first");
         secondRevision.Should().Be(null, "second");
@@ -136,12 +136,12 @@ public class DiffKindRevisionTests
     [Fact]
     public void DiffKindRevisionTests_BL_2()
     {
-        var head = ObjectId.Random();
-        var headParent = ObjectId.Random();
+        ObjectId head = ObjectId.Random();
+        ObjectId headParent = ObjectId.Random();
         GitRevision[] revisions = [new(head), new(headParent)];
 
         RevisionDiffInfoProvider
-            .TryGet(revisions, RevisionDiffKind.DiffBLocal, out var firstRevision, out var secondRevision,
+            .TryGet(revisions, RevisionDiffKind.DiffBLocal, out string? firstRevision, out string? secondRevision,
                 out _).Should().BeTrue("null rev");
         firstRevision.Should().Be(head.ToString(), "first");
         secondRevision.Should().Be(null, "second");

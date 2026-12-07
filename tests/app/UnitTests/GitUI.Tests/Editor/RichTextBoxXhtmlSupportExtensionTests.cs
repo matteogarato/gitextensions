@@ -22,7 +22,7 @@ public class RichTextBoxXhtmlSupportExtensionTests : IDisposable
         _linkFactory = new LinkFactory();
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _rtb.Dispose();
     }
@@ -77,7 +77,7 @@ public class RichTextBoxXhtmlSupportExtensionTests : IDisposable
     public void GetLink_should_return_null_if_left_of_link()
     {
         SetupDefaultLink();
-        for (var index = 0; index < _defaultPrefix.Length; ++index)
+        for (int index = 0; index < _defaultPrefix.Length; ++index)
         {
             _rtb.GetLink(index).Should().BeNull();
         }
@@ -87,7 +87,7 @@ public class RichTextBoxXhtmlSupportExtensionTests : IDisposable
     public void GetLink_should_return_null_if_right_of_link()
     {
         SetupDefaultLink();
-        for (var index = _defaultPrefix.Length + _defaultLinkText.Length + _defaultLinkUri.Length +
+        for (int index = _defaultPrefix.Length + _defaultLinkText.Length + _defaultLinkUri.Length +
                          _linkSeparator.Length;
              index < _rtb.Text.Length;
              ++index)
@@ -106,7 +106,7 @@ public class RichTextBoxXhtmlSupportExtensionTests : IDisposable
     [Fact]
     public void GetLink_should_return_uri_if_uri_contains_hash()
     {
-        var uri = _defaultLinkUri + "#hash";
+        string uri = _defaultLinkUri + "#hash";
         SetupLink(string.Empty, _defaultLinkText, uri, string.Empty);
         _rtb.GetLink(0).Should().Be(uri);
     }
@@ -114,7 +114,7 @@ public class RichTextBoxXhtmlSupportExtensionTests : IDisposable
     [Fact]
     public void GetLink_should_return_uri_if_text_and_uri_contain_hash()
     {
-        var uri = _defaultLinkUri + "#hash";
+        string uri = _defaultLinkUri + "#hash";
         SetupLink(string.Empty, "#text", uri, string.Empty);
         _rtb.GetLink(0).Should().Be(uri);
     }
@@ -123,7 +123,7 @@ public class RichTextBoxXhtmlSupportExtensionTests : IDisposable
     public void GetLink_should_return_uri_if_at_link()
     {
         SetupDefaultLink();
-        for (var index = _defaultPrefix.Length; index < _defaultPrefix.Length + _defaultLinkText.Length; ++index)
+        for (int index = _defaultPrefix.Length; index < _defaultPrefix.Length + _defaultLinkText.Length; ++index)
         {
             _rtb.GetLink(index).Should().Be(_defaultLinkUri);
         }

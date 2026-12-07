@@ -10,7 +10,7 @@ namespace GitUI.Compat;
 /// </summary>
 public sealed class AvaloniaFolderPicker(IClassicDesktopStyleApplicationLifetime desktop) : IFolderPicker
 {
-    string? IFolderPicker.PickFolder(IWin32Window? owner, string? selectedPath)
+    public string? PickFolder(IWin32Window? owner, string? selectedPath)
     {
         return DispatcherPump.Wait(PickAsync);
 
@@ -27,7 +27,7 @@ public sealed class AvaloniaFolderPicker(IClassicDesktopStyleApplicationLifetime
                 options.SuggestedStartLocation = await storageProvider.TryGetFolderFromPathAsync(selectedPath);
             }
 
-            var folders = await storageProvider.OpenFolderPickerAsync(options);
+            IReadOnlyList<IStorageFolder> folders = await storageProvider.OpenFolderPickerAsync(options);
             return folders.Count > 0 ? folders[0].TryGetLocalPath() : null;
         }
     }

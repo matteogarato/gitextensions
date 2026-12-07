@@ -20,11 +20,11 @@ public class BuildServerIntegrationSettingsPageTestsNoPlugins : IDisposable
     public BuildServerIntegrationSettingsPageTestsNoPlugins()
     {
         _referenceRepository = new ReferenceRepository();
-        var mefExportProvider = TestComposition.Empty.ExportProviderFactory.CreateExportProvider();
+        ExportProvider mefExportProvider = TestComposition.Empty.ExportProviderFactory.CreateExportProvider();
         ManagedExtensibility.SetTestExportProvider(mefExportProvider);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         DisposeTest();
     }
@@ -69,19 +69,19 @@ public class BuildServerIntegrationSettingsPageTestsNoPlugins : IDisposable
 
     private class MockHost(GitModule module) : Form, ISettingsPageHost
     {
-        CheckSettingsLogic ISettingsPageHost.CheckSettingsLogic { get; } = new(new CommonLogic(module));
+        public CheckSettingsLogic CheckSettingsLogic { get; } = new(new CommonLogic(module));
 
-        void ISettingsPageHost.GotoPage(SettingsPageReference settingsPageReference)
+        public void GotoPage(SettingsPageReference settingsPageReference)
         {
             throw new NotImplementedException();
         }
 
-        void ISettingsPageHost.LoadAll()
+        public void LoadAll()
         {
             throw new NotImplementedException();
         }
 
-        void ISettingsPageHost.SaveAll()
+        public void SaveAll()
         {
             throw new NotImplementedException();
         }

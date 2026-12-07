@@ -149,16 +149,16 @@ public sealed class ArchiveWindow : GitExtensionsFormBase
             }
         }
 
-        var format = _tarFormat.IsChecked == true ? ArchiveFormat.Tar : ArchiveFormat.Zip;
-        var extension = format == ArchiveFormat.Zip ? "zip" : "tar";
+        ArchiveFormat format = _tarFormat.IsChecked == true ? ArchiveFormat.Tar : ArchiveFormat.Zip;
+        string extension = format == ArchiveFormat.Zip ? "zip" : "tar";
         FilePickerFileType fileType = new(
             format == ArchiveFormat.Zip
                 ? TranslatedStrings.ZipFileFilter
                 : TranslatedStrings.TarFileFilter) { Patterns = [$"*.{extension}"] };
-        var repositoryName = string.IsNullOrWhiteSpace(_uiCommands.Module.WorkingDir)
+        string repositoryName = string.IsNullOrWhiteSpace(_uiCommands.Module.WorkingDir)
             ? "repository"
             : new DirectoryInfo(_uiCommands.Module.WorkingDir).Name;
-        var outputFile = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        IStorageFile? outputFile = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             Title = TranslatedStrings.SaveArchiveAs,
             SuggestedFileName = $"{repositoryName}_{_revision.ObjectId.ToShortString()}",
@@ -178,7 +178,7 @@ public sealed class ArchiveWindow : GitExtensionsFormBase
 
         try
         {
-            var arguments =
+            ArgumentString arguments =
                 ArchiveWorkflow.BuildArchive(_uiCommands.Module, _revision, outputPath, format, paths);
             if (_uiCommands.StartGitCommandProcessDialog(this, arguments))
             {

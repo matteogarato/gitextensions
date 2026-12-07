@@ -9,13 +9,13 @@ namespace GitUI.ScriptsEngine;
 ///     It replaces all script options of all implementations of <see cref="IScriptOptionsProvider" /> with an empty
 ///     string.
 /// </summary>
-internal partial class ScriptOptionsProviderBase : IScriptOptionsProvider
+internal sealed class ScriptOptionsProviderBase : IScriptOptionsProvider
 {
     private static readonly string[] _options;
 
     static ScriptOptionsProviderBase()
     {
-        var interfaceType = typeof(IScriptOptionsProvider);
+        Type interfaceType = typeof(IScriptOptionsProvider);
         _options =
         [
             .. AppDomain.CurrentDomain.GetAssemblies()
@@ -23,7 +23,7 @@ internal partial class ScriptOptionsProviderBase : IScriptOptionsProvider
                 .Where(type => type != interfaceType && interfaceType.IsAssignableFrom(type))
                 .SelectMany(implementingType =>
                 {
-                    var property = implementingType.GetProperty(nameof(ImplementedOptions),
+                    PropertyInfo? property = implementingType.GetProperty(nameof(ImplementedOptions),
                         BindingFlags.Static | BindingFlags.NonPublic);
                     return (string[])property!.GetValue(null)!;
                 })
@@ -79,12 +79,12 @@ internal partial class ScriptOptionsProviderBase : IScriptOptionsProvider
         get => [];
     }
 
-    IReadOnlyList<string> IScriptOptionsProvider.Options
+    public IReadOnlyList<string> Options
     {
         get => _options;
     }
 
-    public virtual IEnumerable<string> GetValues(string option)
+    public IEnumerable<string> GetValues(string option)
     {
         return _options.Contains(option)
             ? []

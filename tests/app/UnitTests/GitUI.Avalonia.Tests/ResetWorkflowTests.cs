@@ -34,8 +34,8 @@ public sealed class ResetWorkflowTests
     [Fact]
     public void Discard_should_delete_only_when_new_files_are_selected()
     {
-        var module = Substitute.For<IGitModule>();
-        var resolver = Substitute.For<IFullPathResolver>();
+        IGitModule module = Substitute.For<IGitModule>();
+        IFullPathResolver resolver = Substitute.For<IFullPathResolver>();
         module.ResetChanges(default, Arg.Any<IReadOnlyList<GitItemStatus>>(), Arg.Any<bool>(), resolver,
             out Arg.Any<StringBuilder>(), null).Returns(call =>
         {
@@ -43,7 +43,7 @@ public sealed class ResetWorkflowTests
             return true;
         });
 
-        ResetWorkflow.Discard(module, [CreateItem("a")], resolver, out var output).Should().BeTrue();
+        ResetWorkflow.Discard(module, [CreateItem("a")], resolver, out string output).Should().BeTrue();
         output.Should().BeEmpty();
         module.Received(1).ResetChanges(default, Arg.Any<IReadOnlyList<GitItemStatus>>(), false, resolver,
             out Arg.Any<StringBuilder>(), null);
@@ -56,7 +56,7 @@ public sealed class ResetWorkflowTests
     [Fact]
     public void Discard_should_not_touch_git_without_files()
     {
-        var module = Substitute.For<IGitModule>();
+        IGitModule module = Substitute.For<IGitModule>();
 
         ResetWorkflow.Discard(module, [], Substitute.For<IFullPathResolver>(), out _).Should().BeFalse();
         module.ReceivedCalls().Should().BeEmpty();
@@ -65,50 +65,44 @@ public sealed class ResetWorkflowTests
     [Fact]
     public void CanResetFileToParent_should_require_a_parent_and_a_tracked_non_submodule_file()
     {
-        var revision = new GitRevision(_id) { ParentIds = [_parentId] };
-        var item = CreateItem("a");
+        GitRevision revision = new(_id) { ParentIds = [_parentId] };
+        GitItemStatus item = CreateItem("a");
 
         ResetWorkflow.CanResetFileToParent(revision, item).Should().BeTrue();
         ResetWorkflow.CanResetFileToParent(new GitRevision(_id), item).Should().BeFalse();
         ResetWorkflow.CanResetFileToParent(new GitRevision(_id) { ParentIds = [default] }, item).Should().BeFalse();
         ResetWorkflow.CanResetFileToParent(new GitRevision(ObjectId.WorkTreeId), item).Should().BeFalse();
-        ResetWorkflow.CanResetFileToParent(revision, CreateItem("new", isNew: true)).Should().BeFalse();
+        ResetWorkflow.CanResetFileToParent(revision, CreateItem("new", true)).Should().BeFalse();
         ResetWorkflow.CanResetFileToParent(revision, new GitItemStatus("untracked")).Should().BeFalse();
-        ResetWorkflow.CanResetFileToParent(revision, new GitItemStatus("submodule")
-        {
-            IsTracked = true,
-            IsSubmodule = true
-        }).Should().BeFalse();
+        ResetWorkflow
+            .CanResetFileToParent(revision, new GitItemStatus("submodule") { IsTracked = true, IsSubmodule = true })
+            .Should().BeFalse();
     }
 
     [Fact]
     public void CanResetFileToRevision_should_require_a_tracked_file_present_in_the_revision()
     {
-        var revision = new GitRevision(_id);
-        var item = CreateItem("a");
+        GitRevision revision = new(_id);
+        GitItemStatus item = CreateItem("a");
 
         ResetWorkflow.CanResetFileToRevision(revision, item).Should().BeTrue();
         ResetWorkflow.CanResetFileToRevision(new GitRevision(ObjectId.WorkTreeId), item).Should().BeFalse();
         ResetWorkflow.CanResetFileToRevision(revision, new GitItemStatus("untracked")).Should().BeFalse();
-        ResetWorkflow.CanResetFileToRevision(revision, new GitItemStatus("deleted")
-        {
-            IsTracked = true,
-            IsDeleted = true
-        }).Should().BeFalse();
-        ResetWorkflow.CanResetFileToRevision(revision, new GitItemStatus("submodule")
-        {
-            IsTracked = true,
-            IsSubmodule = true
-        }).Should().BeFalse();
+        ResetWorkflow
+            .CanResetFileToRevision(revision, new GitItemStatus("deleted") { IsTracked = true, IsDeleted = true })
+            .Should().BeFalse();
+        ResetWorkflow
+            .CanResetFileToRevision(revision, new GitItemStatus("submodule") { IsTracked = true, IsSubmodule = true })
+            .Should().BeFalse();
     }
 
     [Fact]
     public void ResetFileToParent_should_reset_the_file_to_the_first_parent_without_deleting()
     {
-        var revision = new GitRevision(_id) { ParentIds = [_parentId] };
-        var item = CreateItem("a");
-        var module = Substitute.For<IGitModule>();
-        var resolver = Substitute.For<IFullPathResolver>();
+        GitRevision revision = new(_id) { ParentIds = [_parentId] };
+        GitItemStatus item = CreateItem("a");
+        IGitModule module = Substitute.For<IGitModule>();
+        IFullPathResolver resolver = Substitute.For<IFullPathResolver>();
         module.ResetChanges(_parentId, Arg.Any<IReadOnlyList<GitItemStatus>>(), false, resolver,
             out Arg.Any<StringBuilder>(), null).Returns(call =>
         {
@@ -127,9 +121,9 @@ public sealed class ResetWorkflowTests
     public void ResetFileToParent_should_return_module_output_as_an_error()
     {
         const string error = "The file could not be reset.";
-        var revision = new GitRevision(_id) { ParentIds = [_parentId] };
-        var module = Substitute.For<IGitModule>();
-        var resolver = Substitute.For<IFullPathResolver>();
+        GitRevision revision = new(_id) { ParentIds = [_parentId] };
+        IGitModule module = Substitute.For<IGitModule>();
+        IFullPathResolver resolver = Substitute.For<IFullPathResolver>();
         module.ResetChanges(_parentId, Arg.Any<IReadOnlyList<GitItemStatus>>(), false, resolver,
             out Arg.Any<StringBuilder>(), null).Returns(call =>
         {
@@ -145,14 +139,10 @@ public sealed class ResetWorkflowTests
     [Fact]
     public void ResetFileToRevision_should_invert_file_status_and_keep_deletion_disabled()
     {
-        var revision = new GitRevision(_id);
-        GitItemStatus addedFile = new("added")
-        {
-            IsTracked = true,
-            IsNew = true
-        };
-        var module = Substitute.For<IGitModule>();
-        var resolver = Substitute.For<IFullPathResolver>();
+        GitRevision revision = new(_id);
+        GitItemStatus addedFile = new("added") { IsTracked = true, IsNew = true };
+        IGitModule module = Substitute.For<IGitModule>();
+        IFullPathResolver resolver = Substitute.For<IFullPathResolver>();
         module.ResetChanges(_id, Arg.Any<IReadOnlyList<GitItemStatus>>(), false, resolver,
             out Arg.Any<StringBuilder>(), null).Returns(call =>
         {
@@ -171,7 +161,7 @@ public sealed class ResetWorkflowTests
     [Fact]
     public void ResetAll_should_keep_untracked_files()
     {
-        var module = Substitute.For<IGitModule>();
+        IGitModule module = Substitute.For<IGitModule>();
         module.ResetAllChanges(false).Returns(true);
 
         ResetWorkflow.ResetAll(module).Should().BeTrue();
@@ -189,18 +179,18 @@ public sealed class ResetWorkflowTests
     [Fact]
     public void BuildUndoLastCommit_should_move_head_back_and_keep_commit_changes_staged()
     {
-        var directory = Path.Combine(Path.GetTempPath(), $"ge-undo-commit-{Guid.NewGuid():N}");
+        string directory = Path.Combine(Path.GetTempPath(), $"ge-undo-commit-{Guid.NewGuid():N}");
         Directory.CreateDirectory(directory);
         try
         {
             Git("init -q -b main");
             Git("config user.name Test");
             Git("config user.email test@example.com");
-            var filePath = Path.Combine(directory, "tracked.txt");
+            string filePath = Path.Combine(directory, "tracked.txt");
             File.WriteAllText(filePath, "before\n");
             Git("add tracked.txt");
             Git("commit -q -m before");
-            var parentCommit = Git("rev-parse HEAD");
+            string parentCommit = Git("rev-parse HEAD");
 
             File.WriteAllText(filePath, "after\n");
             Git("commit -q -am after");
@@ -212,7 +202,7 @@ public sealed class ResetWorkflowTests
         }
         finally
         {
-            foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+            foreach (string file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
             {
                 File.SetAttributes(file, FileAttributes.Normal);
             }
@@ -224,11 +214,11 @@ public sealed class ResetWorkflowTests
 
         string Git(string arguments)
         {
-            using var process = Process.Start(new ProcessStartInfo("git", arguments)
+            using Process process = Process.Start(new ProcessStartInfo("git", arguments)
             {
                 WorkingDirectory = directory, RedirectStandardOutput = true, RedirectStandardError = true
             }) ?? throw new InvalidOperationException("Failed to start git.");
-            var output = process.StandardOutput.ReadToEnd().Trim();
+            string output = process.StandardOutput.ReadToEnd().Trim();
             process.WaitForExit();
             process.ExitCode.Should().Be(0, process.StandardError.ReadToEnd());
             return output;
@@ -243,7 +233,7 @@ public sealed class ResetWorkflowTests
     [InlineData(ResetMode.Hard, "--hard")]
     public void BuildResetTo_should_select_reset_mode_and_commit(ResetMode mode, string expectedMode)
     {
-        string arguments = ResetWorkflow.BuildResetTo(new GitExtensions.Extensibility.Git.GitRevision(_id), mode);
+        string arguments = ResetWorkflow.BuildResetTo(new GitRevision(_id), mode);
 
         arguments.Should().Contain(expectedMode).And.Contain(_id.ToString());
     }
@@ -252,52 +242,56 @@ public sealed class ResetWorkflowTests
     public void CanResetTo_should_reject_missing_and_artificial_revisions()
     {
         ResetWorkflow.CanResetTo(null).Should().BeFalse();
-        ResetWorkflow.CanResetTo(new GitExtensions.Extensibility.Git.GitRevision(ObjectId.WorkTreeId)).Should().BeFalse();
-        ResetWorkflow.CanResetTo(new GitExtensions.Extensibility.Git.GitRevision(_id)).Should().BeTrue();
+        ResetWorkflow.CanResetTo(new GitRevision(ObjectId.WorkTreeId)).Should()
+            .BeFalse();
+        ResetWorkflow.CanResetTo(new GitRevision(_id)).Should().BeTrue();
     }
 
     [Fact]
     public void BuildResetTo_should_reset_a_real_repository_using_selected_modes()
     {
-        var directory = Path.Combine(Path.GetTempPath(), $"ge-reset-revision-{Guid.NewGuid():N}");
+        string directory = Path.Combine(Path.GetTempPath(), $"ge-reset-revision-{Guid.NewGuid():N}");
         Directory.CreateDirectory(directory);
         try
         {
             Git(directory, "init -q -b main");
             Git(directory, "config user.name Test");
             Git(directory, "config user.email test@example.com");
-            var filePath = Path.Combine(directory, "tracked.txt");
+            string filePath = Path.Combine(directory, "tracked.txt");
             File.WriteAllText(filePath, "target\n");
             Git(directory, "add tracked.txt");
             Git(directory, "commit -q -m target");
-            var targetCommit = Git(directory, "rev-parse HEAD");
+            string targetCommit = Git(directory, "rev-parse HEAD");
             File.WriteAllText(filePath, "newer\n");
             Git(directory, "commit -q -am newer");
 
             File.WriteAllText(filePath, "local change\n");
             Git(directory,
-                ResetWorkflow.BuildResetTo(new GitExtensions.Extensibility.Git.GitRevision(ObjectId.Parse(targetCommit)),
+                ResetWorkflow.BuildResetTo(
+                    new GitRevision(ObjectId.Parse(targetCommit)),
                     ResetMode.Soft).ToString());
             Git(directory, "rev-parse HEAD").Should().Be(targetCommit);
             Git(directory, "show :tracked.txt").Should().Be("newer");
             File.ReadAllText(filePath).Should().Be("local change\n");
 
             Git(directory,
-                ResetWorkflow.BuildResetTo(new GitExtensions.Extensibility.Git.GitRevision(ObjectId.Parse(targetCommit)),
+                ResetWorkflow.BuildResetTo(
+                    new GitRevision(ObjectId.Parse(targetCommit)),
                     ResetMode.Mixed).ToString());
             Git(directory, "rev-parse HEAD").Should().Be(targetCommit);
             Git(directory, "show :tracked.txt").Should().Be("target");
             File.ReadAllText(filePath).Should().Be("local change\n");
 
             Git(directory,
-                ResetWorkflow.BuildResetTo(new GitExtensions.Extensibility.Git.GitRevision(ObjectId.Parse(targetCommit)),
+                ResetWorkflow.BuildResetTo(
+                    new GitRevision(ObjectId.Parse(targetCommit)),
                     ResetMode.Hard).ToString());
             Git(directory, "rev-parse HEAD").Should().Be(targetCommit);
             File.ReadAllText(filePath).Should().Be("target\n");
         }
         finally
         {
-            foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+            foreach (string file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
             {
                 File.SetAttributes(file, FileAttributes.Normal);
             }
@@ -309,11 +303,11 @@ public sealed class ResetWorkflowTests
 
         static string Git(string workingDirectory, string arguments)
         {
-            using var process = Process.Start(new ProcessStartInfo("git", arguments)
+            using Process process = Process.Start(new ProcessStartInfo("git", arguments)
             {
                 WorkingDirectory = workingDirectory, RedirectStandardOutput = true, RedirectStandardError = true
             })!;
-            var output = process.StandardOutput.ReadToEnd().Trim();
+            string output = process.StandardOutput.ReadToEnd().Trim();
             process.WaitForExit();
             process.ExitCode.Should().Be(0, process.StandardError.ReadToEnd());
             return output;
@@ -324,7 +318,8 @@ public sealed class ResetWorkflowTests
     public void BuildResetTo_should_reject_artificial_revisions()
     {
         Action build = () =>
-            ResetWorkflow.BuildResetTo(new GitExtensions.Extensibility.Git.GitRevision(ObjectId.WorkTreeId), ResetMode.Hard);
+            ResetWorkflow.BuildResetTo(new GitRevision(ObjectId.WorkTreeId),
+                ResetMode.Hard);
 
         build.Should().Throw<ArgumentException>();
     }

@@ -24,12 +24,12 @@ internal sealed class TagNode : BaseRevisionNode, IGitRefActions, ICanDelete
         return UiCommands.StartCreateBranchDialog(TreeViewNode.TreeView, ObjectId);
     }
 
-    bool IGitRefActions.Merge()
+    public bool Merge()
     {
         return UiCommands.StartMergeBranchDialog(TreeViewNode.TreeView, FullPath);
     }
 
-    bool IGitRefActions.Checkout()
+    public bool Checkout()
     {
         return UiCommands.StartCheckoutRevisionDialog(TreeViewNode.TreeView, FullPath);
     }

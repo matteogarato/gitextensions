@@ -10,7 +10,7 @@ public class DiffListSortServiceTests : IDisposable
     /// </summary>
     private readonly DiffListSortType _storedSetting = AppSettings.DiffListSorting;
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         AppSettings.DiffListSorting = _storedSetting;
     }
@@ -43,7 +43,7 @@ public class DiffListSortServiceTests : IDisposable
     {
         DiffListSortService service = new() { DiffListSorting = DiffListSortType.FilePath };
 
-        var raisedCount = 0;
+        int raisedCount = 0;
         service.DiffListSortingChanged += (s, e) => raisedCount++;
 
         service.DiffListSorting = DiffListSortType.FilePath;

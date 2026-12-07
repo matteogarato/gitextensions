@@ -32,15 +32,15 @@ public sealed class AvaloniaHotkeySettingsManager : IHotkeySettingsLoader
             return [];
         }
 
-        var defaults = CreateDefaultBrowseHotkeys();
-        var settings = LoadSerializedSettings()
+        HotkeyCommand[] defaults = CreateDefaultBrowseHotkeys();
+        HotkeySettings? settings = LoadSerializedSettings()
             .SingleOrDefault(setting => setting.Name == BrowseSettingsName);
 
         if (settings?.Commands is not null)
         {
-            foreach (var command in defaults)
+            foreach (HotkeyCommand command in defaults)
             {
-                var savedCommand = settings.Commands
+                HotkeyCommand? savedCommand = settings.Commands
                     .FirstOrDefault(saved => saved.CommandCode == command.CommandCode);
                 if (savedCommand is not null)
                 {
@@ -54,10 +54,10 @@ public sealed class AvaloniaHotkeySettingsManager : IHotkeySettingsLoader
 
     /// <summary>Saves the supported browse shortcuts while preserving other hotkey settings.</summary>
     /// <param name="hotkeys">The browse shortcuts to save.</param>
-    public void SaveBrowseHotkeys(IEnumerable<HotkeyCommand> hotkeys)
+    public static void SaveBrowseHotkeys(IEnumerable<HotkeyCommand> hotkeys)
     {
-        var updatedCommands = hotkeys.ToArray();
-        var supportedCommandCodes = Enum.GetValues<AvaloniaBrowseHotkeyCommand>()
+        HotkeyCommand[] updatedCommands = hotkeys.ToArray();
+        int[] supportedCommandCodes = Enum.GetValues<AvaloniaBrowseHotkeyCommand>()
             .Select(command => (int)command)
             .ToArray();
 
@@ -69,7 +69,7 @@ public sealed class AvaloniaHotkeySettingsManager : IHotkeySettingsLoader
                 "The hotkey list must contain each supported Avalonia browse command exactly once.", nameof(hotkeys));
         }
 
-        var assignedKeys = updatedCommands
+        Keys[] assignedKeys = updatedCommands
             .Where(command => command.KeyData != Keys.None)
             .Select(command => command.KeyData)
             .ToArray();
@@ -78,8 +78,8 @@ public sealed class AvaloniaHotkeySettingsManager : IHotkeySettingsLoader
             throw new InvalidOperationException(ResourceManager.TranslatedStrings.HotkeyDuplicateError);
         }
 
-        var allSettings = LoadSerializedSettings().ToList();
-        var browseSettings = allSettings.SingleOrDefault(setting => setting.Name == BrowseSettingsName);
+        List<HotkeySettings> allSettings = LoadSerializedSettings().ToList();
+        HotkeySettings? browseSettings = allSettings.SingleOrDefault(setting => setting.Name == BrowseSettingsName);
         if (browseSettings is null)
         {
             browseSettings = new HotkeySettings(BrowseSettingsName);
@@ -87,11 +87,14 @@ public sealed class AvaloniaHotkeySettingsManager : IHotkeySettingsLoader
         }
 
         HashSet<int> supportedCodes = [.. supportedCommandCodes];
-        var existingCommands = browseSettings.Commands ?? [];
-        browseSettings.Commands = existingCommands
-            .Where(command => !supportedCodes.Contains(command.CommandCode))
-            .Concat(updatedCommands)
-            .ToArray();
+        HotkeyCommand[] existingCommands = browseSettings.Commands ?? [];
+        browseSettings.Commands =
+        [
+            .. existingCommands
+                .Where(command => !supportedCodes.Contains(command.CommandCode)),
+
+            .. updatedCommands
+        ];
 
         using StringWriter writer = new();
         _serializer.Serialize(writer, allSettings.ToArray());
@@ -100,14 +103,14 @@ public sealed class AvaloniaHotkeySettingsManager : IHotkeySettingsLoader
 
     private static List<HotkeySettings> LoadSerializedSettings()
     {
-        var serializedHotkeys = AppSettings.SerializedHotkeys;
+        string? serializedHotkeys = AppSettings.SerializedHotkeys;
         if (string.IsNullOrWhiteSpace(serializedHotkeys))
         {
             return [];
         }
 
         using StringReader reader = new(serializedHotkeys);
-        var deserialized = _serializer.Deserialize(reader);
+        object? deserialized = _serializer.Deserialize(reader);
         return deserialized is HotkeySettings[] settings
             ? [.. settings]
             : throw new InvalidOperationException("The saved hotkey configuration has an unexpected format.");

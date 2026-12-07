@@ -1,10 +1,7 @@
 using System.Text.RegularExpressions;
-using GitCommands.Git;
-using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Plugins;
-using GitExtUtils;
 using GitUI.HelperDialogs;
 using GitUI.Plugin;
 
@@ -13,7 +10,7 @@ namespace GitUI.ScriptsEngine;
 internal partial class ScriptsManager
 {
     /// <summary>Runs scripts.</summary>
-    internal static partial class ScriptRunner
+    internal static class ScriptRunner
     {
         private const string _pluginPrefix = "plugin:";
         private const string _navigateToPrefix = "navigateTo:";
@@ -51,14 +48,14 @@ internal partial class ScriptsManager
                 return (arguments: null, abort: false, cancel: false);
             }
 
-            var userInputCaption = string.Format(TranslatedStrings.ScriptUserInputCaption, scriptName);
+            string userInputCaption = string.Format(TranslatedStrings.ScriptUserInputCaption, scriptName);
 
             // Specific handling of "UserInput" because the value entered should replace only "UserInput" with same label
             Match match;
             while ((match = UserInputRegex.Match(arguments)).Success)
             {
-                var defaultValueMatch = match.Groups["defaultValue"];
-                (string? arguments, bool abort) defaultValue = defaultValueMatch is null
+                Group? defaultValueMatch = match.Groups["defaultValue"];
+                (string Empty, bool) defaultValue = defaultValueMatch is null
                     ? (string.Empty, false)
                     : ScriptOptionsParser.Parse(defaultValueMatch.Value ?? string.Empty, uiCommands, owner,
                         scriptOptionsProvider);
@@ -68,11 +65,11 @@ internal partial class ScriptsManager
                     return (arguments: null, abort: true, cancel: false);
                 }
 
-                var label = match.Groups["label"].Value;
+                string label = match.Groups["label"].Value;
 
-                using var prompt = uiCommands.GetRequiredService<ISimplePromptCreator>()
+                using IUserInputPrompt prompt = uiCommands.GetRequiredService<ISimplePromptCreator>()
                     .Create(userInputCaption, label, defaultValue.arguments);
-                var result = prompt.ShowDialog(owner);
+                DialogResult result = prompt.ShowDialog(owner);
                 if (result != DialogResult.OK)
                 {
                     return (arguments: null, abort: false, cancel: true);
@@ -85,9 +82,9 @@ internal partial class ScriptsManager
             if (ScriptOptionsParser.Contains(arguments, _userInput))
             {
                 userInputCaption = string.Format(TranslatedStrings.ScriptUserInputCaption, scriptName);
-                using var prompt = uiCommands.GetRequiredService<ISimplePromptCreator>()
+                using IUserInputPrompt prompt = uiCommands.GetRequiredService<ISimplePromptCreator>()
                     .Create(userInputCaption, null, string.Empty);
-                var result = prompt.ShowDialog(owner);
+                DialogResult result = prompt.ShowDialog(owner);
                 if (result == DialogResult.Cancel)
                 {
                     return (arguments: null, abort: false, cancel: true);
@@ -98,7 +95,7 @@ internal partial class ScriptsManager
 
             if (ScriptOptionsParser.Contains(arguments, _userFiles))
             {
-                using var prompt = uiCommands.GetRequiredService<IFilePromptCreator>().Create();
+                using IUserInputPrompt prompt = uiCommands.GetRequiredService<IFilePromptCreator>().Create();
                 if (prompt.ShowDialog(owner) != DialogResult.OK)
                 {
                     return (arguments: null, abort: false, cancel: true);
@@ -118,7 +115,7 @@ internal partial class ScriptsManager
                 return false;
             }
 
-            var arguments = script.Arguments;
+            string? arguments = script.Arguments;
             if (!string.IsNullOrEmpty(arguments) && uiCommands.BrowseRepo is null)
             {
                 var optionDependingOnSelectedRevision
@@ -141,9 +138,9 @@ internal partial class ScriptsManager
                 return false;
             }
 
-            var originalCommand = script.Command;
+            string originalCommand = script.Command;
 
-            (arguments, var abort, var cancelled) = ParseUserInputs(script.GetDisplayName() ?? "<_nameless_script_>",
+            (arguments, bool abort, bool cancelled) = ParseUserInputs(script.GetDisplayName() ?? "<_nameless_script_>",
                 script.Arguments, uiCommands, owner, scriptOptionsProvider);
 
             if (cancelled)
@@ -163,7 +160,7 @@ internal partial class ScriptsManager
                     new ExternalOperationException(script.Command, arguments, uiCommands.Module.WorkingDir));
             }
 
-            var command = OverrideCommandWhenNecessary(originalCommand);
+            string command = OverrideCommandWhenNecessary(originalCommand);
             command = ExpandCommandVariables(command, uiCommands.Module);
 
             if (script.IsPowerShell)
@@ -181,7 +178,7 @@ internal partial class ScriptsManager
 
                 lock (PluginRegistry.Plugins)
                 {
-                    foreach (var plugin in PluginRegistry.Plugins)
+                    foreach (IGitPlugin plugin in PluginRegistry.Plugins)
                     {
                         if (string.Equals(plugin.Name, command, StringComparison.CurrentCultureIgnoreCase))
                         {
@@ -209,8 +206,8 @@ internal partial class ScriptsManager
                 command = command.Replace(_navigateToPrefix, string.Empty);
                 if (!string.IsNullOrEmpty(command))
                 {
-                    var result = new Executable(command, uiCommands.Module.WorkingDir).Execute(argument);
-                    var revisionRef = result.StandardOutput.Split('\n').FirstOrDefault();
+                    ExecutionResult result = new Executable(command, uiCommands.Module.WorkingDir).Execute(argument);
+                    string? revisionRef = result.StandardOutput.Split('\n').FirstOrDefault();
 
                     if (revisionRef is not null)
                     {
@@ -223,7 +220,7 @@ internal partial class ScriptsManager
 
             if (!script.RunInBackground)
             {
-                var success = FormProcess.ShowDialog(owner, uiCommands, argument, uiCommands.Module.WorkingDir, null,
+                bool success = FormProcess.ShowDialog(owner, uiCommands, argument, uiCommands.Module.WorkingDir, null,
                     true, command);
                 if (!success)
                 {
@@ -278,8 +275,8 @@ internal partial class ScriptsManager
             }
 
             // Prefix should be {plugin:pluginname},{plugin=pluginname}
-            var match = PluginRegex.Match(originalCommand);
-            if (match.Success && match.Groups.Count > 1)
+            Match match = PluginRegex.Match(originalCommand);
+            if (match is { Success: true, Groups.Count: > 1 })
             {
                 originalCommand = $"{_pluginPrefix}{match.Groups["name"].Value.ToLower()}";
             }

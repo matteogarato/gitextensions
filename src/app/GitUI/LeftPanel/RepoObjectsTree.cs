@@ -138,7 +138,7 @@ public sealed partial class RepoObjectsTree : GitModuleControl
             Image Pad(Image image)
             {
                 Bitmap padded = new(image.Width, image.Height + rowPadding + rowPadding, PixelFormat.Format32bppArgb);
-                using var g = Graphics.FromImage(padded);
+                using Graphics g = Graphics.FromImage(padded);
                 g.DrawImageUnscaled(image, 0, rowPadding);
                 return padded;
             }
@@ -298,7 +298,7 @@ public sealed partial class RepoObjectsTree : GitModuleControl
             return;
         }
 
-        var cancellationToken = _selectionCancellationTokenSequence.Next();
+        CancellationToken cancellationToken = _selectionCancellationTokenSequence.Next();
 
         GitRevision? selectedRevision;
         string? selectedGuid;
@@ -343,14 +343,14 @@ public sealed partial class RepoObjectsTree : GitModuleControl
         static ObjectId GetSelectedNodeObjectId(TreeNode treeNode)
         {
             // Local or remote branch nodes or tag nodes
-            var fromBranch = Node.GetNodeSafe<BaseBranchLeafNode>(treeNode)?.ObjectId ?? default;
+            ObjectId fromBranch = Node.GetNodeSafe<BaseBranchLeafNode>(treeNode)?.ObjectId ?? default;
             return !fromBranch.IsZero ? fromBranch : Node.GetNodeSafe<TagNode>(treeNode)?.ObjectId ?? default;
         }
     }
 
     public void SelectGitRef(string gitRef)
     {
-        foreach (var node in treeMain.Items())
+        foreach (TreeNode node in treeMain.Items())
         {
             if (node.Tag is BaseRevisionNode revisionNode && revisionNode.FullPath == gitRef)
             {
@@ -473,10 +473,13 @@ public sealed partial class RepoObjectsTree : GitModuleControl
         // Add Tree's node in position index order. Because TreeNodeCollections cannot be sorted,
         // we create a list from it, sort it, then clear and re-add the nodes back to the collection.
         treeMain.BeginUpdate();
-        List<TreeNode> nodeList = [.. treeMain.Nodes.OfType<TreeNode>()];
-        nodeList.Add(tree.TreeViewNode);
+        List<TreeNode> nodeList =
+        [
+            .. treeMain.Nodes.OfType<TreeNode>(),
+            tree.TreeViewNode
+        ];
         treeMain.Nodes.Clear();
-        var treeToPositionIndex = GetTreeToPositionIndex();
+        Dictionary<Tree, int> treeToPositionIndex = GetTreeToPositionIndex();
         treeMain.Nodes.AddRange([.. nodeList.OrderBy(treeNode => treeToPositionIndex[(Tree)treeNode.Tag!])]);
         treeMain.EndUpdate();
 
@@ -500,7 +503,7 @@ public sealed partial class RepoObjectsTree : GitModuleControl
         if (_searchCriteriaChanged && _searchResult?.Count is > 0)
         {
             _searchCriteriaChanged = false;
-            foreach (var coloredNode in _searchResult)
+            foreach (TreeNode coloredNode in _searchResult)
             {
                 coloredNode.BackColor = SystemColors.Window;
             }
@@ -521,7 +524,7 @@ public sealed partial class RepoObjectsTree : GitModuleControl
             }
         }
 
-        var node = GetNextSearchResult();
+        TreeNode? node = GetNextSearchResult();
 
         if (node is null)
         {
@@ -552,7 +555,7 @@ public sealed partial class RepoObjectsTree : GitModuleControl
 
             while (queue.Count != 0)
             {
-                var n = queue.Dequeue();
+                TreeNode n = queue.Dequeue();
 
                 if (n.Tag is BaseRevisionNode branch)
                 {
@@ -655,7 +658,7 @@ public sealed partial class RepoObjectsTree : GitModuleControl
 
     private void OnNodeClick(object? sender, TreeNodeMouseClickEventArgs e)
     {
-        var node = (NodeBase?)e.Node?.Tag;
+        NodeBase? node = (NodeBase?)e.Node?.Tag;
 
         if (e.Button == MouseButtons.Right && node?.IsSelected is true)
         {
@@ -692,7 +695,7 @@ public sealed partial class RepoObjectsTree : GitModuleControl
         else
         {
             // deselect all selected nodes
-            foreach (var selected in GetSelectedNodes())
+            foreach (NodeBase selected in GetSelectedNodes())
             {
                 selected.Select(false);
             }
@@ -706,7 +709,7 @@ public sealed partial class RepoObjectsTree : GitModuleControl
         // Don't consider-double clicking on the PlusMinus as a double-click event
         // for nodes in tree. This prevents opening inner submodules, for example,
         // when quickly collapsing/expanding them.
-        var hitTest = treeMain.HitTest(e.Location);
+        TreeViewHitTestInfo hitTest = treeMain.HitTest(e.Location);
         if (hitTest.Location == TreeViewHitTestLocations.PlusMinus)
         {
             return;
@@ -761,10 +764,10 @@ public sealed partial class RepoObjectsTree : GitModuleControl
         public void SelectNode<TExpected>(string[] nodeTexts, bool multiple = false, bool includingDescendants = false)
             where TExpected : Node
         {
-            var nodes = TreeView.Nodes.Cast<TreeNode>();
+            IEnumerable<TreeNode> nodes = TreeView.Nodes.Cast<TreeNode>();
             TreeNode? node = null;
 
-            foreach (var text in nodeTexts)
+            foreach (string text in nodeTexts)
             {
                 node = nodes.SingleOrDefault(n => n.Text == text) ?? throw new ArgumentException(
                     $"Node '{text}' not found. Available nodes on this level: " + nodes.Select(n => n.Text).Join(", "),
@@ -790,7 +793,7 @@ public sealed partial class RepoObjectsTree : GitModuleControl
 
         public void SetTreeVisibleByIndex(int index, bool visible)
         {
-            var tree = repoObjectsTree.GetTreeToPositionIndex().FirstOrDefault(kvp => kvp.Value == index).Key;
+            Tree tree = repoObjectsTree.GetTreeToPositionIndex().FirstOrDefault(kvp => kvp.Value == index).Key;
 
             if (tree.TreeViewNode.IsVisible == visible)
             {

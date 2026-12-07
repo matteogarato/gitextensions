@@ -5,8 +5,8 @@ using GitCommands;
 using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using ICSharpCode.TextEditor.Document;
+using ICSharpCode.TextEditor.Document.MarkerStrategy;
 
 namespace GitUI.Editor.Diff;
 
@@ -36,8 +36,8 @@ public partial class GrepHighlightService : TextHighlightService
 
     public override bool IsSearchMatch(DiffViewerLineNumberControl lineNumbersControl, int indexInText)
     {
-        return lineNumbersControl.GetLineInfo(indexInText)?.LineType is (DiffLineType.Minus or DiffLineType.Plus
-            or DiffLineType.MinusPlus or DiffLineType.Grep);
+        return lineNumbersControl.GetLineInfo(indexInText)?.LineType is DiffLineType.Minus or DiffLineType.Plus
+            or DiffLineType.MinusPlus or DiffLineType.Grep;
     }
 
     /// <summary>
@@ -48,10 +48,10 @@ public partial class GrepHighlightService : TextHighlightService
     /// <returns>The next/previous index if found, -1 otherwise.</returns>
     public int GetGrepLineNum(int rowIndexInText, bool next)
     {
-        var increase = next ? 1 : -1;
+        int increase = next ? 1 : -1;
 
         // If start index is on a match, move to next
-        if (_diffLinesInfo.DiffLines.TryGetValue(rowIndexInText, out var lineInfo) &&
+        if (_diffLinesInfo.DiffLines.TryGetValue(rowIndexInText, out DiffLineInfo? lineInfo) &&
             lineInfo.LineType == DiffLineType.Grep)
         {
             rowIndexInText += increase;
@@ -69,8 +69,8 @@ public partial class GrepHighlightService : TextHighlightService
     public static IGitCommandConfiguration GetGitCommandConfiguration(IGitModule module)
     {
         GitCommandConfiguration commandConfiguration = new();
-        var items = GitCommandConfiguration.Default.Get("grep");
-        foreach (var cfg in items)
+        IReadOnlyList<GitConfigItem> items = GitCommandConfiguration.Default.Get("grep");
+        foreach (GitConfigItem cfg in items)
         {
             commandConfiguration.Add(cfg, "grep");
         }
@@ -100,9 +100,9 @@ public partial class GrepHighlightService : TextHighlightService
     private void SetText(ref string text)
     {
         StringBuilder sb = new(text.Length);
-        var skipNextSeparator = false;
-        var pendingSeparator = false;
-        var firstError = true;
+        bool skipNextSeparator = false;
+        bool pendingSeparator = false;
+        bool firstError = true;
         foreach (var line in text.LazySplit('\n'))
         {
             if (line == _grepResultKindSeparator)
@@ -116,8 +116,8 @@ public partial class GrepHighlightService : TextHighlightService
             }
 
             // Parse line no and if match (must not have colors)
-            var match = GrepLineRegex.Match(line);
-            if (!match.Success || !int.TryParse(match.Groups["line"].ValueSpan, out var lineNo))
+            Match match = GrepLineRegex.Match(line);
+            if (!match.Success || !int.TryParse(match.Groups["line"].ValueSpan, out int lineNo))
             {
                 if (line.Length > 0)
                 {
@@ -135,8 +135,8 @@ public partial class GrepHighlightService : TextHighlightService
                 continue;
             }
 
-            var grepText = match.Groups["text"].Value;
-            var kind = match.Groups["kind"].Success ? match.Groups["kind"].Value : _grepResultKindUnknown;
+            string grepText = match.Groups["text"].Value;
+            string kind = match.Groups["kind"].Success ? match.Groups["kind"].Value : _grepResultKindUnknown;
 
             skipNextSeparator = kind == _grepResultKindFunctionHeader;
             if (pendingSeparator && !skipNextSeparator)

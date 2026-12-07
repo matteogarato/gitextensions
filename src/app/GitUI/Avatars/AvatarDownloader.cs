@@ -2,7 +2,6 @@
 using System.Diagnostics;
 using System.Drawing.Imaging;
 using System.Net;
-using GitUI.Interops;
 using Microsoft.VisualStudio.Threading;
 
 namespace GitUI.Avatars;
@@ -25,7 +24,7 @@ public sealed class AvatarDownloader : IAvatarDownloader
         UseProxy = true, DefaultProxyCredentials = CredentialCache.DefaultCredentials
     });
 
-    async Task<Image?> IAvatarDownloader.DownloadImageAsync(Uri? imageUrl)
+    public async Task<Image?> DownloadImageAsync(Uri? imageUrl)
     {
         if (imageUrl is null)
         {
@@ -40,11 +39,11 @@ public sealed class AvatarDownloader : IAvatarDownloader
 
         ClearOldCacheEntries();
 
-        var errorCount = 0;
+        int errorCount = 0;
 
         while (true)
         {
-            (_, var task) = _downloads.GetOrAdd(imageUrl, _ => (DateTime.UtcNow, DownloadAsync(imageUrl)));
+            (_, Task<Image?> task) = _downloads.GetOrAdd(imageUrl, _ => (DateTime.UtcNow, DownloadAsync(imageUrl)));
 
             // If we discover a faulted task, remove it and try again
             if (task.IsFaulted || task.IsCanceled)
@@ -59,7 +58,7 @@ public sealed class AvatarDownloader : IAvatarDownloader
                 continue;
             }
 
-            var image = await task;
+            Image? image = await task;
             if (image?.PixelFormat == PixelFormat.DontCare)
             {
                 // Image from cached download has been disposed (in all probability during a cache cleanup)
@@ -81,13 +80,13 @@ public sealed class AvatarDownloader : IAvatarDownloader
 
         try
         {
-            using var response = await _client.GetAsync(imageUrl);
+            using HttpResponseMessage response = await _client.GetAsync(imageUrl);
             if (!response.IsSuccessStatusCode)
             {
                 return null;
             }
 
-            using var imageStream = await response.Content.ReadAsStreamAsync();
+            using Stream imageStream = await response.Content.ReadAsStreamAsync();
             return Image.FromStream(imageStream);
         }
         catch (Exception ex)
@@ -103,11 +102,11 @@ public sealed class AvatarDownloader : IAvatarDownloader
         return null;
     }
 
-    private void ClearOldCacheEntries()
+    private static void ClearOldCacheEntries()
     {
-        var now = DateTime.UtcNow;
+        DateTime now = DateTime.UtcNow;
 
-        foreach ((var key, (var time, var _)) in _downloads)
+        foreach ((Uri key, (DateTime time, Task<Image?> _)) in _downloads)
         {
             if (now - time > _requestCacheTimeSpan)
             {

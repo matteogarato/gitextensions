@@ -36,7 +36,7 @@ internal sealed class VsCode : DiffMergeTool
 
     private static string[] GetFolders()
     {
-        var folder = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        string folder = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         return
         [
             Path.Join(folder, @"Programs\Microsoft VS Code"),

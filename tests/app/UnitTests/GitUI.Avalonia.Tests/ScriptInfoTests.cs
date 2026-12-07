@@ -28,17 +28,17 @@ public sealed class ScriptInfoTests
         BindingList<ScriptInfo> scripts = [expected];
         using StringWriter writer = new();
         serializer.Serialize(writer, scripts);
-        var xml = writer.ToString();
+        string xml = writer.ToString();
 
         xml.Should().Contain("<OnEvent>ShowInUserMenuBar</OnEvent>");
         xml.Should().Contain("<Icon>Git</Icon>");
         xml.Should().Contain("<IconFilePath>/tmp/helper.png</IconFilePath>");
 
         using StringReader reader = new(xml);
-        var deserialized = serializer.Deserialize(reader);
-        var roundTripped = deserialized as BindingList<ScriptInfo>
-                           ?? throw new InvalidOperationException(
-                               "The scripts XML did not contain a script list.");
+        object? deserialized = serializer.Deserialize(reader);
+        BindingList<ScriptInfo> roundTripped = deserialized as BindingList<ScriptInfo>
+                                               ?? throw new InvalidOperationException(
+                                                   "The scripts XML did not contain a script list.");
         roundTripped.Should().ContainSingle();
         roundTripped[0].Name.Should().Be(expected.Name);
         roundTripped[0].Command.Should().Be(expected.Command);

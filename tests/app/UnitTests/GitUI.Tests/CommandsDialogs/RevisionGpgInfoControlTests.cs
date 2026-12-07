@@ -11,7 +11,7 @@ public class RevisionGpgInfoControlTests : IDisposable
         GitModuleForm.IsUnitTestActive = true;
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         GitModuleForm.IsUnitTestActive = false;
     }
@@ -32,7 +32,7 @@ public class RevisionGpgInfoControlTests : IDisposable
 
         control.DisplayVerificationPending();
 
-        var accessor = control.GetTestAccessor();
+        RevisionGpgInfoControl.TestAccessor accessor = control.GetTestAccessor();
         accessor.CommitGpgInfoText.Should().Be(TranslatedStrings.LoadingData);
         accessor.CommitSignPictureVisible.Should().BeFalse();
     }

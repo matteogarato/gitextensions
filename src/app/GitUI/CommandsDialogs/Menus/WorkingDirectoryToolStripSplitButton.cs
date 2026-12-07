@@ -38,12 +38,12 @@ internal sealed class WorkingDirectoryToolStripSplitButton : ToolStripSplitButto
         TextAlign = ContentAlignment.MiddleLeft;
     }
 
-    void ITranslate.AddTranslationItems(ITranslation translation)
+    public void AddTranslationItems(ITranslation translation)
     {
         TranslationUtils.AddTranslationItemsFromFields("FormBrowse", this, translation);
     }
 
-    void ITranslate.TranslateItems(ITranslation translation)
+    public void TranslateItems(ITranslation translation)
     {
         TranslationUtils.TranslateItemsFromFields("FormBrowse", this, translation);
     }
@@ -113,7 +113,7 @@ internal sealed class WorkingDirectoryToolStripSplitButton : ToolStripSplitButto
 
             _txtFilter.Tag = _excludeFromFilterMarker;
 
-            var filterTextbox = _txtFilter.TextBox;
+            TextBox filterTextbox = _txtFilter.TextBox;
             filterTextbox.PlaceholderText = _repositorySearchPlaceholder.Text;
             filterTextbox.TextChanged += (s, e) =>
             {
@@ -257,7 +257,7 @@ internal sealed class WorkingDirectoryToolStripSplitButton : ToolStripSplitButto
             {
                 button.DropDown.ResumeLayout();
 
-                var maxWidth = button.DropDownItems.Cast<ToolStripItem>()
+                int maxWidth = button.DropDownItems.Cast<ToolStripItem>()
                     .Max(item => item == _txtFilter ? 0 : item.Width);
                 const int paddingToAvoidGrowth = 60;
                 _txtFilter.Size = new Size(maxWidth - DpiUtil.Scale(paddingToAvoidGrowth), _txtFilter.Height);
@@ -280,7 +280,7 @@ internal sealed class WorkingDirectoryToolStripSplitButton : ToolStripSplitButto
                 return;
             }
 
-            var path = Module.WorkingDir;
+            string path = Module.WorkingDir;
 
             // It appears at times Module.WorkingDir path is an empty string,
             // this caused issues like https://github.com/gitextensions/gitextensions/issues/4874.
@@ -290,16 +290,16 @@ internal sealed class WorkingDirectoryToolStripSplitButton : ToolStripSplitButto
                 return;
             }
 
-            var recentRepositoryHistory =
+            IList<Repository> recentRepositoryHistory =
                 ThreadHelper.JoinableTaskFactory.Run(() => RepositoryHistoryManager.Locals.AddAsMostRecentAsync(path));
 
             List<RecentRepoInfo> pinnedRepos = [];
-            using var graphics = graphicsForm.CreateGraphics();
+            using Graphics graphics = graphicsForm.CreateGraphics();
             RecentRepoSplitter splitter = new() { MeasureFont = button.Font };
 
             splitter.SplitRecentRepos(recentRepositoryHistory, pinnedRepos, pinnedRepos);
 
-            var ri =
+            RecentRepoInfo? ri =
                 pinnedRepos.Find(e => e.Repo.Path.Equals(path, StringComparison.InvariantCultureIgnoreCase));
 
             button.Text = PathUtil.GetDisplayPath(ri?.Caption ?? path);
@@ -307,7 +307,7 @@ internal sealed class WorkingDirectoryToolStripSplitButton : ToolStripSplitButto
             if (AppSettings.RecentReposComboMinWidth > 0)
             {
                 button.AutoSize = false;
-                var captionWidth = graphics.MeasureString(button.Text, button.Font).Width;
+                float captionWidth = graphics.MeasureString(button.Text, button.Font).Width;
                 captionWidth = captionWidth + button.DropDownButtonWidth + 5;
                 button.Width = Math.Max(AppSettings.RecentReposComboMinWidth, (int)captionWidth);
             }

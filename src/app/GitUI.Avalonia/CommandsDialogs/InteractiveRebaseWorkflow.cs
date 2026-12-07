@@ -1,7 +1,5 @@
-using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 
 namespace GitUI.CommandsDialogs;
 
@@ -47,7 +45,7 @@ public static class InteractiveRebaseWorkflow
     public static IReadOnlyList<RebaseTodoEntry> ListCommits(IGitModule module, string range)
     {
         GitArgumentBuilder args = new("log") { "--reverse", "--no-merges", "--pretty=format:%H%x09%s", range.Quote() };
-        var output = module.GitExecutable.GetOutput(args);
+        string output = module.GitExecutable.GetOutput(args);
         return ParseCommits(output);
     }
 
@@ -80,7 +78,7 @@ public static class InteractiveRebaseWorkflow
     /// </summary>
     public static string? Validate(IReadOnlyList<RebaseTodoEntry> entries)
     {
-        var first = entries.FirstOrDefault(entry => entry.Action != RebaseTodoAction.Drop);
+        RebaseTodoEntry? first = entries.FirstOrDefault(entry => entry.Action != RebaseTodoAction.Drop);
         return first?.Action is RebaseTodoAction.Squash or RebaseTodoAction.Fixup
             ? TranslatedStrings.RebaseTodoFirstCannotSquash
             : null;
@@ -91,8 +89,8 @@ public static class InteractiveRebaseWorkflow
     /// </summary>
     public static ArgumentString BuildCommand(RebaseConfiguration configuration, string todoPath)
     {
-        var editor = $"cp {todoPath.Replace('\\', '/').Quote("'")}";
-        var rebase = RebaseWorkflow.BuildRebase(configuration with { Interactive = true });
+        string editor = $"cp {todoPath.Replace('\\', '/').Quote("'")}";
+        ArgumentString rebase = RebaseWorkflow.BuildRebase(configuration with { Interactive = true });
         return $"-c sequence.editor={editor.Quote()} {rebase}";
     }
 

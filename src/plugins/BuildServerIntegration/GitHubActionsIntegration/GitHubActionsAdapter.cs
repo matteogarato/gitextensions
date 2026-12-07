@@ -38,10 +38,10 @@ public sealed class GitHubActionsAdapter(IGitHubActionsApiClientFactory apiClien
     public void Initialize(IBuildServerWatcher buildServerWatcher, SettingsSource config,
         Action openSettings, Func<ObjectId, bool>? isCommitInRevisionGrid = null)
     {
-        var apiUrl = config.GetString(SettingApiUrl, null) ?? _defaultApiUrl;
-        var apiToken = config.GetString(SettingApiToken, null);
-        var owner = config.GetString(SettingOwner, null);
-        var repository = config.GetString(SettingRepository, null);
+        string apiUrl = config.GetString(SettingApiUrl, null) ?? _defaultApiUrl;
+        string? apiToken = config.GetString(SettingApiToken, null);
+        string? owner = config.GetString(SettingOwner, null);
+        string? repository = config.GetString(SettingRepository, null);
 
         if (string.IsNullOrWhiteSpace(owner) || string.IsNullOrWhiteSpace(repository))
         {
@@ -90,20 +90,20 @@ public sealed class GitHubActionsAdapter(IGitHubActionsApiClientFactory apiClien
 
             try
             {
-                var page = 1;
+                int page = 1;
 
                 while (!cancellationToken.IsCancellationRequested)
                 {
-                    var response = await _apiClient.GetWorkflowRunsAsync(
+                    GitHubActionsWorkflowRunsResponse response = await _apiClient.GetWorkflowRunsAsync(
                         running,
                         sinceDate,
                         page,
                         _pageSize,
                         cancellationToken);
 
-                    foreach (var run in response.WorkflowRuns)
+                    foreach (GitHubActionsWorkflowRun run in response.WorkflowRuns)
                     {
-                        if (!_loadedItems.TryGetValue(run.HeadSha, out var lastUpdated) ||
+                        if (!_loadedItems.TryGetValue(run.HeadSha, out DateTime lastUpdated) ||
                             lastUpdated < run.UpdatedAt)
                         {
                             _loadedItems[run.HeadSha] = run.UpdatedAt;

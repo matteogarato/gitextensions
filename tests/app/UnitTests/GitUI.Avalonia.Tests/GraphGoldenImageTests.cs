@@ -33,8 +33,8 @@ public sealed class GraphGoldenImageTests
     [AvaloniaFact]
     public void Graph_should_render_a_linear_chain()
     {
-        var head = Id('1');
-        var graph = BuildGraph(
+        ObjectId head = Id('1');
+        RevisionGraph graph = BuildGraph(
             head,
             Commit(Id('1'), Id('2')),
             Commit(Id('2'), Id('3')),
@@ -47,8 +47,8 @@ public sealed class GraphGoldenImageTests
     [AvaloniaFact]
     public void Graph_should_render_a_merge()
     {
-        var head = Id('1');
-        var graph = BuildGraph(
+        ObjectId head = Id('1');
+        RevisionGraph graph = BuildGraph(
             head,
             Commit(Id('1'), Id('2'), Id('3')),
             Commit(Id('2'), Id('4')),
@@ -63,8 +63,8 @@ public sealed class GraphGoldenImageTests
     {
         // A merge plus an unrelated tip ("a", not an ancestor of the head) sharing a
         // parent: exercises lane crossings and the non-relative gray rendering.
-        var head = Id('1');
-        var graph = BuildGraph(
+        ObjectId head = Id('1');
+        RevisionGraph graph = BuildGraph(
             head,
             Commit(Id('1'), Id('2'), Id('3')),
             Commit(Id('a'), Id('3')),
@@ -80,20 +80,21 @@ public sealed class GraphGoldenImageTests
         return ObjectId.Parse(new string(hexDigit, ObjectId.Sha1CharCount));
     }
 
-    private static GitExtensions.Extensibility.Git.GitRevision Commit(ObjectId objectId, params ObjectId[] parentIds)
+    private static GitRevision Commit(ObjectId objectId, params ObjectId[] parentIds)
     {
-        return new(objectId) { ParentIds = parentIds };
+        return new GitRevision(objectId) { ParentIds = parentIds };
     }
 
     /// <summary>
     ///     Feeds the revisions (in the topo order the log would emit them) through the same
     ///     sequence RevisionGridControl uses: add, highlight the head branch, complete, cache.
     /// </summary>
-    private static RevisionGraph BuildGraph(ObjectId headId, params GitExtensions.Extensibility.Git.GitRevision[] revisions)
+    private static RevisionGraph BuildGraph(ObjectId headId,
+        params GitRevision[] revisions)
     {
         RevisionGraph graph = new() { HeadId = headId };
 
-        foreach (var revision in revisions)
+        foreach (GitRevision revision in revisions)
         {
             graph.Add(revision);
         }
@@ -109,7 +110,7 @@ public sealed class GraphGoldenImageTests
         // The golden images are rendered with the default revision graph settings; the row
         // cache reads them from AppSettings, so bail out (rather than fail) if this machine
         // has customized them.
-        var config = graph.Config;
+        RevisionGraphConfig config = graph.Config;
         if (!config.MergeGraphLanesHavingCommonParent
             || !config.RenderGraphWithDiagonals
             || !config.StraightenGraphDiagonals
@@ -132,14 +133,14 @@ public sealed class GraphGoldenImageTests
 
         try
         {
-            var frame = window.CaptureRenderedFrame();
+            WriteableBitmap? frame = window.CaptureRenderedFrame();
             frame.Should().NotBeNull("headless Skia rendering should produce a frame");
 
             using MemoryStream actualStream = new();
             frame!.Save(actualStream, PngBitmapEncoderOptions.Default);
-            var actualPng = actualStream.ToArray();
+            byte[] actualPng = actualStream.ToArray();
 
-            var goldenPath = Path.Combine(GetGoldenDirectory(), goldenName + ".png");
+            string goldenPath = Path.Combine(GetGoldenDirectory(), goldenName + ".png");
 
             if (Environment.GetEnvironmentVariable("GITEXT_UPDATE_GOLDEN_IMAGES") == "1")
             {
@@ -165,8 +166,8 @@ public sealed class GraphGoldenImageTests
 
     private static void AssertImagesMatch(byte[] goldenPng, byte[] actualPng, string goldenName)
     {
-        using var golden = SKBitmap.Decode(goldenPng);
-        using var actual = SKBitmap.Decode(actualPng);
+        using SKBitmap golden = SKBitmap.Decode(goldenPng);
+        using SKBitmap actual = SKBitmap.Decode(actualPng);
 
         if (golden.Width != actual.Width || golden.Height != actual.Height)
         {
@@ -174,13 +175,13 @@ public sealed class GraphGoldenImageTests
                 $"Rendered image is {actual.Width}x{actual.Height}, the golden image {goldenName} is {golden.Width}x{golden.Height}. {SaveActual(actualPng, goldenName)}");
         }
 
-        var badPixels = 0;
-        for (var y = 0; y < golden.Height; y++)
+        int badPixels = 0;
+        for (int y = 0; y < golden.Height; y++)
         {
-            for (var x = 0; x < golden.Width; x++)
+            for (int x = 0; x < golden.Width; x++)
             {
-                var expected = golden.GetPixel(x, y);
-                var got = actual.GetPixel(x, y);
+                SKColor expected = golden.GetPixel(x, y);
+                SKColor got = actual.GetPixel(x, y);
                 if (Math.Abs(expected.Red - got.Red) > _channelTolerance
                     || Math.Abs(expected.Green - got.Green) > _channelTolerance
                     || Math.Abs(expected.Blue - got.Blue) > _channelTolerance
@@ -191,7 +192,7 @@ public sealed class GraphGoldenImageTests
             }
         }
 
-        var maxBadPixels = (int)(golden.Width * golden.Height * _maxBadPixelShare);
+        int maxBadPixels = (int)(golden.Width * golden.Height * _maxBadPixelShare);
         if (badPixels > maxBadPixels)
         {
             Assert.Fail(
@@ -201,7 +202,7 @@ public sealed class GraphGoldenImageTests
 
     private static string SaveActual(byte[] actualPng, string goldenName)
     {
-        var path = Path.Combine(AppContext.BaseDirectory, goldenName + ".actual.png");
+        string path = Path.Combine(AppContext.BaseDirectory, goldenName + ".actual.png");
         File.WriteAllBytes(path, actualPng);
         return $"Actual image saved to {path}.";
     }
@@ -221,7 +222,7 @@ public sealed class GraphGoldenImageTests
         {
             context.FillRectangle(Brushes.White, new Rect(Bounds.Size));
 
-            for (var rowIndex = 0; rowIndex < graph.Count; rowIndex++)
+            for (int rowIndex = 0; rowIndex < graph.Count; rowIndex++)
             {
                 using (context.PushTransform(Matrix.CreateTranslation(0, rowIndex * _rowHeight)))
                 using (context.PushClip(new Rect(0, 0, _graphColumnWidth, _rowHeight)))

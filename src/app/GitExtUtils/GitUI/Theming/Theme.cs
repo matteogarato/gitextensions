@@ -9,11 +9,9 @@ public class Theme(
     ThemeId id)
     : IThemeSerializationData
 {
-    private static Theme? _default;
-
     public static Theme Default
     {
-        get => _default ??= CreateDefaultTheme();
+        get => field ??= CreateDefaultTheme();
     }
 
     public ThemeId Id { get; } = id;
@@ -23,9 +21,10 @@ public class Theme(
     /// </summary>
     public SystemColorMode SystemColorMode
     {
-        get => new HslColor(GetColor(AppColor.PanelBackground)).L < 0.5
-            ? SystemColorMode.Dark
-            : SystemColorMode.Classic;
+        get =>
+            new HslColor(GetColor(AppColor.PanelBackground)).L < 0.5
+                ? SystemColorMode.Dark
+                : SystemColorMode.Classic;
     }
 
     /// <summary>
@@ -40,12 +39,12 @@ public class Theme(
     private static IReadOnlyCollection<KnownColor> SysColorNames { get; } =
         [.. Enum.GetValues<KnownColor>().Where(c => IsSystemColor(c))];
 
-    IReadOnlyDictionary<AppColor, Color> IThemeSerializationData.AppColorValues
+    public IReadOnlyDictionary<AppColor, Color> AppColorValues
     {
         get => appColors;
     }
 
-    IReadOnlyDictionary<KnownColor, Color> IThemeSerializationData.SysColorValues
+    public IReadOnlyDictionary<KnownColor, Color> SysColorValues
     {
         get => sysColors;
     }
@@ -56,7 +55,7 @@ public class Theme(
     /// </summary>
     public Color GetColor(AppColor name)
     {
-        return appColors.TryGetValue(name, out var result)
+        return appColors.TryGetValue(name, out Color result)
             ? result
             : Color.Empty;
     }
@@ -66,7 +65,7 @@ public class Theme(
     /// </summary>
     private Color GetSysColor(KnownColor name)
     {
-        return sysColors.TryGetValue(name, out var result)
+        return sysColors.TryGetValue(name, out Color result)
             ? result
             : Color.Empty;
     }
@@ -91,7 +90,7 @@ public class Theme(
     /// </summary>
     public Color GetNonEmptyColor(KnownColor name)
     {
-        var result = GetColor(name);
+        Color result = GetColor(name);
         if (result == Color.Empty)
         {
             return Color.FromKnownColor(name);
@@ -102,9 +101,9 @@ public class Theme(
 
     public static Theme CreateDefaultTheme(string[]? variations = null)
     {
-        var appColors =
+        Dictionary<AppColor, Color> appColors =
             AppColorNames.ToDictionary(name => name, name => AppColorDefaults.GetBy(name, variations));
-        var sysColors = SysColorNames.ToDictionary(name => name, GetFixedColor);
+        Dictionary<KnownColor, Color> sysColors = SysColorNames.ToDictionary(name => name, GetFixedColor);
         return new Theme(appColors, sysColors, ThemeId.DefaultLight);
     }
 
@@ -129,7 +128,7 @@ public class Theme(
     /// </summary>
     private static bool IsSystemColor(KnownColor name)
     {
-        return name is (< KnownColor.Transparent or > KnownColor.YellowGreen);
+        return name is < KnownColor.Transparent or > KnownColor.YellowGreen;
     }
 
     internal static class TestAccessor

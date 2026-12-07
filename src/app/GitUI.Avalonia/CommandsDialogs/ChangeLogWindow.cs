@@ -18,10 +18,7 @@ internal sealed class ChangeLogWindow : GitExtensionsFormBase
         using StreamReader reader = new(stream);
         TextBox text = new()
         {
-            Name = "txtChangeLog",
-            IsReadOnly = true,
-            AcceptsReturn = true,
-            Text = reader.ReadToEnd()
+            Name = "txtChangeLog", IsReadOnly = true, AcceptsReturn = true, Text = reader.ReadToEnd()
         };
         ScrollViewer.SetVerticalScrollBarVisibility(text, ScrollBarVisibility.Auto);
         ScrollViewer.SetHorizontalScrollBarVisibility(text, ScrollBarVisibility.Auto);

@@ -8,7 +8,7 @@ public sealed class BugReportFormTests : IDisposable
 {
     private readonly BugReportForm _form = new();
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _form.Dispose();
     }
@@ -16,10 +16,10 @@ public sealed class BugReportFormTests : IDisposable
     [WinFormsFact]
     public void Should_show_load_exception_info_correctly()
     {
-        var path = Path.Combine(AppContext.BaseDirectory, @"MockData/SimpleException.txt");
-        var content = File.ReadAllText(path);
+        string path = Path.Combine(AppContext.BaseDirectory, @"MockData/SimpleException.txt");
+        string content = File.ReadAllText(path);
 
-        var exception = SerializableException.FromXmlString(content);
+        SerializableException exception = SerializableException.FromXmlString(content);
 
         RunFormTest(
             form =>
@@ -28,10 +28,10 @@ public sealed class BugReportFormTests : IDisposable
                 form.GetTestAccessor().ExceptionTextBox.Text.Should().Be(exception.Type);
                 form.GetTestAccessor().TargetSiteTextBox.Text.Should().Be(exception.TargetSite);
 
-                var listView = form.GetTestAccessor().ExceptionDetails.GetTestAccessor().ExceptionDetailsListView;
+                ListView listView = form.GetTestAccessor().ExceptionDetails.GetTestAccessor().ExceptionDetailsListView;
                 listView.Items.Count.Should().Be(10);
 
-                var index = 0;
+                int index = 0;
                 listView.Items[index].Text.Should().Be("Exception");
                 listView.Items[index].SubItems[1].Text.Should().Be(exception.Type);
                 index++;
@@ -50,7 +50,7 @@ public sealed class BugReportFormTests : IDisposable
                 listView.Items[index].Text.Should().Be("Stack Trace");
                 listView.Items[index].SubItems[1].Text.Should().Be(exception.StackTrace);
 
-                foreach (var info in exception.ExtendedInformation!)
+                foreach (KeyValuePair<string, object> info in exception.ExtendedInformation!)
                 {
                     index++;
                     listView.Items[index].Text.Should().Be(info.Key);

@@ -49,13 +49,13 @@ public sealed class RepositoryHistoryMigrator(IRepositoryStorage repositoryStora
         List<Current.Repository> history = [.. currentHistory];
 
         await TaskScheduler.Default;
-        var categorised = repositoryStorage.Load();
+        IReadOnlyList<RepositoryCategory> categorised = repositoryStorage.Load();
         if (categorised.Count < 1)
         {
             return (history, false);
         }
 
-        var changed = MigrateSettings(history, categorised);
+        bool changed = MigrateSettings(history, categorised);
 
         // settings have been migrated, clear the old setting
         repositoryStorage.Save();
@@ -65,15 +65,15 @@ public sealed class RepositoryHistoryMigrator(IRepositoryStorage repositoryStora
 
     private static bool MigrateSettings(IList<Current.Repository> history, IEnumerable<RepositoryCategory> categorised)
     {
-        var changed = false;
+        bool changed = false;
 
-        foreach (var category in categorised.Where(c => c.CategoryType == "Repositories"))
+        foreach (RepositoryCategory category in categorised.Where(c => c.CategoryType == "Repositories"))
         {
             Validates.NotNull(category.Repositories);
 
-            foreach (var repository in category.Repositories)
+            foreach (Repository repository in category.Repositories)
             {
-                var repo = history.FirstOrDefault(hr => hr.Path == repository.Path);
+                Current.Repository? repo = history.FirstOrDefault(hr => hr.Path == repository.Path);
                 if (repo is null)
                 {
                     repo = new Current.Repository(repository.Path!);

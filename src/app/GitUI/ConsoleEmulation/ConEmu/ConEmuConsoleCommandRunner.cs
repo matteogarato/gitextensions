@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
-using ConEmu.WinForms;
+using ConEmuWinForms;
 using GitCommands.Git;
 using GitCommands.Logging;
 using GitExtensions.Extensibility;
@@ -27,44 +27,44 @@ internal sealed class ConEmuConsoleCommandRunner : ContainerControl, IConsoleCom
         Validates.NotNull(_panel);
     }
 
-    Control IConsoleCommandRunner.Control
+    public Control Control
     {
         get => this;
     }
 
-    event EventHandler<ConsoleOutputEventArgs>? IConsoleCommandRunner.CommandOutputReceived
+    public event EventHandler<ConsoleOutputEventArgs>? CommandOutputReceived
     {
         add => CommandOutputReceived += value;
         remove => CommandOutputReceived -= value;
     }
 
-    event EventHandler<ConsoleProcessExitEventArgs>? IConsoleCommandRunner.CommandProcessExited
+    public event EventHandler<ConsoleProcessExitEventArgs>? CommandProcessExited
     {
         add => CommandProcessExited += value;
         remove => CommandProcessExited -= value;
     }
 
-    event EventHandler? IConsoleCommandRunner.ConsoleHostTerminated
+    public event EventHandler? ConsoleHostTerminated
     {
         add => ConsoleHostTerminated += value;
         remove => ConsoleHostTerminated -= value;
     }
 
-    void IConsoleCommandRunner.WriteCommandProcessInput(string text)
+    public void WriteCommandProcessInput(string text)
     {
         Validates.NotNull(_terminal);
         this.InvokeAndForget(() => _terminal.RunningSession?.WriteInputTextAsync(text)!);
     }
 
-    void IConsoleCommandRunner.KillCommandProcess()
+    public void KillCommandProcess()
     {
         Validates.NotNull(_terminal);
         KillProcess(_terminal);
     }
 
-    void IConsoleCommandRunner.ResetConsole()
+    public void ResetConsole()
     {
-        var oldTerminal = _terminal;
+        ConEmuControl? oldTerminal = _terminal;
 
         _terminal = new ConEmuControl { Dock = DockStyle.Fill, IsStatusbarVisible = false };
 
@@ -78,16 +78,16 @@ internal sealed class ConEmuConsoleCommandRunner : ContainerControl, IConsoleCom
         _panel.Controls.Add(_terminal);
     }
 
-    void IConsoleCommandRunner.StartCommand(string command, string arguments, string workDir,
+    public void StartCommand(string command, string arguments, string workDir,
         Dictionary<string, string> envVariables)
     {
-        var operation = CommandLog.LogProcessStart(command, arguments, workDir);
+        ProcessOperation operation = CommandLog.LogProcessStart(command, arguments, workDir);
 
         WriteConsoleOutput($"{command.Quote()} {arguments}{Environment.NewLine}");
 
         try
         {
-            var commandLine = new ArgumentBuilder { command.Quote(), arguments }.ToString();
+            string commandLine = new ArgumentBuilder { command.Quote(), arguments }.ToString();
             ConsoleCommandLineOutputProcessor outputProcessor =
                 new(commandLine.Length, args => CommandOutputReceived?.Invoke(this, args));
 
@@ -100,7 +100,7 @@ internal sealed class ConEmuConsoleCommandRunner : ContainerControl, IConsoleCom
                 StartupDirectory = workDir
             };
 
-            foreach ((var name, var value) in envVariables)
+            foreach ((string name, string value) in envVariables)
             {
                 startInfo.SetEnv(name, value);
             }
@@ -195,7 +195,7 @@ public partial class ConsoleCommandLineOutputProcessor
                 return null;
             }
 
-            var rest = outputChunk[_commandLineCharsInOutput..];
+            string rest = outputChunk[_commandLineCharsInOutput..];
             _commandLineCharsInOutput = 0;
             return rest;
         }
@@ -205,8 +205,8 @@ public partial class ConsoleCommandLineOutputProcessor
 
     public void AnsiStreamChunkReceived(object? sender, AnsiStreamChunkEventArgs args)
     {
-        var text = args.GetText(GitModule.SystemEncoding);
-        var filtered = FilterOutConsoleCommandLine(text);
+        string text = args.GetText(GitModule.SystemEncoding);
+        string? filtered = FilterOutConsoleCommandLine(text);
         if (filtered is not null)
         {
             SendAsLines(filtered);
@@ -221,22 +221,22 @@ public partial class ConsoleCommandLineOutputProcessor
             _lineChunk = null;
         }
 
-        var outputLines = NewLineRegex.Split(output);
-        var lineCount = outputLines.Length;
+        string[] outputLines = NewLineRegex.Split(output);
+        int lineCount = outputLines.Length;
         if (string.IsNullOrEmpty(outputLines[^1]))
         {
             lineCount--;
         }
 
-        for (var i = 0; i < lineCount; i++)
+        for (int i = 0; i < lineCount; i++)
         {
-            var outputLine = outputLines[i];
-            var isTheLastLine = i == lineCount - 1;
+            string outputLine = outputLines[i];
+            bool isTheLastLine = i == lineCount - 1;
             if (isTheLastLine)
             {
-                var isLineCompleted = outputLine.Length > 0 &&
-                                      (outputLine[^1] == '\n' ||
-                                       outputLine[^1] == '\r');
+                bool isLineCompleted = outputLine.Length > 0 &&
+                                       (outputLine[^1] == '\n' ||
+                                        outputLine[^1] == '\r');
                 if (!isLineCompleted)
                 {
                     _lineChunk = outputLine;

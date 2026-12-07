@@ -25,7 +25,7 @@ public class CommandLogTests
     public void CommanLogEntry_ColumnLine_should_display_native_git_command(string fileName, string arguments,
         string expectedMainArguments)
     {
-        var origGitCommandValue = AppSettings.GitCommand;
+        string origGitCommandValue = AppSettings.GitCommand;
         AppSettings.GitCommandValue = fileName;
 
         CommandLogEntry commandLogEntry = new(fileName, arguments, "", DateTime.MinValue, true);
@@ -49,7 +49,7 @@ public class CommandLogTests
     public void CommanLogEntry_ColumnLine_should_display_wsl_git_command(string fileName, string arguments,
         string expectedMainArguments)
     {
-        var origGitCommandValue = AppSettings.GitCommand;
+        string origGitCommandValue = AppSettings.GitCommand;
         AppSettings.GitCommandValue = "git";
 
         CommandLogEntry commandLogEntry = new(fileName, arguments, "", DateTime.MinValue, true);
@@ -72,7 +72,7 @@ public class CommandLogTests
     public void CommanLogEntry_ColumnLine_should_display_non_git_command(string fileName, string arguments,
         string expectedMainArguments)
     {
-        var origGitCommandValue = AppSettings.GitCommand;
+        string origGitCommandValue = AppSettings.GitCommand;
         AppSettings.GitCommandValue = "notanycmd";
 
         CommandLogEntry commandLogEntry = new(fileName, arguments, "", DateTime.MinValue, true);

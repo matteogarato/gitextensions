@@ -187,9 +187,9 @@ public partial class WordDictionary : Component
             return;
         }
 
-        var userPath =
+        string userPath =
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NetSpell");
-        var filePath = Path.Combine(userPath, UserFile);
+        string filePath = Path.Combine(userPath, UserFile);
 
         if (File.Exists(filePath))
         {
@@ -205,7 +205,7 @@ public partial class WordDictionary : Component
                 // read line by line
                 while (sr.Peek() >= 0)
                 {
-                    var tempLine = sr.ReadLine().Trim();
+                    string tempLine = sr.ReadLine().Trim();
                     if (tempLine.Length > 0)
                     {
                         UserWords.Add(tempLine, tempLine);
@@ -235,14 +235,14 @@ public partial class WordDictionary : Component
             return;
         }
 
-        var userPath =
+        string userPath =
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NetSpell");
         if (!Directory.Exists(userPath))
         {
             Directory.CreateDirectory(userPath);
         }
 
-        var filePath = Path.Combine(userPath, UserFile);
+        string filePath = Path.Combine(userPath, UserFile);
 
         TraceWriter.TraceInfo("Saving User Dictionary:{0}", filePath);
 
@@ -254,7 +254,7 @@ public partial class WordDictionary : Component
             fs = null;
             sw.NewLine = "\n";
 
-            foreach (var tempWord in UserWords.Keys)
+            foreach (string tempWord in UserWords.Keys)
             {
                 sw.WriteLine(tempWord);
             }
@@ -286,7 +286,7 @@ public partial class WordDictionary : Component
     private bool VerifyAffixKey(string word, char affixKey)
     {
         // make sure base word has this affix key
-        var baseWord = BaseWords[word];
+        Word baseWord = BaseWords[word];
         return baseWord.AffixKeys.Contains(affixKey);
     }
 
@@ -358,11 +358,11 @@ public partial class WordDictionary : Component
             word
         ];
 
-        foreach (var rule in SuffixRules.Values)
+        foreach (AffixRule rule in SuffixRules.Values)
         {
-            foreach (var entry in rule.AffixEntries)
+            foreach (AffixEntry entry in rule.AffixEntries)
             {
-                var tempWord = AffixUtility.RemoveSuffix(word, entry);
+                string tempWord = AffixUtility.RemoveSuffix(word, entry);
                 if (tempWord != word)
                 {
                     if (BaseWords.ContainsKey(tempWord))
@@ -393,13 +393,13 @@ public partial class WordDictionary : Component
         PossibleBaseWords.AddRange(suffixWords);
 
         // Step 4 Remove Prefix, Search BaseWords
-        foreach (var rule in PrefixRules.Values)
+        foreach (AffixRule rule in PrefixRules.Values)
         {
-            foreach (var entry in rule.AffixEntries)
+            foreach (AffixEntry entry in rule.AffixEntries)
             {
-                foreach (var suffixWord in suffixWords)
+                foreach (string suffixWord in suffixWords)
                 {
-                    var tempWord = AffixUtility.RemovePrefix(suffixWord, entry);
+                    string tempWord = AffixUtility.RemovePrefix(suffixWord, entry);
                     if (tempWord != suffixWord)
                     {
                         if (BaseWords.ContainsKey(tempWord))
@@ -441,15 +441,15 @@ public partial class WordDictionary : Component
         List<string> words = [];
 
         suffixWords.Add(word.Text);
-        var prefixKeys = "";
+        string prefixKeys = "";
 
         // check suffix keys first
-        foreach (var key in word.AffixKeys)
+        foreach (char key in word.AffixKeys)
         {
-            var keyAsString = key.ToString(CultureInfo.CurrentUICulture);
-            if (SuffixRules.TryGetValue(keyAsString, out var rule))
+            string keyAsString = key.ToString(CultureInfo.CurrentUICulture);
+            if (SuffixRules.TryGetValue(keyAsString, out AffixRule rule))
             {
-                var tempWord = AffixUtility.AddSuffix(word.Text, rule);
+                string tempWord = AffixUtility.AddSuffix(word.Text, rule);
                 if (tempWord != word.Text)
                 {
                     if (rule.AllowCombine)
@@ -469,14 +469,14 @@ public partial class WordDictionary : Component
         }
 
         // apply prefixes
-        foreach (var key in prefixKeys)
+        foreach (char key in prefixKeys)
         {
-            var rule = PrefixRules[key.ToString(CultureInfo.CurrentUICulture)];
+            AffixRule rule = PrefixRules[key.ToString(CultureInfo.CurrentUICulture)];
 
             // apply prefix to all suffix words
-            foreach (var suffixWord in suffixWords)
+            foreach (string suffixWord in suffixWords)
             {
-                var tempWord = AffixUtility.AddPrefix(suffixWord, rule);
+                string tempWord = AffixUtility.AddPrefix(suffixWord, rule);
                 if (tempWord != suffixWord)
                 {
                     words.Add(tempWord);
@@ -504,9 +504,9 @@ public partial class WordDictionary : Component
         PhoneticRules.Clear();
         TryCharacters = "";
 
-        var currentSection = "";
+        string currentSection = "";
         AffixRule currentRule = null;
-        var dictionaryPath = Path.Combine(DictionaryFolder, _dictionaryFile);
+        string dictionaryPath = Path.Combine(DictionaryFolder, _dictionaryFile);
 
         TraceWriter.TraceInfo("Loading Dictionary:{0}", dictionaryPath);
 
@@ -521,7 +521,7 @@ public partial class WordDictionary : Component
             // read line by line
             while (sr.Peek() >= 0)
             {
-                var tempLine = sr.ReadLine().Trim();
+                string tempLine = sr.ReadLine().Trim();
                 if (tempLine.Length <= 0)
                 {
                     continue;
@@ -554,56 +554,62 @@ public partial class WordDictionary : Component
                         // split line by white space
                         partMatches = SpaceRegex.Matches(tempLine);
 
-                        // if 3 parts, then new rule
-                        if (partMatches.Count == 3)
+                        switch (partMatches.Count)
                         {
-                            currentRule = new AffixRule
-                            {
-                                // part 1 = affix key
-                                Name = partMatches[0].Value
-                            };
-
-                            // part 2 = combine flag
-                            if (partMatches[1].ValueSpan is "Y")
-                            {
-                                currentRule.AllowCombine = true;
-                            }
-
-                            // part 3 = entry count, not used
-                            if (currentSection == "[Prefix]")
-                            {
-                                // add to prefix collection
-                                PrefixRules.Add(currentRule.Name, currentRule);
-                            }
-                            else
-                            {
-                                // add to suffix collection
-                                SuffixRules.Add(currentRule.Name, currentRule);
-                            }
-                        }
-
-                        // if 4 parts, then entry for current rule
-                        else if (partMatches.Count == 4)
-                        {
-                            // part 1 = affix key
-                            if (currentRule.Name == partMatches[0].Value)
-                            {
-                                AffixEntry entry = new();
-
-                                // part 2 = strip char
-                                if (partMatches[1].ValueSpan is not "0")
+                            // if 3 parts, then new rule
+                            case 3:
                                 {
-                                    entry.StripCharacters = partMatches[1].Value;
+                                    currentRule = new AffixRule
+                                    {
+                                        // part 1 = affix key
+                                        Name = partMatches[0].Value
+                                    };
+
+                                    // part 2 = combine flag
+                                    if (partMatches[1].ValueSpan is "Y")
+                                    {
+                                        currentRule.AllowCombine = true;
+                                    }
+
+                                    // part 3 = entry count, not used
+                                    if (currentSection == "[Prefix]")
+                                    {
+                                        // add to prefix collection
+                                        PrefixRules.Add(currentRule.Name, currentRule);
+                                    }
+                                    else
+                                    {
+                                        // add to suffix collection
+                                        SuffixRules.Add(currentRule.Name, currentRule);
+                                    }
+
+                                    break;
                                 }
+                            // if 4 parts, then entry for current rule
+                            case 4:
+                                {
+                                    // part 1 = affix key
+                                    if (currentRule.Name == partMatches[0].Value)
+                                    {
+                                        AffixEntry entry = new();
 
-                                // part 3 = add chars
-                                entry.AddCharacters = partMatches[2].Value;
+                                        // part 2 = strip char
+                                        if (partMatches[1].ValueSpan is not "0")
+                                        {
+                                            entry.StripCharacters = partMatches[1].Value;
+                                        }
 
-                                // part 4 = conditions
-                                AffixUtility.EncodeConditions(partMatches[3].Value, entry);
+                                        // part 3 = add chars
+                                        entry.AddCharacters = partMatches[2].Value;
 
-                                currentRule.AffixEntries.Add(entry);
-                            }
+                                        // part 4 = conditions
+                                        AffixUtility.EncodeConditions(partMatches[3].Value, entry);
+
+                                        currentRule.AffixEntries.Add(entry);
+                                    }
+
+                                    break;
+                                }
                         }
 
                         break;
@@ -621,7 +627,7 @@ public partial class WordDictionary : Component
                         break;
                     case "[Words]": // dictionary word list
                         // splits word into its parts
-                        var parts = tempLine.Split('/');
+                        string[] parts = tempLine.Split('/');
                         Word tempWord = new()
                         {
                             // part 1 = base word
@@ -673,26 +679,26 @@ public partial class WordDictionary : Component
     /// </returns>
     public string PhoneticCode(string word)
     {
-        var tempWord = word.ToUpper();
+        string tempWord = word.ToUpper();
         StringBuilder code = new();
 
         while (tempWord.Length > 0)
         {
             // save previous word
-            var prevWord = tempWord;
-            foreach (var rule in PhoneticRules)
+            string prevWord = tempWord;
+            foreach (PhoneticRule rule in PhoneticRules)
             {
-                var beginning = tempWord.Length == word.Length;
-                var ending = rule.ConditionCount == tempWord.Length;
+                bool beginning = tempWord.Length == word.Length;
+                bool ending = rule.ConditionCount == tempWord.Length;
 
                 if ((rule.BeginningOnly == beginning || !rule.BeginningOnly)
                     && (rule.EndOnly == ending || !rule.EndOnly)
                     && rule.ConditionCount <= tempWord.Length)
                 {
-                    var passCount = 0;
+                    int passCount = 0;
 
                     // loop through conditions
-                    for (var i = 0; i < rule.ConditionCount; i++)
+                    for (int i = 0; i < rule.ConditionCount; i++)
                     {
                         int charCode = tempWord[i];
                         if ((rule.Condition[charCode] & (1 << i)) == 1 << i)

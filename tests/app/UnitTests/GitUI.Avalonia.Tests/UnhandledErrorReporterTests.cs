@@ -5,7 +5,6 @@ using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using GitExtensions;
-using GitUI;
 using GitUI.CommandsDialogs;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
@@ -99,7 +98,7 @@ public sealed class UnhandledErrorReporterTests
     [AvaloniaFact]
     public void Attach_should_show_report_for_thread_exception()
     {
-        var desktop = Substitute.For<IClassicDesktopStyleApplicationLifetime>();
+        IClassicDesktopStyleApplicationLifetime desktop = Substitute.For<IClassicDesktopStyleApplicationLifetime>();
         Window owner = new();
         owner.Show();
         desktop.MainWindow.Returns(owner);
@@ -110,7 +109,7 @@ public sealed class UnhandledErrorReporterTests
         {
             Dispatcher.UIThread.Post(() =>
             {
-                var dialog = owner.OwnedWindows.OfType<UnhandledErrorWindow>().Single();
+                UnhandledErrorWindow dialog = owner.OwnedWindows.OfType<UnhandledErrorWindow>().Single();
                 details = ((Grid)dialog.Content!).Children.OfType<TextBox>().Single().Text;
                 dialog.Close();
             });
@@ -132,10 +131,10 @@ public sealed class UnhandledErrorReporterTests
         try
         {
             window.Show();
-            var grid = (Grid)window.Content!;
-            var details = grid.Children.OfType<TextBox>().Single();
-            var copy = grid.Children.OfType<StackPanel>().Single().Children.OfType<Button>().First();
-            var status = grid.Children.OfType<TextBlock>().Single(item => item.Name == "lblErrorReportStatus");
+            Grid grid = (Grid)window.Content!;
+            TextBox details = grid.Children.OfType<TextBox>().Single();
+            Button copy = grid.Children.OfType<StackPanel>().Single().Children.OfType<Button>().First();
+            TextBlock status = grid.Children.OfType<TextBlock>().Single(item => item.Name == "lblErrorReportStatus");
             details.IsReadOnly.Should().BeTrue();
             details.Text.Should().Contain("example error");
             copy.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

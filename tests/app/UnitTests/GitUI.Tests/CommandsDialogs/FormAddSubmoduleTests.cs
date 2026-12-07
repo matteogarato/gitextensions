@@ -45,7 +45,7 @@ public class FormAddSubmoduleTests
     [InlineData("C:\\Repo", "\"C:/Repo\"")]
     public void LoadRemoteRepoBranches_Url(string? url, string encodedUrl)
     {
-        using var _ = MockupGitOutput(_heads, encodedUrl);
+        using IDisposable _ = MockupGitOutput(_heads, encodedUrl);
         FormAddSubmodule.TestAccessor.LoadRemoteRepoBranches(_gitExecutable, url!)
             .Should().BeEquivalentTo(_branches);
     }
@@ -53,7 +53,7 @@ public class FormAddSubmoduleTests
     [Fact]
     public void LoadRemoteRepoBranches_GitWarnings()
     {
-        using var _ = MockupGitOutput($"warning: this\n{_heads}\nwarning: or that");
+        using IDisposable _ = MockupGitOutput($"warning: this\n{_heads}\nwarning: or that");
         FormAddSubmodule.TestAccessor.LoadRemoteRepoBranches(_gitExecutable, _dummyUrl)
             .Should().BeEquivalentTo(_branches);
     }
@@ -61,7 +61,7 @@ public class FormAddSubmoduleTests
     [Fact]
     public void LoadRemoteRepoBranches_GitError()
     {
-        using var _ = MockupGitOutput("error: no such repo");
+        using IDisposable _ = MockupGitOutput("error: no such repo");
         FormAddSubmodule.TestAccessor.LoadRemoteRepoBranches(_gitExecutable, _dummyUrl)
             .Should().BeEmpty();
     }

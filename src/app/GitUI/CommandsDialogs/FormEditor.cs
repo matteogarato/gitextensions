@@ -1,5 +1,4 @@
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI.Theming;
 using GitUI.Editor;
 using ResourceManager;
@@ -14,8 +13,6 @@ public sealed partial class FormEditor : GitModuleForm
     private readonly string? _fileName;
     private readonly TranslationString _saveChanges = new("Do you want to save changes?");
     private readonly TranslationString _saveChangesCaption = new("Save changes");
-
-    private bool _hasChanges;
 
     public FormEditor(IGitUiCommands commands, string? fileName, bool showWarning, bool readOnly = false,
         int? lineNumber = null)
@@ -42,10 +39,10 @@ public sealed partial class FormEditor : GitModuleForm
 
     private bool HasChanges
     {
-        get => _hasChanges;
+        get;
         set
         {
-            _hasChanges = value;
+            field = value;
             toolStripSaveButton.Enabled = value;
         }
     }
@@ -74,7 +71,7 @@ public sealed partial class FormEditor : GitModuleForm
         // only offer to save if there's something to save.
         if (HasChanges)
         {
-            var saveChangesAnswer = MessageBoxes.Show(this, _saveChanges.Text, _saveChangesCaption.Text,
+            DialogResult saveChangesAnswer = MessageBoxes.Show(this, _saveChanges.Text, _saveChangesCaption.Text,
                 MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
             switch (saveChangesAnswer)
             {

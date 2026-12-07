@@ -1,7 +1,6 @@
 ﻿using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.Properties;
@@ -28,13 +27,14 @@ internal partial class FilterToolBar : ToolStripEx
         // Select an option until we get a filter bound.
         SelectShowBranchesFilterOption(0);
 
-        tstxtRevisionFilter.Items.AddRange(AppSettings.RevisionFilterDropdowns
-            .Union([
-                @"--invert-grep --grep=""EXCLUDE_COMMIT_MESSAGE_REGEX_PATTERN""",
-                @"--perl-regexp --author=""^(?!.*EXCLUDE_AUTHOR_REGEX_PATTERN)""",
-                @"--exclude=refs/remotes/EXCLUDE_REMOTE_REGEX_PATTERN"
-            ])
-            .ToArray());
+        tstxtRevisionFilter.Items.AddRange([
+            .. AppSettings.RevisionFilterDropdowns
+                .Union([
+                    @"--invert-grep --grep=""EXCLUDE_COMMIT_MESSAGE_REGEX_PATTERN""",
+                    @"--perl-regexp --author=""^(?!.*EXCLUDE_AUTHOR_REGEX_PATTERN)""",
+                    @"--exclude=refs/remotes/EXCLUDE_REMOTE_REGEX_PATTERN"
+                ])
+        ]);
         tstxtRevisionFilter.ComboBox.ResizeDropDownWidth();
     }
 
@@ -72,20 +72,20 @@ internal partial class FilterToolBar : ToolStripEx
         _filterBeingChanged = false;
 
         // Apply the textbox contents, no check if the (multiple) options is in tscboBranchFilter.Items (or that the list is generated)
-        var filter = tscboBranchFilter.Text == TranslatedStrings.NoResultsFound
+        string filter = tscboBranchFilter.Text == TranslatedStrings.NoResultsFound
             ? string.Empty
             : tscboBranchFilter.Text;
         if (checkBranch && !string.IsNullOrWhiteSpace(filter))
         {
             List<string> newFilter = [];
-            var refs = _getRefs(RefsFilter.NoFilter);
+            IReadOnlyList<IGitRef> refs = _getRefs(RefsFilter.NoFilter);
 
             // Split at whitespace (char[])null is default) but with split options.
             // Ignore quoting, Git revisions do not allow spaces.
-            foreach (var branch in filter.Split((char[]?)null,
+            foreach (string branch in filter.Split((char[]?)null,
                          StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
             {
-                var wildcardBranchFilter = branch.IndexOfAny(Delimiters.WildcardBranchSearchValues) >= 0;
+                bool wildcardBranchFilter = branch.IndexOfAny(Delimiters.WildcardBranchSearchValues) >= 0;
                 if (branch.StartsWith("--") || refs.Any(r => r.LocalName == branch) || branch.Contains(".."))
                 {
                     // Added as git-log option or revision filter
@@ -96,8 +96,8 @@ internal partial class FilterToolBar : ToolStripEx
                 }
                 else
                 {
-                    var gitref = branch.StartsWith('^') ? branch[1..] : branch;
-                    var oid = GetModule().RevParse(gitref);
+                    string gitref = branch.StartsWith('^') ? branch[1..] : branch;
+                    ObjectId oid = GetModule().RevParse(gitref);
                     if (oid.IsZero)
                     {
                         TaskDialogPage page = new()
@@ -194,7 +194,7 @@ internal partial class FilterToolBar : ToolStripEx
             selectedItem = tsmiShowBranchesCurrent;
         }
 
-        var selectedIndex = tssbtnShowBranches.DropDownItems.IndexOf(selectedItem);
+        int selectedIndex = tssbtnShowBranches.DropDownItems.IndexOf(selectedItem);
         SelectShowBranchesFilterOption(selectedIndex);
     }
 
@@ -203,7 +203,7 @@ internal partial class FilterToolBar : ToolStripEx
         tsddbtnRevisionFilter.BackColor = toolBackColor;
         tsddbtnRevisionFilter.ForeColor = toolForeColor;
 
-        var toolTextBoxBackColor = SystemColors.Window;
+        Color toolTextBoxBackColor = SystemColors.Window;
         tscboBranchFilter.BackColor = toolTextBoxBackColor;
         tscboBranchFilter.ForeColor = toolForeColor;
         tstxtRevisionFilter.BackColor = toolTextBoxBackColor;
@@ -217,7 +217,7 @@ internal partial class FilterToolBar : ToolStripEx
             selectedIndex = 0;
         }
 
-        var selectedMenuItem = tssbtnShowBranches.DropDownItems[selectedIndex];
+        ToolStripItem selectedMenuItem = tssbtnShowBranches.DropDownItems[selectedIndex];
         tssbtnShowBranches.Image = selectedMenuItem.Image;
         tssbtnShowBranches.Text = selectedMenuItem.Text;
         tssbtnShowBranches.ToolTipText = selectedMenuItem.ToolTipText;
@@ -279,7 +279,7 @@ internal partial class FilterToolBar : ToolStripEx
     /// </summary>
     private void UpdateBranchFilterItems()
     {
-        var module = GetModule();
+        IGitModule module = GetModule();
         if (!module.IsValidGitWorkingDir())
         {
             Enabled = false;
@@ -295,8 +295,8 @@ internal partial class FilterToolBar : ToolStripEx
                 return;
             }
 
-            var branchesFilter = BranchesFilter();
-            var refs = _getRefs(branchesFilter);
+            RefsFilter branchesFilter = BranchesFilter();
+            IReadOnlyList<IGitRef> refs = _getRefs(branchesFilter);
             string[] branches = [.. refs.Select(branch => branch.Name)];
 
             await this.SwitchToMainThreadAsync();
@@ -309,22 +309,22 @@ internal partial class FilterToolBar : ToolStripEx
         {
             // Options are interpreted as the refs the search should be limited too
             // If neither option is selected all refs will be queried also including stash and notes
-            var refs = (tsmiBranchLocal.Checked ? RefsFilter.Heads : RefsFilter.NoFilter)
-                       | (tsmiBranchTag.Checked ? RefsFilter.Tags : RefsFilter.NoFilter)
-                       | (tsmiBranchRemote.Checked ? RefsFilter.Remotes : RefsFilter.NoFilter);
+            RefsFilter refs = (tsmiBranchLocal.Checked ? RefsFilter.Heads : RefsFilter.NoFilter)
+                              | (tsmiBranchTag.Checked ? RefsFilter.Tags : RefsFilter.NoFilter)
+                              | (tsmiBranchRemote.Checked ? RefsFilter.Remotes : RefsFilter.NoFilter);
             return refs;
         }
 
         void BindBranches(string[] branches)
         {
-            var autoCompleteList = tscboBranchFilter.AutoCompleteCustomSource.Cast<string>();
+            IEnumerable<string> autoCompleteList = tscboBranchFilter.AutoCompleteCustomSource.Cast<string>();
             if (!autoCompleteList.SequenceEqual(branches))
             {
                 tscboBranchFilter.AutoCompleteCustomSource.Clear();
                 tscboBranchFilter.AutoCompleteCustomSource.AddRange(branches);
             }
 
-            var filter = tscboBranchFilter.Items.Count > 0 ? tscboBranchFilter.Text : string.Empty;
+            string filter = tscboBranchFilter.Items.Count > 0 ? tscboBranchFilter.Text : string.Empty;
             string[] matches =
                 [.. branches.Where(branch => branch.Contains(filter, StringComparison.InvariantCultureIgnoreCase))];
 
@@ -333,7 +333,7 @@ internal partial class FilterToolBar : ToolStripEx
                 matches = _noResultsFound;
             }
 
-            var index = tscboBranchFilter.SelectionStart;
+            int index = tscboBranchFilter.SelectionStart;
             tscboBranchFilter.BeginUpdate();
             tscboBranchFilter.Items.Clear();
             tscboBranchFilter.Items.AddRange(matches);
@@ -370,7 +370,7 @@ internal partial class FilterToolBar : ToolStripEx
         tstxtRevisionFilter.Text = "";
         if (revFilters.Any(item => !string.IsNullOrWhiteSpace(item.filter)))
         {
-            foreach (var item in revFilters)
+            foreach ((string filter, ToolStripMenuItem menuItem) item in revFilters)
             {
                 // Check the first menuitem that matches and following identical filters
                 if (!string.IsNullOrWhiteSpace(item.filter)
@@ -388,7 +388,7 @@ internal partial class FilterToolBar : ToolStripEx
         }
 
         // Add to dropdown and settings, unless already included
-        var filter = tstxtRevisionFilter.Text.Trim();
+        string filter = tstxtRevisionFilter.Text.Trim();
         if (!string.IsNullOrWhiteSpace(filter) &&
             (tstxtRevisionFilter.Items.Count == 0 || filter != (string?)tstxtRevisionFilter.Items[0]))
         {

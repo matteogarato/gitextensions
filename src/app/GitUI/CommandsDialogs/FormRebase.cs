@@ -68,7 +68,7 @@ public partial class FormRebase : GitExtensionsDialog
 
         PatchGrid.SelectCurrentlyApplyingPatch();
 
-        var selectedHead = Module.GetSelectedBranch();
+        string selectedHead = Module.GetSelectedBranch();
         Currentbranch.Text = selectedHead;
 
         // Offer rebase on refs also for tags (but not stash, notes etc)
@@ -114,7 +114,7 @@ public partial class FormRebase : GitExtensionsDialog
 
     private void EnableButtons()
     {
-        var conflictedMerge = Module.InTheMiddleOfConflictedMerge();
+        bool conflictedMerge = Module.InTheMiddleOfConflictedMerge();
         if (Module.InTheMiddleOfRebase())
         {
             if (Height < 200)
@@ -214,7 +214,7 @@ public partial class FormRebase : GitExtensionsDialog
         using (WaitCursorScope.Enter())
         {
             FormProcess.ShowDialog(this, UiCommands, Commands.ContinueRebase(), Module.WorkingDir, null, true,
-                out var cmdOutput);
+                out string cmdOutput);
 
             if (!Module.InTheMiddleOfRebase())
             {
@@ -234,7 +234,7 @@ public partial class FormRebase : GitExtensionsDialog
     {
         using (WaitCursorScope.Enter())
         {
-            var applyingPatch = PatchGrid.PatchFiles!.FirstOrDefault(p => p.IsNext);
+            PatchFile? applyingPatch = PatchGrid.PatchFiles!.FirstOrDefault(p => p.IsNext);
             if (applyingPatch is not null)
             {
                 applyingPatch.IsSkipped = true;
@@ -336,7 +336,7 @@ public partial class FormRebase : GitExtensionsDialog
 
             string rebaseCmd = Commands.Rebase(rebaseOptions);
 
-            var cmdOutput = FormProcess.ReadDialog(this, UiCommands, rebaseCmd, Module.WorkingDir, null, true);
+            string cmdOutput = FormProcess.ReadDialog(this, UiCommands, rebaseCmd, Module.WorkingDir, null, true);
             if (cmdOutput.Trim() == "Current branch a is up to date.")
             {
                 MessageBoxes.Show(this, _branchUpToDateText.Text, _branchUpToDateCaption.Text, MessageBoxButtons.OK,
@@ -382,13 +382,13 @@ public partial class FormRebase : GitExtensionsDialog
         bool previousValueBranchFilterEnabled = AppSettings.BranchFilterEnabled;
         bool previousValueShowCurrentBranchOnly = AppSettings.ShowCurrentBranchOnly;
         bool previousValueShowReflogReferences = AppSettings.ShowReflogReferences;
-        var previousValueShowStashes = AppSettings.ShowStashes;
+        bool previousValueShowStashes = AppSettings.ShowStashes;
 
         try
         {
             AppSettings.ShowStashes = false;
-            var firstParent = UiCommands.Module.RevParse("HEAD~");
-            var preSelectedCommit = !string.IsNullOrWhiteSpace(txtFrom.Text) ? txtFrom.Text :
+            ObjectId firstParent = UiCommands.Module.RevParse("HEAD~");
+            string preSelectedCommit = !string.IsNullOrWhiteSpace(txtFrom.Text) ? txtFrom.Text :
                 firstParent.IsZero ? string.Empty : firstParent.ToString();
 
             string? mergeBaseCommitId = null;
@@ -397,9 +397,9 @@ public partial class FormRebase : GitExtensionsDialog
             {
                 try
                 {
-                    var commit1 = UiCommands.Module.RevParse(cboBranches.Text);
-                    var commit2 = UiCommands.Module.RevParse("HEAD");
-                    var mergeBase = UiCommands.Module.GetMergeBase(commit1, commit2);
+                    ObjectId commit1 = UiCommands.Module.RevParse(cboBranches.Text);
+                    ObjectId commit2 = UiCommands.Module.RevParse("HEAD");
+                    ObjectId mergeBase = UiCommands.Module.GetMergeBase(commit1, commit2);
                     mergeBaseCommitId = mergeBase.IsZero ? null : mergeBase.ToString();
                 }
                 catch (Exception)

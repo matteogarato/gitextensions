@@ -2,7 +2,6 @@
 using System.Text;
 using GitCommands.Settings;
 using GitExtensions.Extensibility;
-using GitExtUtils;
 
 namespace GitCommands.Git;
 
@@ -24,8 +23,6 @@ public sealed class SystemEncodingReader : ISystemEncodingReader
     {
         try
         {
-            Encoding systemEncoding;
-
             // invoke a git command that returns an invalid argument in its response, and
             // check if a unicode-only character is reported back. If so assume msysgit-unicode
 
@@ -34,10 +31,10 @@ public sealed class SystemEncodingReader : ISystemEncodingReader
             const string controlStr = "ą"; // "a caudata"
             GitArgumentBuilder arguments = new("config") { "--get", controlStr };
 
-            var result =
+            ExecutionResult result =
                 _gitExecutable.Execute(arguments, outputEncoding: Encoding.UTF8, throwOnErrorExit: false);
-            var s = result.StandardError;
-            systemEncoding = s?.IndexOf(controlStr) is >= 0
+            string? s = result.StandardError;
+            Encoding systemEncoding = s?.IndexOf(controlStr) is >= 0
                 ? new UTF8Encoding(false)
                 : Encoding.Default;
 

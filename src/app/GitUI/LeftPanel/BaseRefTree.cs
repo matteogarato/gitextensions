@@ -79,12 +79,12 @@ internal abstract class BaseRefTree(
         base.UpdateVisibility();
     }
 
-    protected IEnumerable<IGitRef> PrioritizedBranches(IReadOnlyList<IGitRef> branches)
+    protected static IEnumerable<IGitRef> PrioritizedBranches(IReadOnlyList<IGitRef> branches)
     {
         return OrderByPriority(branches, node => node.LocalName, AppSettings.PrioritizedBranchNames);
     }
 
-    protected IEnumerable<RemoteRepoNode> PrioritizedRemotes(IReadOnlyList<RemoteRepoNode> remotes)
+    protected static IEnumerable<RemoteRepoNode> PrioritizedRemotes(IReadOnlyList<RemoteRepoNode> remotes)
     {
         return OrderByPriority(remotes.OrderBy(node => node.FullPath).ToList(), node => node.FullPath,
             AppSettings.PrioritizedRemoteNames);
@@ -128,12 +128,12 @@ internal abstract class BaseRefTree(
         }
 
         Dictionary<string, int> orderByNodeKey = [];
-        foreach (var node in references)
+        foreach (T node in references)
         {
-            var currentOrder = 0;
-            foreach (var regex in regexes)
+            int currentOrder = 0;
+            foreach (string regex in regexes)
             {
-                var key = keySelector(node);
+                string key = keySelector(node);
                 if (Regex.IsMatch(key, regex, RegexOptions.ExplicitCapture))
                 {
                     orderByNodeKey[key] = currentOrder;

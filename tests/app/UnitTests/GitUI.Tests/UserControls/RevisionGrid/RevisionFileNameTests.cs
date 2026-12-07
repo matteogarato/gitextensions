@@ -29,20 +29,20 @@ public class RevisionFileNameTests : IDisposable
         serviceContainer.AddService(Substitute.For<IHotkeySettingsManager>());
         serviceContainer.AddService(Substitute.For<IHotkeySettingsLoader>());
 
-        var gitModule = Substitute.For<IGitModule>();
+        IGitModule gitModule = Substitute.For<IGitModule>();
         gitModule.GitExecutable.Returns(_ => _executable);
         gitModule.GitCommandRunner.Returns(_ => _commandRunner);
 
         GitUiCommands uiCommands = new(serviceContainer, gitModule);
 
-        var uiCommandsSource = Substitute.For<IGitUiCommandsSource>();
+        IGitUiCommandsSource uiCommandsSource = Substitute.For<IGitUiCommandsSource>();
         uiCommandsSource.UiCommands.Returns(_ => uiCommands);
 
         _revisionGridControl.UiCommandsSource = uiCommandsSource;
         _revisionGridControl.FilePathByObjectId = [];
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _revisionGridControl.Dispose();
     }
@@ -54,10 +54,10 @@ public class RevisionFileNameTests : IDisposable
     {
         const string path = "a.txt";
         string actualFileName;
-        var line =
+        string line =
             $"-c log.showsignature=false log --format=\"????%H\" --name-only --follow --diff-merges=separate  --find-renames --find-copies {objectId} --max-count=1 -- \"a.txt\"";
 
-        var originalFollowRenamesInFileHistoryExactOnly = AppSettings.FollowRenamesInFileHistoryExactOnly;
+        bool originalFollowRenamesInFileHistoryExactOnly = AppSettings.FollowRenamesInFileHistoryExactOnly;
         AppSettings.FollowRenamesInFileHistoryExactOnly = false;
 
         try

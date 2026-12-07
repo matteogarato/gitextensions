@@ -19,10 +19,6 @@ public partial class FormArchive : GitModuleForm
     private readonly TranslationString _saveFileDialogFilterZip =
         new("Zip file (*.zip)");
 
-    private GitRevision? _diffSelectedRevision;
-
-    private GitRevision? _selectedRevision;
-
     public FormArchive(IGitUiCommands commands)
         : base(commands)
     {
@@ -35,22 +31,22 @@ public partial class FormArchive : GitModuleForm
 
     public GitRevision? SelectedRevision
     {
-        get => _selectedRevision;
+        get;
         set
         {
-            _selectedRevision = value;
-            commitSummaryUserControl1.Revision = _selectedRevision;
+            field = value;
+            commitSummaryUserControl1.Revision = field;
         }
     }
 
     private GitRevision? DiffSelectedRevision
     {
-        get => _diffSelectedRevision;
+        get;
         set
         {
-            _diffSelectedRevision = value;
+            field = value;
             ////commitSummaryUserControl2.Revision = _diffSelectedRevision;
-            if (_diffSelectedRevision is null)
+            if (field is null)
             {
                 const string defaultString = "...";
                 labelDateCaption.Text = $"{ResourceManager.TranslatedStrings.CommitDate}:";
@@ -61,10 +57,10 @@ public partial class FormArchive : GitModuleForm
             else
             {
                 labelDateCaption.Text =
-                    $"{ResourceManager.TranslatedStrings.CommitDate}: {_diffSelectedRevision.CommitDate}";
-                labelAuthor.Text = _diffSelectedRevision.Author;
-                gbDiffRevision.Text = _diffSelectedRevision.ObjectId.ToShortString();
-                labelMessage.Text = _diffSelectedRevision.Subject;
+                    $"{ResourceManager.TranslatedStrings.CommitDate}: {field.CommitDate}";
+                labelAuthor.Text = field.Author;
+                gbDiffRevision.Text = field.ObjectId.ToShortString();
+                labelMessage.Text = field.Subject;
             }
         }
     }
@@ -105,16 +101,16 @@ public partial class FormArchive : GitModuleForm
             return;
         }
 
-        var revision = SelectedRevision?.Guid;
+        string? revision = SelectedRevision?.Guid;
 
-        var fileFilterCaption = GetSelectedOutputFormat() == OutputFormat.Zip
+        string fileFilterCaption = GetSelectedOutputFormat() == OutputFormat.Zip
             ? _saveFileDialogFilterZip.Text
             : _saveFileDialogFilterTar.Text;
-        var fileFilterEnding = GetSelectedOutputFormat() == OutputFormat.Zip ? "zip" : "tar";
+        string fileFilterEnding = GetSelectedOutputFormat() == OutputFormat.Zip ? "zip" : "tar";
 
         // TODO (feature): if there is a tag on the revision use the tag name as suggestion
         // TODO (feature): let user decide via GUI
-        var filenameSuggestion = string.Format("{0}_{1}", new DirectoryInfo(Module.WorkingDir).Name, revision);
+        string filenameSuggestion = $"{new DirectoryInfo(Module.WorkingDir).Name}_{revision}";
         if (checkBoxPathFilter.Checked && textBoxPaths.Lines.Length == 1 &&
             !string.IsNullOrWhiteSpace(textBoxPaths.Lines[0]))
         {
@@ -123,16 +119,16 @@ public partial class FormArchive : GitModuleForm
 
         using SaveFileDialog saveFileDialog = new()
         {
-            Filter = string.Format("{0}|*.{1}", fileFilterCaption, fileFilterEnding),
+            Filter = $"{fileFilterCaption}|*.{fileFilterEnding}",
             Title = _saveFileDialogCaption.Text,
             FileName = filenameSuggestion
         };
         if (saveFileDialog.ShowDialog(this) == DialogResult.OK)
         {
-            var format = GetSelectedOutputFormat() == OutputFormat.Zip ? "zip" : "tar";
+            string format = GetSelectedOutputFormat() == OutputFormat.Zip ? "zip" : "tar";
 
-            var arguments = string.Format(@"archive --format=""{0}"" {1} --output ""{2}"" {3}", format, revision,
-                saveFileDialog.FileName, GetPathArgumentFromGui());
+            string arguments =
+                $@"archive --format=""{format}"" {revision} --output ""{saveFileDialog.FileName}"" {GetPathArgumentFromGui()}";
             FormProcess.ShowDialog(this, UiCommands, arguments, Module.WorkingDir, null, true);
             Close();
         }
@@ -151,7 +147,7 @@ public partial class FormArchive : GitModuleForm
         if (checkboxRevisionFilter.Checked)
         {
             // 1. get all changed (and not deleted files) from selected to current revision
-            var files = UiCommands.Module
+            IEnumerable<GitItemStatus> files = UiCommands.Module
                 .GetDiffFilesWithUntracked(DiffSelectedRevision?.Guid, SelectedRevision?.Guid, StagedStatus.None,
                     noCache: false, cancellationToken: default)
                 .Where(f => !f.IsDeleted);

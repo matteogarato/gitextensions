@@ -18,7 +18,7 @@ public class CustomDiffMergeToolProvider
     ///     Clear the existing caches.
     /// </summary>
     /// <param name="isDiff">True if diff, false if merge.</param>
-    public async Task ClearAsync(bool isDiff)
+    public static async Task ClearAsync(bool isDiff)
     {
         if (isDiff)
         {
@@ -38,7 +38,8 @@ public class CustomDiffMergeToolProvider
     /// <param name="components">The calling Form components, to dispose correctly.</param>
     /// <param name="isDiff">True if diff, false if merge.</param>
     /// <param name="delay">The delay before starting the operation.</param>
-    public void LoadCustomDiffMergeTools(IGitModule module, IList<CustomDiffMergeTool> menus, IContainer components,
+    public static void LoadCustomDiffMergeTools(IGitModule module, IList<CustomDiffMergeTool> menus,
+        IContainer components,
         bool isDiff, int delay = _formBrowseToolDelay, CancellationToken cancellationToken = default)
     {
         InitMenus(menus);
@@ -66,10 +67,10 @@ public class CustomDiffMergeToolProvider
 
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
 
-            foreach (var menu in menus)
+            foreach (CustomDiffMergeTool menu in menus)
             {
                 menu.MenuItem.DropDown = new ContextMenuStrip(components);
-                foreach (var tool in tools)
+                foreach (string tool in tools)
                 {
                     ToolStripMenuItem item = new(tool) { Tag = tool };
 
@@ -111,7 +112,7 @@ public class CustomDiffMergeToolProvider
 
         static void InitMenus(IList<CustomDiffMergeTool> menus)
         {
-            foreach (var menu in menus)
+            foreach (CustomDiffMergeTool menu in menus)
             {
                 menu.MenuItem.DropDown = null;
             }

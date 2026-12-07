@@ -1,5 +1,6 @@
 ﻿using GitUI.Editor.Diff;
 using ICSharpCode.TextEditor.Document;
+using ICSharpCode.TextEditor.Document.LineManager;
 
 namespace GitUITests.Editor.Diff;
 
@@ -24,8 +25,8 @@ public class LinesMatcherTests
     [InlineData(4, 4)]
     public void GetAllCombinations_should_visit_each_index_pair(int firstEnd, int secondEnd)
     {
-        var visited = new bool[firstEnd, secondEnd];
-        foreach ((var firstIndex, var secondIndex) in LinesMatcher.GetAllCombinations(firstEnd, secondEnd))
+        bool[,] visited = new bool[firstEnd, secondEnd];
+        foreach ((int firstIndex, int secondIndex) in LinesMatcher.GetAllCombinations(firstEnd, secondEnd))
         {
             firstIndex.Should().BeLessThan(firstEnd);
             secondIndex.Should().BeLessThan(secondEnd);
@@ -33,9 +34,9 @@ public class LinesMatcherTests
             visited[firstIndex, secondIndex] = true;
         }
 
-        for (var i = 0; i < firstEnd; ++i)
+        for (int i = 0; i < firstEnd; ++i)
         {
-            for (var j = 0; j < secondEnd; ++j)
+            for (int j = 0; j < secondEnd; ++j)
             {
                 visited[i, j].Should().BeTrue($"everywhere including at {i}, {j}");
             }
@@ -83,21 +84,21 @@ public class LinesMatcherTests
     {
         const int removedCount = 10;
         const int maxCombinations = 100 * 100;
-        var removedLines = CreateLines(removedCount);
-        var addedLines = CreateLines((maxCombinations / removedCount) + 1);
+        LineSegment[] removedLines = CreateLines(removedCount);
+        LineSegment[] addedLines = CreateLines((maxCombinations / removedCount) + 1);
         Dictionary<ISegment, string> lineTexts = [];
-        for (var index = 0; index < removedCount; ++index)
+        for (int index = 0; index < removedCount; ++index)
         {
-            var lineText = $"line{index}";
+            string lineText = $"line{index}";
             lineTexts[removedLines[index]] = lineText;
             lineTexts[addedLines[index + removedCount]] = lineText;
         }
 
-        var pairs =
+        IEnumerable<(ISegment RemovedLine, ISegment AddedLine)> pairs =
             LinesMatcher.FindLinePairs(GetText, removedLines, addedLines);
 
-        var pairIndex = 0;
-        foreach ((var removedLine, var addedLine) in pairs)
+        int pairIndex = 0;
+        foreach ((ISegment removedLine, ISegment addedLine) in pairs)
         {
             removedLine.Should().Be(removedLines[pairIndex]);
             addedLine.Should().Be(addedLines[pairIndex]);
@@ -115,8 +116,8 @@ public class LinesMatcherTests
     [Fact]
     public void FindLinePairs_shall_match_trimmed_lines()
     {
-        var removedLines = CreateLines(3);
-        var addedLines = CreateLines(5);
+        LineSegment[] removedLines = CreateLines(3);
+        LineSegment[] addedLines = CreateLines(5);
         Dictionary<ISegment, string> lineTexts = new()
         {
             { removedLines[0], "r0" },
@@ -129,7 +130,7 @@ public class LinesMatcherTests
             { addedLines[4], "a4" }
         };
 
-        var pairs =
+        IEnumerable<(ISegment RemovedLine, ISegment AddedLine)> pairs =
             LinesMatcher.FindLinePairs(GetText, removedLines, addedLines);
 
         (ISegment RemovedLine, ISegment AddedLine)[] expectedPairs =
@@ -151,8 +152,8 @@ public class LinesMatcherTests
     [Fact]
     public void FindLinePairs_shall_match_lines_whose_common_words_have_maximum_summedup_length()
     {
-        var removedLines = CreateLines(4);
-        var addedLines = CreateLines(5);
+        LineSegment[] removedLines = CreateLines(4);
+        LineSegment[] addedLines = CreateLines(5);
         Dictionary<ISegment, string> lineTexts = new()
         {
             { removedLines[0], "line 0 had some words" },
@@ -166,7 +167,7 @@ public class LinesMatcherTests
             { addedLines[4], "a4" }
         };
 
-        var pairs =
+        IEnumerable<(ISegment RemovedLine, ISegment AddedLine)> pairs =
             LinesMatcher.FindLinePairs(GetText, removedLines, addedLines);
 
         (ISegment RemovedLine, ISegment AddedLine)[] expectedPairs =
@@ -188,8 +189,8 @@ public class LinesMatcherTests
 
     private static LineSegment[] CreateLines(int count)
     {
-        var lines = new LineSegment[count];
-        for (var index = 0; index < count; ++index)
+        LineSegment[] lines = new LineSegment[count];
+        for (int index = 0; index < count; ++index)
         {
             lines[index] = new LineSegment();
         }

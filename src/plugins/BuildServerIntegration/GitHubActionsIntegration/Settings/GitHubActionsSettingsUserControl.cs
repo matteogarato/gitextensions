@@ -22,12 +22,12 @@ public partial class GitHubActionsSettingsUserControl : GitExtensionsControl, IB
         InitializeComplete();
     }
 
-    void IBuildServerSettingsUserControl.Initialize(string defaultProjectName, IEnumerable<string?> remotes)
+    public void Initialize(string defaultProjectName, IEnumerable<string?> remotes)
     {
-        foreach (var remote in remotes)
+        foreach (string? remote in remotes)
         {
             if (remote is not null
-                && _remoteParser.TryExtractGitHubDataFromRemoteUrl(remote, out var owner, out var repository))
+                && _remoteParser.TryExtractGitHubDataFromRemoteUrl(remote, out string? owner, out string? repository))
             {
                 txtOwner.Text = owner;
                 txtRepository.Text = repository;
@@ -36,12 +36,12 @@ public partial class GitHubActionsSettingsUserControl : GitExtensionsControl, IB
         }
     }
 
-    void IBuildServerSettingsUserControl.LoadSettings(SettingsSource buildServerConfig)
+    public void LoadSettings(SettingsSource buildServerConfig)
     {
-        var apiUrl = buildServerConfig.GetString(GitHubActionsAdapter.SettingApiUrl, null);
-        var owner = buildServerConfig.GetString(GitHubActionsAdapter.SettingOwner, null);
-        var repository = buildServerConfig.GetString(GitHubActionsAdapter.SettingRepository, null);
-        var apiToken = buildServerConfig.GetString(GitHubActionsAdapter.SettingApiToken, null);
+        string? apiUrl = buildServerConfig.GetString(GitHubActionsAdapter.SettingApiUrl, null);
+        string? owner = buildServerConfig.GetString(GitHubActionsAdapter.SettingOwner, null);
+        string? repository = buildServerConfig.GetString(GitHubActionsAdapter.SettingRepository, null);
+        string? apiToken = buildServerConfig.GetString(GitHubActionsAdapter.SettingApiToken, null);
 
         txtApiUrl.Text = apiUrl ?? _defaultApiUrl;
 
@@ -58,9 +58,9 @@ public partial class GitHubActionsSettingsUserControl : GitExtensionsControl, IB
         txtApiToken.Text = apiToken;
     }
 
-    void IBuildServerSettingsUserControl.SaveSettings(SettingsSource buildServerConfig)
+    public void SaveSettings(SettingsSource buildServerConfig)
     {
-        var apiUrl = txtApiUrl.Text.Trim().TrimEnd('/').NullIfEmpty();
+        string? apiUrl = txtApiUrl.Text.Trim().TrimEnd('/').NullIfEmpty();
         if (string.Equals(apiUrl, _defaultApiUrl, StringComparison.OrdinalIgnoreCase))
         {
             apiUrl = null;

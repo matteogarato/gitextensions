@@ -29,46 +29,46 @@ public sealed partial class GitModuleTests : IDisposable
     {
         get
         {
-            var headObjectId = ObjectId.Random();
+            ObjectId headObjectId = ObjectId.Random();
 
-            yield return new object?[]
-            {
+            yield return
+            [
                 ObjectId.IndexId, ObjectId.WorkTreeId, ObjectId.IndexId, StagedStatus.WorkTree
-            };
+            ];
 
-            yield return new object?[] { headObjectId, ObjectId.IndexId, headObjectId, StagedStatus.Index };
+            yield return [headObjectId, ObjectId.IndexId, headObjectId, StagedStatus.Index];
 
-            yield return new object?[] { ObjectId.Random(), ObjectId.Random(), ObjectId.Random(), StagedStatus.None };
-            yield return new object?[] { ObjectId.Random(), ObjectId.Random(), null, StagedStatus.None };
+            yield return [ObjectId.Random(), ObjectId.Random(), ObjectId.Random(), StagedStatus.None];
+            yield return [ObjectId.Random(), ObjectId.Random(), null, StagedStatus.None];
 
             // Situations where staged status is unknown
-            yield return new object?[]
-            {
+            yield return
+            [
                 ObjectId.WorkTreeId, ObjectId.Random(), ObjectId.Random(), StagedStatus.Unknown
-            };
-            yield return new object?[]
-            {
+            ];
+            yield return
+            [
                 ObjectId.Random(), ObjectId.WorkTreeId, ObjectId.IndexId, StagedStatus.Unknown
-            };
-            yield return new object?[] { ObjectId.IndexId, ObjectId.Random(), ObjectId.Random(), StagedStatus.Unknown };
-            yield return new object?[] { ObjectId.Random(), ObjectId.IndexId, ObjectId.Random(), StagedStatus.Unknown };
-            yield return new object?[] { ObjectId.IndexId, ObjectId.Random(), null, StagedStatus.Unknown };
-            yield return new object?[] { ObjectId.Random(), ObjectId.IndexId, null, StagedStatus.Unknown };
-            yield return new object?[] { ObjectId.Random(), null, ObjectId.Random(), StagedStatus.Unknown };
-            yield return new object?[] { null, ObjectId.Random(), ObjectId.Random(), StagedStatus.Unknown };
+            ];
+            yield return [ObjectId.IndexId, ObjectId.Random(), ObjectId.Random(), StagedStatus.Unknown];
+            yield return [ObjectId.Random(), ObjectId.IndexId, ObjectId.Random(), StagedStatus.Unknown];
+            yield return [ObjectId.IndexId, ObjectId.Random(), null, StagedStatus.Unknown];
+            yield return [ObjectId.Random(), ObjectId.IndexId, null, StagedStatus.Unknown];
+            yield return [ObjectId.Random(), null, ObjectId.Random(), StagedStatus.Unknown];
+            yield return [null, ObjectId.Random(), ObjectId.Random(), StagedStatus.Unknown];
 
             // Impossible combinations
-            yield return new object?[]
-            {
+            yield return
+            [
                 ObjectId.Random(), ObjectId.WorkTreeId, ObjectId.Random(), StagedStatus.Unknown
-            };
-            yield return new object?[] { ObjectId.Random(), ObjectId.Random(), ObjectId.WorkTreeId, StagedStatus.None };
-            yield return new object?[]
-            {
+            ];
+            yield return [ObjectId.Random(), ObjectId.Random(), ObjectId.WorkTreeId, StagedStatus.None];
+            yield return
+            [
                 ObjectId.Random(), ObjectId.IndexId, ObjectId.WorkTreeId, StagedStatus.Unknown
-            };
-            yield return new object?[] { headObjectId, ObjectId.WorkTreeId, headObjectId, StagedStatus.Unknown };
-            yield return new object?[] { ObjectId.Random(), ObjectId.Random(), ObjectId.IndexId, StagedStatus.None };
+            ];
+            yield return [headObjectId, ObjectId.WorkTreeId, headObjectId, StagedStatus.Unknown];
+            yield return [ObjectId.Random(), ObjectId.Random(), ObjectId.IndexId, StagedStatus.None];
         }
     }
 
@@ -76,13 +76,12 @@ public sealed partial class GitModuleTests : IDisposable
     {
         get
         {
-            yield return new object?[]
-            {
+            yield return
+            [
                 new GitItemStatus[]
                 {
                     new("abc2") { IsNew = true }, new("abc2") { IsNew = true, IsDeleted = true },
-                    new("abc2") { IsNew = false },
-                    new("abc3") { IsNew = false, IsRenamed = true, OldName = "def" }
+                    new("abc2") { IsNew = false }, new("abc3") { IsNew = false, IsRenamed = true, OldName = "def" }
                 },
                 new[]
                 {
@@ -90,20 +89,17 @@ public sealed partial class GitModuleTests : IDisposable
                     "update-index --force-remove --stdin"
                 },
                 false
-            };
+            ];
 
-            yield return new object?[]
-            {
-                new GitItemStatus[]
-                {
-                    new("abc2") { IsNew = false }, new("abc3") { IsNew = false, IsDeleted = true }
-                },
+            yield return
+            [
+                new GitItemStatus[] { new("abc2") { IsNew = false }, new("abc3") { IsNew = false, IsDeleted = true } },
                 new[] { "reset --quiet \"HEAD\" -- \"abc2\" \"abc3\"" }, true
-            };
+            ];
         }
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _executable.Verify();
     }
@@ -134,16 +130,16 @@ public sealed partial class GitModuleTests : IDisposable
     [Fact]
     public async Task CheckoutConflictedFiles_should_write_sides_next_to_file_with_extension_kept()
     {
-        var originalDirectory = Directory.GetCurrentDirectory();
+        string originalDirectory = Directory.GetCurrentDirectory();
         using GitModuleTestHelper helper = new();
-        var module = helper.Module;
+        GitModule module = helper.Module;
         try
         {
             // base: file.cs exists; both branches change it; both branches add new.txt (no base)
             helper.CreateRepoFile("dir", "file.cs", "base");
             Run("add .");
             Run("commit -m base");
-            var mainBranch = module.GetSelectedBranch();
+            string mainBranch = module.GetSelectedBranch();
 
             Run("checkout -b other");
             helper.CreateRepoFile("dir", "file.cs", "theirs");
@@ -160,14 +156,14 @@ public sealed partial class GitModuleTests : IDisposable
             await module.GitExecutable.ExecuteAsync("merge other", throwOnErrorExit: false,
                 cancellationToken: TestContext.Current.CancellationToken);
 
-            var processId = Environment.ProcessId.ToString();
+            string processId = Environment.ProcessId.ToString();
 
-            var conflict = await module.GetConflictAsync("dir/file.cs");
-            (var baseFile, var localFile, var remoteFile) = module.CheckoutConflictedFiles(conflict);
+            ConflictData conflict = await module.GetConflictAsync("dir/file.cs");
+            (string? baseFile, string? localFile, string? remoteFile) = module.CheckoutConflictedFiles(conflict);
 
-            var expectedBaseFile = Path.Combine(module.WorkingDir, $"dir/file_BASE_{processId}.cs");
-            var expectedLocalFile = Path.Combine(module.WorkingDir, $"dir/file_LOCAL_{processId}.cs");
-            var expectedRemoteFile = Path.Combine(module.WorkingDir, $"dir/file_REMOTE_{processId}.cs");
+            string expectedBaseFile = Path.Combine(module.WorkingDir, $"dir/file_BASE_{processId}.cs");
+            string expectedLocalFile = Path.Combine(module.WorkingDir, $"dir/file_LOCAL_{processId}.cs");
+            string expectedRemoteFile = Path.Combine(module.WorkingDir, $"dir/file_REMOTE_{processId}.cs");
             baseFile.Should().Be(expectedBaseFile);
             localFile.Should().Be(expectedLocalFile);
             remoteFile.Should().Be(expectedRemoteFile);
@@ -177,15 +173,15 @@ public sealed partial class GitModuleTests : IDisposable
                 .Be("theirs");
 
             // the files still exist, so a second checkout must not overwrite them
-            var expectedSecondBaseFile = Path.Combine(module.WorkingDir, $"dir/file_BASE_{processId}_1.cs");
-            (var baseFile2, _, _) = module.CheckoutConflictedFiles(conflict);
+            string expectedSecondBaseFile = Path.Combine(module.WorkingDir, $"dir/file_BASE_{processId}_1.cs");
+            (string? baseFile2, _, _) = module.CheckoutConflictedFiles(conflict);
             baseFile2.Should().Be(expectedSecondBaseFile);
             (await File.ReadAllTextAsync(expectedSecondBaseFile, TestContext.Current.CancellationToken)).Should()
                 .Be("base");
 
             // add/add conflict: no base side
-            var addAddConflict = await module.GetConflictAsync("new.txt");
-            (var noBaseFile, var addedLocalFile, _) = module.CheckoutConflictedFiles(addAddConflict);
+            ConflictData addAddConflict = await module.GetConflictAsync("new.txt");
+            (string? noBaseFile, string? addedLocalFile, _) = module.CheckoutConflictedFiles(addAddConflict);
             noBaseFile.Should().BeNull();
             addedLocalFile.Should().Be(Path.Combine(module.WorkingDir, $"new_LOCAL_{processId}.txt"));
         }
@@ -205,12 +201,12 @@ public sealed partial class GitModuleTests : IDisposable
     [Fact]
     public void ParseGitBlame()
     {
-        using var gitVersion = _executable.StageOutput("--version", "git version 2.46.0");
-        using var configList = _executable.StageOutput("config list --includes --null", null!);
+        using IDisposable gitVersion = _executable.StageOutput("--version", "git version 2.46.0");
+        using IDisposable configList = _executable.StageOutput("config list --includes --null", null!);
         GitVersion.ResetVersion();
 
-        var path = Path.Combine(AppContext.BaseDirectory, @"TestData/README.blame");
-        var result = _gitModule.ParseGitBlame(File.ReadAllText(path), Encoding.UTF8);
+        string path = Path.Combine(AppContext.BaseDirectory, @"TestData/README.blame");
+        GitBlame result = _gitModule.ParseGitBlame(File.ReadAllText(path), Encoding.UTF8);
 
         result.Lines.Count.Should().Be(80);
 
@@ -255,8 +251,8 @@ public sealed partial class GitModuleTests : IDisposable
     [Fact]
     public void FetchCmd()
     {
-        using var gitVersion = _executable.StageOutput("--version", "git version 2.46.0");
-        using var configList = _executable.StageOutput("config list --includes --null", null!);
+        using IDisposable gitVersion = _executable.StageOutput("--version", "git version 2.46.0");
+        using IDisposable configList = _executable.StageOutput("config list --includes --null", null!);
         GitVersion.ResetVersion();
 
         using (_executable.StageOutput("rev-parse --quiet --verify \"refs/heads/remotebranch~0\"", null!))
@@ -312,7 +308,7 @@ public sealed partial class GitModuleTests : IDisposable
             "5303e7114f1896c639dea0231fac522752cc44a2\trefs/remotes/upstream/mono\n" +
             "366dfba1abf6cb98d2934455713f3d190df2ba34\trefs/tags/2.51\n";
 
-        var refs = _gitModule.ParseRefs(refList);
+        IReadOnlyList<IGitRef> refs = _gitModule.ParseRefs(refList);
 
         refs.Count.Should().Be(4);
 
@@ -382,7 +378,7 @@ public sealed partial class GitModuleTests : IDisposable
     {
         using (_executable.StageOutput(cmd + " " + _sha1, output))
         {
-            var result = _gitModule.GetAllBranchesWhichContainGivenCommit(_sha1, getLocal, getRemote,
+            IReadOnlyList<string> result = _gitModule.GetAllBranchesWhichContainGivenCommit(_sha1, getLocal, getRemote,
                 cancellationToken: TestContext.Current.CancellationToken);
             result.Should().Equal(expected);
         }
@@ -398,7 +394,7 @@ public sealed partial class GitModuleTests : IDisposable
         bool getRemote,
         string[] expected)
     {
-        var result = _gitModule.GetAllBranchesWhichContainGivenCommit(_sha1, getLocal, getRemote,
+        IReadOnlyList<string> result = _gitModule.GetAllBranchesWhichContainGivenCommit(_sha1, getLocal, getRemote,
             cancellationToken: TestContext.Current.CancellationToken);
         result.Should().Equal(expected);
     }
@@ -429,7 +425,7 @@ public sealed partial class GitModuleTests : IDisposable
     [Fact]
     public void RevParse_should_query_git_and_return_ObjectId_if_get_valid_hash()
     {
-        var revisionExpression = "11111";
+        string revisionExpression = "11111";
         using (_executable.StageOutput($"rev-parse --quiet --verify \"{revisionExpression}~0\"",
                    new string('1', ObjectId.Sha1CharCount)))
         {
@@ -440,7 +436,7 @@ public sealed partial class GitModuleTests : IDisposable
     [Fact]
     public void RevParse_should_query_git_and_return_zero_if_invalid_response()
     {
-        var revisionExpression = "11111";
+        string revisionExpression = "11111";
         using (_executable.StageOutput($"rev-parse --quiet --verify \"{revisionExpression}~0\"", "foo bar"))
         {
             _gitModule.RevParse(revisionExpression).IsZero.Should().BeTrue();
@@ -464,7 +460,7 @@ public sealed partial class GitModuleTests : IDisposable
     public void GetCurrentCheckout_should_query_git_and_return_sha_for_HEAD()
     {
         ObjectId objectId;
-        var headId = "69a7c7a40230346778e7eebed809773a6bc45268";
+        string headId = "69a7c7a40230346778e7eebed809773a6bc45268";
 
         using (_executable.StageOutput("rev-parse HEAD", headId))
         {
@@ -483,7 +479,7 @@ public sealed partial class GitModuleTests : IDisposable
                    args.ToString(),
                    $"{_sha2}\n{_sha3}\n"))
         {
-            var parents = _gitModule.GetParents(_sha1);
+            IReadOnlyList<ObjectId> parents = _gitModule.GetParents(_sha1);
 
             parents.Should().Equal(_sha2, _sha3);
         }
@@ -505,7 +501,7 @@ public sealed partial class GitModuleTests : IDisposable
     public void GetStagedStatus(ObjectId firstRevision, ObjectId secondRevision, ObjectId parentToSecond,
         StagedStatus status)
     {
-        var stagedStatus =
+        StagedStatus stagedStatus =
             _gitModule.GetTestAccessor().GetStagedStatus(firstRevision, secondRevision, parentToSecond);
         stagedStatus.Should().Be(status);
     }
@@ -518,35 +514,35 @@ public sealed partial class GitModuleTests : IDisposable
         {
             const int numModules = 4;
 
-            for (var i = 0; i < numModules; ++i)
+            for (int i = 0; i < numModules; ++i)
             {
                 moduleTestHelpers.Add(new GitModuleTestHelper($"repo{i}"));
                 Debug.WriteLine($"Repo[{i}]:{moduleTestHelpers[i].TemporaryPath}");
             }
 
-            foreach (var helper in moduleTestHelpers)
+            foreach (GitModuleTestHelper helper in moduleTestHelpers)
             {
                 // Submodules require at least one commit
                 helper.Module.GitExecutable.GetOutput(@"commit --allow-empty -m ""Initial commit""");
             }
 
-            for (var i = numModules - 1; i > 0; --i)
+            for (int i = numModules - 1; i > 0; --i)
             {
-                var parent = moduleTestHelpers[i - 1];
-                var child = moduleTestHelpers[i];
+                GitModuleTestHelper parent = moduleTestHelpers[i - 1];
+                GitModuleTestHelper child = moduleTestHelpers[i];
 
                 // Add child as submodule of parent
                 parent.AddSubmodule(child, $"repo{i}");
             }
 
             // Init all modules of root
-            var root = moduleTestHelpers[0];
-            var cfgs = Commands.GetAllowFileConfig();
+            GitModuleTestHelper root = moduleTestHelpers[0];
+            IEnumerable<GitConfigItem> cfgs = Commands.GetAllowFileConfig();
 
             root.Module.GitExecutable.Execute(Commands.SubmoduleUpdate(name: null, cfgs),
                 cancellationToken: TestContext.Current.CancellationToken);
 
-            var paths = root.Module.GetSubmodulesLocalPaths(recursive: true);
+            IReadOnlyList<string> paths = root.Module.GetSubmodulesLocalPaths(recursive: true);
             paths.Should().Equal(new[] { "repo1", "repo1/repo2", "repo1/repo2/repo3" },
                 $"Modules: {string.Join(" ", paths)}");
 
@@ -555,7 +551,7 @@ public sealed partial class GitModuleTests : IDisposable
         }
         finally
         {
-            foreach (var helper in moduleTestHelpers)
+            foreach (GitModuleTestHelper helper in moduleTestHelpers)
             {
                 helper.Dispose();
             }
@@ -583,18 +579,18 @@ public sealed partial class GitModuleTests : IDisposable
 
         // Add and init the submodule
         moduleTestHelperSuper.AddSubmodule(moduleTestHelperSub, "sub repo");
-        var moduleSub = moduleTestHelperSuper.GetSubmodulesRecursive().ElementAt(0);
+        IGitModule moduleSub = moduleTestHelperSuper.GetSubmodulesRecursive().ElementAt(0);
 
         // Commit in submodule
         await moduleSub.GitExecutable.GetOutputAsync(@"commit --allow-empty -am ""First commit""");
-        var commitRef = (await moduleSub.GitExecutable.GetOutputAsync("show HEAD")).LazySplit('\n').First()
+        string commitRef = (await moduleSub.GitExecutable.GetOutputAsync("show HEAD")).LazySplit('\n').First()
             .LazySplit(' ').Skip(1).First();
 
         // Update ref in superproject
         await moduleTestHelperSuper.Module.GitExecutable.GetOutputAsync(@"add ""sub repo""");
         await moduleTestHelperSuper.Module.GitExecutable.GetOutputAsync(@"commit -am ""Update submodule ref""");
 
-        (var code, var commitId) = await moduleSub.GetSuperprojectCurrentCheckoutAsync();
+        (char code, ObjectId commitId) = await moduleSub.GetSuperprojectCurrentCheckoutAsync();
         code.Should().Be(' ');
         commitId.ToString().Should().Be(commitRef);
     }
@@ -604,7 +600,7 @@ public sealed partial class GitModuleTests : IDisposable
     [InlineData(true, @"--no-optional-locks stash list")]
     public void GetStashesCmd(bool noLocks, string? expected)
     {
-        _gitModule.GetStashesCmd(noLocks).ToString().Should().Be(expected);
+        GitModule.GetStashesCmd(noLocks).ToString().Should().Be(expected);
     }
 
     [Theory]
@@ -623,7 +619,7 @@ public sealed partial class GitModuleTests : IDisposable
         repo.CreateAnnotatedTag("test_tag", repo.CommitHash!, tagMessage);
 
         // execute test look-up
-        var actualReturnedMessage =
+        string? actualReturnedMessage =
             repo.Module.GetTagMessage("test_tag", cancellationToken: TestContext.Current.CancellationToken);
 
         // compare result to expectations
@@ -638,9 +634,9 @@ public sealed partial class GitModuleTests : IDisposable
     [InlineData(true, @"update-index --add --stdin")]
     public void UpdateIndexCmd_should_add_core_safecrlf(bool showErrorsWhenStagingFiles, string? expected)
     {
-        var accessor = _gitModule.GetTestAccessor();
+        GitModule.TestAccessor accessor = _gitModule.GetTestAccessor();
 
-        var actual = accessor.UpdateIndexCmd(showErrorsWhenStagingFiles).ToString();
+        string actual = GitModule.TestAccessor.UpdateIndexCmd(showErrorsWhenStagingFiles).ToString();
         actual.Should().Be(expected);
     }
 
@@ -659,7 +655,7 @@ public sealed partial class GitModuleTests : IDisposable
 
         arguments.AppendFormat(" \"{0}\"..\"{1}\" -o \"{2}\"", from, to, outputFile);
 
-        var dummyCommandOutput = "The answer is 42. Just check that the Git arguments are as expected.";
+        string dummyCommandOutput = "The answer is 42. Just check that the Git arguments are as expected.";
 
         _executable.StageOutput(arguments.ToString(), dummyCommandOutput);
         _gitModule.FormatPatch(from!, to, outputFile, start).Should().Be(dummyCommandOutput);
@@ -680,7 +676,7 @@ public sealed partial class GitModuleTests : IDisposable
 
         arguments.AppendFormat(" --root \"{0}\" -o \"{1}\"", to, outputFile);
 
-        var dummyCommandOutput = "The answer is 42. Just check that the Git arguments are as expected.";
+        string dummyCommandOutput = "The answer is 42. Just check that the Git arguments are as expected.";
 
         _executable.StageOutput(arguments.ToString(), dummyCommandOutput);
         _gitModule.FormatPatch(from!, to, outputFile, start).Should().Be(dummyCommandOutput);
@@ -700,10 +696,10 @@ public sealed partial class GitModuleTests : IDisposable
     {
         // Real GitModule is need to access AppSettings.GitCommand static property, avoid exception with dummy GitModule
         using GitModuleTestHelper moduleTestHelper = new();
-        var gitModule = GetGitModuleWithExecutable(_executable, module: moduleTestHelper.Module);
-        var dummyCommandOutput = "The answer is 42. Just check that the Git arguments are as expected.";
+        GitModule gitModule = GetGitModuleWithExecutable(_executable, module: moduleTestHelper.Module);
+        string dummyCommandOutput = "The answer is 42. Just check that the Git arguments are as expected.";
         _executable.StageOutput(args, dummyCommandOutput);
-        var result = gitModule.CheckoutIndexFiles(files.ToList());
+        string result = gitModule.CheckoutIndexFiles(files.ToList());
         result.Should().Be(dummyCommandOutput);
     }
 
@@ -713,10 +709,10 @@ public sealed partial class GitModuleTests : IDisposable
     {
         // Real GitModule is need to access AppSettings.GitCommand static property, avoid exception with dummy GitModule
         using GitModuleTestHelper moduleTestHelper = new();
-        var gitModule = GetGitModuleWithExecutable(_executable, module: moduleTestHelper.Module);
-        var dummyCommandOutput = "The answer is 42. Just check that the Git arguments are as expected.";
+        GitModule gitModule = GetGitModuleWithExecutable(_executable, module: moduleTestHelper.Module);
+        string dummyCommandOutput = "The answer is 42. Just check that the Git arguments are as expected.";
         _executable.StageOutput(args, dummyCommandOutput);
-        var result = gitModule.RemoveFiles(files.ToList(), false);
+        string result = gitModule.RemoveFiles(files.ToList(), false);
         result.Should().Be(dummyCommandOutput);
     }
 
@@ -733,14 +729,14 @@ public sealed partial class GitModuleTests : IDisposable
     {
         // Real GitModule is need to access AppSettings.GitCommand static property, avoid exception with dummy GitModule
         using GitModuleTestHelper moduleTestHelper = new();
-        var gitModule = GetGitModuleWithExecutable(_executable, module: moduleTestHelper.Module);
+        GitModule gitModule = GetGitModuleWithExecutable(_executable, module: moduleTestHelper.Module);
 
-        foreach (var arg in args)
+        foreach (string arg in args)
         {
             _executable.StageCommand(arg);
         }
 
-        var result = gitModule.BatchUnstageFiles(files);
+        bool result = gitModule.BatchUnstageFiles(files);
         result.Should().Be(expectedResult);
     }
 
@@ -750,7 +746,7 @@ public sealed partial class GitModuleTests : IDisposable
     {
         _executable.StageOutput("symbolic-ref --quiet HEAD", gitCommandResult);
 
-        var result = _gitModule.GetSelectedBranch();
+        string result = _gitModule.GetSelectedBranch();
 
         result.Should().Be(expectedResult);
     }
@@ -762,8 +758,8 @@ public sealed partial class GitModuleTests : IDisposable
     {
         _executable.StageOutput("symbolic-ref --quiet HEAD", "", 1);
 
-        var expectedResult = emptyIfDetached ? "" : DetachedHeadParser.DetachedBranch;
-        var result = _gitModule.GetSelectedBranch(emptyIfDetached);
+        string expectedResult = emptyIfDetached ? "" : DetachedHeadParser.DetachedBranch;
+        string result = _gitModule.GetSelectedBranch(emptyIfDetached);
 
         result.Should().Be(expectedResult);
     }
@@ -779,7 +775,7 @@ public sealed partial class GitModuleTests : IDisposable
     {
         module ??= new GitModule(new GitExecutorProvider(new GitDirectoryResolver()), path);
 
-        var executorAccessor = module.GetTestAccessor().Executor;
+        GitExecutor.TestAccessor executorAccessor = module.GetTestAccessor().Executor;
         executorAccessor.GitExecutable = executable;
         executorAccessor.GitWindowsExecutable = executable;
         executorAccessor.GitCommandRunner = new GitCommandRunner(executable, () => GitModule.SystemEncoding);

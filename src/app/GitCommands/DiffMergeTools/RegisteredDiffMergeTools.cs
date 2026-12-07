@@ -10,7 +10,7 @@ public static class RegisteredDiffMergeTools
 
     static RegisteredDiffMergeTools()
     {
-        var diffTools = AppDomain.CurrentDomain.GetAssemblies()
+        IEnumerable<DiffMergeTool> diffTools = AppDomain.CurrentDomain.GetAssemblies()
             .SelectMany(asm =>
             {
                 try
@@ -24,7 +24,7 @@ public static class RegisteredDiffMergeTools
             })
             .Where(t => t.IsSubclassOf(typeof(DiffMergeTool)))
             .Select(t => (DiffMergeTool)Activator.CreateInstance(t)!);
-        foreach (var tool in diffTools)
+        foreach (DiffMergeTool tool in diffTools)
         {
             _registeredTools.Add(tool.Name, tool);
         }
@@ -43,7 +43,7 @@ public static class RegisteredDiffMergeTools
 
     internal static DiffMergeTool? Get(string toolName)
     {
-        if (_registeredTools.TryGetValue(toolName, out var tool))
+        if (_registeredTools.TryGetValue(toolName, out DiffMergeTool? tool))
         {
             return tool;
         }

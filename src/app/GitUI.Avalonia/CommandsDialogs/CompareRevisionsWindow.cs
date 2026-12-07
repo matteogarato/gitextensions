@@ -5,7 +5,6 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitUI.Editor;
 
 namespace GitUI.CommandsDialogs;
@@ -66,14 +65,12 @@ public sealed class CompareRevisionsWindow : Window
         MinHeight = 420;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-        _files.ItemTemplate = new FuncDataTemplate<GitItemStatus>(
-            (item, _) => new TextBlock
-            {
-                Text = item is null ? string.Empty : FormatFile(item),
-                TextTrimming = TextTrimming.CharacterEllipsis,
-                Margin = new Thickness(4, 2)
-            },
-            false);
+        _files.ItemTemplate = new FuncDataTemplate<GitItemStatus>((item, _) => new TextBlock
+        {
+            Text = item is null ? string.Empty : FormatFile(item),
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            Margin = new Thickness(4, 2)
+        });
         _files.SelectionChanged += (_, _) => ThreadHelper.FileAndForget(LoadSelectedDiffAsync);
         _diff.SetDiffOptionsEnabled(true);
         _diff.DiffOptionsChanged += (_, _) => ThreadHelper.FileAndForget(LoadSelectedDiffAsync);
@@ -108,7 +105,7 @@ public sealed class CompareRevisionsWindow : Window
     /// </summary>
     internal static string FormatFile(GitItemStatus item)
     {
-        var status = item.IsNew ? 'A'
+        char status = item.IsNew ? 'A'
             : item.IsDeleted ? 'D'
             : item.IsRenamed ? 'R'
             : item.IsCopied ? 'C'
@@ -133,16 +130,16 @@ public sealed class CompareRevisionsWindow : Window
     private async Task LoadFilesAsync()
     {
         await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-        var cancellationToken = _filesSequence.Next();
+        CancellationToken cancellationToken = _filesSequence.Next();
         _status.Text = TranslatedStrings.LoadingData;
         try
         {
-            var files = await Task.Run(
+            IReadOnlyList<GitItemStatus> files = await Task.Run(
                 () => _module.GetDiffFilesWithSubmodulesStatus(_firstId, _secondId, _secondParentId,
                     cancellationToken: cancellationToken),
                 cancellationToken);
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
-            var failed = files.FirstOrDefault(file => file.ErrorMessage is not null);
+            GitItemStatus? failed = files.FirstOrDefault(file => file.ErrorMessage is not null);
             if (failed is not null)
             {
                 _status.Text = failed.ErrorMessage;
@@ -174,7 +171,7 @@ public sealed class CompareRevisionsWindow : Window
     private async Task LoadSelectedDiffAsync()
     {
         await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-        var cancellationToken = _diffSequence.Next();
+        CancellationToken cancellationToken = _diffSequence.Next();
         if (_files.SelectedItem is not GitItemStatus file)
         {
             _diff.ViewPatch(string.Empty);
@@ -185,7 +182,7 @@ public sealed class CompareRevisionsWindow : Window
         string extraDiffArguments = _diff.ExtraDiffArguments;
         try
         {
-            (var patch, var error) = await Task.Run(
+            (Patch? patch, string? error) = await Task.Run(
                 () => _module.GetSingleDiffAsync(
                     _firstId,
                     _secondId,

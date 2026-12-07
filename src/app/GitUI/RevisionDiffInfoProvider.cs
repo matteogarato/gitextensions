@@ -31,7 +31,7 @@ public static class RevisionDiffInfoProvider
             return false;
         }
 
-        if (revisions.Count == 0 || revisions.Count > 2)
+        if (revisions.Count is 0 or > 2)
         {
             error = "Unexpected number of arguments to difftool: " + revisions.Count;
             firstRevision = null;
@@ -39,7 +39,7 @@ public static class RevisionDiffInfoProvider
             return false;
         }
 
-        var revision0 = revisions[0];
+        GitRevision? revision0 = revisions[0];
 
         if (revision0 is null)
         {
@@ -49,7 +49,7 @@ public static class RevisionDiffInfoProvider
             return false;
         }
 
-        if (revisions.Count == 2 && revisions[1] is null && diffKind == RevisionDiffKind.DiffBLocal)
+        if (revisions is [_, null] && diffKind == RevisionDiffKind.DiffBLocal)
         {
             error = "Unexpected second null argument to difftool for DiffB";
             firstRevision = null;

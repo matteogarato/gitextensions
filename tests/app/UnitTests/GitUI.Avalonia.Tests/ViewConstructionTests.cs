@@ -1,5 +1,4 @@
-﻿using System.ComponentModel;
-using Avalonia;
+﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
@@ -30,6 +29,8 @@ using NSubstitute;
 using ResourceManager;
 using Application = Avalonia.Application;
 using CheckBox = Avalonia.Controls.CheckBox;
+using ComboBox = Avalonia.Controls.ComboBox;
+using IClipboard = Avalonia.Input.Platform.IClipboard;
 using ListBox = Avalonia.Controls.ListBox;
 using TextBox = Avalonia.Controls.TextBox;
 
@@ -53,23 +54,25 @@ public sealed class ViewConstructionTests
     [AvaloniaFact]
     public void AddFilesWindow_should_submit_selected_pathspecs_and_force_option()
     {
-        var commands = Substitute.For<IGitUiCommands>();
+        IGitUiCommands commands = Substitute.For<IGitUiCommands>();
         commands.StartCommandLineProcessDialog(Arg.Any<IWin32Window>(), Arg.Any<IGitCommand>()).Returns(false);
         AddFilesWindow window = new(commands);
         window.Show();
         try
         {
-            var input = window.GetVisualDescendants().OfType<TextBox>().Single(control => control.Name == "pathspecs");
-            var force = window.GetVisualDescendants().OfType<CheckBox>().Single(control => control.Name == "force");
-            var add = window.GetVisualDescendants().OfType<Button>().Single(control => control.Name == "add");
+            TextBox input = window.GetVisualDescendants().OfType<TextBox>()
+                .Single(control => control.Name == "pathspecs");
+            CheckBox force = window.GetVisualDescendants().OfType<CheckBox>()
+                .Single(control => control.Name == "force");
+            Button add = window.GetVisualDescendants().OfType<Button>().Single(control => control.Name == "add");
             input.Text = "file with spaces.txt\n*.ignored";
             force.IsChecked = true;
             add.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             commands.Received(1).StartCommandLineProcessDialog(window, Arg.Is<IGitCommand>(command =>
                 command.ChangesRepoState && command.Arguments.ToString().Contains("--force")
-                && command.Arguments.ToString().Contains("\"file with spaces.txt\"")
-                && command.Arguments.ToString().Contains("\"*.ignored\"")));
+                                         && command.Arguments.ToString().Contains("\"file with spaces.txt\"")
+                                         && command.Arguments.ToString().Contains("\"*.ignored\"")));
         }
         finally
         {
@@ -80,19 +83,19 @@ public sealed class ViewConstructionTests
     [AvaloniaFact]
     public void FormBrowse_add_files_menu_should_open_the_dialog()
     {
-        var module = Substitute.For<IGitModule>();
+        IGitModule module = Substitute.For<IGitModule>();
         module.WorkingDir.Returns(Path.GetTempPath());
-        var commands = Substitute.For<IGitUiCommands>();
+        IGitUiCommands commands = Substitute.For<IGitUiCommands>();
         commands.Module.Returns(module);
-        var appTitleGenerator = Substitute.For<IAppTitleGenerator>();
+        IAppTitleGenerator appTitleGenerator = Substitute.For<IAppTitleGenerator>();
         appTitleGenerator.Generate(Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<string>()).Returns("Git Extensions");
         commands.GetService(typeof(IAppTitleGenerator)).Returns(appTitleGenerator);
         AddHotkeySettingsLoader(commands);
         FormBrowse form = new(commands);
         try
         {
-            var menu = form.FindControl<MenuItem>("addFilesMenuItem")
-                       ?? throw new InvalidOperationException("Add files menu was not created.");
+            MenuItem menu = form.FindControl<MenuItem>("addFilesMenuItem")
+                            ?? throw new InvalidOperationException("Add files menu was not created.");
             menu.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             commands.Received(1).StartAddFilesDialog(form);
         }
@@ -106,22 +109,22 @@ public sealed class ViewConstructionTests
     public void CommandLogWindow_should_show_command_entries_and_details()
     {
         ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
-        var arguments = $"status {Guid.NewGuid():N}";
-        var expectedCommandLine = $"git {arguments}";
-        var operation = CommandLog.LogProcessStart("git", arguments, Path.GetTempPath());
+        string arguments = $"status {Guid.NewGuid():N}";
+        string expectedCommandLine = $"git {arguments}";
+        ProcessOperation operation = CommandLog.LogProcessStart("git", arguments, Path.GetTempPath());
         operation.LogProcessEnd(0);
 
         CommandLogWindow window = new();
         try
         {
-            var content = window.Content as Grid
-                          ?? throw new InvalidOperationException("Command log content was not created.");
-            var entries = content.Children.OfType<ListBox>().Single();
-            var entry = entries.Items
+            Grid content = window.Content as Grid
+                           ?? throw new InvalidOperationException("Command log content was not created.");
+            ListBox entries = content.Children.OfType<ListBox>().Single();
+            CommandLogEntry entry = entries.Items
                 .OfType<CommandLogEntry>()
                 .Single(command => command.CommandLine == expectedCommandLine);
             entries.SelectedItem = entry;
-            var details = content.Children.OfType<TextBox>().Single();
+            TextBox details = content.Children.OfType<TextBox>().Single();
 
             details.Text.Should().Contain($"Arguments:   {arguments}");
             details.Text.Should().Contain(Path.GetTempPath());
@@ -135,12 +138,12 @@ public sealed class ViewConstructionTests
     [Fact]
     public void CommandLogWindow_BuildReport_should_include_command_line_and_details_per_entry()
     {
-        var arguments = $"log {Guid.NewGuid():N}";
-        var operation = CommandLog.LogProcessStart("git", arguments, Path.GetTempPath());
+        string arguments = $"log {Guid.NewGuid():N}";
+        ProcessOperation operation = CommandLog.LogProcessStart("git", arguments, Path.GetTempPath());
         operation.LogProcessEnd(0);
-        var entry = CommandLog.Commands.Single(command => command.CommandLine == $"git {arguments}");
+        CommandLogEntry entry = CommandLog.Commands.Single(command => command.CommandLine == $"git {arguments}");
 
-        var report = CommandLogWindow.BuildReport([entry, entry]);
+        string report = CommandLogWindow.BuildReport([entry, entry]);
 
         report.Should().Contain(entry.ColumnLine);
         report.Should().Contain($"Arguments:   {arguments}");
@@ -150,23 +153,23 @@ public sealed class ViewConstructionTests
     [AvaloniaFact]
     public void FormBrowse_refresh_should_notify_repository_changed()
     {
-        var module = Substitute.For<IGitModule>();
+        IGitModule module = Substitute.For<IGitModule>();
         module.WorkingDir.Returns(Path.GetTempPath());
         module.IsValidGitWorkingDir().Returns(false);
 
-        var notifier = Substitute.For<ILockableNotifier>();
-        var appTitleGenerator = Substitute.For<IAppTitleGenerator>();
+        ILockableNotifier notifier = Substitute.For<ILockableNotifier>();
+        IAppTitleGenerator appTitleGenerator = Substitute.For<IAppTitleGenerator>();
         appTitleGenerator.Generate(Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<string>()).Returns("Git Extensions");
 
-        var commands = Substitute.For<IGitUiCommands>();
+        IGitUiCommands commands = Substitute.For<IGitUiCommands>();
         commands.Module.Returns(module);
         commands.RepoChangedNotifier.Returns(notifier);
         commands.GetService(typeof(IAppTitleGenerator)).Returns(appTitleGenerator);
         AddHotkeySettingsLoader(commands);
 
         FormBrowse form = new(commands);
-        var refresh = form.FindControl<MenuItem>("refreshToolStripMenuItem")
-                      ?? throw new InvalidOperationException("Refresh menu item was not created.");
+        MenuItem refresh = form.FindControl<MenuItem>("refreshToolStripMenuItem")
+                           ?? throw new InvalidOperationException("Refresh menu item was not created.");
         refresh.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
 
         notifier.Received(1).Notify();
@@ -176,7 +179,7 @@ public sealed class ViewConstructionTests
     public void FormBrowse_should_use_existing_translation_keys_for_menu_headers()
     {
         FormBrowse form = new();
-        var translation = Substitute.For<ITranslation>();
+        ITranslation translation = Substitute.For<ITranslation>();
         translation.TranslateItem(
                 nameof(FormBrowse),
                 "fetchAllToolStripMenuItem",
@@ -192,12 +195,12 @@ public sealed class ViewConstructionTests
             "fetchAllToolStripMenuItem",
             "Text",
             "Fetch &all");
-        var fetchAll = form.FindControl<MenuItem>("fetchAllToolStripMenuItem")
-                       ?? throw new InvalidOperationException("Fetch-all menu item was not created.");
+        MenuItem fetchAll = form.FindControl<MenuItem>("fetchAllToolStripMenuItem")
+                            ?? throw new InvalidOperationException("Fetch-all menu item was not created.");
         fetchAll.Header.Should().Be("_Fetch translated");
 
-        var commandLog = form.FindControl<MenuItem>("commandLogMenuItem")
-                         ?? throw new InvalidOperationException("Command-log menu item was not created.");
+        MenuItem commandLog = form.FindControl<MenuItem>("commandLogMenuItem")
+                              ?? throw new InvalidOperationException("Command-log menu item was not created.");
         commandLog.Header.Should().Be(TranslatedStrings.CommandLogTitle);
     }
 
@@ -205,65 +208,65 @@ public sealed class ViewConstructionTests
     public void FormBrowse_should_expose_remote_management_menu()
     {
         ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
-        var module = Substitute.For<IGitModule>();
+        IGitModule module = Substitute.For<IGitModule>();
         module.WorkingDir.Returns(Path.GetTempPath());
         module.IsValidGitWorkingDir().Returns(false);
 
-        var appTitleGenerator = Substitute.For<IAppTitleGenerator>();
+        IAppTitleGenerator appTitleGenerator = Substitute.For<IAppTitleGenerator>();
         appTitleGenerator.Generate(Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<string>()).Returns("Git Extensions");
 
-        var commands = Substitute.For<IGitUiCommands>();
+        IGitUiCommands commands = Substitute.For<IGitUiCommands>();
         commands.Module.Returns(module);
         commands.GetService(typeof(IAppTitleGenerator)).Returns(appTitleGenerator);
         AddHotkeySettingsLoader(commands);
 
         FormBrowse form = new(commands);
-        var remotes = form.FindControl<MenuItem>("remoteManagementMenuItem")
-                      ?? throw new InvalidOperationException("Remote management menu item was not created.");
-        var initializeRepository = form.FindControl<MenuItem>("initializeRepositoryMenuItem")
-                                   ?? throw new InvalidOperationException(
-                                       "Initialize repository menu item was not created.");
-        var cleanupRepository = form.FindControl<MenuItem>("cleanupRepositoryMenuItem")
-                                ?? throw new InvalidOperationException(
-                                    "Cleanup repository menu item was not created.");
-        var verifyRepository = form.FindControl<MenuItem>("verifyRepositoryMenuItem")
-                               ?? throw new InvalidOperationException(
-                                   "Verify repository menu item was not created.");
-        var plugins = form.FindControl<MenuItem>("pluginsMenuItem")
-                      ?? throw new InvalidOperationException("Plugins menu item was not created.");
-        var reflog = form.FindControl<MenuItem>("reflogMenuItem")
-                     ?? throw new InvalidOperationException("Reflog menu item was not created.");
-        var submodules = form.FindControl<MenuItem>("submoduleManagementMenuItem")
-                         ?? throw new InvalidOperationException("Submodule management menu item was not created.");
-        var applyPatch = form.FindControl<MenuItem>("applyPatchMenuItem")
-                         ?? throw new InvalidOperationException("Apply patch menu item was not created.");
-        var viewPatch = form.FindControl<MenuItem>("viewPatchMenuItem")
-                        ?? throw new InvalidOperationException("View patch menu item was not created.");
-        var formatPatch = form.FindControl<MenuItem>("formatPatchMenuItem")
-                          ?? throw new InvalidOperationException("Format patch menu item was not created.");
-        var viewMenu = form.FindControl<MenuItem>("viewToolStripMenuItem")
-                       ?? throw new InvalidOperationException("View menu item was not created.");
-        var pullMerge = form.FindControl<MenuItem>("pullMergeMenuItem")
-                        ?? throw new InvalidOperationException("Pull-merge menu item was not created.");
-        var pullRebase = form.FindControl<MenuItem>("pullRebaseMenuItem")
-                         ?? throw new InvalidOperationException("Pull-rebase menu item was not created.");
-        var push = form.FindControl<MenuItem>("pushMenuItem")
-                   ?? throw new InvalidOperationException("Push menu item was not created.");
-        var forcePush = form.FindControl<MenuItem>("forcePushMenuItem")
-                        ?? throw new InvalidOperationException("Force-push menu item was not created.");
-        var stashChanges = form.FindControl<MenuItem>("stashChangesMenuItem")
-                           ?? throw new InvalidOperationException("Stash-changes menu item was not created.");
-        var resetAll = form.FindControl<MenuItem>("resetAllMenuItem")
-                       ?? throw new InvalidOperationException("Reset-all menu item was not created.");
-        var undoLastCommit = form.FindControl<MenuItem>("undoLastCommitMenuItem")
-                             ?? throw new InvalidOperationException("Undo-last-commit menu item was not created.");
-        var commitMenu = form.FindControl<MenuItem>("commitMenuItem")
-                         ?? throw new InvalidOperationException("Commit menu item was not created.");
+        MenuItem remotes = form.FindControl<MenuItem>("remoteManagementMenuItem")
+                           ?? throw new InvalidOperationException("Remote management menu item was not created.");
+        MenuItem initializeRepository = form.FindControl<MenuItem>("initializeRepositoryMenuItem")
+                                        ?? throw new InvalidOperationException(
+                                            "Initialize repository menu item was not created.");
+        MenuItem cleanupRepository = form.FindControl<MenuItem>("cleanupRepositoryMenuItem")
+                                     ?? throw new InvalidOperationException(
+                                         "Cleanup repository menu item was not created.");
+        MenuItem verifyRepository = form.FindControl<MenuItem>("verifyRepositoryMenuItem")
+                                    ?? throw new InvalidOperationException(
+                                        "Verify repository menu item was not created.");
+        MenuItem plugins = form.FindControl<MenuItem>("pluginsMenuItem")
+                           ?? throw new InvalidOperationException("Plugins menu item was not created.");
+        MenuItem reflog = form.FindControl<MenuItem>("reflogMenuItem")
+                          ?? throw new InvalidOperationException("Reflog menu item was not created.");
+        MenuItem submodules = form.FindControl<MenuItem>("submoduleManagementMenuItem")
+                              ?? throw new InvalidOperationException("Submodule management menu item was not created.");
+        MenuItem applyPatch = form.FindControl<MenuItem>("applyPatchMenuItem")
+                              ?? throw new InvalidOperationException("Apply patch menu item was not created.");
+        MenuItem viewPatch = form.FindControl<MenuItem>("viewPatchMenuItem")
+                             ?? throw new InvalidOperationException("View patch menu item was not created.");
+        MenuItem formatPatch = form.FindControl<MenuItem>("formatPatchMenuItem")
+                               ?? throw new InvalidOperationException("Format patch menu item was not created.");
+        MenuItem viewMenu = form.FindControl<MenuItem>("viewToolStripMenuItem")
+                            ?? throw new InvalidOperationException("View menu item was not created.");
+        MenuItem pullMerge = form.FindControl<MenuItem>("pullMergeMenuItem")
+                             ?? throw new InvalidOperationException("Pull-merge menu item was not created.");
+        MenuItem pullRebase = form.FindControl<MenuItem>("pullRebaseMenuItem")
+                              ?? throw new InvalidOperationException("Pull-rebase menu item was not created.");
+        MenuItem push = form.FindControl<MenuItem>("pushMenuItem")
+                        ?? throw new InvalidOperationException("Push menu item was not created.");
+        MenuItem forcePush = form.FindControl<MenuItem>("forcePushMenuItem")
+                             ?? throw new InvalidOperationException("Force-push menu item was not created.");
+        MenuItem stashChanges = form.FindControl<MenuItem>("stashChangesMenuItem")
+                                ?? throw new InvalidOperationException("Stash-changes menu item was not created.");
+        MenuItem resetAll = form.FindControl<MenuItem>("resetAllMenuItem")
+                            ?? throw new InvalidOperationException("Reset-all menu item was not created.");
+        MenuItem undoLastCommit = form.FindControl<MenuItem>("undoLastCommitMenuItem")
+                                  ?? throw new InvalidOperationException("Undo-last-commit menu item was not created.");
+        MenuItem commitMenu = form.FindControl<MenuItem>("commitMenuItem")
+                              ?? throw new InvalidOperationException("Commit menu item was not created.");
         commitMenu.Header.Should().Be(TranslatedStrings.CommitMenu);
-        var goToCommit = form.FindControl<MenuItem>("goToCommitMenuItem")
-                         ?? throw new InvalidOperationException("Go-to-commit menu item was not created.");
-        var goToSuperproject = form.FindControl<MenuItem>("goToSuperprojectMenuItem")
-                               ?? throw new InvalidOperationException("Go-to-parent menu item was not created.");
+        MenuItem goToCommit = form.FindControl<MenuItem>("goToCommitMenuItem")
+                              ?? throw new InvalidOperationException("Go-to-commit menu item was not created.");
+        MenuItem goToSuperproject = form.FindControl<MenuItem>("goToSuperprojectMenuItem")
+                                    ?? throw new InvalidOperationException("Go-to-parent menu item was not created.");
         goToCommit.Header.Should().Be(TranslatedStrings.GoToCommitMenu);
         goToSuperproject.Header.Should().Be(TranslatedStrings.GoToSuperprojectMenu);
         formatPatch.Header.Should().Be(TranslatedStrings.FormatPatchMenu);
@@ -275,23 +278,23 @@ public sealed class ViewConstructionTests
         stashChanges.Header.Should().Be("_Stash changes...");
         resetAll.Header.Should().Be("_Reset all changes...");
         undoLastCommit.Header.Should().Be("_Undo last commit...");
-        var repoObjectsTree = form.FindControl<RepoObjectsTree>("repoObjectsTree")
-                              ?? throw new InvalidOperationException(
-                                  "Repository objects tree was not created.");
-        var branchContextMenu = repoObjectsTree.ContextMenu
-                                ?? throw new InvalidOperationException("Branch context menu was not created.");
-        var branchMenuItems = branchContextMenu.ItemsSource as IEnumerable<MenuItem>
-                              ?? throw new InvalidOperationException(
-                                  "Branch context menu items were not created.");
-        var revisionGrid = form.FindControl<RevisionGridControl>("RevisionGrid")
-                           ?? throw new InvalidOperationException("Revision grid was not created.");
-        var revisionContextMenu = revisionGrid.ContextMenu
-                                  ?? throw new InvalidOperationException(
-                                      "Revision context menu was not created.");
-        var revisionMenuItems = revisionContextMenu.ItemsSource as IEnumerable<MenuItem>
-                                ?? throw new InvalidOperationException(
-                                    "Revision context menu items were not created.");
-        var forceDelete =
+        RepoObjectsTree repoObjectsTree = form.FindControl<RepoObjectsTree>("repoObjectsTree")
+                                          ?? throw new InvalidOperationException(
+                                              "Repository objects tree was not created.");
+        ContextMenu branchContextMenu = repoObjectsTree.ContextMenu
+                                        ?? throw new InvalidOperationException("Branch context menu was not created.");
+        IEnumerable<MenuItem> branchMenuItems = branchContextMenu.ItemsSource as IEnumerable<MenuItem>
+                                                ?? throw new InvalidOperationException(
+                                                    "Branch context menu items were not created.");
+        RevisionGridControl revisionGrid = form.FindControl<RevisionGridControl>("RevisionGrid")
+                                           ?? throw new InvalidOperationException("Revision grid was not created.");
+        ContextMenu revisionContextMenu = revisionGrid.ContextMenu
+                                          ?? throw new InvalidOperationException(
+                                              "Revision context menu was not created.");
+        IEnumerable<MenuItem> revisionMenuItems = revisionContextMenu.ItemsSource as IEnumerable<MenuItem>
+                                                  ?? throw new InvalidOperationException(
+                                                      "Revision context menu items were not created.");
+        MenuItem forceDelete =
             branchMenuItems.First(item => Equals(item.Header, TranslatedStrings.ForceDeleteBranchMenu));
 
         remotes.Header.Should().Be(TranslatedStrings.RemoteManagementMenu);
@@ -323,12 +326,12 @@ public sealed class ViewConstructionTests
         branchMenuItems.Should().Contain(item => Equals(item.Header, TranslatedStrings.CreateOrphanBranchMenu));
         forceDelete.Header.Should().Be(TranslatedStrings.ForceDeleteBranchMenu);
         revisionMenuItems.Should().Contain(item => Equals(item.Header, TranslatedStrings.CheckoutRevisionMenu));
-        var resetToRevision = revisionMenuItems.First(item =>
+        MenuItem resetToRevision = revisionMenuItems.First(item =>
             Equals(item.Header, TranslatedStrings.ResetCurrentBranchToRevisionMenu));
         revisionMenuItems.Should().Contain(item => Equals(item.Header, TranslatedStrings.ArchiveRevisionMenu));
-        var resetModes = resetToRevision.ItemsSource as IEnumerable<MenuItem>
-                         ?? throw new InvalidOperationException(
-                             "Reset-to-revision mode items were not created.");
+        IEnumerable<MenuItem> resetModes = resetToRevision.ItemsSource as IEnumerable<MenuItem>
+                                           ?? throw new InvalidOperationException(
+                                               "Reset-to-revision mode items were not created.");
         resetModes.Select(item => item.Header).Should().Contain(new[]
         {
             TranslatedStrings.ResetSoftToRevisionMenu, TranslatedStrings.ResetMixedToRevisionMenu,
@@ -340,7 +343,7 @@ public sealed class ViewConstructionTests
     [AvaloniaFact]
     public void RemoteManagementWindow_should_construct_for_empty_remote_list()
     {
-        var module = Substitute.For<IGitModule>();
+        IGitModule module = Substitute.For<IGitModule>();
         module.GetRemoteNames().Returns([]);
         module.GetAllLocalSettings().Returns([]);
 
@@ -353,7 +356,7 @@ public sealed class ViewConstructionTests
     [AvaloniaFact]
     public void SubmoduleManagementWindow_should_construct_for_empty_submodule_list()
     {
-        var module = Substitute.For<IGitModule>();
+        IGitModule module = Substitute.For<IGitModule>();
         module.WorkingDir.Returns("/repo");
         module.GetSubmodulesInfo().Returns([]);
 
@@ -386,18 +389,18 @@ public sealed class ViewConstructionTests
     [AvaloniaFact]
     public void AddSubmoduleWindow_should_enable_add_after_required_fields_are_entered()
     {
-        var commands = Substitute.For<IGitUiCommands>();
+        IGitUiCommands commands = Substitute.For<IGitUiCommands>();
         commands.StartGitCommandProcessDialog(
             Arg.Any<IWin32Window>(),
             Arg.Any<ArgumentString>()).Returns(true);
 
         AddSubmoduleWindow window = new(commands);
         window.Show();
-        var add = window.FindControl<Button>("btnAddSubmodule")!;
-        var remotePath = window.FindControl<TextBox>("txtSubmoduleUrl")!;
-        var localPath = window.FindControl<TextBox>("txtSubmoduleLocalPath")!;
-        var branch = window.FindControl<TextBox>("txtSubmoduleBranch")!;
-        var force = window.FindControl<CheckBox>("chkSubmoduleForce")!;
+        Button add = window.FindControl<Button>("btnAddSubmodule")!;
+        TextBox remotePath = window.FindControl<TextBox>("txtSubmoduleUrl")!;
+        TextBox localPath = window.FindControl<TextBox>("txtSubmoduleLocalPath")!;
+        TextBox branch = window.FindControl<TextBox>("txtSubmoduleBranch")!;
+        CheckBox force = window.FindControl<CheckBox>("chkSubmoduleForce")!;
 
         add.IsEnabled.Should().BeFalse();
         remotePath.Text = "https://example.org/team/child.git";
@@ -420,7 +423,7 @@ public sealed class ViewConstructionTests
     [AvaloniaFact]
     public void ReflogWindow_should_construct_for_a_repository()
     {
-        var module = Substitute.For<IGitModule>();
+        IGitModule module = Substitute.For<IGitModule>();
 
         ReflogWindow window = new(module);
 
@@ -431,34 +434,34 @@ public sealed class ViewConstructionTests
     [AvaloniaFact]
     public void SubmoduleManagementWindow_should_update_and_sync_the_selected_submodule()
     {
-        var submodule = Substitute.For<IGitSubmoduleInfo>();
+        IGitSubmoduleInfo submodule = Substitute.For<IGitSubmoduleInfo>();
         submodule.LocalPath.Returns("components/nested");
         submodule.IsInitialized.Returns(false);
         submodule.IsUpToDate.Returns(false);
-        var modifiedSubmodule = Substitute.For<IGitSubmoduleInfo>();
+        IGitSubmoduleInfo modifiedSubmodule = Substitute.For<IGitSubmoduleInfo>();
         modifiedSubmodule.LocalPath.Returns("components/modified");
         modifiedSubmodule.IsInitialized.Returns(true);
         modifiedSubmodule.IsUpToDate.Returns(false);
 
-        var module = Substitute.For<IGitModule>();
+        IGitModule module = Substitute.For<IGitModule>();
         module.WorkingDir.Returns("/repo");
         module.GetSubmodulesInfo().Returns([submodule, modifiedSubmodule]);
         module.GetSubmoduleFullPath("components/modified").Returns("/repo/components/modified");
 
-        var submoduleModule = Substitute.For<IGitModule>();
+        IGitModule submoduleModule = Substitute.For<IGitModule>();
         submoduleModule.WorkingDir.Returns("/repo/components/modified");
         submoduleModule.GetSubmodulesInfo().Returns([]);
         submoduleModule.GetCurrentRemote().Returns("origin");
         submoduleModule.GetRemoteNames().Returns(["origin"]);
         submoduleModule.PullCmd("origin", null, false).Returns((ArgumentString)"pull origin");
         submoduleModule.PullCmd("origin", null, true).Returns((ArgumentString)"pull --rebase origin");
-        var submoduleCommands = Substitute.For<IGitUiCommands>();
+        IGitUiCommands submoduleCommands = Substitute.For<IGitUiCommands>();
         submoduleCommands.StartGitCommandProcessDialog(Arg.Any<IWin32Window>(), Arg.Any<ArgumentString>())
             .Returns(true);
-        var moduleCommands = Substitute.For<IGitUiCommands>();
+        IGitUiCommands moduleCommands = Substitute.For<IGitUiCommands>();
         moduleCommands.StartGitCommandProcessDialog(Arg.Any<IWin32Window>(), Arg.Any<ArgumentString>()).Returns(true);
 
-        var commands = Substitute.For<IGitUiCommands>();
+        IGitUiCommands commands = Substitute.For<IGitUiCommands>();
         commands.WithGitModule(module).Returns(moduleCommands);
         commands.WithGitModule(submoduleModule).Returns(submoduleCommands);
         module.GetSubmodule("components/modified").Returns(submoduleModule);
@@ -470,17 +473,17 @@ public sealed class ViewConstructionTests
             return true;
         });
         window.Show();
-        var list = window.FindControl<ListBox>("lstSubmodules")!;
+        ListBox list = window.FindControl<ListBox>("lstSubmodules")!;
         list.Items.OfType<string>().Should().BeEquivalentTo(
             "components/nested (Not initialized)",
             "components/modified (Modified)");
         list.SelectedIndex = 0;
 
-        var update = window.FindControl<Button>("btnUpdateSubmodule")!;
-        var pullMerge = window.FindControl<Button>("btnPullSubmoduleMerge")!;
-        var pullRebase = window.FindControl<Button>("btnPullSubmoduleRebase")!;
-        var remove = window.FindControl<Button>("btnRemoveSubmodule")!;
-        var open = window.FindControl<Button>("btnOpenSubmodule")!;
+        Button update = window.FindControl<Button>("btnUpdateSubmodule")!;
+        Button pullMerge = window.FindControl<Button>("btnPullSubmoduleMerge")!;
+        Button pullRebase = window.FindControl<Button>("btnPullSubmoduleRebase")!;
+        Button remove = window.FindControl<Button>("btnRemoveSubmodule")!;
+        Button open = window.FindControl<Button>("btnOpenSubmodule")!;
         open.IsEnabled.Should().BeFalse();
         pullMerge.IsEnabled.Should().BeFalse();
         pullRebase.IsEnabled.Should().BeFalse();
@@ -496,7 +499,7 @@ public sealed class ViewConstructionTests
                 arguments.ToString().Contains("submodule update", StringComparison.Ordinal)
                 && arguments.ToString().Contains("components/nested", StringComparison.Ordinal)));
 
-        var sync = window.FindControl<Button>("btnSyncSubmodule")!;
+        Button sync = window.FindControl<Button>("btnSyncSubmodule")!;
         sync.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
         moduleCommands.Received(1).StartGitCommandProcessDialog(
@@ -527,33 +530,33 @@ public sealed class ViewConstructionTests
     [AvaloniaFact]
     public void SubmoduleManagementWindow_should_show_and_update_nested_submodules()
     {
-        var submodule = Substitute.For<IGitSubmoduleInfo>();
+        IGitSubmoduleInfo submodule = Substitute.For<IGitSubmoduleInfo>();
         submodule.LocalPath.Returns("components/child");
         submodule.IsInitialized.Returns(true);
         submodule.IsUpToDate.Returns(true);
-        var nestedSubmodule = Substitute.For<IGitSubmoduleInfo>();
+        IGitSubmoduleInfo nestedSubmodule = Substitute.For<IGitSubmoduleInfo>();
         nestedSubmodule.LocalPath.Returns("dependencies/nested");
         nestedSubmodule.IsInitialized.Returns(false);
         nestedSubmodule.IsUpToDate.Returns(false);
 
-        var module = Substitute.For<IGitModule>();
+        IGitModule module = Substitute.For<IGitModule>();
         module.WorkingDir.Returns("/repo");
         module.GetSubmodulesInfo().Returns([submodule]);
         module.GetSubmoduleFullPath("components/child").Returns("/repo/components/child");
 
-        var childModule = Substitute.For<IGitModule>();
+        IGitModule childModule = Substitute.For<IGitModule>();
         childModule.WorkingDir.Returns("/repo/components/child");
         childModule.GetSubmodulesInfo().Returns([nestedSubmodule]);
         module.GetSubmodule("components/child").Returns(childModule);
 
-        var childCommands = Substitute.For<IGitUiCommands>();
+        IGitUiCommands childCommands = Substitute.For<IGitUiCommands>();
         childCommands.StartGitCommandProcessDialog(Arg.Any<IWin32Window>(), Arg.Any<ArgumentString>()).Returns(true);
-        var commands = Substitute.For<IGitUiCommands>();
+        IGitUiCommands commands = Substitute.For<IGitUiCommands>();
         commands.WithGitModule(childModule).Returns(childCommands);
 
         SubmoduleManagementWindow window = new(module, commands, _ => false);
         window.Show();
-        var list = window.FindControl<ListBox>("lstSubmodules")!;
+        ListBox list = window.FindControl<ListBox>("lstSubmodules")!;
         list.Items.OfType<string>().Should().BeEquivalentTo(
             $"components/child ({TranslatedStrings.SubmoduleUpToDate})",
             "components/child/dependencies/nested (Not initialized)");
@@ -581,25 +584,25 @@ public sealed class ViewConstructionTests
     [AvaloniaFact]
     public void FormBrowse_theme_menu_should_apply_and_store_the_selected_theme()
     {
-        var originalTheme = AppSettings.ThemeId;
+        ThemeId originalTheme = AppSettings.ThemeId;
 
         try
         {
-            var module = Substitute.For<IGitModule>();
+            IGitModule module = Substitute.For<IGitModule>();
             module.WorkingDir.Returns(Path.GetTempPath());
             module.IsValidGitWorkingDir().Returns(false);
 
-            var appTitleGenerator = Substitute.For<IAppTitleGenerator>();
+            IAppTitleGenerator appTitleGenerator = Substitute.For<IAppTitleGenerator>();
             appTitleGenerator.Generate(Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<string>()).Returns("Git Extensions");
 
-            var commands = Substitute.For<IGitUiCommands>();
+            IGitUiCommands commands = Substitute.For<IGitUiCommands>();
             commands.Module.Returns(module);
             commands.GetService(typeof(IAppTitleGenerator)).Returns(appTitleGenerator);
             AddHotkeySettingsLoader(commands);
 
             FormBrowse form = new(commands);
-            var darkTheme = form.FindControl<MenuItem>("darkThemeMenuItem")
-                            ?? throw new InvalidOperationException("Dark theme menu item was not created.");
+            MenuItem darkTheme = form.FindControl<MenuItem>("darkThemeMenuItem")
+                                 ?? throw new InvalidOperationException("Dark theme menu item was not created.");
 
             darkTheme.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
 
@@ -618,7 +621,7 @@ public sealed class ViewConstructionTests
     [AvaloniaFact]
     public void ThemePreference_Apply_should_let_Avalonia_follow_the_system_for_the_system_theme()
     {
-        var originalTheme = AppSettings.ThemeId;
+        ThemeId originalTheme = AppSettings.ThemeId;
         try
         {
             ThemePreference.Apply(ThemeId.WindowsAppColorModeId);
@@ -665,9 +668,9 @@ public sealed class ViewConstructionTests
             const string patch = "@@ -1 +1 @@\n-foo\n+foo\n";
             control.ViewPatch(patch);
             TextEditor editor = control.FindControl<TextEditor>("TextEditor")
-                ?? throw new InvalidOperationException("The file viewer editor was not created.");
+                                ?? throw new InvalidOperationException("The file viewer editor was not created.");
             Button find = control.FindControl<Button>("btnFind")
-                ?? throw new InvalidOperationException("The find button was not created.");
+                          ?? throw new InvalidOperationException("The find button was not created.");
 
             editor.Select(patch.IndexOf("foo", StringComparison.Ordinal), 3);
             find.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -675,7 +678,7 @@ public sealed class ViewConstructionTests
             panel.IsOpened.Should().BeTrue();
             window.UpdateLayout();
             Dispatcher.UIThread.RunJobs();
-            var searchBox = panel.GetVisualDescendants().OfType<TextBox>()
+            TextBox searchBox = panel.GetVisualDescendants().OfType<TextBox>()
                 .Single(box => box.Name == "PART_searchTextBox");
             searchBox.IsFocused.Should().BeTrue();
             panel.SearchPattern.Should().Be("foo");
@@ -721,10 +724,10 @@ public sealed class ViewConstructionTests
     public void FileViewer_should_expose_whitespace_options_only_when_enabled()
     {
         FileViewer control = new();
-        var options = control.FindControl<Avalonia.Controls.ComboBox>("cbxDiffWhitespace")
-                      ?? throw new InvalidOperationException("The diff options were not created.");
-        var container = control.FindControl<StackPanel>("diffOptions")
-                        ?? throw new InvalidOperationException("The diff options container was not created.");
+        ComboBox options = control.FindControl<ComboBox>("cbxDiffWhitespace")
+                           ?? throw new InvalidOperationException("The diff options were not created.");
+        StackPanel container = control.FindControl<StackPanel>("diffOptions")
+                               ?? throw new InvalidOperationException("The diff options container was not created.");
         container.IsVisible.Should().BeFalse();
         control.SetDiffOptionsEnabled(true);
         container.IsVisible.Should().BeTrue();
@@ -746,14 +749,14 @@ public sealed class ViewConstructionTests
     public void FileViewer_should_validate_and_apply_context_without_losing_whitespace_options()
     {
         FileViewer control = new();
-        var whitespace = control.FindControl<Avalonia.Controls.ComboBox>("cbxDiffWhitespace")
-                         ?? throw new InvalidOperationException("The whitespace selector was not created.");
-        var context = control.FindControl<TextBox>("txtDiffContext")
-                      ?? throw new InvalidOperationException("The context editor was not created.");
-        var apply = control.FindControl<Button>("btnApplyDiffContext")
-                    ?? throw new InvalidOperationException("The context apply button was not created.");
-        var error = control.FindControl<TextBlock>("lblDiffContextError")
-                    ?? throw new InvalidOperationException("The context error was not created.");
+        ComboBox whitespace = control.FindControl<ComboBox>("cbxDiffWhitespace")
+                              ?? throw new InvalidOperationException("The whitespace selector was not created.");
+        TextBox context = control.FindControl<TextBox>("txtDiffContext")
+                          ?? throw new InvalidOperationException("The context editor was not created.");
+        Button apply = control.FindControl<Button>("btnApplyDiffContext")
+                       ?? throw new InvalidOperationException("The context apply button was not created.");
+        TextBlock error = control.FindControl<TextBlock>("lblDiffContextError")
+                          ?? throw new InvalidOperationException("The context error was not created.");
         int changes = 0;
         control.DiffOptionsChanged += (_, _) => changes++;
         whitespace.SelectedIndex = 1;
@@ -788,11 +791,12 @@ public sealed class ViewConstructionTests
         try
         {
             window.Show();
-            var clipboard = window.Clipboard ?? throw new InvalidOperationException("The clipboard was not created.");
-            var button = control.FindControl<Button>("btnCopyPatch")
-                         ?? throw new InvalidOperationException("The copy patch button was not created.");
-            var editor = control.FindControl<TextEditor>("TextEditor")
-                         ?? throw new InvalidOperationException("The editor was not created.");
+            IClipboard clipboard =
+                window.Clipboard ?? throw new InvalidOperationException("The clipboard was not created.");
+            Button button = control.FindControl<Button>("btnCopyPatch")
+                            ?? throw new InvalidOperationException("The copy patch button was not created.");
+            TextEditor editor = control.FindControl<TextEditor>("TextEditor")
+                                ?? throw new InvalidOperationException("The editor was not created.");
             const string patch = "diff --git a/a b/a\n@@ -1 +1 @@\n-old\n+new\n";
             control.ViewPatch(patch);
             button.IsVisible.Should().BeTrue();
@@ -828,10 +832,10 @@ public sealed class ViewConstructionTests
         ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
         FileViewer control = new();
         control.ViewPatch("diff --git a/a b/a\n");
-        var button = control.FindControl<Button>("btnCopyPatch")
-                     ?? throw new InvalidOperationException("The copy patch button was not created.");
-        var error = control.FindControl<TextBlock>("lblCopyPatchError")
-                    ?? throw new InvalidOperationException("The copy patch error was not created.");
+        Button button = control.FindControl<Button>("btnCopyPatch")
+                        ?? throw new InvalidOperationException("The copy patch button was not created.");
+        TextBlock error = control.FindControl<TextBlock>("lblCopyPatchError")
+                          ?? throw new InvalidOperationException("The copy patch error was not created.");
         button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Dispatcher.UIThread.RunJobs();
         error.IsVisible.Should().BeTrue();
@@ -846,7 +850,8 @@ public sealed class ViewConstructionTests
         try
         {
             window.Show();
-            const string patch = "diff --git a/a b/a\n@@ -1 +1 @@\n-old\n+new\n@@ -10,2 +10,2 @@ section\n-old2\n+new2\n";
+            const string patch =
+                "diff --git a/a b/a\n@@ -1 +1 @@\n-old\n+new\n@@ -10,2 +10,2 @@ section\n-old2\n+new2\n";
             control.ViewPatch(patch);
             TextEditor editor = control.FindControl<TextEditor>("TextEditor")
                                 ?? throw new InvalidOperationException("The file viewer editor was not created.");
@@ -904,8 +909,8 @@ public sealed class ViewConstructionTests
         control.SetRefs([], worktrees: [worktree], currentWorkingDir: worktreePath);
 
         TreeView tree = control.FindControl<TreeView>("treeMain")
-            ?? throw new InvalidOperationException("The repository tree was not created.");
-        var roots = (IEnumerable<TreeViewItem>)tree.ItemsSource!;
+                        ?? throw new InvalidOperationException("The repository tree was not created.");
+        IEnumerable<TreeViewItem> roots = (IEnumerable<TreeViewItem>)tree.ItemsSource!;
         TreeViewItem worktreesNode = roots.Single(node => Equals(node.Header, $"{TranslatedStrings.Worktrees} (1)"));
         worktreesNode.Header.Should().Be($"{TranslatedStrings.Worktrees} (1)");
         TreeViewItem worktreeNode = ((IEnumerable<TreeViewItem>)worktreesNode.ItemsSource!).Single();
@@ -934,7 +939,7 @@ public sealed class ViewConstructionTests
                             ?? throw new InvalidOperationException("The repository tree was not created.");
             TextBox search = control.FindControl<TextBox>("txtTreeSearch")
                              ?? throw new InvalidOperationException("The tree filter was not created.");
-            TreeViewItem[] groups = ((IEnumerable<TreeViewItem>)tree.ItemsSource!).ToArray();
+            TreeViewItem[] groups = [.. (IEnumerable<TreeViewItem>)tree.ItemsSource!];
             TreeViewItem branchGroup = groups[0];
             TreeViewItem branchNode = ((IEnumerable<TreeViewItem>)branchGroup.ItemsSource!).Single();
             TreeViewItem worktreeGroup = groups[3];
@@ -968,7 +973,7 @@ public sealed class ViewConstructionTests
             search.Text = "searchable-repo";
             Dispatcher.UIThread.RunJobs();
             control.SetRefs([branch], worktrees: [worktree]);
-            groups = ((IEnumerable<TreeViewItem>)tree.ItemsSource!).ToArray();
+            groups = [.. (IEnumerable<TreeViewItem>)tree.ItemsSource!];
             groups[0].IsVisible.Should().BeFalse();
             groups[3].IsVisible.Should().BeTrue();
             search.Text = string.Empty;
@@ -1003,12 +1008,12 @@ public sealed class ViewConstructionTests
         control.CopyWorktreePathRequested += (_, path) => requestedPath = path;
 
         TreeView tree = control.FindControl<TreeView>("treeMain")
-            ?? throw new InvalidOperationException("The repository tree was not created.");
+                        ?? throw new InvalidOperationException("The repository tree was not created.");
         TreeViewItem worktreesNode = ((IEnumerable<TreeViewItem>)tree.ItemsSource!)
             .Single(node => Equals(node.Header, $"{TranslatedStrings.Worktrees} (1)"));
         TreeViewItem worktreeNode = ((IEnumerable<TreeViewItem>)worktreesNode.ItemsSource!).Single();
         ContextMenu menu = worktreeNode.ContextMenu
-            ?? throw new InvalidOperationException("The worktree context menu was not created.");
+                           ?? throw new InvalidOperationException("The worktree context menu was not created.");
         MenuItem copyPathItem = ((IEnumerable<MenuItem>)menu.ItemsSource!)
             .Single(item => Equals(item.Header, TranslatedStrings.CopyFullPathMenu));
         copyPathItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
@@ -1031,12 +1036,12 @@ public sealed class ViewConstructionTests
         control.ShowWorktreeInFolderRequested += (_, path) => requestedPath = path;
 
         TreeView tree = control.FindControl<TreeView>("treeMain")
-            ?? throw new InvalidOperationException("The repository tree was not created.");
+                        ?? throw new InvalidOperationException("The repository tree was not created.");
         TreeViewItem worktreesNode = ((IEnumerable<TreeViewItem>)tree.ItemsSource!)
             .Single(node => Equals(node.Header, $"{TranslatedStrings.Worktrees} (1)"));
         TreeViewItem worktreeNode = ((IEnumerable<TreeViewItem>)worktreesNode.ItemsSource!).Single();
         ContextMenu menu = worktreeNode.ContextMenu
-            ?? throw new InvalidOperationException("The worktree context menu was not created.");
+                           ?? throw new InvalidOperationException("The worktree context menu was not created.");
         MenuItem showInFolderItem = ((IEnumerable<MenuItem>)menu.ItemsSource!)
             .Single(item => Equals(item.Header, TranslatedStrings.ShowInFolderMenu));
         showInFolderItem.IsEnabled.Should().BeTrue();
@@ -1056,12 +1061,12 @@ public sealed class ViewConstructionTests
         control.SetRefs([], worktrees: [worktree]);
 
         TreeView tree = control.FindControl<TreeView>("treeMain")
-            ?? throw new InvalidOperationException("The repository tree was not created.");
+                        ?? throw new InvalidOperationException("The repository tree was not created.");
         TreeViewItem worktreesNode = ((IEnumerable<TreeViewItem>)tree.ItemsSource!)
             .Single(node => Equals(node.Header, $"{TranslatedStrings.Worktrees} (1)"));
         TreeViewItem worktreeNode = ((IEnumerable<TreeViewItem>)worktreesNode.ItemsSource!).Single();
         ContextMenu menu = worktreeNode.ContextMenu
-            ?? throw new InvalidOperationException("The worktree context menu was not created.");
+                           ?? throw new InvalidOperationException("The worktree context menu was not created.");
         MenuItem showInFolderItem = ((IEnumerable<MenuItem>)menu.ItemsSource!)
             .Single(item => Equals(item.Header, TranslatedStrings.ShowInFolderMenu));
 
@@ -1100,7 +1105,8 @@ public sealed class ViewConstructionTests
         string mainPath = Path.GetTempPath();
         string currentPath = Directory.GetParent(mainPath)?.FullName
                              ?? throw new InvalidOperationException("The temporary directory has no parent.");
-        GitWorktree main = new(mainPath, GitWorktreeHeadType.Branch, new string('a', 40), "main", false) { IsMain = true };
+        GitWorktree main =
+            new(mainPath, GitWorktreeHeadType.Branch, new string('a', 40), "main", false) { IsMain = true };
         RepoObjectsTree control = new();
         control.SetRefs([], worktrees: [main], currentWorkingDir: currentPath);
         TreeView tree = control.FindControl<TreeView>("treeMain")
@@ -1136,10 +1142,10 @@ public sealed class ViewConstructionTests
             TreeViewItem node = ((IEnumerable<TreeViewItem>)group.ItemsSource!).Single();
             Point position = node.TranslatePoint(new Point(node.Bounds.Width / 2, node.Bounds.Height / 2), window)
                              ?? throw new InvalidOperationException("The worktree node is not visible.");
-            window.MouseDown(position, MouseButton.Left, RawInputModifiers.None);
-            window.MouseUp(position, MouseButton.Left, RawInputModifiers.None);
-            window.MouseDown(position, MouseButton.Left, RawInputModifiers.None);
-            window.MouseUp(position, MouseButton.Left, RawInputModifiers.None);
+            window.MouseDown(position, MouseButton.Left);
+            window.MouseUp(position, MouseButton.Left);
+            window.MouseDown(position, MouseButton.Left);
+            window.MouseUp(position, MouseButton.Left);
 
             requestedPath.Should().Be(worktreePath);
         }
@@ -1152,8 +1158,8 @@ public sealed class ViewConstructionTests
     private static void AddHotkeySettingsLoader(IGitUiCommands commands)
     {
         commands.GetService(typeof(IHotkeySettingsLoader)).Returns(new AvaloniaHotkeySettingsManager());
-        var scriptsManager = Substitute.For<IScriptsManager>();
-        scriptsManager.GetScripts().Returns(new BindingList<ScriptInfo>());
+        IScriptsManager scriptsManager = Substitute.For<IScriptsManager>();
+        scriptsManager.GetScripts().Returns([]);
         commands.GetService(typeof(IScriptsManager)).Returns(scriptsManager);
     }
 }

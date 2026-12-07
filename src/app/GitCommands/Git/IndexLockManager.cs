@@ -43,7 +43,7 @@ public sealed class IndexLockManager(
     /// <returns><see langword="true" /> if index is locked; otherwise <see langword="false" />.</returns>
     public bool IsIndexLocked()
     {
-        var indexLockFile = Path.Join(gitDirectoryResolver.Resolve(module.WorkingDir), _indexLock);
+        string indexLockFile = Path.Join(gitDirectoryResolver.Resolve(module.WorkingDir), _indexLock);
         return fileSystem.File.Exists(indexLockFile);
     }
 
@@ -56,7 +56,7 @@ public sealed class IndexLockManager(
     /// <exception cref="FileDeleteException">Unable to delete specific index.lock.</exception>
     public void UnlockIndex(bool includeSubmodules = true)
     {
-        var workingFolderIndexLock = Path.Join(gitDirectoryResolver.Resolve(module.WorkingDir), _indexLock);
+        string workingFolderIndexLock = Path.Join(gitDirectoryResolver.Resolve(module.WorkingDir), _indexLock);
         if (!includeSubmodules)
         {
             DeleteIndexLock(workingFolderIndexLock);
@@ -64,15 +64,15 @@ public sealed class IndexLockManager(
         }
 
         // get the list of files to delete
-        var submodules = module.GetSubmodulesLocalPaths();
-        var list = submodules.Select(sm =>
+        IReadOnlyList<string> submodules = module.GetSubmodulesLocalPaths();
+        IEnumerable<string> list = submodules.Select(sm =>
         {
-            var submodulePath = module.GetSubmoduleFullPath(sm);
-            var submoduleIndexLock = Path.Join(gitDirectoryResolver.Resolve(submodulePath), _indexLock);
+            string submodulePath = module.GetSubmoduleFullPath(sm);
+            string submoduleIndexLock = Path.Join(gitDirectoryResolver.Resolve(submodulePath), _indexLock);
             return submoduleIndexLock;
         }).Union(new[] { workingFolderIndexLock });
 
-        foreach (var indexLock in list)
+        foreach (string indexLock in list)
         {
             DeleteIndexLock(indexLock);
         }

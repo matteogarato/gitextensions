@@ -19,9 +19,6 @@ internal enum GitRefType
 public sealed class GitRef : IGitRef
 {
     private readonly GitRefType _type;
-    private string? _localName;
-    private string? _mergeWith;
-    private string? _trackingRemote;
 
     public GitRef(IGitModule module, ObjectId objectId, string completeName, string remote = "")
     {
@@ -42,16 +39,17 @@ public sealed class GitRef : IGitRef
 
     public string LocalName
     {
-        get => _localName ??= ComputeLocalName(IsRemote, Remote, Name);
+        get => field ??= ComputeLocalName(IsRemote, Remote, Name);
     }
 
     [AllowNull]
     public string MergeWith
     {
-        get => _mergeWith ??= IsHead
-            ? Module.GetEffectiveSetting(string.Format(SettingKeyString.BranchMerge, LocalName))
-                .RemovePrefix(GitRefName.RefsHeadsPrefix)
-            : "";
+        get =>
+            field ??= IsHead
+                ? Module.GetEffectiveSetting(string.Format(SettingKeyString.BranchMerge, LocalName))
+                    .RemovePrefix(GitRefName.RefsHeadsPrefix)
+                : "";
         set
         {
             if (!IsHead)
@@ -59,16 +57,16 @@ public sealed class GitRef : IGitRef
                 throw new InvalidOperationException("MergeWith can only be set for local branches.");
             }
 
-            var settingName = string.Format(SettingKeyString.BranchMerge, LocalName);
+            string settingName = string.Format(SettingKeyString.BranchMerge, LocalName);
             if (string.IsNullOrEmpty(value))
             {
                 Module.UnsetSetting(settingName);
-                _mergeWith = "";
+                field = "";
             }
             else
             {
                 Module.SetSetting(settingName, GitRefName.GetFullBranchName(value));
-                _mergeWith = value;
+                field = value;
             }
         }
     }
@@ -78,8 +76,9 @@ public sealed class GitRef : IGitRef
     [AllowNull]
     public string TrackingRemote
     {
-        get => _trackingRemote ??=
-            IsHead ? Module.GetEffectiveSetting(string.Format(SettingKeyString.BranchRemote, LocalName)) : "";
+        get =>
+            field ??=
+                IsHead ? Module.GetEffectiveSetting(string.Format(SettingKeyString.BranchRemote, LocalName)) : "";
         set
         {
             if (!IsHead)
@@ -87,16 +86,16 @@ public sealed class GitRef : IGitRef
                 throw new InvalidOperationException("Tracking remote can only be set for local branches.");
             }
 
-            var settingName = string.Format(SettingKeyString.BranchRemote, LocalName);
+            string settingName = string.Format(SettingKeyString.BranchRemote, LocalName);
             if (string.IsNullOrEmpty(value))
             {
                 Module.UnsetSetting(settingName);
-                _trackingRemote = "";
+                field = "";
             }
             else
             {
                 Module.SetSetting(settingName, value);
-                _trackingRemote = value;
+                field = value;
 
                 if (MergeWith == "")
                 {
@@ -160,7 +159,7 @@ public sealed class GitRef : IGitRef
         HashSet<string> seen = [];
         HashSet<string> ambiguous = [];
 
-        foreach (var r in refs)
+        foreach (IGitRef r in refs)
         {
             if (!seen.Add(r.Name))
             {
@@ -205,8 +204,8 @@ public sealed class GitRef : IGitRef
 
     public static string ParseName(string completeName)
     {
-        var type = DetermineType(completeName);
-        var isDereference = type == GitRefType.Tag && completeName.EndsWith(GitRefName.TagDereferenceSuffix);
+        GitRefType type = DetermineType(completeName);
+        bool isDereference = type == GitRefType.Tag && completeName.EndsWith(GitRefName.TagDereferenceSuffix);
         return ParseName(completeName, type, isDereference);
     }
 
@@ -214,13 +213,12 @@ public sealed class GitRef : IGitRef
     {
         // DetermineType already verified each prefix, so slice directly at the known
         // offset rather than repeating an IndexOf search via SubstringAfter.
-        var name = type switch
+        string name = type switch
         {
             GitRefType.Head => completeName[GitRefName.RefsHeadsPrefix.Length..],
             GitRefType.Remote => completeName[GitRefName.RefsRemotesPrefix.Length..],
             GitRefType.Tag => completeName[
-                GitRefName.RefsTagsPrefix.Length..(completeName.Length -
-                                                   (isDereference ? GitRefName.TagDereferenceSuffix.Length : 0))],
+                GitRefName.RefsTagsPrefix.Length..^(isDereference ? GitRefName.TagDereferenceSuffix.Length : 0)],
             _ => completeName.SubstringAfter("refs/")
         };
 

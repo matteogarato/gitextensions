@@ -11,7 +11,7 @@ public static class EnvUtils
             return false;
         }
 
-        using var currentProcess = Process.GetCurrentProcess();
+        using Process currentProcess = Process.GetCurrentProcess();
         return currentProcess.MainWindowHandle != IntPtr.Zero;
     }
 

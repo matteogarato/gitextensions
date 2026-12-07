@@ -74,7 +74,7 @@ public static class Setting
             settingsSource,
             name,
             defaultValue,
-            static s => int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out var v)
+            static s => int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out int v)
                 ? (true, v)
                 : (false, default),
             static v => v.ToString(CultureInfo.InvariantCulture));
@@ -89,7 +89,7 @@ public static class Setting
             settingsSource,
             name,
             defaultValue,
-            static s => float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var v)
+            static s => float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out float v)
                 ? (true, v)
                 : (false, default),
             static v => v.ToString(CultureInfo.InvariantCulture));
@@ -165,19 +165,19 @@ public static class Setting
         {
             get
             {
-                var raw = settingsSource.GetValue(Name);
+                string? raw = settingsSource.GetValue(Name);
                 if (raw is null)
                 {
                     return Default;
                 }
 
-                (var success, var value) = read(raw);
+                (bool success, T value) = read(raw);
                 return success ? value : Default;
             }
 
             set
             {
-                var raw = value is null ? null : store(value);
+                string? raw = value is null ? null : store(value);
                 settingsSource.SetValue(Name, raw);
             }
         }

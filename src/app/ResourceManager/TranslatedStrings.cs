@@ -295,7 +295,7 @@ Yes, I allow telemetry!");
 
     public static string GetCommitDate(int value)
     {
-        var v = Smart.Format(AppSettings.CurrentCultureInfo, _instance.Value._commitDateText.Text, value,
+        string v = Smart.Format(AppSettings.CurrentCultureInfo, _instance.Value._commitDateText.Text, value,
             Math.Abs(value));
         return v;
     }

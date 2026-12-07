@@ -25,7 +25,7 @@ public sealed class PatchGridTests : IDisposable
             _referenceRepository.Module);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         DisposeTest();
     }
@@ -40,31 +40,31 @@ public sealed class PatchGridTests : IDisposable
     {
         RunPatchGridTest(patchGrid =>
         {
-            var content = "line1" + Environment.NewLine;
-            var mainFile = "main_file.txt";
-            var initialCommit = CreateCommit("main: initial commit", content, mainFile);
+            string content = "line1" + Environment.NewLine;
+            string mainFile = "main_file.txt";
+            CommitData initialCommit = CreateCommit("main: initial commit", content, mainFile);
             content += "line2" + Environment.NewLine;
             CreateCommit("main: commit2", content, mainFile);
             content += "line3" + Environment.NewLine;
-            var tipOfMainBranchCommit = CreateCommit("main: commit3", content, mainFile);
+            CommitData tipOfMainBranchCommit = CreateCommit("main: commit3", content, mainFile);
 
             // Create a branch with contents that will conflict on rebase
             _referenceRepository.CreateBranch("branch2", initialCommit.Hash);
             _referenceRepository.CheckoutBranch("branch2");
-            var otherFile = "other_file.txt";
-            var commitDone =
+            string otherFile = "other_file.txt";
+            CommitData commitDone =
                 CreateCommit("branch2: commit that will apply successfully", "other_line1", otherFile);
-            var commitApplying = CreateCommit("branch2: commit that will fail to rebase",
+            CommitData commitApplying = CreateCommit("branch2: commit that will fail to rebase",
                 "a content that will create a conflict", mainFile);
-            var commitToDo = CreateCommit("branch2: commit todo", "foobar", otherFile);
+            CommitData commitToDo = CreateCommit("branch2: commit todo", "foobar", otherFile);
 
             // Real git rebase to ensure git rebase file format has not changed
-            var execResult =
+            ExecutionResult execResult =
                 _referenceRepository.Module.GitExecutable.Execute($"rebase {tipOfMainBranchCommit.Hash}",
                     throwOnErrorExit: false);
             execResult.ExitCode.Should().NotBe(0); // Expecting conflicts!
 
-            var patches = patchGrid.GetTestAccessor().GetInteractiveRebasePatchFiles();
+            IReadOnlyList<PatchFile> patches = patchGrid.GetTestAccessor().GetInteractiveRebasePatchFiles();
 
             patches.Should().HaveCount(3);
             VerifyPatch(patches[0], "pick", commitDone, true);
@@ -73,7 +73,7 @@ public sealed class PatchGridTests : IDisposable
 
             CommitData CreateCommit(string commitMessage, string content, string filename)
             {
-                var hash = _referenceRepository.CreateCommit(commitMessage, content, filename);
+                string hash = _referenceRepository.CreateCommit(commitMessage, content, filename);
                 return new CommitData(hash, commitMessage, $"{hash} {commitMessage}", ObjectId.Parse(hash));
             }
 
@@ -86,13 +86,13 @@ public sealed class PatchGridTests : IDisposable
     {
         RunPatchGridTest(patchGrid =>
         {
-            var commitDonePicked = CreateCommit("commit done: pick");
-            var commitDoneDelete = CreateCommit("commit done: drop");
-            var commitDoneLineRemoved = CreateCommit("commit done: line removed i.e drop");
-            var commitApplying = CreateCommit("commit in progress");
-            var commitToDoPicked = CreateCommit("commit todo: picked");
-            var commitToDoDelete = CreateCommit("commit todo: drop");
-            var commitToDoLineRemoved = CreateCommit("commit todo: line removed i.e drop");
+            CommitData commitDonePicked = CreateCommit("commit done: pick");
+            CommitData commitDoneDelete = CreateCommit("commit done: drop");
+            CommitData commitDoneLineRemoved = CreateCommit("commit done: line removed i.e drop");
+            CommitData commitApplying = CreateCommit("commit in progress");
+            CommitData commitToDoPicked = CreateCommit("commit todo: picked");
+            CommitData commitToDoDelete = CreateCommit("commit todo: drop");
+            CommitData commitToDoLineRemoved = CreateCommit("commit todo: line removed i.e drop");
 
             // Carefully crafted git rebase files to test different actions (pick, drop, line moved, line removed)
             Directory.CreateDirectory(Path.Combine(_referenceRepository.Module.WorkingDirGitDir, "rebase-merge"));
@@ -104,7 +104,7 @@ pick {commitApplying.RebaseLine}");
                 @$"drop {commitToDoDelete.RebaseLine}
 pick {commitToDoPicked.RebaseLine}");
 
-            var patches = patchGrid.GetTestAccessor().GetInteractiveRebasePatchFiles();
+            IReadOnlyList<PatchFile> patches = patchGrid.GetTestAccessor().GetInteractiveRebasePatchFiles();
 
             patches.Should().HaveCount(5);
             VerifyPatch(patches[0], "drop", commitDoneDelete, true); // Line moved up "during interactive rebase"
@@ -115,7 +115,7 @@ pick {commitToDoPicked.RebaseLine}");
 
             CommitData CreateCommit(string commitMessage)
             {
-                var hash = _referenceRepository.CreateCommit(commitMessage);
+                string hash = _referenceRepository.CreateCommit(commitMessage);
                 return new CommitData(hash, commitMessage, $"{hash} {commitMessage}", ObjectId.Parse(hash));
             }
 
@@ -144,7 +144,7 @@ pick {commitToDoPicked.RebaseLine}");
         UiTest.RunControl(
             form =>
             {
-                var uiCommandsSource = Substitute.For<IGitUiCommandsSource>();
+                IGitUiCommandsSource uiCommandsSource = Substitute.For<IGitUiCommandsSource>();
                 uiCommandsSource.UiCommands.Returns(x => _commands);
 
                 form.Size = new Size(600, 480);

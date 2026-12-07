@@ -19,7 +19,7 @@ public class FormInitTests : IDisposable
             _referenceRepository.Module);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         DisposeTest();
     }
@@ -32,7 +32,7 @@ public class FormInitTests : IDisposable
     [WinFormsFact]
     public void Should_show_supplied_path()
     {
-        var currentDir = "bla";
+        string currentDir = "bla";
         RunFormTest(
             form =>
             {
@@ -60,7 +60,7 @@ public class FormInitTests : IDisposable
     [InlineData(@"foo\bar")]
     public void IsRootedDirectoryPath_should_detect_invalid_paths(string? input)
     {
-        var currentDir = "bla";
+        string currentDir = "bla";
         RunFormTest(
             form =>
             {
@@ -76,7 +76,7 @@ public class FormInitTests : IDisposable
     [InlineData(@"  c:\foo\bar  ")]
     public void IsRootedDirectoryPath_returns_true_on_valid_paths(string? input)
     {
-        var currentDir = "bla";
+        string currentDir = "bla";
         RunFormTest(
             form =>
             {

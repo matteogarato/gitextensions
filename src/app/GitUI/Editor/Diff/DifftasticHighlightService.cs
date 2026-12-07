@@ -5,6 +5,7 @@ using GitCommands;
 using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using ICSharpCode.TextEditor.Document;
+using ICSharpCode.TextEditor.Document.MarkerStrategy;
 
 namespace GitUI.Editor.Diff;
 
@@ -27,12 +28,12 @@ public partial class DifftasticHighlightService : TextHighlightService
         }
 
         StringBuilder sb = new(text.Length);
-        var lineBuilder = column > 0 ? new StringBuilder(column) : new StringBuilder();
+        StringBuilder lineBuilder = column > 0 ? new StringBuilder(column) : new StringBuilder();
         List<TextMarker> textMarkers = [];
-        var halfColumn = column / 2;
-        var nextIsHeader = true;
-        var debugPrinted = false;
-        var reverseGitColoring = AppSettings.ReverseGitColoring.Value;
+        int halfColumn = column / 2;
+        bool nextIsHeader = true;
+        bool debugPrinted = false;
+        bool reverseGitColoring = AppSettings.ReverseGitColoring.Value;
 
         foreach (var rawLine in text.LazySplit('\n'))
         {
@@ -47,8 +48,8 @@ public partial class DifftasticHighlightService : TextHighlightService
             textMarkers.Clear();
             AnsiEscapeUtilities.ParseEscape(rawLine, lineBuilder, textMarkers, reverseGitColoring);
 
-            var leftLineNo = DiffLineInfo.NotApplicableLineNum;
-            var rightLineNo = DiffLineInfo.NotApplicableLineNum;
+            int leftLineNo = DiffLineInfo.NotApplicableLineNum;
+            int rightLineNo = DiffLineInfo.NotApplicableLineNum;
 
             if (nextIsHeader)
             {
@@ -57,9 +58,9 @@ public partial class DifftasticHighlightService : TextHighlightService
                 continue;
             }
 
-            var lineType = DiffLineType.Context;
+            DiffLineType lineType = DiffLineType.Context;
 
-            var matchLeft = LineNoRegex.Match(lineBuilder.ToString());
+            Match matchLeft = LineNoRegex.Match(lineBuilder.ToString());
             if (!matchLeft.Success)
             {
                 // This could also be a side-by-diff with zero context where ... are not printed
@@ -85,7 +86,7 @@ public partial class DifftasticHighlightService : TextHighlightService
             {
                 leftLen = matchLeft.Length;
                 if (matchLeft.Groups["lineNo"].Success &&
-                    int.TryParse(matchLeft.Groups["lineNo"].ValueSpan, out var lineNo))
+                    int.TryParse(matchLeft.Groups["lineNo"].ValueSpan, out int lineNo))
                 {
                     leftLineNo = lineNo;
                 }
@@ -93,7 +94,7 @@ public partial class DifftasticHighlightService : TextHighlightService
                 if (textMarkers.Count > 0 && textMarkers[0].Offset < leftLen)
                 {
                     // Use lineno coloring to guess if this is added or removed.
-                    var c = reverseGitColoring ? textMarkers[0].Color : textMarkers[0].ForeColor;
+                    Color c = reverseGitColoring ? textMarkers[0].Color : textMarkers[0].ForeColor;
                     if (!IsUnchanged(c))
                     {
                         // Use mostly red/green to detect removed/added.
@@ -115,18 +116,17 @@ public partial class DifftasticHighlightService : TextHighlightService
             if (leftLen > 0)
             {
                 lineBuilder = lineBuilder.Remove(0, leftLen);
-                foreach (var tm in textMarkers)
+                foreach (TextMarker tm in textMarkers)
                 {
                     RemoveLineNoPart(tm, 0, leftLen);
                 }
             }
 
             // Where to try parse for next line number, if both-sides is displayed
-            var rightStartOffset = halfColumn - leftLen;
+            int rightStartOffset = halfColumn - leftLen;
             Match matchRight;
             if (lineBuilder.Length > rightStartOffset
-                && LineNoRegex.Match(lineBuilder.ToString()[rightStartOffset..]) is { } match
-                && match.Success)
+                && LineNoRegex.Match(lineBuilder.ToString()[rightStartOffset..]) is { Success: true } match)
             {
                 matchRight = match;
                 if (rightColumnStart == 0)
@@ -163,15 +163,15 @@ public partial class DifftasticHighlightService : TextHighlightService
             }
 
             if (matchRight.Groups["lineNo"].Success &&
-                int.TryParse(matchRight.Groups["lineNo"].ValueSpan, out var rightNo))
+                int.TryParse(matchRight.Groups["lineNo"].ValueSpan, out int rightNo))
             {
                 rightLineNo = rightNo;
             }
 
             // Remove right line no from text, markers
-            var rightLen = matchRight.Length;
+            int rightLen = matchRight.Length;
             lineBuilder = lineBuilder.Remove(rightStartOffset, rightLen);
-            var columnGap = 0;
+            int columnGap = 0;
 
             if (rightStartOffset > 0)
             {
@@ -188,10 +188,10 @@ public partial class DifftasticHighlightService : TextHighlightService
                 }
             }
 
-            var first = true;
-            foreach (var tm in textMarkers)
+            bool first = true;
+            foreach (TextMarker tm in textMarkers)
             {
-                if (tm.EndOffset < rightStartOffset)
+                if (TextMarker.EndOffset < rightStartOffset)
                 {
                     continue;
                 }
@@ -202,7 +202,7 @@ public partial class DifftasticHighlightService : TextHighlightService
 
                     // Use lineno coloring to guess if this is added or removed.
                     // If not unchanged this right lineno is assumed to be added (and is likely green).
-                    var c = reverseGitColoring ? tm.Color : tm.ForeColor;
+                    Color c = reverseGitColoring ? tm.Color : tm.ForeColor;
                     if (!IsUnchanged(c))
                     {
                         DebugHelpers.Assert(lineType != DiffLineType.PlusRight,
@@ -282,9 +282,9 @@ public partial class DifftasticHighlightService : TextHighlightService
                     LineSegment = null,
                     IsMovedLine = false
                 });
-            for (var i = 0; i < textMarkers.Count; ++i)
+            for (int i = 0; i < textMarkers.Count; ++i)
             {
-                var tm = textMarkers[i];
+                TextMarker tm = textMarkers[i];
                 if (tm.Length <= 0)
                 {
                     textMarkers.RemoveAt(i);

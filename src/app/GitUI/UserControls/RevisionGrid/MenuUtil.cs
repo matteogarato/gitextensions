@@ -35,7 +35,7 @@ internal static class MenuUtil
     /// </summary>
     private sealed class MenuItemBackgroundFilter : IMenuItemBackgroundFilter
     {
-        bool IMenuItemBackgroundFilter.ShouldRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
+        public bool ShouldRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
         {
             // Only render the background for non-caption menu items
             return !ReferenceEquals(e.Item.Tag, _captionTag);

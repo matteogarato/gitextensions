@@ -55,8 +55,8 @@ internal sealed class RevisionDiffController(Func<IGitModule> getModule, IFullPa
 
         void SaveMultipleFiles(List<FileStatusItem> selectedFiles)
         {
-            var longestCommonPath = GetLongestCommonPath(selectedFiles);
-            var baseSourceDirectory = _fullPathResolver
+            string longestCommonPath = GetLongestCommonPath(selectedFiles);
+            string? baseSourceDirectory = _fullPathResolver
                 .Resolve(longestCommonPath.Length == 0 ? "." : longestCommonPath).EnsureTrailingPathSeparator();
             if (baseSourceDirectory is null)
             {
@@ -64,7 +64,7 @@ internal sealed class RevisionDiffController(Func<IGitModule> getModule, IFullPa
                     @$"Could not resolve common relative path ""{longestCommonPath}"" in ""{_getModule().WorkingDir}""."));
             }
 
-            var selectedPath = userSelection(baseSourceDirectory);
+            string? selectedPath = userSelection(baseSourceDirectory);
             if (selectedPath is null)
             {
                 // User has cancelled the selection
@@ -73,10 +73,10 @@ internal sealed class RevisionDiffController(Func<IGitModule> getModule, IFullPa
 
             Uri baseSourceDirectoryUri = new(baseSourceDirectory!);
 
-            foreach (var item in selectedFiles)
+            foreach (FileStatusItem item in selectedFiles)
             {
-                var selectedItemFullName = _fullPathResolver.Resolve(item.Item.Name);
-                var selectedItemSourceDirectory =
+                string? selectedItemFullName = _fullPathResolver.Resolve(item.Item.Name);
+                string? selectedItemSourceDirectory =
                     Path.GetDirectoryName(selectedItemFullName).EnsureTrailingPathSeparator();
 
                 string targetDirectory;
@@ -95,7 +95,7 @@ internal sealed class RevisionDiffController(Func<IGitModule> getModule, IFullPa
                 // TODO: allow cancel the whole sequence
 
                 Directory.CreateDirectory(targetDirectory);
-                var targetFileName =
+                string targetFileName =
                     Path.Join(targetDirectory, Path.GetFileName(selectedItemFullName)!).ToNativePath();
                 Debug.WriteLine($"Saving {selectedItemFullName} --> {targetFileName}");
 
@@ -106,10 +106,10 @@ internal sealed class RevisionDiffController(Func<IGitModule> getModule, IFullPa
 
             static string GetLongestCommonPath(List<FileStatusItem> files)
             {
-                var firstFile = files[0].Item.Name;
-                for (var length = files.Min(f => f.Item.Path.Length) + 1; length > 0; --length)
+                string firstFile = files[0].Item.Name;
+                for (int length = files.Min(f => f.Item.Path.Length) + 1; length > 0; --length)
                 {
-                    var possibleMatch = firstFile[..length];
+                    string possibleMatch = firstFile[..length];
                     if (files.All(f => f.Item.Name.StartsWith(possibleMatch)))
                     {
                         return Path.GetDirectoryName(possibleMatch)!;
@@ -122,8 +122,8 @@ internal sealed class RevisionDiffController(Func<IGitModule> getModule, IFullPa
 
         void SaveSingleFile(FileStatusItem item)
         {
-            var fullName = _fullPathResolver.Resolve(item.Item.Name);
-            var selectedFileName = userSelection(fullName!);
+            string? fullName = _fullPathResolver.Resolve(item.Item.Name);
+            string? selectedFileName = userSelection(fullName!);
             if (selectedFileName is null)
             {
                 // User has cancelled the selection
@@ -138,17 +138,14 @@ internal sealed class RevisionDiffController(Func<IGitModule> getModule, IFullPa
 
     public bool ShouldShowDifftoolMenus(ContextMenuSelectionInfo selectionInfo)
     {
-        return selectionInfo.SelectedGitItemCount > 0 && !selectionInfo.IsDisplayOnlyDiff;
+        return selectionInfo is { SelectedGitItemCount: > 0, IsDisplayOnlyDiff: false };
     }
 
     public bool ShouldShowResetFileMenus(ContextMenuSelectionInfo selectionInfo)
     {
-        return selectionInfo.SelectedGitItemCount > 0
-               && !selectionInfo.IsBareRepository
-               && selectionInfo.IsAnyTracked
-               && !selectionInfo.IsDisplayOnlyDiff
-               && !(selectionInfo.IsAnySubmodule && selectionInfo.SelectedGitItemCount == 1 &&
-                    selectionInfo.IsAnyItemWorkTree);
+        return selectionInfo is
+                   { SelectedGitItemCount: > 0, IsBareRepository: false, IsAnyTracked: true, IsDisplayOnlyDiff: false }
+               && !(selectionInfo is { IsAnySubmodule: true, SelectedGitItemCount: 1, IsAnyItemWorkTree: true });
     }
 
     private IGitModule GetModule()
@@ -160,14 +157,14 @@ internal sealed class RevisionDiffController(Func<IGitModule> getModule, IFullPa
 
     public bool ShouldShowMenuSaveAs(ContextMenuSelectionInfo selectionInfo)
     {
-        return selectionInfo.SelectedGitItemCount > 0 && !selectionInfo.IsAnySubmodule
-                                                      && !(selectionInfo.SelectedRevision?.IsArtificial ?? false)
-                                                      && !selectionInfo.IsDisplayOnlyDiff;
+        return selectionInfo is { SelectedGitItemCount: > 0, IsAnySubmodule: false }
+               && !(selectionInfo.SelectedRevision?.IsArtificial ?? false)
+               && !selectionInfo.IsDisplayOnlyDiff;
     }
 
     public bool ShouldShowMenuCherryPick(ContextMenuSelectionInfo selectionInfo)
     {
-        return selectionInfo.SupportPatches && !selectionInfo.IsAnyItemWorkTree;
+        return selectionInfo is { SupportPatches: true, IsAnyItemWorkTree: false };
     }
 
     // Stage/unstage must limit the selected items, IsStaged is not reflecting Staged status
@@ -189,7 +186,7 @@ internal sealed class RevisionDiffController(Func<IGitModule> getModule, IFullPa
 
     public bool ShouldShowMenuEditWorkingDirectoryFile(ContextMenuSelectionInfo selectionInfo)
     {
-        return selectionInfo.SelectedGitItemCount == 1 && selectionInfo.AllFilesExist;
+        return selectionInfo is { SelectedGitItemCount: 1, AllFilesExist: true };
     }
 
     public bool ShouldShowMenuDeleteFile(ContextMenuSelectionInfo selectionInfo)
@@ -198,33 +195,31 @@ internal sealed class RevisionDiffController(Func<IGitModule> getModule, IFullPa
                (selectionInfo.SelectedRevision?.IsArtificial ?? false);
     }
 
-    bool IRevisionDiffController.ShouldShowMenuMove(ContextMenuSelectionInfo selectionInfo)
+    public bool ShouldShowMenuMove(ContextMenuSelectionInfo selectionInfo)
     {
-        return (selectionInfo.SelectedGitItemCount == 1 && selectionInfo.IsAnyTracked && !selectionInfo.IsAnySubmodule)
+        return selectionInfo is { SelectedGitItemCount: 1, IsAnyTracked: true, IsAnySubmodule: false }
                || selectionInfo.SelectedFolder is not null;
     }
 
     public bool ShouldShowMenuOpenRevision(ContextMenuSelectionInfo selectionInfo)
     {
-        return selectionInfo.SelectedGitItemCount == 1
-               && !selectionInfo.IsAnySubmodule
-               && !selectionInfo.IsDisplayOnlyDiff
+        return selectionInfo is { SelectedGitItemCount: 1, IsAnySubmodule: false, IsDisplayOnlyDiff: false }
                && !(selectionInfo.SelectedRevision?.IsArtificial ?? false);
     }
 
     public bool ShouldShowMenuCopyFileName(ContextMenuSelectionInfo selectionInfo)
     {
-        return selectionInfo.SelectedGitItemCount > 0 && !selectionInfo.IsStatusOnly;
+        return selectionInfo is { SelectedGitItemCount: > 0, IsStatusOnly: false };
     }
 
     public bool ShouldShowMenuShowInFolder(ContextMenuSelectionInfo selectionInfo)
     {
-        return selectionInfo.SelectedGitItemCount > 0 && !selectionInfo.IsStatusOnly;
+        return selectionInfo is { SelectedGitItemCount: > 0, IsStatusOnly: false };
     }
 
     public bool ShouldShowMenuShowInFileTree(ContextMenuSelectionInfo selectionInfo)
     {
-        return (selectionInfo.SelectedGitItemCount == 1 && selectionInfo.IsAnyTracked && !selectionInfo.IsDeleted)
+        return selectionInfo is { SelectedGitItemCount: 1, IsAnyTracked: true, IsDeleted: false }
                || selectionInfo.SelectedFolder is not null;
     }
 
@@ -236,8 +231,8 @@ internal sealed class RevisionDiffController(Func<IGitModule> getModule, IFullPa
 
     public bool ShouldShowMenuBlame(ContextMenuSelectionInfo selectionInfo)
     {
-        return ShouldShowMenuFileHistory(selectionInfo) && !selectionInfo.IsAnySubmodule &&
-               selectionInfo.SelectedFolder is null;
+        return ShouldShowMenuFileHistory(selectionInfo) &&
+               selectionInfo is { IsAnySubmodule: false, SelectedFolder: null };
     }
 
     #endregion

@@ -21,7 +21,7 @@ public class ToolTip
     /// </summary>
     public string GetToolTip(Control control)
     {
-        return _texts.TryGetValue(control, out var text) ? text : string.Empty;
+        return _texts.TryGetValue(control, out string? text) ? text : string.Empty;
     }
 
     /// <summary>

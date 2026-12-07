@@ -24,9 +24,7 @@ internal class FormQuickItemSelector : GitExtensionsFormBase
         InitializeComplete();
         Title = _selectText.Text;
 
-        _itemsList.ItemTemplate = new FuncDataTemplate<ItemData>(
-            (item, _) => new TextBlock { Text = item.Label },
-            false);
+        _itemsList.ItemTemplate = new FuncDataTemplate<ItemData>((item, _) => new TextBlock { Text = item.Label });
         _itemsList.MinWidth = 300;
         _itemsList.MaxHeight = 320;
         _itemsList.DoubleTapped += (_, _) => AcceptSelection();

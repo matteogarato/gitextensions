@@ -8,7 +8,7 @@ public static class ControlDpiExtensions
     {
         ArgumentNullException.ThrowIfNull(control);
 
-        var isDpiScaled = DpiUtil.IsNonStandard;
+        bool isDpiScaled = DpiUtil.IsNonStandard;
 
         // If we are in design mode, don't scale anything as the designer may
         // write scaled values back to InitializeComponent.
@@ -17,7 +17,7 @@ public static class ControlDpiExtensions
             return;
         }
 
-        foreach (var descendant in control.FindDescendants())
+        foreach (Control descendant in control.FindDescendants())
         {
             // NOTE we can't automatically scale TreeView or ListView here as
             // adjustment must be done before images are added to the
@@ -101,7 +101,7 @@ public static class ControlDpiExtensions
 
                 case ToolStrip toolStrip:
                     {
-                        foreach (var toolStripItem in toolStrip.FindToolStripItems())
+                        foreach (ToolStripItem toolStripItem in toolStrip.FindToolStripItems())
                         {
                             if (toolStripItem is ToolStripComboBox toolStripComboBox)
                             {

@@ -11,9 +11,9 @@ public class GitHubActionsWorkflowRunTests
     [Fact]
     public void ToBuildInfo_should_map_success_correctly()
     {
-        var run = CreateRun("completed", "success");
+        GitHubActionsWorkflowRun run = CreateRun("completed", "success");
 
-        var result = run.ToBuildInfo();
+        BuildInfo result = run.ToBuildInfo();
 
         result.Status.Should().Be(BuildStatus.Success);
         result.Id.Should().Be("42");
@@ -26,9 +26,9 @@ public class GitHubActionsWorkflowRunTests
     [Fact]
     public void ToBuildInfo_should_map_failure_correctly()
     {
-        var run = CreateRun("completed", "failure");
+        GitHubActionsWorkflowRun run = CreateRun("completed", "failure");
 
-        var result = run.ToBuildInfo();
+        BuildInfo result = run.ToBuildInfo();
 
         result.Status.Should().Be(BuildStatus.Failure);
     }
@@ -36,9 +36,9 @@ public class GitHubActionsWorkflowRunTests
     [Fact]
     public void ToBuildInfo_should_map_cancelled_to_stopped()
     {
-        var run = CreateRun("completed", "cancelled");
+        GitHubActionsWorkflowRun run = CreateRun("completed", "cancelled");
 
-        var result = run.ToBuildInfo();
+        BuildInfo result = run.ToBuildInfo();
 
         result.Status.Should().Be(BuildStatus.Stopped);
     }
@@ -46,9 +46,9 @@ public class GitHubActionsWorkflowRunTests
     [Fact]
     public void ToBuildInfo_should_map_in_progress_correctly()
     {
-        var run = CreateRun("in_progress", null);
+        GitHubActionsWorkflowRun run = CreateRun("in_progress", null);
 
-        var result = run.ToBuildInfo();
+        BuildInfo result = run.ToBuildInfo();
 
         result.Status.Should().Be(BuildStatus.InProgress);
     }
@@ -56,9 +56,9 @@ public class GitHubActionsWorkflowRunTests
     [Fact]
     public void ToBuildInfo_should_map_queued_to_in_progress()
     {
-        var run = CreateRun("queued", null);
+        GitHubActionsWorkflowRun run = CreateRun("queued", null);
 
-        var result = run.ToBuildInfo();
+        BuildInfo result = run.ToBuildInfo();
 
         result.Status.Should().Be(BuildStatus.InProgress);
     }
@@ -66,9 +66,9 @@ public class GitHubActionsWorkflowRunTests
     [Fact]
     public void ToBuildInfo_should_map_timed_out_to_failure()
     {
-        var run = CreateRun("completed", "timed_out");
+        GitHubActionsWorkflowRun run = CreateRun("completed", "timed_out");
 
-        var result = run.ToBuildInfo();
+        BuildInfo result = run.ToBuildInfo();
 
         result.Status.Should().Be(BuildStatus.Failure);
     }
@@ -76,9 +76,9 @@ public class GitHubActionsWorkflowRunTests
     [Fact]
     public void ToBuildInfo_should_map_action_required_to_unstable()
     {
-        var run = CreateRun("completed", "action_required");
+        GitHubActionsWorkflowRun run = CreateRun("completed", "action_required");
 
-        var result = run.ToBuildInfo();
+        BuildInfo result = run.ToBuildInfo();
 
         result.Status.Should().Be(BuildStatus.Unstable);
     }
@@ -86,9 +86,9 @@ public class GitHubActionsWorkflowRunTests
     [Fact]
     public void ToBuildInfo_should_map_skipped_to_success()
     {
-        var run = CreateRun("completed", "skipped");
+        GitHubActionsWorkflowRun run = CreateRun("completed", "skipped");
 
-        var result = run.ToBuildInfo();
+        BuildInfo result = run.ToBuildInfo();
 
         result.Status.Should().Be(BuildStatus.Success);
     }
@@ -96,9 +96,9 @@ public class GitHubActionsWorkflowRunTests
     [Fact]
     public void ToBuildInfo_should_map_neutral_to_success()
     {
-        var run = CreateRun("completed", "neutral");
+        GitHubActionsWorkflowRun run = CreateRun("completed", "neutral");
 
-        var result = run.ToBuildInfo();
+        BuildInfo result = run.ToBuildInfo();
 
         result.Status.Should().Be(BuildStatus.Success);
     }
@@ -106,9 +106,9 @@ public class GitHubActionsWorkflowRunTests
     [Fact]
     public void ToBuildInfo_should_map_stale_to_unstable()
     {
-        var run = CreateRun("completed", "stale");
+        GitHubActionsWorkflowRun run = CreateRun("completed", "stale");
 
-        var result = run.ToBuildInfo();
+        BuildInfo result = run.ToBuildInfo();
 
         result.Status.Should().Be(BuildStatus.Unstable);
     }
@@ -119,9 +119,9 @@ public class GitHubActionsWorkflowRunTests
     [InlineData("requested")]
     public void ToBuildInfo_should_map_pending_statuses_to_in_progress(string status)
     {
-        var run = CreateRun(status, null);
+        GitHubActionsWorkflowRun run = CreateRun(status, null);
 
-        var result = run.ToBuildInfo();
+        BuildInfo result = run.ToBuildInfo();
 
         result.Status.Should().Be(BuildStatus.InProgress);
     }
@@ -129,18 +129,18 @@ public class GitHubActionsWorkflowRunTests
     [Fact]
     public void ToBuildInfo_should_format_description()
     {
-        var run = CreateRun("completed", "success");
+        GitHubActionsWorkflowRun run = CreateRun("completed", "success");
         run.Name = "CI Build";
         run.RunNumber = 123;
 
-        var result = run.ToBuildInfo();
+        BuildInfo result = run.ToBuildInfo();
 
         result.Description.Should().Be("CI Build #123 (success)");
     }
 
     private static GitHubActionsWorkflowRun CreateRun(string status, string? conclusion)
     {
-        var now = DateTime.UtcNow;
+        DateTime now = DateTime.UtcNow;
         return new GitHubActionsWorkflowRun
         {
             Id = 42,

@@ -40,24 +40,22 @@ public sealed class ReflogWindow : GitExtensionsFormBase
 
         InitializeEntryContextMenu();
         _references.SelectionChanged += (_, _) => ThreadHelper.FileAndForget(LoadSelectedReferenceAsync);
-        _entries.ItemTemplate = new FuncDataTemplate<ReflogEntry>(
-            (entry, _) =>
+        _entries.ItemTemplate = new FuncDataTemplate<ReflogEntry>((entry, _) =>
+        {
+            Grid row = new()
             {
-                Grid row = new()
+                ColumnDefinitions = new ColumnDefinitions("Auto,220,*"),
+                Children =
                 {
-                    ColumnDefinitions = new ColumnDefinitions("Auto,220,*"),
-                    Children =
-                    {
-                        new TextBlock { Text = entry.Sha.ToString(), Margin = new Thickness(4, 2) },
-                        new TextBlock { Text = entry.Reference, Margin = new Thickness(8, 2) },
-                        new TextBlock { Text = entry.Action, Margin = new Thickness(8, 2) }
-                    }
-                };
-                Grid.SetColumn(row.Children[1], 1);
-                Grid.SetColumn(row.Children[2], 2);
-                return row;
-            },
-            false);
+                    new TextBlock { Text = entry.Sha.ToString(), Margin = new Thickness(4, 2) },
+                    new TextBlock { Text = entry.Reference, Margin = new Thickness(8, 2) },
+                    new TextBlock { Text = entry.Action, Margin = new Thickness(8, 2) }
+                }
+            };
+            Grid.SetColumn(row.Children[1], 1);
+            Grid.SetColumn(row.Children[2], 2);
+            return row;
+        });
 
         Grid header = new()
         {
@@ -149,7 +147,7 @@ public sealed class ReflogWindow : GitExtensionsFormBase
         }
 
         TextPromptWindow prompt = new(TranslatedStrings.CreateBranchMenu, TranslatedStrings.BranchNamePrompt);
-        var branchName = await prompt.ShowDialog<string?>(this);
+        string? branchName = await prompt.ShowDialog<string?>(this);
         if (branchName is null)
         {
             return;
@@ -188,11 +186,11 @@ public sealed class ReflogWindow : GitExtensionsFormBase
     {
         try
         {
-            var references = await Task.Run(() =>
+            string[] references = await Task.Run(() =>
             {
-                var localBranches =
+                IEnumerable<string> localBranches =
                     _module.GetRefs(RefsFilter.Heads).Select(reference => reference.Name);
-                var remoteBranches = _module.GetRemoteBranches().Select(reference => reference.Name);
+                IEnumerable<string> remoteBranches = _module.GetRemoteBranches().Select(reference => reference.Name);
                 string[] names =
                 [
                     "HEAD", .. localBranches.Order(StringComparer.Ordinal),
@@ -225,11 +223,11 @@ public sealed class ReflogWindow : GitExtensionsFormBase
         CancelCurrentLoad();
         CancellationTokenSource cancellation = new();
         _loadCancellation = cancellation;
-        var version = Interlocked.Increment(ref _loadVersion);
+        long version = Interlocked.Increment(ref _loadVersion);
 
         try
         {
-            var entries = await Task.Run(
+            IReadOnlyList<ReflogEntry> entries = await Task.Run(
                 () => ReflogWorkflow.Read(_module, reference),
                 cancellation.Token);
 

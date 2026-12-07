@@ -71,7 +71,7 @@ public partial class FormSubmodules : GitModuleForm
     private void Initialize()
     {
         _bw?.CancelAsync();
-        var waitScope = WaitCursorScope.Enter();
+        WaitCursorScope waitScope = WaitCursorScope.Enter();
         _oldSubmoduleInfo = null;
         if (Submodules.SelectedRows.Count == 1)
         {
@@ -86,7 +86,7 @@ public partial class FormSubmodules : GitModuleForm
         _bw = new BackgroundWorker { WorkerReportsProgress = true, WorkerSupportsCancellation = true };
         _bw.DoWork += (sender, e) =>
         {
-            foreach (var oldSubmodule in Module.GetSubmodulesInfo()
+            foreach (IGitSubmoduleInfo? oldSubmodule in Module.GetSubmodulesInfo()
                          .Where(submodule => submodule is not null))
             {
                 if (_bw.CancellationPending)
@@ -106,7 +106,7 @@ public partial class FormSubmodules : GitModuleForm
 
                 if (_oldSubmoduleInfo is not null)
                 {
-                    var row = Submodules.Rows
+                    DataGridViewRow? row = Submodules.Rows
                         .Cast<DataGridViewRow>()
                         .FirstOrDefault(r => r.DataBoundItem as GitSubmoduleInfo == _oldSubmoduleInfo);
 
@@ -182,7 +182,7 @@ public partial class FormSubmodules : GitModuleForm
 
     private void Pull_Click(object sender, EventArgs e)
     {
-        var submodule = Module.GetSubmodule(SubModuleLocalPath.Text);
+        IGitModule submodule = Module.GetSubmodule(SubModuleLocalPath.Text);
 
         UiCommands.WithGitModule(submodule).StartPullDialog(this);
 

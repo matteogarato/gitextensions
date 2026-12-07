@@ -27,7 +27,7 @@ internal sealed class RevisionGridToolTipProvider(RevisionDataGridView gridView)
     /// <returns>Returns <cref>true</cref> if the tooltip was active.</returns>
     public bool Hide()
     {
-        var wasActive = _toolTip.Active;
+        bool wasActive = _toolTip.Active;
         _toolTip.Active = false;
         return wasActive;
     }
@@ -69,14 +69,14 @@ internal sealed class RevisionGridToolTipProvider(RevisionDataGridView gridView)
 
         void UpdateToolTip(IGitRef? highlightRef = null)
         {
-            var revision = _gridView.GetRevision(e.RowIndex);
+            GitRevision? revision = _gridView.GetRevision(e.RowIndex);
 
             if (revision is null)
             {
                 return;
             }
 
-            var newText = GetToolTipText(revision, highlightRef);
+            string newText = GetToolTipText(revision, highlightRef);
             if (_toolTip.GetToolTip(_gridView) != newText)
             {
                 // Do not deactivate the tooltip to force it to be shown again: deactivating resets its
@@ -97,13 +97,13 @@ internal sealed class RevisionGridToolTipProvider(RevisionDataGridView gridView)
             try
             {
                 if (_gridView.Columns[e.ColumnIndex].Tag is ColumnProvider provider
-                    && provider.TryGetToolTip(e, revision, highlightRef, out var toolTip)
+                    && provider.TryGetToolTip(e, revision, highlightRef, out string? toolTip)
                     && !string.IsNullOrWhiteSpace(toolTip))
                 {
                     return toolTip;
                 }
 
-                if (_isTruncatedByCellPos.TryGetValue(new Point(e.ColumnIndex, e.RowIndex), out var showToolTip)
+                if (_isTruncatedByCellPos.TryGetValue(new Point(e.ColumnIndex, e.RowIndex), out bool showToolTip)
                     && showToolTip)
                 {
                     return _gridView.Rows[e.RowIndex].Cells[e.ColumnIndex].FormattedValue?.ToString() ?? "";

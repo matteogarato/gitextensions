@@ -39,7 +39,7 @@ public class GitHubActionsWorkflowRun
 
     public BuildInfo ToBuildInfo()
     {
-        var status = MapStatus();
+        BuildStatus status = MapStatus();
 
         BuildInfo result = new()
         {
@@ -75,13 +75,13 @@ public class GitHubActionsWorkflowRun
 
         string FormatDescription()
         {
-            var statusText = status switch
+            string statusText = status switch
             {
                 BuildStatus.InProgress => Status ?? "in progress",
                 _ => Conclusion ?? Status ?? "unknown"
             };
 
-            var name = Name ?? "workflow";
+            string name = Name ?? "workflow";
             return $"{name} #{RunNumber} ({statusText})";
         }
     }

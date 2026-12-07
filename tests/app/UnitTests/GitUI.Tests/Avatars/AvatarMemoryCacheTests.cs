@@ -64,7 +64,7 @@ public sealed class AvatarMemoryCacheTests : AvatarCacheTestBase
         using Bitmap image = new(Size, Size);
         Inner.GetAvatarAsync(email, name, Size).Returns(Task.FromResult<Image?>(image));
 
-        var handedOut = await Cache.GetAvatarAsync(email, name, Size);
+        Image? handedOut = await Cache.GetAvatarAsync(email, name, Size);
 
         await CacheCleaner.ClearCacheAsync();
 

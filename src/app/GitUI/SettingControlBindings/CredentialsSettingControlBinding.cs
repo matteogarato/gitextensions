@@ -17,7 +17,7 @@ internal sealed class CredentialsSettingControlBinding(CredentialsSetting settin
     {
         if (SettingLevelSupported(settings.SettingLevel))
         {
-            var credentials = Setting.GetValueOrDefault(settings);
+            NetworkCredential credentials = Setting.GetValueOrDefault(settings);
             control.UserName = credentials.UserName;
             control.Password = credentials.Password;
             control.Enabled = true;

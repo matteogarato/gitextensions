@@ -20,7 +20,7 @@ internal sealed class LaneNodeLocator(IRevisionGraphRowProvider revisionGraphRow
             return NotFoundResult;
         }
 
-        var row = revisionGraphRowProvider.GetSegmentsForRow(rowIndex);
+        IRevisionGraphRow? row = revisionGraphRowProvider.GetSegmentsForRow(rowIndex);
         if (row is null)
         {
             return NotFoundResult;
@@ -31,17 +31,16 @@ internal sealed class LaneNodeLocator(IRevisionGraphRowProvider revisionGraphRow
             return (row.Revision, isAtNode: true, singleChild: null);
         }
 
-        var segmentsForLane = row.GetSegmentsForIndex(lane);
+        IEnumerable<RevisionGraphSegment> segmentsForLane = row.GetSegmentsForIndex(lane);
         if (segmentsForLane.Any())
         {
-            var firstSegment = segmentsForLane.First();
-            var firstParent = firstSegment.Parent;
+            RevisionGraphSegment firstSegment = segmentsForLane.First();
+            RevisionGraphRevision firstParent = firstSegment.Parent;
 #if DEBUG
             if (segmentsForLane.Any(segment => segment.Parent != firstParent))
             {
-                throw new Exception(string.Format("All segments for a lane should have the same parent.\n"
-                                                  + "Not fulfilled for rowIndex {0} lane {1} with {2} segments.",
-                    rowIndex, lane, segmentsForLane.Count()));
+                throw new Exception("All segments for a lane should have the same parent.\n" +
+                                    $"Not fulfilled for rowIndex {rowIndex} lane {lane} with {segmentsForLane.Count()} segments.");
             }
 #endif
             return (firstParent, isAtNode: false, firstSegment.Child);

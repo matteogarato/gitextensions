@@ -10,8 +10,6 @@ namespace GitCommands.Git;
 /// </summary>
 internal sealed class GitExecutor : IGitExecutor
 {
-    private static Encoding? _systemEncoding;
-
     private readonly IGitDirectoryResolver _gitDirectoryResolverInstance;
 
     public GitExecutor(IGitDirectoryResolver gitDirectoryResolver, string? workingDir)
@@ -59,7 +57,7 @@ internal sealed class GitExecutor : IGitExecutor
     /// </summary>
     public static Encoding SystemEncoding
     {
-        get => _systemEncoding ??= new SystemEncodingReader().Read();
+        get => field ??= new SystemEncodingReader().Read();
     }
 
     private string WorkingDir { get; }
@@ -78,7 +76,7 @@ internal sealed class GitExecutor : IGitExecutor
     /// <remarks>
     ///     Setter is needed for tests that need to replace the GitCommandRunner with a mock.
     /// </remarks>
-    IGitCommandRunner IGitExecutor.GitCommandRunner
+    public IGitCommandRunner GitCommandRunner
     {
         get => GitCommandRunner;
     }
@@ -87,12 +85,12 @@ internal sealed class GitExecutor : IGitExecutor
     /// <remarks>
     ///     Setter is needed for tests that need to replace the GitExecutable with a mock.
     /// </remarks>
-    IExecutable IGitExecutor.GitExecutable
+    public IExecutable GitExecutable
     {
         get => GitExecutable;
     }
 
-    string IGitExecutor.WorkingDir
+    public string WorkingDir
     {
         get => WorkingDir;
     }
@@ -103,7 +101,7 @@ internal sealed class GitExecutor : IGitExecutor
     /// <remarks>
     ///     Setter is needed for tests that need to replace the GitWindowsExecutable with a mock.
     /// </remarks>
-    IExecutable IGitExecutor.GitWindowsExecutable
+    public IExecutable GitWindowsExecutable
     {
         get => GitWindowsExecutable;
     }
@@ -115,7 +113,7 @@ internal sealed class GitExecutor : IGitExecutor
     /// <summary>
     ///     Gets the ".git" directory path.
     /// </summary>
-    string IGitExecutor.GetGitDirectory()
+    public string GetGitDirectory()
     {
         return GetGitDirectory(WorkingDir);
     }

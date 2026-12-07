@@ -220,13 +220,13 @@ public sealed partial class FormGoToCommit : GitModuleForm
 
     private void SetCommitExpressionFromClipboard()
     {
-        var text = Clipboard.GetText().Trim();
+        string text = Clipboard.GetText().Trim();
         if (string.IsNullOrEmpty(text))
         {
             return;
         }
 
-        var objectId = Module.RevParse(text);
+        ObjectId objectId = Module.RevParse(text);
         if (!objectId.IsZero)
         {
             textboxCommitExpression.Text = text;

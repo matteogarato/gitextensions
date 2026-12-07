@@ -1,5 +1,4 @@
 ﻿using System.ComponentModel.Design;
-using GitExtUtils;
 using GitUI.ConsoleEmulation;
 using GitUI.ConsoleEmulation.PlainText;
 using GitUI.Hotkey;

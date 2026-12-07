@@ -36,7 +36,7 @@ public static class ControlHotkeyExtensions
             return;
         }
 
-        foreach (var textInput in control.FindDescendants().Where(c => c is TextBoxBase || c is ComboBox))
+        foreach (Control textInput in control.FindDescendants().Where(c => c is TextBoxBase or ComboBox))
         {
             textInput.KeyDown += HandleKeyDown;
             textInput.Disposed += HandleDisposed;
@@ -50,9 +50,9 @@ public static class ControlHotkeyExtensions
             e.Handled = true;
             e.SuppressKeyPress = true;
 
-            var selectionStart = GetSelectionStart();
-            var selectionLength = GetSelectionLength();
-            var text = GetText();
+            int selectionStart = GetSelectionStart();
+            int selectionLength = GetSelectionLength();
+            string text = GetText();
 
             if (selectionLength > 0)
             {
@@ -60,7 +60,7 @@ public static class ControlHotkeyExtensions
             }
             else
             {
-                var previousBreak = FindPreviousBreak(text, selectionStart);
+                int previousBreak = FindPreviousBreak(text, selectionStart);
                 if (previousBreak >= 0)
                 {
                     RemoveTextRange(previousBreak, selectionStart - previousBreak);
@@ -84,7 +84,7 @@ public static class ControlHotkeyExtensions
 
             int FindPreviousBreak(string value, int position)
             {
-                for (var i = position - 1; i >= 0; i--)
+                for (int i = position - 1; i >= 0; i--)
                 {
                     if (i == 0)
                     {

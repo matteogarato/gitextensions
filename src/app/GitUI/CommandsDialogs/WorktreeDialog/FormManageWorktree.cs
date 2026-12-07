@@ -50,11 +50,11 @@ public partial class FormManageWorktree : GitExtensionsDialog
 
         Worktrees.DataSource = _worktrees;
 
-        var font = Worktrees.DefaultCellStyle.Font;
+        Font? font = Worktrees.DefaultCellStyle.Font;
         Font deletedFont = new(font?.FontFamily ?? FontFamily.GenericSansSerif, font?.Size ?? 8.25f,
             (font?.Style ?? FontStyle.Regular) | FontStyle.Strikeout);
 
-        for (var i = 0; i < Worktrees.Rows.Count; i++)
+        for (int i = 0; i < Worktrees.Rows.Count; i++)
         {
             if (_worktrees[i].IsDeleted)
             {
@@ -78,7 +78,7 @@ public partial class FormManageWorktree : GitExtensionsDialog
 
     private void buttonDeleteSelectedWorktree_Click(object sender, EventArgs e)
     {
-        if (!CanActOnSelectedWorkspace(out var workTree))
+        if (!CanActOnSelectedWorkspace(out GitWorktree? workTree))
         {
             return;
         }
@@ -109,7 +109,7 @@ public partial class FormManageWorktree : GitExtensionsDialog
 
     private void OpenSelectedWorktree()
     {
-        if (!CanActOnSelectedWorkspace(out var workTree))
+        if (!CanActOnSelectedWorkspace(out GitWorktree? workTree))
         {
             return;
         }
@@ -158,7 +158,7 @@ public partial class FormManageWorktree : GitExtensionsDialog
 
     private void buttonCreateNewWorktree_Click(object sender, EventArgs e)
     {
-        var basePath = _worktrees is { Count: > 0 }
+        string basePath = _worktrees is { Count: > 0 }
             ? _worktrees[0].Path
             : UiCommands.Module.WorkingDir;
 

@@ -27,7 +27,7 @@ public class RepositoryStorageTests
     [Fact]
     public void Load_should_return_empty_collection_if_settings_value_null()
     {
-        var repositories = _repositoryStorage.Load("a");
+        IReadOnlyList<Repository> repositories = _repositoryStorage.Load("a");
 
         repositories.Should().BeEmpty();
     }
@@ -37,7 +37,7 @@ public class RepositoryStorageTests
     {
         _repositorySerialiser.Deserialize(Arg.Any<string>()).Returns(x => null);
 
-        var repositories = _repositoryStorage.Load("a");
+        IReadOnlyList<Repository> repositories = _repositoryStorage.Load("a");
 
         repositories.Should().BeEmpty();
     }
@@ -57,7 +57,7 @@ public class RepositoryStorageTests
         ];
         _repositorySerialiser.Deserialize(Arg.Any<string>()).Returns(x => history);
 
-        var repositories = _repositoryStorage.Load("a");
+        IReadOnlyList<Repository> repositories = _repositoryStorage.Load("a");
 
         repositories.Should().BeSameAs(history);
     }

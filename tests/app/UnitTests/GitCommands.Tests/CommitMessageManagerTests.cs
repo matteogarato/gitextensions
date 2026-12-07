@@ -44,7 +44,7 @@ public class CommitMessageManagerTests : IDisposable
         Initialize();
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         AppSettings.RememberAmendCommitState = _rememberAmendCommitState;
 
@@ -62,7 +62,7 @@ public class CommitMessageManagerTests : IDisposable
             .Returns(_mergeMessage);
         _directory = Substitute.For<DirectoryBase>();
 
-        var path = Substitute.For<PathBase>();
+        PathBase path = Substitute.For<PathBase>();
         path.Join(Arg.Any<string>(), Arg.Any<string>()).Returns(x => Path.Join((string)x[0], (string)x[1]));
 
         _fileSystem = Substitute.For<IFileSystem>();
@@ -153,7 +153,7 @@ public class CommitMessageManagerTests : IDisposable
     [Fact]
     public async Task SetAmendStateAsync_true_should_write_true_to_file()
     {
-        var correctlyWritten = false;
+        bool correctlyWritten = false;
         _file.When(x => x.WriteAllTextAsync(_amendSaveStatePath, true.ToString(), Encoding.Default,
             TestContext.Current.CancellationToken)).Do(_ => correctlyWritten = true);
         _directory.Exists(Path.GetDirectoryName(_amendSaveStatePath)).Returns(true);
@@ -167,7 +167,7 @@ public class CommitMessageManagerTests : IDisposable
     [Fact]
     public async Task SetAmendStateAsync_true_should_delete_file_if_not_RememberAmendCommitState()
     {
-        var correctlyDeleted = false;
+        bool correctlyDeleted = false;
         _file.Exists(_amendSaveStatePath).Returns(true);
         _file.When(x => x.Delete(_amendSaveStatePath)).Do(_ => correctlyDeleted = true);
 
@@ -182,7 +182,7 @@ public class CommitMessageManagerTests : IDisposable
     [InlineData(false)]
     public async Task SetAmendStateAsync_false_should_delete_file(bool rememberAmendCommitState)
     {
-        var correctlyDeleted = false;
+        bool correctlyDeleted = false;
         _file.When(x => x.Delete(_amendSaveStatePath)).Do(_ => correctlyDeleted = true);
         _file.Exists(_amendSaveStatePath).Returns(true);
 
@@ -230,7 +230,7 @@ public class CommitMessageManagerTests : IDisposable
     [InlineData("UTF-8")]
     public async Task WriteCommitMessageToFileAsync_no_bom(string encodingName)
     {
-        var module = _referenceRepository.Module;
+        GitModule module = _referenceRepository.Module;
         module.SetSetting("i18n.commitencoding", encodingName);
         module.CommitEncoding.Preamble.Length.Should().Be(0);
         CommitMessageManager manager = new(_owner, _referenceRepository.Module.WorkingDir,
@@ -238,7 +238,7 @@ public class CommitMessageManagerTests : IDisposable
 
         File.Exists(manager.CommitMessagePath).Should().BeFalse();
 
-        var message = "Test message";
+        string message = "Test message";
         await manager.WriteCommitMessageToFileAsync(message, CommitMessageType.Normal, false, false,
             TestContext.Current.CancellationToken);
 
@@ -331,7 +331,7 @@ public class CommitMessageManagerTests : IDisposable
     [Fact]
     public async Task SetMergeOrCommitMessageAsync_should_write_merge_message_if_exists()
     {
-        var correctlyWritten = false;
+        bool correctlyWritten = false;
         _file.When(x =>
                 x.WriteAllTextAsync(_mergeMessagePath, _newMessage, _encoding, TestContext.Current.CancellationToken))
             .Do(_ => correctlyWritten = true);
@@ -349,7 +349,7 @@ public class CommitMessageManagerTests : IDisposable
         SetMergeOrCommitMessageAsync_should_not_write_merge_message_if_exist_if_it_is_the_overridding_commitmessage_exists()
     {
         SetupExtra(_overriddenCommitMessage);
-        var hasBeenWritten = false;
+        bool hasBeenWritten = false;
         _file.When(x =>
                 x.WriteAllTextAsync(_mergeMessagePath, _newMessage, _encoding, TestContext.Current.CancellationToken))
             .Do(_ => hasBeenWritten = true);
@@ -364,7 +364,7 @@ public class CommitMessageManagerTests : IDisposable
     [Fact]
     public async Task SetMergeOrCommitMessageAsync_should_write_commit_message_if_exists_and_no_merge_message()
     {
-        var correctlyWritten = false;
+        bool correctlyWritten = false;
         _file.When(x =>
                 x.WriteAllTextAsync(_commitMessagePath, _newMessage, _encoding, TestContext.Current.CancellationToken))
             .Do(_ => correctlyWritten = true);
@@ -380,7 +380,7 @@ public class CommitMessageManagerTests : IDisposable
     [Fact]
     public async Task SetMergeOrCommitMessageAsync_should_write_commit_message_if_no_file_exists()
     {
-        var correctlyWritten = false;
+        bool correctlyWritten = false;
         _file.When(x =>
                 x.WriteAllTextAsync(_commitMessagePath, _newMessage, _encoding, TestContext.Current.CancellationToken))
             .Do(_ => correctlyWritten = true);
@@ -396,7 +396,7 @@ public class CommitMessageManagerTests : IDisposable
     [Fact]
     public async Task SetMergeOrCommitMessageAsync_should_write_empty_message_if_null()
     {
-        var correctlyWritten = false;
+        bool correctlyWritten = false;
         _file.When(x =>
                 x.WriteAllTextAsync(_commitMessagePath, string.Empty, _encoding, TestContext.Current.CancellationToken))
             .Do(_ => correctlyWritten = true);
@@ -412,7 +412,7 @@ public class CommitMessageManagerTests : IDisposable
     [Fact]
     public async Task SetMergeOrCommitMessageAsync_should_not_write_if_dir_no_longer_exists()
     {
-        var correctlyWritten = false;
+        bool correctlyWritten = false;
         _file.When(x =>
                 x.WriteAllTextAsync(_commitMessagePath, string.Empty, _encoding, TestContext.Current.CancellationToken))
             .Do(_ => correctlyWritten = true);
@@ -428,9 +428,9 @@ public class CommitMessageManagerTests : IDisposable
     [Fact]
     public async Task ResetCommitMessageAsync()
     {
-        var deletedA = false;
-        var deletedC = false;
-        var deletedM = false;
+        bool deletedA = false;
+        bool deletedC = false;
+        bool deletedM = false;
         _file.When(x => x.Delete(_amendSaveStatePath)).Do(_ => deletedA = true);
         _file.When(x => x.Delete(_commitMessagePath)).Do(_ => deletedC = true);
         _file.When(x => x.Delete(_mergeMessagePath)).Do(_ => deletedM = true);
@@ -463,48 +463,48 @@ public class CommitMessageManagerTests : IDisposable
             get
             {
                 // string commitMessageText, bool usingCommitTemplate, bool ensureCommitMessageSecondLineEmpty, string expectedMessage
-                yield return new object?[] { null, false, false, "" };
-                yield return new object?[] { null, true, false, "" };
-                yield return new object?[] { null, false, true, "" };
-                yield return new object?[] { null, true, true, "" };
-                yield return new object?[] { "", false, false, "" };
-                yield return new object?[] { "", true, false, "" };
-                yield return new object?[] { "", false, true, "" };
-                yield return new object?[] { "", true, true, "" };
-                yield return new object?[] { "\n", false, false, _nl + _nl };
-                yield return new object?[] { "\n", true, false, _nl + _nl };
-                yield return new object?[] { "\n", false, true, _nl + _nl };
-                yield return new object?[] { "\n", true, true, _nl + _nl };
-                yield return new object?[] { "1", true, false, "1" + _nl };
-                yield return new object?[] { "#1", false, false, "#1" + _nl };
-                yield return new object?[] { "#1", true, false, "" };
-                yield return new object?[] { "1\n\n3", false, false, "1" + _nl + _nl + "3" + _nl };
-                yield return new object?[] { "1\n\n3", false, true, "1" + _nl + _nl + "3" + _nl };
-                yield return new object?[] { "1\n2\n3", false, false, "1" + _nl + "2" + _nl + "3" + _nl };
-                yield return new object?[] { "1\n2\n3", false, true, "1" + _nl + _nl + "2" + _nl + "3" + _nl };
-                yield return new object?[] { "#0\n1\n\n3", true, false, "1" + _nl + _nl + "3" + _nl };
-                yield return new object?[] { "#0\n1\n\n3", true, true, "1" + _nl + _nl + "3" + _nl };
-                yield return new object?[] { "#0\n1\n2\n3", true, false, "1" + _nl + "2" + _nl + "3" + _nl };
-                yield return new object?[] { "#0\n1\n2\n3", true, true, "1" + _nl + _nl + "2" + _nl + "3" + _nl };
-                yield return new object?[] { "#0\n1\n#0\n2\n3", true, true, "1" + _nl + _nl + "2" + _nl + "3" + _nl };
-                yield return new object?[]
-                {
+                yield return [null, false, false, ""];
+                yield return [null, true, false, ""];
+                yield return [null, false, true, ""];
+                yield return [null, true, true, ""];
+                yield return ["", false, false, ""];
+                yield return ["", true, false, ""];
+                yield return ["", false, true, ""];
+                yield return ["", true, true, ""];
+                yield return ["\n", false, false, _nl + _nl];
+                yield return ["\n", true, false, _nl + _nl];
+                yield return ["\n", false, true, _nl + _nl];
+                yield return ["\n", true, true, _nl + _nl];
+                yield return ["1", true, false, "1" + _nl];
+                yield return ["#1", false, false, "#1" + _nl];
+                yield return ["#1", true, false, ""];
+                yield return ["1\n\n3", false, false, "1" + _nl + _nl + "3" + _nl];
+                yield return ["1\n\n3", false, true, "1" + _nl + _nl + "3" + _nl];
+                yield return ["1\n2\n3", false, false, "1" + _nl + "2" + _nl + "3" + _nl];
+                yield return ["1\n2\n3", false, true, "1" + _nl + _nl + "2" + _nl + "3" + _nl];
+                yield return ["#0\n1\n\n3", true, false, "1" + _nl + _nl + "3" + _nl];
+                yield return ["#0\n1\n\n3", true, true, "1" + _nl + _nl + "3" + _nl];
+                yield return ["#0\n1\n2\n3", true, false, "1" + _nl + "2" + _nl + "3" + _nl];
+                yield return ["#0\n1\n2\n3", true, true, "1" + _nl + _nl + "2" + _nl + "3" + _nl];
+                yield return ["#0\n1\n#0\n2\n3", true, true, "1" + _nl + _nl + "2" + _nl + "3" + _nl];
+                yield return
+                [
                     "1\n2\n3\n4\n5\n\n7\n\n\n10", true, true,
                     "1" + _nl + _nl + "2" + _nl + "3" + _nl + "4" + _nl + "5" + _nl + _nl + "7" + _nl + _nl + _nl +
                     "10" + _nl
-                };
-                yield return new object?[]
-                {
+                ];
+                yield return
+                [
                     "1\n2\n3\n4\n5\n\n7\n\n\n10", false, true,
                     "1" + _nl + _nl + "2" + _nl + "3" + _nl + "4" + _nl + "5" + _nl + _nl + "7" + _nl + _nl + _nl +
                     "10" + _nl
-                };
-                yield return new object?[]
-                {
+                ];
+                yield return
+                [
                     "1\n2\n3\n4\n5\n\n7\n\n\n10\n", false, true,
                     "1" + _nl + _nl + "2" + _nl + "3" + _nl + "4" + _nl + "5" + _nl + _nl + "7" + _nl + _nl + _nl +
                     "10" + _nl + _nl
-                };
+                ];
             }
         }
     }

@@ -29,13 +29,13 @@ public sealed class GitRevisionInfoProvider(Func<IGitModule> getModule) : IGitRe
             throw new ArgumentException("Item must have a valid identifier", nameof(item));
         }
 
-        var module =
+        IGitModule module =
             getModule() ?? throw new ArgumentException($"Require a valid instance of {nameof(IGitModule)}");
         return YieldSubItems();
 
         IEnumerable<INamedGitItem> YieldSubItems()
         {
-            var basePath = (item as GitItem)?.FileName ?? string.Empty;
+            string basePath = (item as GitItem)?.FileName ?? string.Empty;
 
             foreach (INamedGitItem subItem in module.GetTree(item.ObjectId, false))
             {

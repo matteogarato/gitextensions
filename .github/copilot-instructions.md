@@ -13,7 +13,9 @@ incrementally without loading the whole codebase.
 - **Navigate via the index:** the master [docs-index.md](copilot-docs/docs-index.md) has the ownership table and reading
   chains. Read the relevant index and follow a reading chain **before** grep-ing the code.
 -
+
 **Layers:** [L1 Conceptual](copilot-docs/L1-conceptual/docs-index.md) · [L2 Core Platform](copilot-docs/L2-core-platform/docs-index.md) · [L3 Flows](copilot-docs/L3-flows/docs-index.md).
+
 - **Cross-cutting:** [skills](skills/README.md) and [custom agents](agents/README.md).
 
 > **HARD RULE:** for any non-trivial task, first read the L0 primer, then the matching

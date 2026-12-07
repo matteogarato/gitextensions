@@ -9,7 +9,7 @@ public sealed class WorktreeTreeTests
     [Fact]
     public void GetCommonPrefix_should_return_empty_for_no_paths()
     {
-        var result = WorktreeTree.GetCommonPrefix([]);
+        string result = WorktreeTree.GetCommonPrefix([]);
 
         result.Should().BeEmpty();
     }
@@ -20,7 +20,7 @@ public sealed class WorktreeTreeTests
         // A single path has nothing to compare against — no common prefix to strip.
         string[] paths = [$"worktrees{_sep}feature-a"];
 
-        var result = WorktreeTree.GetCommonPrefix(paths);
+        string result = WorktreeTree.GetCommonPrefix(paths);
 
         result.Should().BeEmpty();
     }
@@ -34,7 +34,7 @@ public sealed class WorktreeTreeTests
             $"my-repo.worktrees{_sep}feature-b"
         ];
 
-        var result = WorktreeTree.GetCommonPrefix(paths);
+        string result = WorktreeTree.GetCommonPrefix(paths);
 
         result.Should().Be($"my-repo.worktrees{_sep}");
     }
@@ -48,7 +48,7 @@ public sealed class WorktreeTreeTests
             $"folder-b{_sep}feature-b"
         ];
 
-        var result = WorktreeTree.GetCommonPrefix(paths);
+        string result = WorktreeTree.GetCommonPrefix(paths);
 
         result.Should().BeEmpty();
     }
@@ -63,7 +63,7 @@ public sealed class WorktreeTreeTests
             $"root{_sep}team-b{_sep}feature-3"
         ];
 
-        var result = WorktreeTree.GetCommonPrefix(paths);
+        string result = WorktreeTree.GetCommonPrefix(paths);
 
         result.Should().Be($"root{_sep}");
     }
@@ -77,7 +77,7 @@ public sealed class WorktreeTreeTests
             $"root{_sep}sub{_sep}feature-2"
         ];
 
-        var result = WorktreeTree.GetCommonPrefix(paths);
+        string result = WorktreeTree.GetCommonPrefix(paths);
 
         result.Should().Be($"root{_sep}sub{_sep}");
     }
@@ -91,7 +91,7 @@ public sealed class WorktreeTreeTests
             $"worktrees{_sep}feature-b"
         ];
 
-        var result = WorktreeTree.GetCommonPrefix(paths);
+        string result = WorktreeTree.GetCommonPrefix(paths);
 
         result.Should().Be($"Worktrees{_sep}");
     }
@@ -106,7 +106,7 @@ public sealed class WorktreeTreeTests
             "gitextensions3_test"
         ];
 
-        var result = WorktreeTree.GetCommonPrefix(paths);
+        string result = WorktreeTree.GetCommonPrefix(paths);
 
         result.Should().Be("gitextensions3_");
     }
@@ -120,7 +120,7 @@ public sealed class WorktreeTreeTests
             "my-repo-feature-b"
         ];
 
-        var result = WorktreeTree.GetCommonPrefix(paths);
+        string result = WorktreeTree.GetCommonPrefix(paths);
 
         result.Should().Be("my-repo-feature-");
     }
@@ -134,7 +134,7 @@ public sealed class WorktreeTreeTests
             "repo.worktrees.beta"
         ];
 
-        var result = WorktreeTree.GetCommonPrefix(paths);
+        string result = WorktreeTree.GetCommonPrefix(paths);
 
         result.Should().Be("repo.worktrees.");
     }
@@ -148,7 +148,7 @@ public sealed class WorktreeTreeTests
             "my repo feature-b"
         ];
 
-        var result = WorktreeTree.GetCommonPrefix(paths);
+        string result = WorktreeTree.GetCommonPrefix(paths);
 
         result.Should().Be("my repo feature-");
     }
@@ -158,7 +158,7 @@ public sealed class WorktreeTreeTests
     {
         string[] paths = ["apricot", "apple"];
 
-        var result = WorktreeTree.GetCommonPrefix(paths);
+        string result = WorktreeTree.GetCommonPrefix(paths);
 
         result.Should().BeEmpty();
     }
@@ -168,7 +168,7 @@ public sealed class WorktreeTreeTests
     {
         string[] paths = ["worktree"];
 
-        var result = WorktreeTree.GetCommonPrefix(paths);
+        string result = WorktreeTree.GetCommonPrefix(paths);
 
         result.Should().BeEmpty();
     }
@@ -184,7 +184,7 @@ public sealed class WorktreeTreeTests
             $"shared{_sep}gitextensions3_dev"
         ];
 
-        var result = WorktreeTree.GetCommonPrefix(paths);
+        string result = WorktreeTree.GetCommonPrefix(paths);
 
         result.Should().Be($"shared{_sep}");
     }

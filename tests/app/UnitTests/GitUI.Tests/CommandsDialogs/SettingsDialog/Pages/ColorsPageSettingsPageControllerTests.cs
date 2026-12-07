@@ -13,8 +13,8 @@ public class ColorsPageSettingsPageControllerTests
     public ColorsPageSettingsPageControllerTests()
     {
         MockColorsSettingsPage page = new();
-        var themeRepository = Substitute.For<IThemeRepository>();
-        var themePathProvider = Substitute.For<IThemePathProvider>();
+        IThemeRepository themeRepository = Substitute.For<IThemeRepository>();
+        IThemePathProvider themePathProvider = Substitute.For<IThemePathProvider>();
         themeRepository
             .GetTheme(Arg.Any<ThemeId>(), Arg.Any<IReadOnlyList<string>>())
             .Returns(callInfo => new Theme(new Dictionary<AppColor, Color>(), new Dictionary<KnownColor, Color>(),
@@ -173,7 +173,7 @@ public class ColorsPageSettingsPageControllerTests
         _context.Page.SelectedThemeId.Should().Be(ThemeId.WindowsAppColorModeId);
 
         // The ThemeId is set from current Windows settings
-        var id = Application.SystemColorMode == SystemColorMode.Dark
+        ThemeId id = Application.SystemColorMode == SystemColorMode.Dark
             ? ThemeId.DefaultDark
             : ThemeId.DefaultLight;
         ThemeModule.Settings.Theme.Id.Should().Be(id);
@@ -181,43 +181,43 @@ public class ColorsPageSettingsPageControllerTests
 
     public static IEnumerable<object[]> CasesThemeSettings()
     {
-        yield return new object[]
-        {
+        yield return
+        [
             ThemeId.DefaultLight, ThemeVariations.None, true // useSystemVisualStyle
-        };
+        ];
 
-        yield return new object[]
-        {
+        yield return
+        [
             ThemeId.DefaultDark, new[] { ThemeVariations.Colorblind }, false // useSystemVisualStyle
-        };
+        ];
 
-        yield return new object[]
-        {
+        yield return
+        [
             ThemeId.WindowsAppColorModeId, new[] { ThemeVariations.Colorblind },
             null! // useSystemVisualStyle, depends on Application.SystemColorMode
-        };
+        ];
 
-        yield return new object[]
-        {
+        yield return
+        [
             new ThemeId("non_default", true), new[] { ThemeVariations.Colorblind },
             null! // useSystemVisualStyle, unknown
-        };
+        ];
     }
 
     private class MockColorsSettingsPage : IColorsSettingsPage
     {
-        ThemeId IColorsSettingsPage.SelectedThemeId { get; set; }
-        string[] IColorsSettingsPage.SelectedThemeVariations { get; set; } = null!;
-        bool IColorsSettingsPage.UseSystemVisualStyle { get; set; }
-        bool IColorsSettingsPage.LabelRestartIsNeededVisible { get; set; }
-        bool IColorsSettingsPage.IsChoosingVisualStyleEnabled { get; set; }
+        public ThemeId SelectedThemeId { get; set; }
+        public string[] SelectedThemeVariations { get; set; } = null!;
+        public bool UseSystemVisualStyle { get; set; }
+        public bool LabelRestartIsNeededVisible { get; set; }
+        public bool IsChoosingVisualStyleEnabled { get; set; }
 
-        void IColorsSettingsPage.ShowThemeLoadingErrorMessage(ThemeId themeId, string[] variations, Exception ex)
+        public void ShowThemeLoadingErrorMessage(ThemeId themeId, string[] variations, Exception ex)
         {
             throw new NotImplementedException();
         }
 
-        void IColorsSettingsPage.PopulateThemeMenu(IEnumerable<ThemeId> themeIds)
+        public void PopulateThemeMenu(IEnumerable<ThemeId> themeIds)
         {
         }
     }

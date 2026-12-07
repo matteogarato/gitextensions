@@ -37,7 +37,7 @@ public sealed class HotkeySettingsWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         StackPanel rows = new() { Spacing = 8 };
-        foreach (var hotkey in _hotkeys)
+        foreach (HotkeyCommand hotkey in _hotkeys)
         {
             rows.Children.Add(CreateHotkeyRow(hotkey));
         }
@@ -93,12 +93,12 @@ public sealed class HotkeySettingsWindow : Window
         TextBox keyField = new() { Text = GetDisplayString(hotkey.KeyData), IsReadOnly = true, MinWidth = 180 };
         keyField.KeyDown += (_, e) =>
         {
-            if (e.Key == Key.Tab && e.KeyModifiers == KeyModifiers.None)
+            if (e is { Key: Key.Tab, KeyModifiers: KeyModifiers.None })
             {
                 return;
             }
 
-            if (!AvaloniaHotkeyKeyConverter.TryCreateKeyData(e.Key, e.KeyModifiers, out var keyData))
+            if (!AvaloniaHotkeyKeyConverter.TryCreateKeyData(e.Key, e.KeyModifiers, out Keys keyData))
             {
                 _error.Text = ResourceManager.TranslatedStrings.UnsupportedShortcutKey;
                 return;
@@ -138,7 +138,7 @@ public sealed class HotkeySettingsWindow : Window
 
     private void SaveHotkeys()
     {
-        var assignedKeys = _hotkeys
+        Keys[] assignedKeys = _hotkeys
             .Where(hotkey => hotkey.KeyData != Keys.None)
             .Select(hotkey => hotkey.KeyData)
             .ToArray();
@@ -148,7 +148,7 @@ public sealed class HotkeySettingsWindow : Window
             return;
         }
 
-        _settingsManager.SaveBrowseHotkeys(_hotkeys);
+        AvaloniaHotkeySettingsManager.SaveBrowseHotkeys(_hotkeys);
         Close(true);
     }
 }

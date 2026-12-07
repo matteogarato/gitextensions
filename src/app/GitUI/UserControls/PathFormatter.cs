@@ -2,7 +2,6 @@
 using System.Text;
 using GitCommands;
 using GitCommands.Settings;
-using GitExtUtils;
 
 namespace GitUI.UserControls;
 
@@ -22,7 +21,7 @@ internal sealed class PathFormatter(Graphics graphics, Font font)
         string? oldName)
     {
         string? prefix = null;
-        var text = string.IsNullOrEmpty(name) ? "" : "...";
+        string? text = string.IsNullOrEmpty(name) ? "" : "...";
         string? suffix = null;
 
         switch (AppSettings.TruncatePathMethod)
@@ -37,12 +36,12 @@ internal sealed class PathFormatter(Graphics graphics, Font font)
                 return (prefix, text, suffix);
 
             default:
-                var maxStep = name.Length + (oldName?.Length ?? 0);
+                int maxStep = name.Length + (oldName?.Length ?? 0);
                 BinarySearch.Find(0, maxStep + 1, step =>
                 {
-                    (var tmpPrefix, var tmpText, var tmpSuffix) = FormatString(name, oldName, step);
-                    var measuredWidth = MeasureString(tmpPrefix, tmpText, tmpSuffix).Width;
-                    var isShortEnough = measuredWidth <= maxWidth;
+                    (string? tmpPrefix, string? tmpText, string? tmpSuffix) = FormatString(name, oldName, step);
+                    int measuredWidth = MeasureString(tmpPrefix, tmpText, tmpSuffix).Width;
+                    bool isShortEnough = measuredWidth <= maxWidth;
 
                     if (isShortEnough)
                     {
@@ -61,21 +60,21 @@ internal sealed class PathFormatter(Graphics graphics, Font font)
     public static (string text, string? suffix) FormatTextForFileNameOnly(string name, string? oldName)
     {
         name = name.TrimEnd(PathUtil.PosixDirectorySeparatorChar);
-        var fileName = Path.GetFileName(name);
-        var oldFileName = Path.GetFileName(oldName);
-        var suffix = fileName == oldFileName ? null : FormatOldName(oldFileName!);
+        string fileName = Path.GetFileName(name);
+        string? oldFileName = Path.GetFileName(oldName);
+        string? suffix = fileName == oldFileName ? null : FormatOldName(oldFileName!);
         return (fileName, suffix);
     }
 
     public Size MeasureString(string? prefix, string? text, string? suffix)
     {
-        var str = prefix.Combine(string.Empty, text).Combine(string.Empty, suffix);
+        string? str = prefix.Combine(string.Empty, text).Combine(string.Empty, suffix);
         return MeasureString(str, true);
     }
 
     public Size MeasureString(string? str, bool withPadding = false)
     {
-        var formatFlags = _filePathStringFormat;
+        TextFormatFlags formatFlags = _filePathStringFormat;
         if (!withPadding)
         {
             formatFlags |= TextFormatFlags.NoPadding;
@@ -99,15 +98,15 @@ internal sealed class PathFormatter(Graphics graphics, Font font)
         if (oldName is not null)
         {
             // Suffix (oldName) is truncated first so that 'name' text always takes precedence.
-            var oldNameTruncatedChars = Math.Min(step, oldName.Length);
-            var nameTruncatedChars = step - oldNameTruncatedChars;
+            int oldNameTruncatedChars = Math.Min(step, oldName.Length);
+            int nameTruncatedChars = step - oldNameTruncatedChars;
 
-            (var path, var filename) = SplitPathName(TruncatePath(name, name.Length - nameTruncatedChars));
-            var suffix = FormatOldName(TruncatePath(oldName, oldName.Length - oldNameTruncatedChars));
+            (string? path, string? filename) = SplitPathName(TruncatePath(name, name.Length - nameTruncatedChars));
+            string? suffix = FormatOldName(TruncatePath(oldName, oldName.Length - oldNameTruncatedChars));
             return (path, filename, suffix);
         }
 
-        (var prefix, var text) = SplitPathName(TruncatePath(name, name.Length - step));
+        (string? prefix, string? text) = SplitPathName(TruncatePath(name, name.Length - step));
         return (prefix, text, null);
 
         static string TruncatePath(string path, int length)
@@ -125,21 +124,21 @@ internal sealed class PathFormatter(Graphics graphics, Font font)
             }
 
             // The win32 method PathCompactPathEx is only supported on Windows
-            var truncatePathMethod = AppSettings.TruncatePathMethod;
+            TruncatePathMethod truncatePathMethod = AppSettings.TruncatePathMethod;
 
-            if (truncatePathMethod == TruncatePathMethod.Compact && OperatingSystem.IsWindows())
+            switch (truncatePathMethod)
             {
-                StringBuilder result = new(length);
-                NativeMethods.PathCompactPathEx(result, path, length, 0);
-                return result.ToString();
+                case TruncatePathMethod.Compact when OperatingSystem.IsWindows():
+                    {
+                        StringBuilder result = new(length);
+                        NativeMethods.PathCompactPathEx(result, path, length, 0);
+                        return result.ToString();
+                    }
+                case TruncatePathMethod.TrimStart:
+                    return "..." + path[^length..];
+                default:
+                    return path;
             }
-
-            if (truncatePathMethod == TruncatePathMethod.TrimStart)
-            {
-                return "..." + path[^length..];
-            }
-
-            return path;
         }
     }
 
@@ -155,12 +154,12 @@ internal sealed class PathFormatter(Graphics graphics, Font font)
             return (null, null);
         }
 
-        var slashIndex = name.TrimEnd(PathUtil.PosixDirectorySeparatorChar)
+        int slashIndex = name.TrimEnd(PathUtil.PosixDirectorySeparatorChar)
             .LastIndexOf(PathUtil.PosixDirectorySeparatorChar);
         if (slashIndex >= 0 && slashIndex < name.Length)
         {
-            var path = name[..(slashIndex + 1)];
-            var fileName = name[(slashIndex + 1)..];
+            string path = name[..(slashIndex + 1)];
+            string fileName = name[(slashIndex + 1)..];
             return (path, fileName);
         }
 

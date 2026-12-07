@@ -3,7 +3,6 @@ using GitCommands.Git;
 using GitCommands.Git.Tag;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitUI.HelperDialogs;
 using ResourceManager;
@@ -77,7 +76,7 @@ public sealed partial class FormVerify : GitModuleForm
         { "txt", ["csv", "css", "md", "yml"] }
     };
 
-    private readonly SortableLostObjectsList _filteredLostObjects = new();
+    private readonly SortableLostObjectsList _filteredLostObjects = [];
     private readonly IGitTagController _gitTagController;
 
     private readonly TranslationString _lostObjectUnreadable =
@@ -146,7 +145,7 @@ public sealed partial class FormVerify : GitModuleForm
     {
         using (WaitCursorScope.Enter())
         {
-            var cmdOutput = FormProcess.ReadDialog(this, UiCommands, $"fsck-objects{GetOptions()}",
+            string cmdOutput = FormProcess.ReadDialog(this, UiCommands, $"fsck-objects{GetOptions()}",
                 Module.WorkingDir, null, true);
             if (FormProcess.IsOperationAborted(cmdOutput))
             {
@@ -165,19 +164,19 @@ public sealed partial class FormVerify : GitModuleForm
 
             LostObject[] commits = [.. _lostObjects.Where(o => o.ObjectType == LostObjectType.Commit)];
             List<string> metadata = new(commits.Length);
-            var batchSize =
+            int batchSize =
                 30_000 / (ObjectId.Sha1CharCount +
                           1); // Based on process max command line length and hash length (with a margin)
 
-            for (var currentBatch = 0; currentBatch * batchSize < commits.Length; ++currentBatch)
+            for (int currentBatch = 0; currentBatch * batchSize < commits.Length; ++currentBatch)
             {
                 LostObject[] nextBatch = [.. commits.Skip(currentBatch * batchSize).Take(batchSize)];
-                var metadataBatch =
+                string[] metadataBatch =
                     LostObject.GetCommitsMetadata(Module, nextBatch.Select(c => c.ObjectId.ToString()));
                 metadata.AddRange(metadataBatch);
             }
 
-            for (var i = 0; i < commits.Length; i++)
+            for (int i = 0; i < commits.Length; i++)
             {
                 commits[i].FillCommitData(Module, metadata[i]);
             }
@@ -193,9 +192,9 @@ public sealed partial class FormVerify : GitModuleForm
             ThreadHelper.FileAndForget(async () =>
             {
                 _typeDetected = true;
-                foreach (var item in _lostObjects.Where(o => o.ObjectType == LostObjectType.Blob))
+                foreach (LostObject item in _lostObjects.Where(o => o.ObjectType == LostObjectType.Blob))
                 {
-                    var content = GetLostObjectContent(item);
+                    string content = GetLostObjectContent(item);
                     item.RawType += $" ({_seemingly.Text}: {GuessFileTypeWithContent(content)})";
                 }
 
@@ -219,8 +218,7 @@ public sealed partial class FormVerify : GitModuleForm
     // TODO: add textbox for simple fulltext search/filtering (useful for large repos)
     private bool IsMatchToFilter(LostObject lostObject)
     {
-        return (ShowCommitsAndTags.Checked && (lostObject.ObjectType == LostObjectType.Commit ||
-                                               lostObject.ObjectType == LostObjectType.Tag))
+        return (ShowCommitsAndTags.Checked && lostObject.ObjectType is LostObjectType.Commit or LostObjectType.Tag)
                || (ShowOtherObjects.Checked && lostObject.ObjectType != LostObjectType.Commit &&
                    lostObject.ObjectType != LostObjectType.Tag);
     }
@@ -240,7 +238,7 @@ public sealed partial class FormVerify : GitModuleForm
 
     private string GetOptions()
     {
-        var options = string.Empty;
+        string options = string.Empty;
 
         if (Unreachable.Checked)
         {
@@ -262,13 +260,13 @@ public sealed partial class FormVerify : GitModuleForm
 
     private void ViewCurrentItem()
     {
-        var currentItem = CurrentItem;
+        LostObject? currentItem = CurrentItem;
         if (currentItem is null)
         {
             return;
         }
 
-        var obj = GetLostObjectContent(currentItem);
+        string obj = GetLostObjectContent(currentItem);
 
         if (!string.IsNullOrEmpty(obj))
         {
@@ -296,11 +294,11 @@ public sealed partial class FormVerify : GitModuleForm
             return 0;
         }
 
-        var currentTag = 0;
-        foreach (var lostObject in selectedLostObjects)
+        int currentTag = 0;
+        foreach (LostObject lostObject in selectedLostObjects)
         {
             currentTag++;
-            var tagName = lostObject.ObjectType == LostObjectType.Tag ? lostObject.TagName! : currentTag.ToString();
+            string tagName = lostObject.ObjectType == LostObjectType.Tag ? lostObject.TagName! : currentTag.ToString();
             GitCreateTagArgs createTagArgs = new($"{_restoredObjectsTagPrefix}{tagName}", lostObject.ObjectId);
             _gitTagController.CreateTag(createTagArgs, this);
         }
@@ -310,7 +308,7 @@ public sealed partial class FormVerify : GitModuleForm
 
     private void DeleteLostFoundTags()
     {
-        foreach (var head in Module.GetRefs(RefsFilter.Tags))
+        foreach (IGitRef head in Module.GetRefs(RefsFilter.Tags))
         {
             if (head.Name.StartsWith(_restoredObjectsTagPrefix))
             {
@@ -345,10 +343,10 @@ public sealed partial class FormVerify : GitModuleForm
     {
         if (Warnings?.SelectedRows.Count is > 0 && Warnings.SelectedRows[0].DataBoundItem is not null)
         {
-            var lostObject = (LostObject)Warnings.SelectedRows[0].DataBoundItem!;
-            var isCommit = lostObject.ObjectType == LostObjectType.Commit;
-            var isBlob = lostObject.ObjectType == LostObjectType.Blob;
-            var contextMenu = Warnings.SelectedRows[0].ContextMenuStrip!;
+            LostObject lostObject = (LostObject)Warnings.SelectedRows[0].DataBoundItem!;
+            bool isCommit = lostObject.ObjectType == LostObjectType.Commit;
+            bool isBlob = lostObject.ObjectType == LostObjectType.Blob;
+            ContextMenuStrip contextMenu = Warnings.SelectedRows[0].ContextMenuStrip!;
             contextMenu.Items[1].Enabled = isCommit;
             contextMenu.Items[2].Enabled = isCommit;
             contextMenu.Items[4].Enabled = isCommit;
@@ -370,7 +368,7 @@ public sealed partial class FormVerify : GitModuleForm
     {
         if (Warnings?.SelectedRows.Count is > 0 && Warnings.SelectedRows[0].DataBoundItem is not null)
         {
-            var lostObject = (LostObject)Warnings.SelectedRows[0].DataBoundItem!;
+            LostObject lostObject = (LostObject)Warnings.SelectedRows[0].DataBoundItem!;
             ClipboardUtil.TrySetText(lostObject.ObjectId.ToString());
         }
     }
@@ -379,8 +377,8 @@ public sealed partial class FormVerify : GitModuleForm
     {
         if (Warnings?.SelectedRows.Count is > 0 && Warnings.SelectedRows[0].DataBoundItem is not null)
         {
-            var lostObject = (LostObject)Warnings.SelectedRows[0].DataBoundItem!;
-            var parent = lostObject.Parent;
+            LostObject lostObject = (LostObject)Warnings.SelectedRows[0].DataBoundItem!;
+            ObjectId parent = lostObject.Parent;
 
             if (!parent.IsZero)
             {
@@ -396,14 +394,14 @@ public sealed partial class FormVerify : GitModuleForm
             return;
         }
 
-        var lostObject = (LostObject)Warnings.SelectedRows[0].DataBoundItem!;
+        LostObject lostObject = (LostObject)Warnings.SelectedRows[0].DataBoundItem!;
 
         if (lostObject.ObjectType == LostObjectType.Blob)
         {
-            var filename = _defaultFilename ?? lostObject.ObjectId + "_LOST_FOUND.txt";
-            var extension = Path.GetExtension(filename).TrimStart('.');
-            var filter = $"{extension} Files (*.{extension})|*.{extension}";
-            if (_fileTypesEquivalences.TryGetValue(extension, out var types))
+            string filename = _defaultFilename ?? lostObject.ObjectId + "_LOST_FOUND.txt";
+            string extension = Path.GetExtension(filename).TrimStart('.');
+            string filter = $"{extension} Files (*.{extension})|*.{extension}";
+            if (_fileTypesEquivalences.TryGetValue(extension, out string[]? types))
             {
                 filter += "|" + string.Join("|", types.Select(t => $"{t} Files (*.{t})|*.{t}"));
             }
@@ -441,7 +439,7 @@ public sealed partial class FormVerify : GitModuleForm
 
     private void SaveObjectsClick(object sender, EventArgs e)
     {
-        var options = GetOptions();
+        string options = GetOptions();
         FormProcess.ShowDialog(this, UiCommands, $"fsck-objects --lost-found{options}", Module.WorkingDir, null, true);
         UpdateLostObjects();
     }
@@ -469,7 +467,7 @@ public sealed partial class FormVerify : GitModuleForm
     private void mnuLostObjectsCreateTag_Click(object sender, EventArgs e)
     {
         using FormCreateTag frm = new(UiCommands, GetCurrentGitRevision());
-        var dialogResult = frm.ShowDialog(this);
+        DialogResult dialogResult = frm.ShowDialog(this);
         if (dialogResult == DialogResult.OK)
         {
             UpdateLostObjects();
@@ -479,7 +477,7 @@ public sealed partial class FormVerify : GitModuleForm
     private void mnuLostObjectsCreateBranch_Click(object sender, EventArgs e)
     {
         using FormCreateBranch frm = new(UiCommands, GetCurrentGitRevision());
-        var dialogResult = frm.ShowDialog(this);
+        DialogResult dialogResult = frm.ShowDialog(this);
         if (dialogResult == DialogResult.OK)
         {
             UpdateLostObjects();
@@ -495,7 +493,7 @@ public sealed partial class FormVerify : GitModuleForm
     private void btnRestoreSelectedObjects_Click(object sender, EventArgs e)
     {
         DeleteLostFoundTags();
-        var restoredObjectsCount = CreateLostFoundTags();
+        int restoredObjectsCount = CreateLostFoundTags();
 
         if (restoredObjectsCount == 0)
         {
@@ -591,29 +589,30 @@ public sealed partial class FormVerify : GitModuleForm
 
         _previewedItem = CurrentItem;
 
-        var content = GetLostObjectContent(_previewedItem);
-        if (_previewedItem.ObjectType == LostObjectType.Commit || _previewedItem.ObjectType == LostObjectType.Tag)
+        string content = GetLostObjectContent(_previewedItem);
+        switch (_previewedItem.ObjectType)
         {
-            _defaultFilename = "commit.patch";
-            fileViewer.InvokeAndForget(() => fileViewer.ViewFixedPatchAsync(_defaultFilename, content));
-        }
-        else if (_previewedItem.ObjectType == LostObjectType.Blob)
-        {
-            _defaultFilename = GuessFileNameWithContent(content, _previewedItem.ObjectId.ToString());
-            fileViewer.InvokeAndForget(() =>
-                fileViewer.ViewTextAsync(_defaultFilename, content, openWithDifftool: null));
-        }
-        else
-        {
-            _defaultFilename = "file.txt";
-            fileViewer.InvokeAndForget(() =>
-                fileViewer.ViewTextAsync(_defaultFilename, content, openWithDifftool: null));
+            case LostObjectType.Commit:
+            case LostObjectType.Tag:
+                _defaultFilename = "commit.patch";
+                fileViewer.InvokeAndForget(() => fileViewer.ViewFixedPatchAsync(_defaultFilename, content));
+                break;
+            case LostObjectType.Blob:
+                _defaultFilename = GuessFileNameWithContent(content, _previewedItem.ObjectId.ToString());
+                fileViewer.InvokeAndForget(() =>
+                    fileViewer.ViewTextAsync(_defaultFilename, content, openWithDifftool: null));
+                break;
+            default:
+                _defaultFilename = "file.txt";
+                fileViewer.InvokeAndForget(() =>
+                    fileViewer.ViewTextAsync(_defaultFilename, content, openWithDifftool: null));
+                break;
         }
     }
 
     private static string GuessFileTypeWithContent(string content)
     {
-        foreach (var pair in _languagesStartOfFile)
+        foreach (KeyValuePair<string, string> pair in _languagesStartOfFile)
         {
             if (content.StartsWith(pair.Key, StringComparison.OrdinalIgnoreCase))
             {

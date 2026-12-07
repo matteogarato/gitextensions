@@ -23,13 +23,13 @@ public static partial class SubmoduleResources
         sb.AppendLine();
 
         // Submodule directory must exist to run commands, unknown otherwise
-        var module = superproject.GetSubmodule(name);
+        IGitModule module = superproject.GetSubmodule(name);
         if (module.IsValidGitWorkingDir()
             && new CommitDataManager(() => module).GetCommitData(hash) is { } data)
         {
             // Get body without Notes, to cache the command
-            var header = _plainCommitDataHeaderRenderer.RenderPlain(data);
-            var body = data.Body.Trim();
+            string header = _plainCommitDataHeaderRenderer.RenderPlain(data);
+            string body = data.Body.Trim();
             sb.AppendLine(header);
             sb.AppendLine();
             sb.Append(body);
@@ -52,7 +52,7 @@ public static partial class SubmoduleResources
         ArgumentNullException.ThrowIfNull(module);
         ArgumentNullException.ThrowIfNull(status);
 
-        var gitModule = moduleIsParent ? module.GetSubmodule(status.Name) : module;
+        IGitModule gitModule = moduleIsParent ? module.GetSubmodule(status.Name) : module;
         StringBuilder sb = new();
         sb.AppendLine($"Submodule {status.Name}");
 
@@ -69,9 +69,9 @@ public static partial class SubmoduleResources
                     "\t\t\t" + LocalizationHelpers.GetRelativeDateString(DateTime.UtcNow,
                         status.OldCommitData.CommitDate.UtcDateTime) + " (" +
                     LocalizationHelpers.GetFullDateString(status.OldCommitData.CommitDate) + ")");
-                var lines = status.OldCommitData.Body.Trim(Delimiters.LineFeedAndCarriageReturn)
+                string[] lines = status.OldCommitData.Body.Trim(Delimiters.LineFeedAndCarriageReturn)
                     .Split(Delimiters.LineFeedAndCarriageReturn, StringSplitOptions.None);
-                foreach (var line in lines)
+                foreach (string line in lines)
                 {
                     sb.AppendLine("\t\t" + line);
                 }
@@ -81,7 +81,7 @@ public static partial class SubmoduleResources
         if (!status.Commit.IsZero)
         {
             sb.AppendLine();
-            var dirty = !status.IsDirty ? "" : " (dirty)";
+            string dirty = !status.IsDirty ? "" : " (dirty)";
 
             // Note: add spaces to get "To" aligned the same as From
             sb.Append(status.OldCommit != status.Commit ? "To:  \t" : "Commit:\t");
@@ -93,9 +93,9 @@ public static partial class SubmoduleResources
                     "\t\t\t" + LocalizationHelpers.GetRelativeDateString(DateTime.UtcNow,
                         status.CommitData.CommitDate.UtcDateTime) + " (" +
                     LocalizationHelpers.GetFullDateString(status.CommitData.CommitDate) + ")");
-                var lines = status.CommitData.Body.Trim(Delimiters.LineFeedAndCarriageReturn)
+                string[] lines = status.CommitData.Body.Trim(Delimiters.LineFeedAndCarriageReturn)
                     .Split(Delimiters.LineFeedAndCarriageReturn, StringSplitOptions.None);
-                foreach (var line in lines)
+                foreach (string line in lines)
                 {
                     sb.AppendLine("\t\t" + line);
                 }
@@ -151,14 +151,14 @@ public static partial class SubmoduleResources
             const int maxLimitedLines = 5;
             if (status.IsDirty)
             {
-                var statusText = gitModule.GetStatusText(false);
+                string statusText = gitModule.GetStatusText(false);
                 if (!string.IsNullOrEmpty(statusText))
                 {
                     sb.AppendLine();
                     sb.AppendLine("Status:");
                     if (limitOutput)
                     {
-                        var txt = statusText.Replace("\r\n", "\n")
+                        string[] txt = statusText.Replace("\r\n", "\n")
                             .Split(Delimiters.LineFeed, StringSplitOptions.RemoveEmptyEntries);
                         if (txt.Length > maxLimitedLines)
                         {
@@ -172,18 +172,18 @@ public static partial class SubmoduleResources
                 }
             }
 
-            var exec = gitModule.GetDiffFiles(status.OldCommit.ToString(), status.Commit.ToString(), false,
+            ExecutionResult exec = gitModule.GetDiffFiles(status.OldCommit.ToString(), status.Commit.ToString(), false,
                 false, default);
             if (exec.ExitedSuccessfully)
             {
-                var diffs = exec.StandardOutput;
+                string diffs = exec.StandardOutput;
                 if (!string.IsNullOrEmpty(diffs))
                 {
                     sb.AppendLine();
                     sb.AppendLine("Differences:");
                     if (limitOutput)
                     {
-                        var txt = diffs.Replace("\r\n", "\n")
+                        string[] txt = diffs.Replace("\r\n", "\n")
                             .Split(Delimiters.LineFeed, StringSplitOptions.RemoveEmptyEntries);
                         if (txt.Length > maxLimitedLines)
                         {
@@ -202,7 +202,7 @@ public static partial class SubmoduleResources
         static string AddedAndRemovedStringLong(GitSubmoduleStatus status)
         {
             if (status.RemovedCommits is null || status.AddedCommits is null ||
-                (status.RemovedCommits == 0 && status.AddedCommits == 0))
+                status is { RemovedCommits: 0, AddedCommits: 0 })
             {
                 return "";
             }

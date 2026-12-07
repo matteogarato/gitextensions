@@ -21,12 +21,12 @@ public class FormRemotesTests : IDisposable
 
         _referenceRepository = new ReferenceRepository();
 
-        var serviceContainer = GlobalServiceContainer.CreateDefaultMockServiceContainer();
+        ServiceContainer serviceContainer = GlobalServiceContainer.CreateDefaultMockServiceContainer();
 
         _commands = new GitUiCommands(serviceContainer, _referenceRepository.Module);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         DisposeTest();
     }
@@ -42,7 +42,7 @@ public class FormRemotesTests : IDisposable
     {
         RunFormTest(form =>
         {
-            var accessor = form.GetTestAccessor();
+            FormRemotes.TestAccessor accessor = form.GetTestAccessor();
             accessor.TabControl.SelectedTab.Should().NotBeNull();
             accessor.TabControl.SelectedIndex.Should().Be(0);
         });
@@ -55,7 +55,7 @@ public class FormRemotesTests : IDisposable
         RunFormTest(
             form =>
             {
-                var accessor = form.GetTestAccessor();
+                FormRemotes.TestAccessor accessor = form.GetTestAccessor();
                 accessor.TabControl.SelectedIndex.Should().Be(0);
             },
             preselectLocal: "master");
@@ -66,7 +66,7 @@ public class FormRemotesTests : IDisposable
     {
         RunFormTest(form =>
         {
-            var accessor = form.GetTestAccessor();
+            FormRemotes.TestAccessor accessor = form.GetTestAccessor();
 
             accessor.RemoteName.Text = "origin";
             accessor.Save.Enabled.Should().BeTrue();
@@ -81,7 +81,7 @@ public class FormRemotesTests : IDisposable
     {
         RunFormTest(form =>
         {
-            var accessor = form.GetTestAccessor();
+            FormRemotes.TestAccessor accessor = form.GetTestAccessor();
             accessor.Delete.Enabled.Should().BeFalse();
             accessor.ToggleState.Enabled.Should().BeFalse();
         });
@@ -92,7 +92,7 @@ public class FormRemotesTests : IDisposable
     {
         RunFormTest(form =>
         {
-            var accessor = form.GetTestAccessor();
+            FormRemotes.TestAccessor accessor = form.GetTestAccessor();
             accessor.RemoteName.Text.Should().BeEmpty();
         });
     }
@@ -102,13 +102,13 @@ public class FormRemotesTests : IDisposable
     {
         AppSettings.AlwaysShowAdvOpt = true;
 
-        var branchNameNormaliser = _commands.GetRequiredService<IGitBranchNameNormaliser>();
+        IGitBranchNameNormaliser branchNameNormaliser = _commands.GetRequiredService<IGitBranchNameNormaliser>();
         branchNameNormaliser.Normalise("invalid branch prefix/", Arg.Any<GitBranchNameOptions>())
             .Returns("invalid-branch-prefix/");
 
         RunFormTest(form =>
         {
-            var accessor = form.GetTestAccessor();
+            FormRemotes.TestAccessor accessor = form.GetTestAccessor();
 
             accessor.RemotePrefix.Focus();
             accessor.RemotePrefix.Text = "invalid branch prefix/";

@@ -40,7 +40,7 @@ public sealed class GitSubmoduleStatus
                 return _cachedStatus.Value;
             }
 
-            _cachedStatus = GetSubmoduleStatus is null ? SubmoduleStatus.Unknown : GetSubmoduleStatus(this);
+            _cachedStatus = GetSubmoduleStatus?.Invoke(this) ?? SubmoduleStatus.Unknown;
             return _cachedStatus.Value;
         }
     }

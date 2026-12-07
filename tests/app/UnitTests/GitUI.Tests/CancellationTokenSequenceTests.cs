@@ -10,11 +10,11 @@ public sealed class CancellationTokenSequenceTests
     {
         CancellationTokenSequence sequence = new();
 
-        var token1 = sequence.Next();
+        CancellationToken token1 = sequence.Next();
 
         token1.IsCancellationRequested.Should().BeFalse();
 
-        var token2 = sequence.Next();
+        CancellationToken token2 = sequence.Next();
 
         token1.IsCancellationRequested.Should().BeTrue();
         token2.IsCancellationRequested.Should().BeFalse();
@@ -35,7 +35,7 @@ public sealed class CancellationTokenSequenceTests
     {
         CancellationTokenSequence sequence = new();
 
-        var token = sequence.Next();
+        CancellationToken token = sequence.Next();
 
         token.IsCancellationRequested.Should().BeFalse();
 
@@ -49,7 +49,7 @@ public sealed class CancellationTokenSequenceTests
     {
         CancellationTokenSequence sequence = new();
 
-        var token = sequence.Next();
+        CancellationToken token = sequence.Next();
 
         token.IsCancellationRequested.Should().BeFalse();
 
@@ -72,7 +72,7 @@ public sealed class CancellationTokenSequenceTests
     {
         CancellationTokenSequence sequence = new();
 
-        var token = sequence.Next();
+        CancellationToken token = sequence.Next();
 
         token.IsCancellationRequested.Should().BeFalse();
 
@@ -107,15 +107,15 @@ public sealed class CancellationTokenSequenceTests
     {
         const int loopCount = 1000;
 
-        var logicalProcessorCount = Environment.ProcessorCount;
+        int logicalProcessorCount = Environment.ProcessorCount;
 
         // Cap threads to avoid O(n²) CAS contention in Next() on high-core-count machines
-        var threadCount = Math.Min(8, Math.Max(2, logicalProcessorCount));
+        int threadCount = Math.Min(8, Math.Max(2, logicalProcessorCount));
 
         using CancellationTokenSequence sequence = new();
         using Barrier barrier = new(threadCount);
-        var completedCount = 0;
-        var winnerByIndex = new int[threadCount];
+        int completedCount = 0;
+        int[] winnerByIndex = new int[threadCount];
 
         List<Task> tasks =
         [
@@ -124,8 +124,8 @@ public sealed class CancellationTokenSequenceTests
                 .Select(i => Task.Run(() => ThreadMethod(i)))
         ];
 
-        var allTasks = Task.WhenAll(tasks);
-        var completed = await Task.WhenAny(allTasks,
+        Task allTasks = Task.WhenAll(tasks);
+        Task completed = await Task.WhenAny(allTasks,
             Task.Delay(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
 
         completed.Should().Be(allTasks, "Test should have completed within a reasonable amount of time");
@@ -144,11 +144,11 @@ public sealed class CancellationTokenSequenceTests
 
         void ThreadMethod(int i)
         {
-            for (var j = 0; j < loopCount; j++)
+            for (int j = 0; j < loopCount; j++)
             {
                 barrier.SignalAndWait();
 
-                var token = sequence.Next();
+                CancellationToken token = sequence.Next();
 
                 barrier.SignalAndWait();
 

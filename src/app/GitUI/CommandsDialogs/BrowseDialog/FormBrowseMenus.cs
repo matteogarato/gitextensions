@@ -10,7 +10,7 @@ namespace GitUI.CommandsDialogs.BrowseDialog;
 ///     This class is intended to have NO dependency to FormBrowse
 ///     (if needed this kind of code should be done in FormBrowseMenuCommands).
 /// </summary>
-internal class FormBrowseMenus : ITranslate, IDisposable
+internal sealed class FormBrowseMenus : ITranslate, IDisposable
 {
     // we have to remember which items we registered with the menucommands because other
     // location (RevisionGrid) can register items too!
@@ -49,18 +49,18 @@ internal class FormBrowseMenus : ITranslate, IDisposable
         GC.SuppressFinalize(this);
     }
 
-    public virtual void AddTranslationItems(ITranslation translation)
+    public void AddTranslationItems(ITranslation translation)
     {
         TranslationUtils.AddTranslationItemsFromList("FormBrowse", translation,
             GetAdditionalMainMenuItemsForTranslation());
     }
 
-    public virtual void TranslateItems(ITranslation translation)
+    public void TranslateItems(ITranslation translation)
     {
         TranslationUtils.TranslateItemsFromList("FormBrowse", translation, GetAdditionalMainMenuItemsForTranslation());
     }
 
-    protected virtual void Dispose(bool disposing)
+    private void Dispose(bool disposing)
     {
         if (disposing)
         {
@@ -134,7 +134,7 @@ internal class FormBrowseMenus : ITranslate, IDisposable
                 continue;
             }
 
-            var belongToAGroup = BelongToAGroup(toolbarItem, out var groupName);
+            bool belongToAGroup = BelongToAGroup(toolbarItem, out string groupName);
             string key;
             if (belongToAGroup)
             {
@@ -152,7 +152,7 @@ internal class FormBrowseMenus : ITranslate, IDisposable
                 key = toolbarItem.Name!;
             }
 
-            var visible = LoadVisibilitySetting(key, IsVisibleByDefault(key));
+            bool visible = LoadVisibilitySetting(key, IsVisibleByDefault(key));
 
             toolbarItem.Visible = visible;
 
@@ -165,7 +165,7 @@ internal class FormBrowseMenus : ITranslate, IDisposable
             {
                 toolbarItem.Visible = !toolbarItem.Visible;
 
-                if (!BelongToAGroup(toolbarItem, out var group))
+                if (!BelongToAGroup(toolbarItem, out string group))
                 {
                     SaveVisibilitySetting(toolbarItem.Name!, toolbarItem.Visible,
                         IsVisibleByDefault(toolbarItem.Name!));
@@ -225,7 +225,7 @@ internal class FormBrowseMenus : ITranslate, IDisposable
     private static void AdaptSeparatorsVisibility(ToolStrip senderToolStrip)
     {
         // First pass: toolbar items from left to right
-        var shouldHideNextSeparator = true;
+        bool shouldHideNextSeparator = true;
         foreach (ToolStripItem item in senderToolStrip.Items)
         {
             HandleCurrentItem(item);
@@ -233,9 +233,9 @@ internal class FormBrowseMenus : ITranslate, IDisposable
 
         // Second pass: toolbar items from right to left
         shouldHideNextSeparator = true;
-        for (var i = senderToolStrip.Items.Count - 1; i >= 0; i--)
+        for (int i = senderToolStrip.Items.Count - 1; i >= 0; i--)
         {
-            var item = senderToolStrip.Items[i];
+            ToolStripItem item = senderToolStrip.Items[i];
 
             if (item is ToolStripSeparator { Visible: false })
             {
@@ -373,7 +373,7 @@ internal class FormBrowseMenus : ITranslate, IDisposable
 
     private IEnumerable<(string name, object item)> GetAdditionalMainMenuItemsForTranslation()
     {
-        foreach (var menuItem in new[]
+        foreach (ToolStripMenuItem? menuItem in new[]
                  {
                      _navigateToolStripMenuItem, _viewToolStripMenuItem, _toolbarsMenuItem
                  })
@@ -389,9 +389,9 @@ internal class FormBrowseMenus : ITranslate, IDisposable
         toolStripMenuItemTarget.DropDownItems.Clear();
 
         List<ToolStripItem> toolStripItems = [];
-        foreach (var menuCommand in menuCommands)
+        foreach (MenuCommand menuCommand in menuCommands)
         {
-            var toolStripItem = MenuCommand.CreateToolStripItem(menuCommand);
+            ToolStripItem toolStripItem = MenuCommand.CreateToolStripItem(menuCommand);
             toolStripItems.Add(toolStripItem);
 
             if (toolStripItem is ToolStripMenuItem toolStripMenuItem)
@@ -426,9 +426,9 @@ internal class FormBrowseMenus : ITranslate, IDisposable
 
     public void OnMenuCommandsPropertyChanged()
     {
-        var menuCommands = GetNavigateAndViewMenuCommands();
+        IEnumerable<MenuCommand> menuCommands = GetNavigateAndViewMenuCommands();
 
-        foreach (var menuCommand in menuCommands)
+        foreach (MenuCommand menuCommand in menuCommands)
         {
             menuCommand.SetCheckForRegisteredMenuItems();
             menuCommand.UpdateMenuItemsShortcutKeyDisplayString();

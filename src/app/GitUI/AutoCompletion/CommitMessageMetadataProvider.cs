@@ -14,7 +14,7 @@ internal sealed class CommitMessageMetadataProvider : IAutoCompleteProvider
     private static readonly AutoCompleteWord[] _autoCompleteWords =
         Array.ConvertAll(_keywords, k => new AutoCompleteWord(k));
 
-    Task<IEnumerable<AutoCompleteWord>> IAutoCompleteProvider.GetAutoCompleteWordsAsync(
+    public Task<IEnumerable<AutoCompleteWord>> GetAutoCompleteWordsAsync(
         CancellationToken cancellationToken)
     {
         return Task.FromResult(_autoCompleteWords.AsEnumerable());

@@ -60,7 +60,7 @@ internal sealed class GraphCache
     internal void CopyFrom(GraphCache source)
     {
         Capacity = source.Capacity;
-        var sourceBitmap = source.GraphBitmap;
+        Bitmap? sourceBitmap = source.GraphBitmap;
         Allocate(sourceBitmap!.Width, sourceBitmap.Height);
         GraphBitmapGraphics!.CompositingMode = CompositingMode.SourceCopy;
         GraphBitmapGraphics.DrawImage(sourceBitmap, 0, 0);

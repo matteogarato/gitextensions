@@ -8,18 +8,18 @@ namespace GitExtensions.Plugins.GitHubActionsIntegration;
 [Export(typeof(IBuildServerAutoDetector))]
 internal sealed class GitHubActionsAutoDetector : IBuildServerAutoDetector
 {
-    string IBuildServerAutoDetector.BuildServerType
+    public string BuildServerType
     {
         get => GitHubActionsAdapter.PluginName;
     }
 
-    bool IBuildServerAutoDetector.TryDetect(IReadOnlyList<string> remoteUrls, SettingsSource? settingsSource)
+    public bool TryDetect(IReadOnlyList<string> remoteUrls, SettingsSource? settingsSource)
     {
         GitHubRemoteParser parser = new();
 
-        foreach (var remoteUrl in remoteUrls)
+        foreach (string remoteUrl in remoteUrls)
         {
-            if (parser.TryExtractGitHubDataFromRemoteUrl(remoteUrl, out var owner, out var repository))
+            if (parser.TryExtractGitHubDataFromRemoteUrl(remoteUrl, out string? owner, out string? repository))
             {
                 if (settingsSource is not null)
                 {

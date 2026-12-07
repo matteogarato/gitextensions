@@ -13,13 +13,13 @@ public interface IFindFilePredicateProvider
 
 public sealed class FindFilePredicateProvider : IFindFilePredicateProvider
 {
-    Func<string?, bool> IFindFilePredicateProvider.Get(string searchPattern, string workingDir)
+    public Func<string?, bool> Get(string searchPattern, string workingDir)
     {
         ArgumentNullException.ThrowIfNull(searchPattern);
         ArgumentNullException.ThrowIfNull(workingDir);
 
-        var pattern = searchPattern.ToPosixPath();
-        var dir = workingDir.ToPosixPath();
+        string pattern = searchPattern.ToPosixPath();
+        string dir = workingDir.ToPosixPath();
 
         if (pattern.StartsWith(dir, StringComparison.OrdinalIgnoreCase))
         {

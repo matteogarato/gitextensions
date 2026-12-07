@@ -60,8 +60,8 @@ public static partial class PatchProcessor
     {
         // TODO encoding for each file in patch should be obtained separately from .gitattributes
 
-        var lines = patchText.Split(Delimiters.LineFeed);
-        var i = 0;
+        string[] lines = patchText.Split(Delimiters.LineFeed);
+        int i = 0;
 
         // skip email header
         for (; i < lines.Length; i++)
@@ -74,7 +74,7 @@ public static partial class PatchProcessor
 
         for (; i < lines.Length; i++)
         {
-            var patch = CreatePatchFromString(lines, filesContentEncoding, ref i);
+            Patch? patch = CreatePatchFromString(lines, filesContentEncoding, ref i);
             if (patch is not null)
             {
                 yield return patch;
@@ -89,28 +89,28 @@ public static partial class PatchProcessor
             return null;
         }
 
-        var rawHeader = lines[lineIndex];
-        var contentMatch = StripWrappingEscapesSequenceRegex.Match(rawHeader);
-        var header = contentMatch.Groups["line"].Value;
+        string rawHeader = lines[lineIndex];
+        Match contentMatch = StripWrappingEscapesSequenceRegex.Match(rawHeader);
+        string header = contentMatch.Groups["line"].Value;
 #if DEBUG
         DebugHelpers.Assert(!CheckAnyEscapeSequenceRegex.IsMatch(header),
             "Git unexpectedly emits escape sequences in first header other than at start/end. line {i}:{rawHeader}");
 #endif
-        var headerMatch = PatchHeaderFileNameRegex.Match(header);
+        Match headerMatch = PatchHeaderFileNameRegex.Match(header);
         if (!headerMatch.Success)
         {
             return null;
         }
 
         header = GitModule.ReEncodeFileNameFromLossless(header);
-        var isCombinedDiff = headerMatch.Groups["type"].ValueSpan is not "git";
+        bool isCombinedDiff = headerMatch.Groups["type"].ValueSpan is not "git";
         if (!headerMatch.Success || (!isCombinedDiff && !headerMatch.Groups["filenameb"].Success))
         {
             throw new FormatException($"Invalid patch header: {header}");
         }
 
-        var fileNameA = headerMatch.Groups["filenamea"].Value.Trim();
-        var fileNameB = isCombinedDiff ? null : headerMatch.Groups["filenameb"].Value.Trim();
+        string fileNameA = headerMatch.Groups["filenamea"].Value.Trim();
+        string? fileNameB = isCombinedDiff ? null : headerMatch.Groups["filenameb"].Value.Trim();
 
         StringBuilder patchText = new();
 
@@ -120,20 +120,20 @@ public static partial class PatchProcessor
             patchText.Append('\n');
         }
 
-        var state = PatchProcessorState.InHeader;
-        var changeType = PatchChangeType.ChangeFile;
-        var fileType = PatchFileType.Text;
+        PatchProcessorState state = PatchProcessorState.InHeader;
+        PatchChangeType changeType = PatchChangeType.ChangeFile;
+        PatchFileType fileType = PatchFileType.Text;
         string? index = null;
 
-        var done = false;
-        var i = lineIndex + 1;
+        bool done = false;
+        int i = lineIndex + 1;
 
         // Process patch header
         for (; i < lines.Length; i++)
         {
-            var rawLine = lines[i];
-            var lineMatch = StripWrappingEscapesSequenceRegex.Match(rawLine);
-            var line = lineMatch.Groups["line"].Value;
+            string rawLine = lines[i];
+            Match lineMatch = StripWrappingEscapesSequenceRegex.Match(rawLine);
+            string line = lineMatch.Groups["line"].Value;
 #if DEBUG
             DebugHelpers.Assert(line.StartsWith("@@") || !CheckAnyEscapeSequenceRegex.IsMatch(line),
                 $"Git unexpectedly emits escape sequences in header other than at start/end. line {i}:{rawLine}");
@@ -215,7 +215,7 @@ public static partial class PatchProcessor
             {
                 // old file name
                 line = GitModule.UnescapeOctalCodePoints(line);
-                var regexMatch = FileNameRegex.Match(line);
+                Match regexMatch = FileNameRegex.Match(line);
 
                 if (regexMatch.Success)
                 {
@@ -238,7 +238,7 @@ public static partial class PatchProcessor
             {
                 // new file name
                 line = GitModule.UnescapeOctalCodePoints(line);
-                var regexMatch = FileNameRegex.Match(line);
+                Match regexMatch = FileNameRegex.Match(line);
 
                 if (regexMatch.Success)
                 {
@@ -260,13 +260,13 @@ public static partial class PatchProcessor
         // process patch body
         for (; !done && i < lines.Length; i++)
         {
-            var line = lines[i];
+            string line = lines[i];
             if (PatchHeaderRegex.IsMatch(line))
             {
                 break;
             }
 
-            var encoding = state == PatchProcessorState.InBody && StartOfContentsRegex.IsMatch(line)
+            Encoding encoding = state == PatchProcessorState.InBody && StartOfContentsRegex.IsMatch(line)
                 ? filesContentEncoding.Value // diff content
                 : GitModule.SystemEncoding; // warnings, messages ...
 

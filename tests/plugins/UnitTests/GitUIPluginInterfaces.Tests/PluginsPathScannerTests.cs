@@ -8,7 +8,7 @@ public class PluginsPathScannerTests
     [InlineData(@".\PathScanningData", "PluginInRootDir.dll", "PluginInOwnDir.dll")]
     public void PathScanning(string userPluginsPath, params string[] expectedFileNames)
     {
-        var pluginFiles =
+        IEnumerable<FileInfo> pluginFiles =
             PluginsPathScanner.GetFiles(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, userPluginsPath));
 
         pluginFiles.Should().HaveCount(expectedFileNames.Length);

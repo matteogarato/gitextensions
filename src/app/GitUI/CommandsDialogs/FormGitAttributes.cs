@@ -50,7 +50,7 @@ public partial class FormGitAttributes : GitModuleForm
     {
         try
         {
-            var path = _fullPathResolver.Resolve(".gitattributes");
+            string? path = _fullPathResolver.Resolve(".gitattributes");
             if (File.Exists(path))
             {
                 _NO_TRANSLATE_GitAttributesText.ViewFileAsync(path);
@@ -98,7 +98,7 @@ public partial class FormGitAttributes : GitModuleForm
 
     private void FormGitAttributesClosing(object sender, FormClosingEventArgs e)
     {
-        var needToClose = false;
+        bool needToClose = false;
 
         if (!IsFileUpToDate())
         {

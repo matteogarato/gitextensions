@@ -16,7 +16,7 @@ public class FileAssociatedIconProviderTests
         _fileSystem = Substitute.For<IFileSystem>();
         _fileSystem.File.Returns(_file);
         _iconProvider = new FileAssociatedIconProvider(_fileSystem);
-        _iconProvider.ResetCache();
+        FileAssociatedIconProvider.ResetCache();
     }
 
     [Theory]
@@ -42,7 +42,7 @@ public class FileAssociatedIconProviderTests
 
         _iconProvider.Get(folder, file).Should().BeNull();
 
-        var tempPath = Path.Combine(Path.GetTempPath(), file);
+        string tempPath = Path.Combine(Path.GetTempPath(), file);
         _file.Received(1).WriteAllText(tempPath, string.Empty);
     }
 
@@ -57,7 +57,7 @@ public class FileAssociatedIconProviderTests
 
         _iconProvider.Get(folder, file).Should().BeNull();
 
-        var tempPath = Path.Combine(Path.GetTempPath(), file);
+        string tempPath = Path.Combine(Path.GetTempPath(), file);
         _file.Received(1).WriteAllText(tempPath, string.Empty);
     }
 
@@ -65,18 +65,18 @@ public class FileAssociatedIconProviderTests
     public void Get_should_add_entry_for_extension_once()
     {
         _iconProvider = new FileAssociatedIconProvider(); // use real file system
-        _iconProvider.ResetCache();
+        FileAssociatedIconProvider.ResetCache();
 
-        var tempFile = Path.GetTempFileName();
-        var folder = Path.GetDirectoryName(tempFile);
-        var file = Path.GetFileName(tempFile);
+        string tempFile = Path.GetTempFileName();
+        string? folder = Path.GetDirectoryName(tempFile);
+        string file = Path.GetFileName(tempFile);
 
-        _iconProvider.CacheCount.Should().Be(0);
+        FileAssociatedIconProvider.CacheCount.Should().Be(0);
         _iconProvider.Get(folder!, file);
         _iconProvider.Get(folder!, file);
         _iconProvider.Get(folder!, file);
         _iconProvider.Get(folder!, file);
-        _iconProvider.CacheCount.Should().Be(1);
+        FileAssociatedIconProvider.CacheCount.Should().Be(1);
 
         try
         {

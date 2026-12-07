@@ -35,7 +35,7 @@ public partial class FormFormatPatch : GitModuleForm
 
     private void Browse_Click(object sender, EventArgs e)
     {
-        var userSelectedPath = OsShellUtil.PickFolder(this);
+        string? userSelectedPath = OsShellUtil.PickFolder(this);
 
         if (userSelectedPath is not null)
         {
@@ -46,7 +46,7 @@ public partial class FormFormatPatch : GitModuleForm
     private void FormFormatPath_Load(object sender, EventArgs e)
     {
         OutputPath.Text = AppSettings.LastFormatPatchDir;
-        var selectedHead = Module.GetSelectedBranch();
+        string selectedHead = Module.GetSelectedBranch();
         SelectedBranch.Text = _currentBranchText.Text + " " + selectedHead;
 
         OutputPath.TextChanged += OutputPath_TextChanged;
@@ -72,41 +72,45 @@ public partial class FormFormatPatch : GitModuleForm
 
         string rev1;
         string rev2;
-        var result = "";
+        string result = "";
 
-        var revisions = RevisionGrid.GetSelectedRevisions(SortDirection.Descending);
-        if (revisions.Count == 0)
+        IReadOnlyList<GitRevision> revisions = RevisionGrid.GetSelectedRevisions(SortDirection.Descending);
+        switch (revisions.Count)
         {
-            MessageBoxes.Show(this, _revisionsNeededText.Text, _revisionsNeededCaption.Text, MessageBoxButtons.OK,
-                MessageBoxIcon.Error);
-            return;
-        }
+            case 0:
+                MessageBoxes.Show(this, _revisionsNeededText.Text, _revisionsNeededCaption.Text, MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+                return;
+            case 1:
+                {
+                    IReadOnlyList<ObjectId>? parents = revisions[0].ParentIds;
+                    rev1 = parents?.Count > 0 ? parents[0].ToString() : "";
+                    rev2 = revisions[0].Guid;
+                    result = Module.FormatPatch(rev1, rev2, OutputPath.Text);
+                    break;
+                }
+            case 2:
+                {
+                    IReadOnlyList<ObjectId>? parents = revisions[0].ParentIds;
+                    rev1 = parents?.Count > 0 ? parents[0].ToString() : "";
+                    rev2 = revisions[1].Guid;
+                    result = Module.FormatPatch(rev1, rev2, OutputPath.Text);
+                    break;
+                }
+            default:
+                {
+                    int n = 0;
+                    foreach (GitRevision revision in revisions)
+                    {
+                        n++;
+                        IReadOnlyList<ObjectId>? parents = revision.ParentIds;
+                        rev1 = parents?.Count > 0 ? parents[0].ToString() : "";
+                        rev2 = revision.Guid;
+                        result += Module.FormatPatch(rev1, rev2, OutputPath.Text, n);
+                    }
 
-        if (revisions.Count == 1)
-        {
-            var parents = revisions[0].ParentIds;
-            rev1 = parents?.Count > 0 ? parents[0].ToString() : "";
-            rev2 = revisions[0].Guid;
-            result = Module.FormatPatch(rev1, rev2, OutputPath.Text);
-        }
-        else if (revisions.Count == 2)
-        {
-            var parents = revisions[0].ParentIds;
-            rev1 = parents?.Count > 0 ? parents[0].ToString() : "";
-            rev2 = revisions[1].Guid;
-            result = Module.FormatPatch(rev1, rev2, OutputPath.Text);
-        }
-        else
-        {
-            var n = 0;
-            foreach (var revision in revisions)
-            {
-                n++;
-                var parents = revision.ParentIds;
-                rev1 = parents?.Count > 0 ? parents[0].ToString() : "";
-                rev2 = revision.Guid;
-                result += Module.FormatPatch(rev1, rev2, OutputPath.Text, n);
-            }
+                    break;
+                }
         }
 
         if (string.IsNullOrEmpty(result))

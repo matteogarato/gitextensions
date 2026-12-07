@@ -22,12 +22,12 @@ public sealed class ConflictWorkflowTests
     [Fact]
     public void BuildMerge_should_pass_strategy_and_message_file()
     {
-        var module = Substitute.For<IGitModule>();
+        IGitModule module = Substitute.For<IGitModule>();
         module.GetPathForGitExecution(Arg.Any<string?>()).Returns(call => call.Arg<string?>());
-        var source = Substitute.For<IGitRef>();
+        IGitRef source = Substitute.For<IGitRef>();
         source.Name.Returns("feature");
 
-        var arguments = MergeWorkflow
+        string arguments = MergeWorkflow
             .BuildMerge(module, source, MergeOptions.Default with { Strategy = "ours" }, "/tmp/msg.txt").ToString();
 
         arguments.Should().Contain("--strategy=ours").And.Contain("-F \"/tmp/msg.txt\"");
@@ -36,9 +36,9 @@ public sealed class ConflictWorkflowTests
     [Fact]
     public void BuildMerge_should_add_log_only_when_requested()
     {
-        var module = Substitute.For<IGitModule>();
+        IGitModule module = Substitute.For<IGitModule>();
         module.GetPathForGitExecution(Arg.Any<string?>()).Returns(call => call.Arg<string?>());
-        var source = Substitute.For<IGitRef>();
+        IGitRef source = Substitute.For<IGitRef>();
         source.Name.Returns("feature");
 
         MergeWorkflow.BuildMerge(module, source, MergeOptions.Default).ToString().Should().NotContain("--log");
@@ -51,7 +51,7 @@ public sealed class ConflictWorkflowTests
     {
         MergeWorkflow.WriteMessageFile("  ").Should().BeNull();
 
-        var path = MergeWorkflow.WriteMessageFile("custom message");
+        string? path = MergeWorkflow.WriteMessageFile("custom message");
         try
         {
             File.ReadAllText(path!).Should().Be("custom message");
@@ -65,7 +65,7 @@ public sealed class ConflictWorkflowTests
     [Fact]
     public void ResolveWithSide_should_take_side_stage_it_and_offer_continue_in_real_repository()
     {
-        using var repository = TestRepository.Create();
+        using TestRepository repository = TestRepository.Create();
         repository.Git("merge feature", 1);
 
         ConflictWorkflow.BuildContinue(repository.Module).Should().NotBeNull();
@@ -82,7 +82,7 @@ public sealed class ConflictWorkflowTests
     [Fact]
     public void BuildContinue_should_be_null_without_an_operation_in_progress()
     {
-        using var repository = TestRepository.Create();
+        using TestRepository repository = TestRepository.Create();
 
         ConflictWorkflow.BuildContinue(repository.Module).Should().BeNull();
     }
@@ -100,17 +100,17 @@ public sealed class ConflictWorkflowTests
             _services.AddService<IGitDirectoryResolver>(new GitDirectoryResolver(fileSystem));
             GitCommands.ServiceContainerRegistry.RegisterServices(_services);
             ServiceContainerRegistry.RegisterServices(_services);
-            Module = new GitCommands.Git.GitModule(_services.GetRequiredService<IGitExecutorProvider>(), directory);
+            Module = new GitModule(_services.GetRequiredService<IGitExecutorProvider>(), directory);
         }
 
         public string Directory { get; }
 
-        public GitCommands.Git.GitModule Module { get; }
+        public GitModule Module { get; }
 
-        void IDisposable.Dispose()
+        public void Dispose()
         {
             _services.Dispose();
-            foreach (var file in System.IO.Directory.EnumerateFiles(Directory, "*", SearchOption.AllDirectories))
+            foreach (string file in System.IO.Directory.EnumerateFiles(Directory, "*", SearchOption.AllDirectories))
             {
                 File.SetAttributes(file, FileAttributes.Normal);
             }
@@ -120,7 +120,7 @@ public sealed class ConflictWorkflowTests
 
         public static TestRepository Create()
         {
-            var directory = Path.Combine(Path.GetTempPath(), $"ge-side-{Guid.NewGuid():N}");
+            string directory = Path.Combine(Path.GetTempPath(), $"ge-side-{Guid.NewGuid():N}");
             System.IO.Directory.CreateDirectory(directory);
             TestRepository repository = new(directory);
             repository.Git("init -q -b main");
@@ -147,11 +147,11 @@ public sealed class ConflictWorkflowTests
 
         public string Git(string arguments, int expectedExitCode = 0)
         {
-            using var process = Process.Start(new ProcessStartInfo("git", arguments)
+            using Process process = Process.Start(new ProcessStartInfo("git", arguments)
             {
                 WorkingDirectory = Directory, RedirectStandardOutput = true, RedirectStandardError = true
             })!;
-            var output = process.StandardOutput.ReadToEnd().Trim();
+            string output = process.StandardOutput.ReadToEnd().Trim();
             process.WaitForExit();
             process.ExitCode.Should().Be(expectedExitCode, process.StandardError.ReadToEnd());
             return output;

@@ -20,7 +20,7 @@ public class FormUpdatesTests : IDisposable
             _referenceRepository.Module);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         DisposeTest();
     }
@@ -35,7 +35,7 @@ public class FormUpdatesTests : IDisposable
     {
         RunFormTest(form =>
         {
-            var accessor = form.GetTestAccessor();
+            FormUpdates.TestAccessor accessor = form.GetTestAccessor();
 
             accessor.DisplayNetRuntimeLink("Required: .NET {0} Desktop Runtime {1} or later {2}.x", null!);
             accessor.LinkRequiredNetRuntime.Visible.Should().BeFalse();
@@ -49,7 +49,7 @@ public class FormUpdatesTests : IDisposable
     {
         RunFormTest(form =>
         {
-            var accessor = form.GetTestAccessor();
+            FormUpdates.TestAccessor accessor = form.GetTestAccessor();
 
             accessor.DisplayNetRuntimeLink(format, runtimeVersion);
 
@@ -92,7 +92,7 @@ public class FormUpdatesTests : IDisposable
     {
         RunFormTest(form =>
         {
-            var accessor = form.GetTestAccessor();
+            FormUpdates.TestAccessor accessor = form.GetTestAccessor();
             accessor.DisplayNetRuntimeLink("Required: .NET {0} Desktop Runtime {1} or later {2}.x", runtimeVersion);
 
             accessor.NetRuntimeDownloadUrl.Should().Be(expectedUrl);
@@ -103,7 +103,7 @@ public class FormUpdatesTests : IDisposable
     {
         // FormUpdates builds the URL from RuntimeInformation.OSArchitecture (lowercased), so the expected URL must use the
         // same architecture; hard-coding "x64" made these cases fail on the arm64 CI runner where the URL is correctly "arm64".
-        var arch = RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant();
+        string arch = RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant();
 
         yield return
         [
@@ -133,7 +133,7 @@ public class FormUpdatesTests : IDisposable
         });
     }
 
-    private void RunFormTest(Func<FormUpdates, Task> testDriverAsync)
+    private static void RunFormTest(Func<FormUpdates, Task> testDriverAsync)
     {
         UiTest.RunForm(
             () =>

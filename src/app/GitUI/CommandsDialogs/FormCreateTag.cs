@@ -68,7 +68,7 @@ public sealed partial class FormCreateTag : GitModuleForm
     {
         try
         {
-            var tagName = CreateTag();
+            string tagName = CreateTag();
 
             if (pushTag.Checked && !string.IsNullOrEmpty(tagName))
             {
@@ -83,7 +83,7 @@ public sealed partial class FormCreateTag : GitModuleForm
 
     private string CreateTag()
     {
-        var objectId = commitPickerSmallControl1.SelectedObjectId;
+        ObjectId objectId = commitPickerSmallControl1.SelectedObjectId;
 
         if (objectId.IsZero)
         {
@@ -98,7 +98,7 @@ public sealed partial class FormCreateTag : GitModuleForm
             tagMessage.Text,
             textBoxGpgKey.Text,
             ForceTag.Checked);
-        var success = _gitTagController.CreateTag(createTagArgs, this);
+        bool success = _gitTagController.CreateTag(createTagArgs, this);
         if (!success)
         {
             return "";
@@ -110,9 +110,9 @@ public sealed partial class FormCreateTag : GitModuleForm
 
     private void PushTag(string tagName)
     {
-        var pushCmd = Commands.PushTag(_currentRemote, tagName, false);
+        ArgumentString pushCmd = Commands.PushTag(_currentRemote, tagName, false);
 
-        var success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforePush, this);
+        bool success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforePush, this);
         if (!success)
         {
             return;
@@ -132,10 +132,10 @@ public sealed partial class FormCreateTag : GitModuleForm
 
     private void AnnotateDropDownChanged(object sender, EventArgs e)
     {
-        var tagOperation = GetSelectedOperation(annotate.SelectedIndex);
+        TagOperation tagOperation = GetSelectedOperation(annotate.SelectedIndex);
         textBoxGpgKey.Enabled = tagOperation == TagOperation.SignWithSpecificKey;
         keyIdLbl.Enabled = tagOperation == TagOperation.SignWithSpecificKey;
-        var providesMessage = tagOperation.CanProvideMessage();
+        bool providesMessage = tagOperation.CanProvideMessage();
         tagMessage.Enabled = providesMessage;
         tagMessage.BorderStyle = providesMessage ? BorderStyle.FixedSingle : BorderStyle.None;
     }

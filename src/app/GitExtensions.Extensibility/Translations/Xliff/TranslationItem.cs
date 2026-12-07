@@ -35,7 +35,7 @@ public class TranslationItem : IComparable<TranslationItem>, ICloneable
         get => Name + "." + Property;
         set
         {
-            var values = value.Split(Delimiters.Period, 2);
+            string[] values = value.Split(Delimiters.Period, 2);
             Name = values[0];
             Property = values.Length > 1 ? values[1] : "";
         }
@@ -45,14 +45,14 @@ public class TranslationItem : IComparable<TranslationItem>, ICloneable
 
     [XmlElement("target")] public string? Value { get; set; }
 
-    object ICloneable.Clone()
+    public object Clone()
     {
         return Clone();
     }
 
-    int IComparable<TranslationItem>.CompareTo(TranslationItem? other)
+    public int CompareTo(TranslationItem? other)
     {
-        var val = string.Compare(Name, other?.Name, StringComparison.Ordinal);
+        int val = string.Compare(Name, other?.Name, StringComparison.Ordinal);
         if (val == 0)
         {
             val = string.Compare(Property, other?.Property, StringComparison.Ordinal);

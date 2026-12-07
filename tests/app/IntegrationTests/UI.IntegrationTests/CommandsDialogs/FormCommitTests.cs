@@ -10,7 +10,7 @@ using GitUI.CommandsDialogs;
 using GitUI.Editor;
 using GitUI.ScriptsEngine;
 using GitUI.UserControls;
-using ICSharpCode.TextEditor;
+using ICSharpCode.TextEditor.Document;
 using NSubstitute;
 
 namespace UITests.CommandsDialogs;
@@ -28,7 +28,7 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
         InitializeTest();
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         DisposeTest();
     }
@@ -37,10 +37,10 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
     {
         _referenceRepository = new ReferenceRepository();
 
-        var serviceContainer = GlobalServiceContainer.CreateDefaultMockServiceContainer();
+        ServiceContainer serviceContainer = GlobalServiceContainer.CreateDefaultMockServiceContainer();
         serviceContainer.RemoveService<IScriptsRunner>();
 
-        var scriptsRunner = Substitute.For<IScriptsRunner>();
+        IScriptsRunner scriptsRunner = Substitute.For<IScriptsRunner>();
         scriptsRunner.RunEventScripts(Arg.Any<ScriptEvent>(), Arg.Any<FormCommit>()).Returns(true);
         serviceContainer.AddService(scriptsRunner);
 
@@ -57,7 +57,7 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
     {
         RunFormTest(async form =>
         {
-            var commitAuthorStatus = form.GetTestAccessor().CommitAuthorStatusToolStripStatusLabel;
+            ToolStripStatusLabel commitAuthorStatus = form.GetTestAccessor().CommitAuthorStatusToolStripStatusLabel;
 
             await Task.Delay(1000);
             await AsyncTestHelper.JoinPendingOperationsAsync(AsyncTestHelper.UnexpectedTimeout);
@@ -71,7 +71,7 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
     {
         RunFormTest(async form =>
         {
-            var commitAuthorStatus = form.GetTestAccessor().CommitAuthorStatusToolStripStatusLabel;
+            ToolStripStatusLabel commitAuthorStatus = form.GetTestAccessor().CommitAuthorStatusToolStripStatusLabel;
 
             await AsyncTestHelper.JoinPendingOperationsAsync(AsyncTestHelper.UnexpectedTimeout);
 
@@ -99,15 +99,15 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
     [WinFormsFact]
     public void Should_display_branch_and_no_remote_info_in_statusbar()
     {
-        var branchName = _referenceRepository.Module.GetCurrentBranchName();
+        string branchName = _referenceRepository.Module.GetCurrentBranchName();
 
         _referenceRepository.CheckoutBranch(branchName);
         RunFormTest(async form =>
         {
             await AsyncTestHelper.JoinPendingOperationsAsync(AsyncTestHelper.UnexpectedTimeout);
 
-            var currentBranchNameLabelStatus = form.GetTestAccessor().CurrentBranchNameLabelStatus;
-            var remoteNameLabelStatus = form.GetTestAccessor().RemoteNameLabelStatus;
+            ToolStripStatusLabel currentBranchNameLabelStatus = form.GetTestAccessor().CurrentBranchNameLabelStatus;
+            ToolStripStatusLabel remoteNameLabelStatus = form.GetTestAccessor().RemoteNameLabelStatus;
 
             currentBranchNameLabelStatus.Text.Should().Be($"{branchName} →");
             remoteNameLabelStatus.Text.Should().Be("(remote not configured)");
@@ -122,8 +122,8 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
         {
             await AsyncTestHelper.JoinPendingOperationsAsync(AsyncTestHelper.UnexpectedTimeout);
 
-            var currentBranchNameLabelStatus = form.GetTestAccessor().CurrentBranchNameLabelStatus;
-            var remoteNameLabelStatus = form.GetTestAccessor().RemoteNameLabelStatus;
+            ToolStripStatusLabel currentBranchNameLabelStatus = form.GetTestAccessor().CurrentBranchNameLabelStatus;
+            ToolStripStatusLabel remoteNameLabelStatus = form.GetTestAccessor().RemoteNameLabelStatus;
 
             // For a yet unknown cause randomly, the wait in UITest.RunForm does not suffice.
             if (!string.IsNullOrEmpty(remoteNameLabelStatus.Text))
@@ -140,15 +140,15 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
     [WinFormsFact]
     public void Should_display_branch_and_remote_info_in_statusbar()
     {
-        var branchName = _referenceRepository.Module.GetCurrentBranchName();
+        string branchName = _referenceRepository.Module.GetCurrentBranchName();
 
         _referenceRepository.CreateRemoteForBranch(branchName);
         RunFormTest(async form =>
         {
             await AsyncTestHelper.JoinPendingOperationsAsync(AsyncTestHelper.UnexpectedTimeout);
 
-            var currentBranchNameLabelStatus = form.GetTestAccessor().CurrentBranchNameLabelStatus;
-            var remoteNameLabelStatus = form.GetTestAccessor().RemoteNameLabelStatus;
+            ToolStripStatusLabel currentBranchNameLabelStatus = form.GetTestAccessor().CurrentBranchNameLabelStatus;
+            ToolStripStatusLabel remoteNameLabelStatus = form.GetTestAccessor().RemoteNameLabelStatus;
 
             currentBranchNameLabelStatus.Text.Should().Be($"{branchName} →");
             remoteNameLabelStatus.Text.Should().Be($"origin/{branchName}");
@@ -158,7 +158,7 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
     [WinFormsFact]
     public void PreserveCommitMessageOnReopen()
     {
-        var generatedCommitMessage = Guid.NewGuid().ToString();
+        string generatedCommitMessage = Guid.NewGuid().ToString();
 
         RunFormTest(form =>
         {
@@ -177,12 +177,12 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
     [InlineData(CommitKind.Squash)]
     public void DoNotPreserveCommitMessageOnReopenFromSpecialCommit(CommitKind commitKind)
     {
-        var generatedCommitMessage = Guid.NewGuid().ToString();
+        string generatedCommitMessage = Guid.NewGuid().ToString();
 
         RunFormTest(
             form =>
             {
-                var prefix = commitKind.ToString().ToLowerInvariant();
+                string prefix = commitKind.ToString().ToLowerInvariant();
                 form.GetTestAccessor().Message.Text.Should().Be($"{prefix}! A commit message");
                 form.GetTestAccessor().Message.Text = generatedCommitMessage;
             },
@@ -197,8 +197,8 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
     [WinFormsFact]
     public void PreserveCommitMessageOnReopenFromAmendCommit()
     {
-        var oldCommitMessage = _referenceRepository.Module.GetRevision().Body;
-        var newCommitMessageWithAmend = $"amend! {oldCommitMessage}\n\nNew commit message";
+        string? oldCommitMessage = _referenceRepository.Module.GetRevision().Body;
+        string newCommitMessageWithAmend = $"amend! {oldCommitMessage}\n\nNew commit message";
 
         RunFormTest(
             form =>
@@ -222,7 +222,7 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
 
         RunFormTest(form =>
         {
-            var commitMessageToolStripMenuItem =
+            ToolStripDropDownButton commitMessageToolStripMenuItem =
                 form.GetTestAccessor().CommitMessageToolStripMenuItem;
 
             // Verify the message appears correctly
@@ -247,7 +247,7 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
             "Too long commit message that should be shorten because first line of a commit message is only 50 chars long");
         RunFormTest(form =>
         {
-            var commitMessageToolStripMenuItem =
+            ToolStripDropDownButton commitMessageToolStripMenuItem =
                 form.GetTestAccessor().CommitMessageToolStripMenuItem;
 
             // Verify the message appears correctly
@@ -278,7 +278,7 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
         {
             await AsyncTestHelper.JoinPendingOperationsAsync(AsyncTestHelper.UnexpectedTimeout);
 
-            var testform = form.GetTestAccessor();
+            FormCommit.TestAccessor testform = form.GetTestAccessor();
 
             testform.UnstagedList.ClearSelected();
             testform.UnstagedList.SetFilter("file1");
@@ -287,7 +287,7 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
 
             testform.StageAllToolItem.PerformClick();
 
-            var fileNotMatchedByFilterIsStillUnstaged =
+            bool fileNotMatchedByFilterIsStillUnstaged =
                 testform.UnstagedList.AllItems.Any(i => i.Item.Name == "file2.txt");
 
             testform.StagedList.AllItemsCount.Should().Be(2);
@@ -316,7 +316,7 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
         {
             await AsyncTestHelper.JoinPendingOperationsAsync(AsyncTestHelper.UnexpectedTimeout);
 
-            var testform = form.GetTestAccessor();
+            FormCommit.TestAccessor testform = form.GetTestAccessor();
 
             testform.StagedList.AllItemsCount.Should().Be(0);
             testform.UnstagedList.AllItemsCount.Should().Be(3);
@@ -334,7 +334,7 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
 
             testform.UnstageAllToolItem.PerformClick();
 
-            var fileNotMatchedByFilterIsStillStaged =
+            bool fileNotMatchedByFilterIsStillStaged =
                 testform.StagedList.AllItems.Any(i => i.Item.Name == "file2.txt");
 
             testform.UnstagedList.AllItemsCount.Should().Be(2);
@@ -402,7 +402,7 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
 
             form.GetTestAccessor().UnstagedList.ClearSelected();
 
-            var editFileToolStripMenuItem = form.GetTestAccessor().EditFileToolStripMenuItem;
+            ToolStripMenuItem editFileToolStripMenuItem = form.GetTestAccessor().EditFileToolStripMenuItem;
 
             // asserting by the virtue of not crashing
             editFileToolStripMenuItem.PerformClick();
@@ -414,7 +414,7 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
     {
         RunFormTest(form =>
         {
-            var testForm = form.GetTestAccessor();
+            FormCommit.TestAccessor testForm = form.GetTestAccessor();
 
             // check initial state
             testForm.Amend.Checked.Should().BeFalse();
@@ -456,19 +456,19 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
         AppSettings.CloseCommitDialogAfterLastCommit = false;
         AppSettings.CloseProcessDialog = true;
 
-        var defaultBackColor = SystemColors.ButtonFace.ToArgb();
-        var forceBackColor = OtherColors.AmendButtonForcedColor.ToArgb();
+        int defaultBackColor = SystemColors.ButtonFace.ToArgb();
+        int forceBackColor = OtherColors.AmendButtonForcedColor.ToArgb();
 
         const string originalCommitMessage = "commit to be amended by reset soft";
         const string amendedCommitMessage = "replacement commit";
 
-        var previousCommitId = _commands.Module.RevParse("HEAD");
-        var originalCommitHash =
+        ObjectId previousCommitId = _commands.Module.RevParse("HEAD");
+        string originalCommitHash =
             _referenceRepository.CreateCommit(originalCommitMessage, "original content", "theFile");
 
         RunFormTest(form =>
         {
-            var ta = form.GetTestAccessor();
+            FormCommit.TestAccessor ta = form.GetTestAccessor();
 
             // initial state
             ta.Amend.Enabled.Should().BeTrue();
@@ -548,8 +548,8 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
                 // This seems not to affect the user experience, because
                 // - the rounding error is only +- 1 pixel
                 // - if the user does not change the geometry, the height will oscillate to a constant value
-                var height1 = bounds1.Height;
-                var height2 = bounds2.Height;
+                int height1 = bounds1.Height;
+                int height2 = bounds2.Height;
                 (height1 >= height2 - 1 && height1 <= height2 + 1).Should().BeTrue();
             });
     }
@@ -561,7 +561,7 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
     [InlineData(true, true)]
     public void Lists_must_not_select_an_item_when_a_click_gives_the_focus_back(bool byMouse, bool staged)
     {
-        var expectedHasSelection = !byMouse;
+        bool expectedHasSelection = !byMouse;
 
         // Modify tracked files rather than adding new ones, so that the list is filled no matter
         // how the settings of the dialog are left behind by another test.
@@ -571,7 +571,7 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
 
         RunFormTest(async form =>
         {
-            var ta = form.GetTestAccessor();
+            FormCommit.TestAccessor ta = form.GetTestAccessor();
 
             if (staged)
             {
@@ -580,7 +580,7 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
                 await AsyncTestHelper.JoinPendingOperationsAsync(AsyncTestHelper.UnexpectedTimeout);
             }
 
-            var list = staged ? ta.StagedList : ta.UnstagedList;
+            FileStatusList list = staged ? ta.StagedList : ta.UnstagedList;
             list.AllItemsCount.Should().BeGreaterThan(1, "the list must be able to scroll away from its first item");
 
             // The state a list is left in as soon as the other one has taken the selection over.
@@ -619,10 +619,10 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
     {
         RunFormTest(form =>
         {
-            var testForm = form.GetTestAccessor();
+            FormCommit.TestAccessor testForm = form.GetTestAccessor();
             testForm.SetMessageState(initialText, initialPosition);
             testForm.IncludeFeatureParentheses = false;
-            (var message, var selectionStart) = testForm.PrefixOrReplaceKeyword("feat");
+            (string message, int selectionStart) = testForm.PrefixOrReplaceKeyword("feat");
             message.Should().Be(expectedText);
             selectionStart.Should().Be(expectedPosition);
         });
@@ -636,10 +636,10 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
     {
         RunFormTest(form =>
         {
-            var testForm = form.GetTestAccessor();
+            FormCommit.TestAccessor testForm = form.GetTestAccessor();
             testForm.SetMessageState(initialText, initialPosition);
             testForm.IncludeFeatureParentheses = true;
-            (var message, var selectionStart) = testForm.PrefixOrReplaceKeyword("feat");
+            (string message, int selectionStart) = testForm.PrefixOrReplaceKeyword("feat");
             message.Should().Be(expectedText);
             selectionStart.Should().Be(expectedPosition);
         });
@@ -653,10 +653,10 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
     {
         RunFormTest(form =>
         {
-            var testForm = form.GetTestAccessor();
+            FormCommit.TestAccessor testForm = form.GetTestAccessor();
             testForm.SetMessageState(initialText, initialPosition);
             testForm.IncludeFeatureParentheses = false;
-            (var message, var selectionStart) = testForm.PrefixOrReplaceKeyword("feat");
+            (string message, int selectionStart) = testForm.PrefixOrReplaceKeyword("feat");
             message.Should().Be(expectedText);
             selectionStart.Should().Be(expectedPosition);
         });
@@ -673,10 +673,10 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
     {
         RunFormTest(form =>
         {
-            var testForm = form.GetTestAccessor();
+            FormCommit.TestAccessor testForm = form.GetTestAccessor();
             testForm.SetMessageState(initialText, initialPosition);
             testForm.IncludeFeatureParentheses = true;
-            (var message, var selectionStart) = testForm.PrefixOrReplaceKeyword("feat");
+            (string message, int selectionStart) = testForm.PrefixOrReplaceKeyword("feat");
             message.Should().Be(expectedText);
             selectionStart.Should().Be(expectedPosition);
         });
@@ -685,7 +685,7 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
     [WinFormsFact]
     public void MainSplitter_Remembers_Distance()
     {
-        var splitterMoved = false;
+        bool splitterMoved = false;
         RunGeometryMemoryTest(
             form =>
             {
@@ -712,9 +712,9 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
     {
         RunFormTest(form =>
         {
-            var ta = form.GetTestAccessor();
+            FormCommit.TestAccessor ta = form.GetTestAccessor();
 
-            var selectedDiff = ta.SelectedDiff.GetTestAccessor().FileViewerInternal;
+            FileViewerInternal selectedDiff = ta.SelectedDiff.GetTestAccessor().FileViewerInternal;
             selectedDiff.SetText(selectedText, openWithDifftool: null);
             selectedDiff.GetTestAccessor().TextEditor.ActiveTextAreaControl.SelectionManager.SetSelection(
                 new TextLocation(0, 0), new TextLocation(selectedText.Length, 0));
@@ -738,13 +738,13 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
     {
         RunFormTest(form =>
         {
-            var ta = form.GetTestAccessor();
+            FormCommit.TestAccessor ta = form.GetTestAccessor();
 
-            var selectedDiff = ta.SelectedDiff.GetTestAccessor();
-            var selectedDiffInternal = selectedDiff.FileViewerInternal;
+            FileViewer.TestAccessor selectedDiff = ta.SelectedDiff.GetTestAccessor();
+            FileViewerInternal selectedDiffInternal = selectedDiff.FileViewerInternal;
 
             // Commit a file, rename it and introduce a slight content change
-            var contents = "this\nhas\nmany\nlines\nthis\nhas\nmany\nlines\nthis\nhas\nmany\nlines?\n";
+            string contents = "this\nhas\nmany\nlines\nthis\nhas\nmany\nlines\nthis\nhas\nmany\nlines?\n";
             _referenceRepository.CreateCommit("commit", contents, "original.txt");
             _referenceRepository.DeleteRepoFile("original.txt");
             contents = contents.Replace("?", "!");
@@ -766,7 +766,7 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
             selectedDiffInternal.GetTestAccessor().TextEditor.ActiveTextAreaControl.SelectionManager.SetSelection(
                 new TextLocation(2, 11), new TextLocation(5, 12));
 
-            var textLengthBeforeReset = selectedDiffInternal.GetTestAccessor().TextEditor.ActiveTextAreaControl.Document
+            int textLengthBeforeReset = selectedDiffInternal.GetTestAccessor().TextEditor.ActiveTextAreaControl.Document
                 .TextLength;
 
             selectedDiff.ResetSelectedLinesConfirmationDialog.Created += (s, e) =>
@@ -779,13 +779,13 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
             ta.RescanChanges();
             AsyncTestHelper.JoinPendingOperations();
 
-            var textLengthAfterReset = selectedDiffInternal.GetTestAccessor().TextEditor.ActiveTextAreaControl.Document
+            int textLengthAfterReset = selectedDiffInternal.GetTestAccessor().TextEditor.ActiveTextAreaControl.Document
                 .TextLength;
 
             textLengthBeforeReset.Should().BeGreaterThan(0);
             textLengthAfterReset.Should().BeGreaterThan(0);
             textLengthAfterReset.Should().BeLessThan(textLengthBeforeReset);
-            var stagedAndRenamed =
+            FileStatusItem? stagedAndRenamed =
                 ta.StagedList.AllItems.FirstOrDefault(i => i.Item.Name.Contains("original2.txt"));
             stagedAndRenamed.Should().NotBeNull();
             stagedAndRenamed!.Item.IsRenamed.Should().BeTrue();
@@ -795,8 +795,8 @@ public class FormCommitTests : IDisposable, IClassFixture<FormCommitTestsFixture
     private void RunGeometryMemoryTest(Func<FormCommit, Rectangle> boundsAccessor,
         Action<Rectangle, Rectangle> testDriver)
     {
-        var bounds1 = Rectangle.Empty;
-        var bounds2 = Rectangle.Empty;
+        Rectangle bounds1 = Rectangle.Empty;
+        Rectangle bounds2 = Rectangle.Empty;
         RunFormTest(form => bounds1 = boundsAccessor(form));
         RunFormTest(form => bounds2 = boundsAccessor(form));
         testDriver(bounds1, bounds2);
@@ -875,7 +875,7 @@ public sealed class FormCommitTestsFixture : IDisposable
         AppSettings.ShowAvailableDiffTools = false;
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         AppSettings.ProvideAutocompletion = _provideAutocompletion;
         AppSettings.ShowAvailableDiffTools = _showAvailableDiffTools;

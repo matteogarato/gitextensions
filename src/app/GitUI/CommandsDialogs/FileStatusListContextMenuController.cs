@@ -29,7 +29,7 @@ public sealed class ContextMenuDiffToolInfo(
 
 public class FileStatusListContextMenuController : IFileStatusListContextMenuController
 {
-    bool IFileStatusListContextMenuController.ShouldHideToLocal(ContextMenuDiffToolInfo selectionInfo)
+    public bool ShouldHideToLocal(ContextMenuDiffToolInfo selectionInfo)
     {
         return (selectionInfo.SelectedRevision?.ObjectId == ObjectId.WorkTreeId &&
                 selectionInfo.SelectedItemParentRevs?.All(parentId => parentId == ObjectId.IndexId) is true)

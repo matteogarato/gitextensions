@@ -27,7 +27,7 @@ public sealed class SettingTests : IDisposable
         _settingContainer = new DistributedSettings(null, _gitExtSettingsCache, SettingLevel.Unknown);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _gitExtSettingsCache.Dispose();
         ((IDisposable)_tempFiles).Dispose();
@@ -40,11 +40,11 @@ public sealed class SettingTests : IDisposable
     public void Should_create_setting<T>(T settingDefault)
         where T : struct
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
 
-        var setting = CreateTestSetting(settingsPath, settingName, settingDefault);
+        ISetting<T> setting = CreateTestSetting(settingsPath, settingName, settingDefault);
 
         setting.Should().NotBeNull();
         setting.Name.Should().Be(settingName);
@@ -58,14 +58,14 @@ public sealed class SettingTests : IDisposable
     public void Should_save_setting<T>(T settingDefault, T value)
         where T : struct
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
 
         T storedValue = default;
         AppSettings.UsingContainer(_settingContainer, () =>
         {
-            var setting = CreateTestSetting(settingsPath, settingName, settingDefault);
+            ISetting<T> setting = CreateTestSetting(settingsPath, settingName, settingDefault);
 
             setting.Value = value;
 
@@ -73,7 +73,7 @@ public sealed class SettingTests : IDisposable
         });
 
         using TempFileCollection tempFiles = new();
-        var filePath = tempFiles.AddExtension(".settings");
+        string filePath = tempFiles.AddExtension(".settings");
 
         File.WriteAllText(filePath, File.ReadAllText(_settingFilePath));
 
@@ -81,7 +81,7 @@ public sealed class SettingTests : IDisposable
 
         AppSettings.UsingContainer(container, () =>
         {
-            var setting = CreateTestSetting(settingsPath, settingName, settingDefault);
+            ISetting<T> setting = CreateTestSetting(settingsPath, settingName, settingDefault);
 
             storedValue = setting.Value;
         });
@@ -93,14 +93,14 @@ public sealed class SettingTests : IDisposable
     public void Should_return_default_value_for_setting_if_value_not_exist<T>(T settingDefault)
         where T : struct
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
 
         T storedValue = default;
         AppSettings.UsingContainer(_settingContainer, () =>
         {
-            var setting = CreateTestSetting(settingsPath, settingName, settingDefault);
+            ISetting<T> setting = CreateTestSetting(settingsPath, settingName, settingDefault);
 
             storedValue = setting.Value;
         });
@@ -112,14 +112,14 @@ public sealed class SettingTests : IDisposable
     public void Should_return_default_value_for_setting_if_value_is_incorrect<T>(T settingDefault)
         where T : struct
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
 
         T storedValue = default;
         AppSettings.UsingContainer(_settingContainer, () =>
         {
-            var setting = Setting.Create(settingsPath, settingName, string.Empty);
+            ISetting<string> setting = Setting.Create(settingsPath, settingName, string.Empty);
 
             setting.Value = Guid.NewGuid().ToString();
 
@@ -127,7 +127,7 @@ public sealed class SettingTests : IDisposable
         });
 
         using TempFileCollection tempFiles = new();
-        var filePath = tempFiles.AddExtension(".settings");
+        string filePath = tempFiles.AddExtension(".settings");
 
         File.WriteAllText(filePath, File.ReadAllText(_settingFilePath));
 
@@ -135,7 +135,7 @@ public sealed class SettingTests : IDisposable
 
         AppSettings.UsingContainer(container, () =>
         {
-            var setting = CreateTestSetting(settingsPath, settingName, settingDefault);
+            ISetting<T> setting = CreateTestSetting(settingsPath, settingName, settingDefault);
 
             storedValue = setting.Value;
         });
@@ -152,11 +152,11 @@ public sealed class SettingTests : IDisposable
     {
         settingDefault ??= string.Empty;
 
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
 
-        var setting = Setting.Create(settingsPath, settingName, settingDefault);
+        ISetting<string> setting = Setting.Create(settingsPath, settingName, settingDefault);
 
         setting.Should().NotBeNull();
         setting.Name.Should().Be(settingName);
@@ -172,13 +172,13 @@ public sealed class SettingTests : IDisposable
         settingDefault ??= string.Empty;
         value ??= string.Empty;
 
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
 
         AppSettings.UsingContainer(_settingContainer, () =>
         {
-            var setting = Setting.Create(settingsPath, settingName, settingDefault);
+            ISetting<string> setting = Setting.Create(settingsPath, settingName, settingDefault);
 
             setting.Value = value;
 
@@ -186,7 +186,7 @@ public sealed class SettingTests : IDisposable
         });
 
         using TempFileCollection tempFiles = new();
-        var filePath = tempFiles.AddExtension(".settings");
+        string filePath = tempFiles.AddExtension(".settings");
 
         File.WriteAllText(filePath, File.ReadAllText(_settingFilePath));
 
@@ -194,7 +194,7 @@ public sealed class SettingTests : IDisposable
 
         AppSettings.UsingContainer(container, () =>
         {
-            var setting = Setting.Create(settingsPath, settingName, settingDefault);
+            ISetting<string> setting = Setting.Create(settingsPath, settingName, settingDefault);
 
             setting.Value.Should().Be(value);
         });
@@ -205,12 +205,12 @@ public sealed class SettingTests : IDisposable
     public void Should_save_nullable_string_setting(string? settingDefault, string? value)
     {
         _ = settingDefault;
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
         AppSettings.UsingContainer(_settingContainer, () =>
         {
-            var setting = Setting.CreateNullableString(settingsPath, settingName);
+            ISetting<string?> setting = Setting.CreateNullableString(settingsPath, settingName);
 
             setting.Value = value;
 
@@ -218,7 +218,7 @@ public sealed class SettingTests : IDisposable
         });
 
         using TempFileCollection tempFiles = new();
-        var filePath = tempFiles.AddExtension(".settings");
+        string filePath = tempFiles.AddExtension(".settings");
 
         File.WriteAllText(filePath, File.ReadAllText(_settingFilePath));
 
@@ -226,7 +226,7 @@ public sealed class SettingTests : IDisposable
 
         AppSettings.UsingContainer(container, () =>
         {
-            var setting = Setting.CreateNullableString(settingsPath, settingName);
+            ISetting<string?> setting = Setting.CreateNullableString(settingsPath, settingName);
 
             setting.Value.Should().Be(value);
         });
@@ -239,10 +239,10 @@ public sealed class SettingTests : IDisposable
     [Fact]
     public void Should_create_nullable_bool_setting()
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
-        var setting = Setting.CreateNullableBool(settingsPath, settingName);
+        ISetting<bool?> setting = Setting.CreateNullableBool(settingsPath, settingName);
         setting.Should().NotBeNull();
         setting.Name.Should().Be(settingName);
         setting.Default.Should().BeNull();
@@ -256,10 +256,10 @@ public sealed class SettingTests : IDisposable
     [InlineData(true)]
     public void Should_save_nullable_bool_setting(bool? value)
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
-        var setting = Setting.CreateNullableBool(settingsPath, settingName);
+        ISetting<bool?> setting = Setting.CreateNullableBool(settingsPath, settingName);
 
         setting.Value = value;
         setting.Should().NotBeNull();
@@ -274,13 +274,13 @@ public sealed class SettingTests : IDisposable
     [InlineData(true)]
     public void Should_return_default_value_for_bool_setting_if_value_not_exist(bool defaultValue)
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
 
         AppSettings.UsingContainer(_settingContainer, () =>
         {
-            var setting = Setting.Create(settingsPath, settingName, defaultValue);
+            ISetting<bool> setting = Setting.Create(settingsPath, settingName, defaultValue);
 
             setting.Value.Should().Be(defaultValue);
         });
@@ -291,13 +291,13 @@ public sealed class SettingTests : IDisposable
     [InlineData(true)]
     public void Should_return_default_value_for_bool_setting_if_value_is_incorrect(bool defaultValue)
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
 
         AppSettings.UsingContainer(_settingContainer, () =>
         {
-            var setting = Setting.Create(settingsPath, settingName, string.Empty);
+            ISetting<string> setting = Setting.Create(settingsPath, settingName, string.Empty);
 
             setting.Value = Guid.NewGuid().ToString();
 
@@ -305,7 +305,7 @@ public sealed class SettingTests : IDisposable
         });
 
         using TempFileCollection tempFiles = new();
-        var filePath = tempFiles.AddExtension(".settings");
+        string filePath = tempFiles.AddExtension(".settings");
 
         File.WriteAllText(filePath, File.ReadAllText(_settingFilePath));
 
@@ -313,7 +313,7 @@ public sealed class SettingTests : IDisposable
 
         AppSettings.UsingContainer(container, () =>
         {
-            var setting = Setting.Create(settingsPath, settingName, defaultValue);
+            ISetting<bool> setting = Setting.Create(settingsPath, settingName, defaultValue);
 
             setting.Value.Should().Be(defaultValue);
         });
@@ -324,11 +324,11 @@ public sealed class SettingTests : IDisposable
     [InlineData(true)]
     public void Should_create_bool_setting(bool defaultValue)
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
 
-        var setting = Setting.Create(settingsPath, settingName, defaultValue);
+        ISetting<bool> setting = Setting.Create(settingsPath, settingName, defaultValue);
 
         setting.Should().NotBeNull();
         setting.Name.Should().Be(settingName);
@@ -344,13 +344,13 @@ public sealed class SettingTests : IDisposable
     [InlineData(true, true)]
     public void Should_save_bool_setting(bool defaultValue, bool value)
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
 
         AppSettings.UsingContainer(_settingContainer, () =>
         {
-            var setting = Setting.Create(settingsPath, settingName, defaultValue);
+            ISetting<bool> setting = Setting.Create(settingsPath, settingName, defaultValue);
 
             setting.Value = value;
 
@@ -358,7 +358,7 @@ public sealed class SettingTests : IDisposable
         });
 
         using TempFileCollection tempFiles = new();
-        var filePath = tempFiles.AddExtension(".settings");
+        string filePath = tempFiles.AddExtension(".settings");
 
         File.WriteAllText(filePath, File.ReadAllText(_settingFilePath));
 
@@ -366,7 +366,7 @@ public sealed class SettingTests : IDisposable
 
         AppSettings.UsingContainer(container, () =>
         {
-            var setting = Setting.Create(settingsPath, settingName, defaultValue);
+            ISetting<bool> setting = Setting.Create(settingsPath, settingName, defaultValue);
 
             setting.Value.Should().Be(value);
         });
@@ -379,13 +379,13 @@ public sealed class SettingTests : IDisposable
     [InlineData("False", false)]
     public void Should_read_bool_setting_case_insensitively(string storedValue, bool expected)
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
 
         AppSettings.UsingContainer(_settingContainer, () =>
         {
-            var setting = Setting.Create(settingsPath, settingName, string.Empty);
+            ISetting<string> setting = Setting.Create(settingsPath, settingName, string.Empty);
 
             setting.Value = storedValue;
 
@@ -393,7 +393,7 @@ public sealed class SettingTests : IDisposable
         });
 
         using TempFileCollection tempFiles = new();
-        var filePath = tempFiles.AddExtension(".settings");
+        string filePath = tempFiles.AddExtension(".settings");
 
         File.WriteAllText(filePath, File.ReadAllText(_settingFilePath));
 
@@ -401,7 +401,7 @@ public sealed class SettingTests : IDisposable
 
         AppSettings.UsingContainer(container, () =>
         {
-            var setting = Setting.Create(settingsPath, settingName, !expected);
+            ISetting<bool> setting = Setting.Create(settingsPath, settingName, !expected);
 
             setting.Value.Should().Be(expected);
         });
@@ -415,13 +415,13 @@ public sealed class SettingTests : IDisposable
     public void Should_return_default_for_bool_setting_if_stored_value_is_unrecognized(string storedValue,
         bool defaultValue)
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
 
         AppSettings.UsingContainer(_settingContainer, () =>
         {
-            var setting = Setting.Create(settingsPath, settingName, string.Empty);
+            ISetting<string> setting = Setting.Create(settingsPath, settingName, string.Empty);
 
             setting.Value = storedValue;
 
@@ -429,7 +429,7 @@ public sealed class SettingTests : IDisposable
         });
 
         using TempFileCollection tempFiles = new();
-        var filePath = tempFiles.AddExtension(".settings");
+        string filePath = tempFiles.AddExtension(".settings");
 
         File.WriteAllText(filePath, File.ReadAllText(_settingFilePath));
 
@@ -437,7 +437,7 @@ public sealed class SettingTests : IDisposable
 
         AppSettings.UsingContainer(container, () =>
         {
-            var setting = Setting.Create(settingsPath, settingName, defaultValue);
+            ISetting<bool> setting = Setting.Create(settingsPath, settingName, defaultValue);
 
             setting.Value.Should().Be(defaultValue);
         });
@@ -448,13 +448,13 @@ public sealed class SettingTests : IDisposable
     [InlineData(true, "true")]
     public void Should_store_bool_setting_as_lowercase_string(bool value, string expectedStoredString)
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
 
         AppSettings.UsingContainer(_settingContainer, () =>
         {
-            var setting = Setting.Create(settingsPath, settingName, !value);
+            ISetting<bool> setting = Setting.Create(settingsPath, settingName, !value);
 
             setting.Value = value;
 
@@ -462,7 +462,7 @@ public sealed class SettingTests : IDisposable
         });
 
         using TempFileCollection tempFiles = new();
-        var filePath = tempFiles.AddExtension(".settings");
+        string filePath = tempFiles.AddExtension(".settings");
 
         File.WriteAllText(filePath, File.ReadAllText(_settingFilePath));
 
@@ -470,7 +470,7 @@ public sealed class SettingTests : IDisposable
 
         AppSettings.UsingContainer(container, () =>
         {
-            var setting = Setting.Create(settingsPath, settingName, string.Empty);
+            ISetting<string> setting = Setting.Create(settingsPath, settingName, string.Empty);
 
             setting.Value.Should().Be(expectedStoredString);
         });
@@ -483,13 +483,13 @@ public sealed class SettingTests : IDisposable
     [InlineData("False", false)]
     public void Should_read_nullable_bool_setting_case_insensitively(string storedValue, bool? expected)
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
 
         AppSettings.UsingContainer(_settingContainer, () =>
         {
-            var setting = Setting.Create(settingsPath, settingName, string.Empty);
+            ISetting<string> setting = Setting.Create(settingsPath, settingName, string.Empty);
 
             setting.Value = storedValue;
 
@@ -497,7 +497,7 @@ public sealed class SettingTests : IDisposable
         });
 
         using TempFileCollection tempFiles = new();
-        var filePath = tempFiles.AddExtension(".settings");
+        string filePath = tempFiles.AddExtension(".settings");
 
         File.WriteAllText(filePath, File.ReadAllText(_settingFilePath));
 
@@ -505,7 +505,7 @@ public sealed class SettingTests : IDisposable
 
         AppSettings.UsingContainer(container, () =>
         {
-            var setting = Setting.CreateNullableBool(settingsPath, settingName);
+            ISetting<bool?> setting = Setting.CreateNullableBool(settingsPath, settingName);
 
             setting.Value.Should().Be(expected);
         });
@@ -518,13 +518,13 @@ public sealed class SettingTests : IDisposable
     [InlineData("yes")]
     public void Should_return_null_for_nullable_bool_setting_if_stored_value_is_unrecognized(string storedValue)
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
 
         AppSettings.UsingContainer(_settingContainer, () =>
         {
-            var setting = Setting.Create(settingsPath, settingName, string.Empty);
+            ISetting<string> setting = Setting.Create(settingsPath, settingName, string.Empty);
 
             setting.Value = storedValue;
 
@@ -532,7 +532,7 @@ public sealed class SettingTests : IDisposable
         });
 
         using TempFileCollection tempFiles = new();
-        var filePath = tempFiles.AddExtension(".settings");
+        string filePath = tempFiles.AddExtension(".settings");
 
         File.WriteAllText(filePath, File.ReadAllText(_settingFilePath));
 
@@ -540,7 +540,7 @@ public sealed class SettingTests : IDisposable
 
         AppSettings.UsingContainer(container, () =>
         {
-            var setting = Setting.CreateNullableBool(settingsPath, settingName);
+            ISetting<bool?> setting = Setting.CreateNullableBool(settingsPath, settingName);
 
             setting.Value.Should().BeNull();
         });
@@ -552,13 +552,13 @@ public sealed class SettingTests : IDisposable
     [InlineData(true)]
     public void Should_save_nullable_bool_setting_as_string(bool? value)
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
 
         AppSettings.UsingContainer(_settingContainer, () =>
         {
-            var setting = Setting.CreateNullableBool(settingsPath, settingName);
+            ISetting<bool?> setting = Setting.CreateNullableBool(settingsPath, settingName);
 
             setting.Value = value;
 
@@ -566,7 +566,7 @@ public sealed class SettingTests : IDisposable
         });
 
         using TempFileCollection tempFiles = new();
-        var filePath = tempFiles.AddExtension(".settings");
+        string filePath = tempFiles.AddExtension(".settings");
 
         File.WriteAllText(filePath, File.ReadAllText(_settingFilePath));
 
@@ -574,7 +574,7 @@ public sealed class SettingTests : IDisposable
 
         AppSettings.UsingContainer(container, () =>
         {
-            var setting = Setting.CreateNullableBool(settingsPath, settingName);
+            ISetting<bool?> setting = Setting.CreateNullableBool(settingsPath, settingName);
 
             setting.Value.Should().Be(value);
         });
@@ -586,13 +586,13 @@ public sealed class SettingTests : IDisposable
     [InlineData(null, null)]
     public void Should_store_nullable_bool_setting_as_lowercase_string(bool? value, string? expectedStoredString)
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
 
         AppSettings.UsingContainer(_settingContainer, () =>
         {
-            var setting = Setting.CreateNullableBool(settingsPath, settingName);
+            ISetting<bool?> setting = Setting.CreateNullableBool(settingsPath, settingName);
 
             setting.Value = value;
 
@@ -600,7 +600,7 @@ public sealed class SettingTests : IDisposable
         });
 
         using TempFileCollection tempFiles = new();
-        var filePath = tempFiles.AddExtension(".settings");
+        string filePath = tempFiles.AddExtension(".settings");
 
         File.WriteAllText(filePath, File.ReadAllText(_settingFilePath));
 
@@ -608,7 +608,7 @@ public sealed class SettingTests : IDisposable
 
         AppSettings.UsingContainer(container, () =>
         {
-            var setting = Setting.CreateNullableString(settingsPath, settingName);
+            ISetting<string?> setting = Setting.CreateNullableString(settingsPath, settingName);
 
             setting.Value.Should().Be(expectedStoredString);
         });
@@ -621,11 +621,11 @@ public sealed class SettingTests : IDisposable
     [Fact]
     public void Should_create_char_setting()
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
 
-        var setting = CreateTestSetting(settingsPath, settingName, default(char));
+        ISetting<char> setting = CreateTestSetting(settingsPath, settingName, default(char));
 
         setting.Should().NotBeNull();
         setting.Name.Should().Be(settingName);
@@ -641,10 +641,10 @@ public sealed class SettingTests : IDisposable
     [InlineData(char.MaxValue)]
     public void Should_save_nullable_char_setting(char? value)
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
-        var setting = CreateNullableTestSetting<char>(settingsPath, settingName);
+        ISetting<char?> setting = CreateNullableTestSetting<char>(settingsPath, settingName);
 
         setting.Value = value;
         setting.Should().NotBeNull();
@@ -660,13 +660,13 @@ public sealed class SettingTests : IDisposable
     [InlineData('\uFFFF')]
     public void Should_return_default_value_for_char_setting_if_value_not_exist(char defaultValue)
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
 
         AppSettings.UsingContainer(_settingContainer, () =>
         {
-            var setting = CreateTestSetting(settingsPath, settingName, defaultValue);
+            ISetting<char> setting = CreateTestSetting(settingsPath, settingName, defaultValue);
 
             setting.Value.Should().Be(defaultValue);
         });
@@ -678,13 +678,13 @@ public sealed class SettingTests : IDisposable
     [InlineData('\uFFFF')]
     public void Should_return_default_value_for_char_setting_if_value_is_incorrect(char defaultValue)
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
 
         AppSettings.UsingContainer(_settingContainer, () =>
         {
-            var setting = Setting.Create(settingsPath, settingName, string.Empty);
+            ISetting<string> setting = Setting.Create(settingsPath, settingName, string.Empty);
 
             setting.Value = Guid.NewGuid().ToString();
 
@@ -692,7 +692,7 @@ public sealed class SettingTests : IDisposable
         });
 
         using TempFileCollection tempFiles = new();
-        var filePath = tempFiles.AddExtension(".settings");
+        string filePath = tempFiles.AddExtension(".settings");
 
         File.WriteAllText(filePath, File.ReadAllText(_settingFilePath));
 
@@ -700,7 +700,7 @@ public sealed class SettingTests : IDisposable
 
         AppSettings.UsingContainer(container, () =>
         {
-            var setting = CreateTestSetting(settingsPath, settingName, defaultValue);
+            ISetting<char> setting = CreateTestSetting(settingsPath, settingName, defaultValue);
 
             setting.Value.Should().Be(defaultValue);
         });
@@ -713,11 +713,11 @@ public sealed class SettingTests : IDisposable
     [Fact]
     public void Should_create_nullable_byte_setting()
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
 
-        var setting = CreateNullableTestSetting<byte>(settingsPath, settingName);
+        ISetting<byte?> setting = CreateNullableTestSetting<byte>(settingsPath, settingName);
 
         setting.Should().NotBeNull();
         setting.Name.Should().Be(settingName);
@@ -733,10 +733,10 @@ public sealed class SettingTests : IDisposable
     [InlineData(0)]
     public void Should_save_nullable_byte_setting(byte? value)
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
-        var setting = CreateNullableTestSetting<byte>(settingsPath, settingName);
+        ISetting<byte?> setting = CreateNullableTestSetting<byte>(settingsPath, settingName);
 
         setting.Value = value;
         setting.Should().NotBeNull();
@@ -752,13 +752,13 @@ public sealed class SettingTests : IDisposable
     [InlineData(255)]
     public void Should_return_default_value_for_byte_setting_if_value_not_exist(byte defaultValue)
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
 
         AppSettings.UsingContainer(_settingContainer, () =>
         {
-            var setting = CreateTestSetting(settingsPath, settingName, defaultValue);
+            ISetting<byte> setting = CreateTestSetting(settingsPath, settingName, defaultValue);
 
             setting.Value.Should().Be(defaultValue);
         });
@@ -770,13 +770,13 @@ public sealed class SettingTests : IDisposable
     [InlineData(255)]
     public void Should_return_default_value_for_byte_setting_if_value_is_incorrect(byte defaultValue)
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
 
         AppSettings.UsingContainer(_settingContainer, () =>
         {
-            var setting = Setting.Create(settingsPath, settingName, string.Empty);
+            ISetting<string> setting = Setting.Create(settingsPath, settingName, string.Empty);
 
             setting.Value = Guid.NewGuid().ToString();
 
@@ -784,7 +784,7 @@ public sealed class SettingTests : IDisposable
         });
 
         using TempFileCollection tempFiles = new();
-        var filePath = tempFiles.AddExtension(".settings");
+        string filePath = tempFiles.AddExtension(".settings");
 
         File.WriteAllText(filePath, File.ReadAllText(_settingFilePath));
 
@@ -792,7 +792,7 @@ public sealed class SettingTests : IDisposable
 
         AppSettings.UsingContainer(container, () =>
         {
-            var setting = CreateTestSetting(settingsPath, settingName, defaultValue);
+            ISetting<byte> setting = CreateTestSetting(settingsPath, settingName, defaultValue);
 
             setting.Value.Should().Be(defaultValue);
         });
@@ -805,10 +805,10 @@ public sealed class SettingTests : IDisposable
     [Fact]
     public void Should_create_nullable_int_setting()
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
-        var setting = CreateNullableTestSetting<int>(settingsPath, settingName);
+        ISetting<int?> setting = CreateNullableTestSetting<int>(settingsPath, settingName);
         setting.Should().NotBeNull();
         setting.Name.Should().Be(settingName);
         setting.Default.Should().BeNull();
@@ -823,10 +823,10 @@ public sealed class SettingTests : IDisposable
     [InlineData(0)]
     public void Should_save_nullable_int_setting(int? value)
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
-        var setting = CreateNullableTestSetting<int>(settingsPath, settingName);
+        ISetting<int?> setting = CreateNullableTestSetting<int>(settingsPath, settingName);
 
         setting.Value = value;
         setting.Should().NotBeNull();
@@ -844,13 +844,13 @@ public sealed class SettingTests : IDisposable
     [InlineData(int.MaxValue)]
     public void Should_return_default_value_for_int_setting_if_value_not_exist(int defaultValue)
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
 
         AppSettings.UsingContainer(_settingContainer, () =>
         {
-            var setting = Setting.Create(settingsPath, settingName, defaultValue);
+            ISetting<int> setting = Setting.Create(settingsPath, settingName, defaultValue);
 
             setting.Value.Should().Be(defaultValue);
         });
@@ -864,13 +864,13 @@ public sealed class SettingTests : IDisposable
     [InlineData(int.MaxValue)]
     public void Should_return_default_value_for_int_setting_if_value_is_incorrect(int defaultValue)
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
 
         AppSettings.UsingContainer(_settingContainer, () =>
         {
-            var setting = Setting.Create(settingsPath, settingName, string.Empty);
+            ISetting<string> setting = Setting.Create(settingsPath, settingName, string.Empty);
 
             setting.Value = Guid.NewGuid().ToString();
 
@@ -878,7 +878,7 @@ public sealed class SettingTests : IDisposable
         });
 
         using TempFileCollection tempFiles = new();
-        var filePath = tempFiles.AddExtension(".settings");
+        string filePath = tempFiles.AddExtension(".settings");
 
         File.WriteAllText(filePath, File.ReadAllText(_settingFilePath));
 
@@ -886,7 +886,7 @@ public sealed class SettingTests : IDisposable
 
         AppSettings.UsingContainer(container, () =>
         {
-            var setting = Setting.Create(settingsPath, settingName, defaultValue);
+            ISetting<int> setting = Setting.Create(settingsPath, settingName, defaultValue);
 
             setting.Value.Should().Be(defaultValue);
         });
@@ -899,10 +899,10 @@ public sealed class SettingTests : IDisposable
     [Fact]
     public void Should_create_nullable_float_setting()
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
-        var setting = CreateNullableTestSetting<float>(settingsPath, settingName);
+        ISetting<float?> setting = CreateNullableTestSetting<float>(settingsPath, settingName);
         setting.Should().NotBeNull();
         setting.Name.Should().Be(settingName);
         setting.Default.Should().BeNull();
@@ -917,10 +917,10 @@ public sealed class SettingTests : IDisposable
     [InlineData(0f)]
     public void Should_save_nullable_float_setting(float? value)
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
-        var setting = CreateNullableTestSetting<float>(settingsPath, settingName);
+        ISetting<float?> setting = CreateNullableTestSetting<float>(settingsPath, settingName);
 
         setting.Value = value;
         setting.Should().NotBeNull();
@@ -935,13 +935,13 @@ public sealed class SettingTests : IDisposable
     [InlineData(.1f)]
     public void Should_return_default_value_for_float_setting_if_value_not_exist(float defaultValue)
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
 
         AppSettings.UsingContainer(_settingContainer, () =>
         {
-            var setting = Setting.Create(settingsPath, settingName, defaultValue);
+            ISetting<float> setting = Setting.Create(settingsPath, settingName, defaultValue);
 
             setting.Value.Should().Be(defaultValue);
         });
@@ -952,13 +952,13 @@ public sealed class SettingTests : IDisposable
     [InlineData(.1f)]
     public void Should_return_default_value_for_float_setting_if_value_is_incorrect(float defaultValue)
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
 
         AppSettings.UsingContainer(_settingContainer, () =>
         {
-            var setting = Setting.Create(settingsPath, settingName, string.Empty);
+            ISetting<string> setting = Setting.Create(settingsPath, settingName, string.Empty);
 
             setting.Value = Guid.NewGuid().ToString();
 
@@ -966,7 +966,7 @@ public sealed class SettingTests : IDisposable
         });
 
         using TempFileCollection tempFiles = new();
-        var filePath = tempFiles.AddExtension(".settings");
+        string filePath = tempFiles.AddExtension(".settings");
 
         File.WriteAllText(filePath, File.ReadAllText(_settingFilePath));
 
@@ -974,7 +974,7 @@ public sealed class SettingTests : IDisposable
 
         AppSettings.UsingContainer(container, () =>
         {
-            var setting = Setting.Create(settingsPath, settingName, defaultValue);
+            ISetting<float> setting = Setting.Create(settingsPath, settingName, defaultValue);
 
             setting.Value.Should().Be(defaultValue);
         });
@@ -987,11 +987,11 @@ public sealed class SettingTests : IDisposable
     [Fact]
     public void Should_create_nullable_enum_setting()
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
 
-        var setting = Setting.CreateNullableEnum<TestEnum>(settingsPath, settingName);
+        ISetting<TestEnum?> setting = Setting.CreateNullableEnum<TestEnum>(settingsPath, settingName);
 
         setting.Should().NotBeNull();
         setting.Name.Should().Be(settingName);
@@ -1006,10 +1006,10 @@ public sealed class SettingTests : IDisposable
     [InlineData(TestEnum.Second)]
     public void Should_save_nullable_enum_setting(TestEnum? value)
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
-        var setting = Setting.CreateNullableEnum<TestEnum>(settingsPath, settingName);
+        ISetting<TestEnum?> setting = Setting.CreateNullableEnum<TestEnum>(settingsPath, settingName);
 
         setting.Value = value;
         setting.Should().NotBeNull();
@@ -1025,13 +1025,13 @@ public sealed class SettingTests : IDisposable
     [InlineData(TestEnum.Second)]
     public void Should_save_nullable_enum_setting_as_string(TestEnum? value)
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
 
         AppSettings.UsingContainer(_settingContainer, () =>
         {
-            var setting = Setting.CreateNullableEnum<TestEnum>(settingsPath, settingName);
+            ISetting<TestEnum?> setting = Setting.CreateNullableEnum<TestEnum>(settingsPath, settingName);
 
             setting.Value = value;
 
@@ -1039,7 +1039,7 @@ public sealed class SettingTests : IDisposable
         });
 
         using TempFileCollection tempFiles = new();
-        var filePath = tempFiles.AddExtension(".settings");
+        string filePath = tempFiles.AddExtension(".settings");
 
         File.WriteAllText(filePath, File.ReadAllText(_settingFilePath));
 
@@ -1047,11 +1047,11 @@ public sealed class SettingTests : IDisposable
 
         AppSettings.UsingContainer(container, () =>
         {
-            var setting = Setting.CreateNullableString(settingsPath, settingName);
+            ISetting<string?> setting = Setting.CreateNullableString(settingsPath, settingName);
 
-            var storedValue = setting.Value;
+            string? storedValue = setting.Value;
             storedValue.Should().Be(value?.ToString());
-            var isNumber = int.TryParse(storedValue, out _);
+            bool isNumber = int.TryParse(storedValue, out _);
             isNumber.Should().BeFalse();
         });
     }
@@ -1061,13 +1061,13 @@ public sealed class SettingTests : IDisposable
     [InlineData(TestEnum.Second)]
     public void Should_return_default_value_for_enum_setting_if_value_not_exist(TestEnum defaultValue)
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
 
         AppSettings.UsingContainer(_settingContainer, () =>
         {
-            var setting = Setting.Create(settingsPath, settingName, defaultValue);
+            ISetting<TestEnum> setting = Setting.Create(settingsPath, settingName, defaultValue);
 
             setting.Value.Should().Be(defaultValue);
         });
@@ -1078,13 +1078,13 @@ public sealed class SettingTests : IDisposable
     [InlineData(TestEnum.Second)]
     public void Should_return_default_value_for_enum_setting_if_value_is_incorrect(TestEnum defaultValue)
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
 
         AppSettings.UsingContainer(_settingContainer, () =>
         {
-            var setting = Setting.Create(settingsPath, settingName, string.Empty);
+            ISetting<string> setting = Setting.Create(settingsPath, settingName, string.Empty);
 
             setting.Value = Guid.NewGuid().ToString();
 
@@ -1092,7 +1092,7 @@ public sealed class SettingTests : IDisposable
         });
 
         using TempFileCollection tempFiles = new();
-        var filePath = tempFiles.AddExtension(".settings");
+        string filePath = tempFiles.AddExtension(".settings");
 
         File.WriteAllText(filePath, File.ReadAllText(_settingFilePath));
 
@@ -1100,7 +1100,7 @@ public sealed class SettingTests : IDisposable
 
         AppSettings.UsingContainer(container, () =>
         {
-            var setting = Setting.Create(settingsPath, settingName, defaultValue);
+            ISetting<TestEnum> setting = Setting.Create(settingsPath, settingName, defaultValue);
 
             setting.Value.Should().Be(defaultValue);
         });
@@ -1119,10 +1119,10 @@ public sealed class SettingTests : IDisposable
     [Fact]
     public void Should_create_nullable_struct_setting()
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
-        var setting = CreateNullableTestSetting<TestStruct>(settingsPath, settingName);
+        ISetting<TestStruct?> setting = CreateNullableTestSetting<TestStruct>(settingsPath, settingName);
         setting.Should().NotBeNull();
         setting.Name.Should().Be(settingName);
         setting.Default.Should().BeNull();
@@ -1133,8 +1133,8 @@ public sealed class SettingTests : IDisposable
     [Fact]
     public void Should_save_nullable_struct_setting()
     {
-        var pathName = Guid.NewGuid().ToString();
-        var settingName = Guid.NewGuid().ToString();
+        string pathName = Guid.NewGuid().ToString();
+        string settingName = Guid.NewGuid().ToString();
         AppSettingsPath settingsPath = new(pathName);
         TestStruct? value = new TestStruct
         {
@@ -1144,7 +1144,7 @@ public sealed class SettingTests : IDisposable
             Int = 0,
             Float = 0f
         };
-        var setting = CreateNullableTestSetting<TestStruct>(settingsPath, settingName);
+        ISetting<TestStruct?> setting = CreateNullableTestSetting<TestStruct>(settingsPath, settingName);
 
         setting.Value = value;
         setting.Should().NotBeNull();
@@ -1174,7 +1174,7 @@ public sealed class SettingTests : IDisposable
     private static ISetting<T> CreateTestSetting<T>(SettingsPath path, string name, T defaultValue)
         where T : struct
     {
-        var type = typeof(T);
+        Type type = typeof(T);
         return
             type == typeof(string) ? (ISetting<T>)Setting.Create(path, name, (string)(object)defaultValue)
             : type == typeof(bool) ? (ISetting<T>)Setting.Create(path, name, (bool)(object)defaultValue)
@@ -1189,7 +1189,7 @@ public sealed class SettingTests : IDisposable
                     try
                     {
                         if (typeof(T).IsEnum
-                            && Enum.TryParse(typeof(T), s, out var parsed)
+                            && Enum.TryParse(typeof(T), s, out object? parsed)
                             && parsed is T enumValue)
                         {
                             return (true, enumValue);
@@ -1228,7 +1228,7 @@ public sealed class SettingTests : IDisposable
     private static ISetting<T?> CreateNullableTestSetting<T>(SettingsPath path, string name)
         where T : struct
     {
-        var type = typeof(T);
+        Type type = typeof(T);
         return
             type == typeof(string) ? (ISetting<T?>)Setting.CreateNullableString(path, name)
             : type == typeof(bool) ? (ISetting<T?>)Setting.CreateNullableBool(path, name)
@@ -1241,7 +1241,7 @@ public sealed class SettingTests : IDisposable
                     try
                     {
                         if (typeof(T).IsEnum
-                            && Enum.TryParse(typeof(T), s, out var parsed)
+                            && Enum.TryParse(typeof(T), s, out object? parsed)
                             && parsed is T enumValue)
                         {
                             return (true, enumValue);
@@ -1268,7 +1268,7 @@ public sealed class SettingTests : IDisposable
                         return null;
                     }
 
-                    var val = v.Value;
+                    T val = v.Value;
 
                     if (typeof(T).IsEnum)
                     {
@@ -1290,21 +1290,21 @@ public sealed class SettingTests : IDisposable
 
     public static IEnumerable<object[]> CreateCases()
     {
-        foreach (var value in Values())
+        foreach (object value in Values())
         {
-            yield return new[] { value };
+            yield return [value];
         }
     }
 
     public static IEnumerable<object[]> SaveCases()
     {
-        foreach (var settingDefault in Values())
+        foreach (object settingDefault in Values())
         {
-            foreach (var value in Values())
+            foreach (object value in Values())
             {
                 if (settingDefault.GetType() == value.GetType())
                 {
-                    yield return new[] { settingDefault, value };
+                    yield return [settingDefault, value];
                 }
             }
         }
@@ -1312,24 +1312,24 @@ public sealed class SettingTests : IDisposable
 
     public static IEnumerable<object[]> CreateStringCases()
     {
-        yield return new object[] { null! };
-        yield return new object[] { string.Empty };
-        yield return new object[] { "_" };
+        yield return [null!];
+        yield return [string.Empty];
+        yield return ["_"];
     }
 
     public static IEnumerable<object[]> SaveStringCases()
     {
-        yield return new object[] { null!, null! };
-        yield return new object[] { null!, string.Empty };
-        yield return new object[] { null!, "_" };
+        yield return [null!, null!];
+        yield return [null!, string.Empty];
+        yield return [null!, "_"];
 
-        yield return new object[] { string.Empty, null! };
-        yield return new object[] { string.Empty, string.Empty };
-        yield return new object[] { string.Empty, "_" };
+        yield return [string.Empty, null!];
+        yield return [string.Empty, string.Empty];
+        yield return [string.Empty, "_"];
 
-        yield return new object[] { "_", null! };
-        yield return new object[] { "_", string.Empty };
-        yield return new object[] { "_", "_" };
+        yield return ["_", null!];
+        yield return ["_", string.Empty];
+        yield return ["_", "_"];
     }
 
     private static IEnumerable<object> Values()

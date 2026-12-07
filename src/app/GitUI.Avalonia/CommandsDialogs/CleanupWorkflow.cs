@@ -1,7 +1,5 @@
 using GitCommands;
-using GitCommands.Git;
 using GitExtensions.Extensibility;
-using GitExtUtils;
 
 namespace GitUI.CommandsDialogs;
 
@@ -29,7 +27,7 @@ internal static class CleanupWorkflow
 
         if (excludes is not null)
         {
-            foreach (var exclude in excludes)
+            foreach (string exclude in excludes)
             {
                 arguments.Add($"--exclude={exclude}".QuoteNe());
             }
@@ -61,10 +59,10 @@ internal static class CleanupWorkflow
         ArgumentException.ThrowIfNullOrWhiteSpace(workingDirectory);
         ArgumentException.ThrowIfNullOrWhiteSpace(selectedPath);
 
-        var repositoryRoot = Path.GetFullPath(workingDirectory);
-        var fullPath = Path.GetFullPath(selectedPath);
-        var relativePath = Path.GetRelativePath(repositoryRoot, fullPath);
-        var comparison = OperatingSystem.IsWindows()
+        string repositoryRoot = Path.GetFullPath(workingDirectory);
+        string fullPath = Path.GetFullPath(selectedPath);
+        string relativePath = Path.GetRelativePath(repositoryRoot, fullPath);
+        StringComparison comparison = OperatingSystem.IsWindows()
             ? StringComparison.OrdinalIgnoreCase
             : StringComparison.Ordinal;
 
@@ -89,7 +87,7 @@ internal static class CleanupWorkflow
         }
 
         arguments.Add("--");
-        foreach (var path in paths)
+        foreach (string path in paths)
         {
             arguments.Add(path.QuoteNe());
         }

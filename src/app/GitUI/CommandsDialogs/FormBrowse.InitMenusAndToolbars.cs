@@ -1,7 +1,6 @@
 ﻿using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
 using GitUI.Shells;
@@ -43,7 +42,7 @@ partial class FormBrowse
         fetchAllToolStripMenuItem.Tag = GitPullAction.FetchAll;
         fetchPruneAllToolStripMenuItem.Tag = GitPullAction.FetchPruneAll;
 
-        var toolForeColor = SystemColors.WindowText;
+        Color toolForeColor = SystemColors.WindowText;
         BackColor = SystemColors.Window;
         ForeColor = toolForeColor;
         mainMenuStrip.ForeColor = toolForeColor;
@@ -107,21 +106,21 @@ partial class FormBrowse
             toolPanel.TopToolStripPanel.Controls.Clear();
 
             // 2. Add all the toolbars back in a reverse order, every added toolbar pushing existing ones to the right
-            ToolStrip[] toolStrips = { ToolStripScripts, ToolStripFilters, ToolStripMain };
-            foreach (var toolStrip in toolStrips)
+            ToolStrip[] toolStrips = [ToolStripScripts, ToolStripFilters, ToolStripMain];
+            foreach (ToolStrip toolStrip in toolStrips)
             {
                 toolPanel.TopToolStripPanel.Controls.Add(toolStrip);
             }
 
 #if DEBUG
             // 3. Assert all toolbars on the same row
-            foreach (var toolStrip in toolStrips)
+            foreach (ToolStrip toolStrip in toolStrips)
             {
                 DebugHelpers.Assert(toolStrip.Top == 0, $"{toolStrip.Name} must be placed on the 1st row");
             }
 
             // 4. Assert the correct order of toolbars
-            for (var i = toolStrips.Length - 1; i > 0; i--)
+            for (int i = toolStrips.Length - 1; i > 0; i--)
             {
                 DebugHelpers.Assert(toolStrips[i].Left < toolStrips[i - 1].Left,
                     $"{toolStrips[i - 1].Name} must be placed before {toolStrips[i].Name}");
@@ -140,7 +139,7 @@ partial class FormBrowse
 
         ThreadHelper.FileAndForget(async () =>
         {
-            var worktrees = Module.GetWorktrees();
+            IReadOnlyList<GitWorktree> worktrees = Module.GetWorktrees();
 
             await this.SwitchToMainThreadAsync();
 
@@ -160,7 +159,7 @@ partial class FormBrowse
 
     private void InsertFetchPullShortcuts()
     {
-        var i = ToolStripMain.Items.IndexOf(toolStripButtonPull);
+        int i = ToolStripMain.Items.IndexOf(toolStripButtonPull);
         ToolStripMain.Items.Insert(i++, CreateCorrespondingToolbarButton(fetchToolStripMenuItem, Command.QuickFetch));
         ToolStripMain.Items.Insert(i++, CreateCorrespondingToolbarButton(fetchAllToolStripMenuItem));
         ToolStripMain.Items.Insert(i++, CreateCorrespondingToolbarButton(fetchPruneAllToolStripMenuItem));
@@ -170,7 +169,7 @@ partial class FormBrowse
 
         ToolStripButton CreateCorrespondingToolbarButton(ToolStripMenuItem toolStripMenuItem, Command? command = null)
         {
-            var toolTipText = toolStripMenuItem.Text!.Replace("&", string.Empty);
+            string toolTipText = toolStripMenuItem.Text!.Replace("&", string.Empty);
             ToolStripButton clonedToolStripMenuItem = new()
             {
                 Image = toolStripMenuItem.Image,
@@ -189,7 +188,7 @@ partial class FormBrowse
 
     private void FillNextPullActionAsDefaultToolStripMenuItems()
     {
-        var setDefaultPullActionDropDown =
+        ToolStripDropDownMenu setDefaultPullActionDropDown =
             (ToolStripDropDownMenu)setDefaultPullButtonActionToolStripMenuItem.DropDown;
 
         // Show both Check and Image margins in a menu
@@ -205,7 +204,7 @@ partial class FormBrowse
             }
         };
 
-        var setDefaultPullActionDropDownItems = toolStripButtonPull.DropDownItems
+        IEnumerable<ToolStripItem> setDefaultPullActionDropDownItems = toolStripButtonPull.DropDownItems
             .OfType<ToolStripMenuItem>()
             .Where(tsmi => tsmi.Tag is GitPullAction)
             .Select(tsmi =>
@@ -228,7 +227,7 @@ partial class FormBrowse
 
         void SetDefaultPullActionMenuItemClick(object? sender, EventArgs eventArgs)
         {
-            var clickedMenuItem = (ToolStripMenuItem)sender!;
+            ToolStripMenuItem clickedMenuItem = (ToolStripMenuItem)sender!;
             AppSettings.DefaultPullAction = (GitPullAction)clickedMenuItem.Tag!;
             RefreshDefaultPullAction();
         }
@@ -238,9 +237,9 @@ partial class FormBrowse
     {
         userShell.DropDownItems.Clear();
 
-        var userShellAccessible = false;
+        bool userShellAccessible = false;
         ToolStripMenuItem? selectedDefaultShell = null;
-        foreach (var shell in _shellProvider.GetShells())
+        foreach (IShellDescriptor shell in _shellProvider.GetShells())
         {
             if (!shell.HasExecutable)
             {
@@ -275,7 +274,7 @@ partial class FormBrowse
         // set the first available shell as default
         if (userShell.Visible && !userShellAccessible)
         {
-            var shell = (IShellDescriptor)userShell.DropDownItems[0].Tag!;
+            IShellDescriptor shell = (IShellDescriptor)userShell.DropDownItems[0].Tag!;
             userShell.Image = shell.Icon;
             userShell.ToolTipText = shell.Name;
             userShell.Tag = shell;
@@ -290,7 +289,7 @@ partial class FormBrowse
             return;
         }
 
-        var defaultPullAction = AppSettings.DefaultPullAction;
+        GitPullAction defaultPullAction = AppSettings.DefaultPullAction;
 
         foreach (ToolStripMenuItem menuItem in setDefaultPullButtonActionToolStripMenuItem.DropDown.Items)
         {
@@ -339,7 +338,7 @@ partial class FormBrowse
     /// </summary>
     private void UpdateFetchAllVisibility()
     {
-        var hasMultipleRemotes = Module.IsValidGitWorkingDir() && Module.GetRemoteNames().Count > 1;
+        bool hasMultipleRemotes = Module.IsValidGitWorkingDir() && Module.GetRemoteNames().Count > 1;
 
         // Toolbar button drop down menu
         fetchAllToolStripMenuItem.Visible = hasMultipleRemotes;
@@ -363,7 +362,7 @@ partial class FormBrowse
         {
             ToolStripMain.SuspendLayout();
             RepoStateVisualiser repoStateVisualiser = new();
-            (var image, var brush) = repoStateVisualiser.Invoke(status);
+            (Image image, Brush brush) = repoStateVisualiser.Invoke(status);
 
             if (showCount)
             {
@@ -376,7 +375,7 @@ partial class FormBrowse
                 }
                 else
                 {
-                    var width = toolStripButtonCommit.Width;
+                    int width = toolStripButtonCommit.Width;
                     toolStripButtonCommit.Text = _commitButtonText.Text;
                     if (width > toolStripButtonCommit.Width)
                     {

@@ -21,7 +21,7 @@ public static class ControlUtil
 
         while (queue.Count != 0)
         {
-            var c = queue.Dequeue();
+            Control c = queue.Dequeue();
 
             yield return c;
 
@@ -57,7 +57,7 @@ public static class ControlUtil
     /// </remarks>
     public static IEnumerable<Control> FindAncestors(this Control control)
     {
-        var parent = control.Parent;
+        Control? parent = control.Parent;
 
         while (parent is not null)
         {

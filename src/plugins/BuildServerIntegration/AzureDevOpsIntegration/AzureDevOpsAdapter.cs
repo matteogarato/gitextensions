@@ -116,8 +116,9 @@ Detail of the error:");
     /// </summary>
     public string UniqueKey
     {
-        get => _settings?.ProjectUrl ??
-               throw new InvalidOperationException($"{nameof(AzureDevOpsAdapter)} is not yet initialized");
+        get =>
+            _settings?.ProjectUrl ??
+            throw new InvalidOperationException($"{nameof(AzureDevOpsAdapter)} is not yet initialized");
     }
 
     public IObservable<BuildInfo> GetFinishedBuildsSince(IScheduler scheduler, DateTime? sinceDate = null)
@@ -136,7 +137,7 @@ Detail of the error:");
         return GetBuilds(null, true);
     }
 
-    void IBuildServerAdapter.OnRepositoryChanged()
+    public void OnRepositoryChanged()
     {
         _buildsCache = null;
     }
@@ -162,7 +163,7 @@ Detail of the error:");
 
         try
         {
-            var isBuildDefinitionsInitializedSuccessfully = await EnsureBuildDefinitionsIsInitializedAsync(observer);
+            bool isBuildDefinitionsInitializedSuccessfully = await EnsureBuildDefinitionsIsInitializedAsync(observer);
             if (!isBuildDefinitionsInitializedSuccessfully)
             {
                 return;
@@ -170,9 +171,9 @@ Detail of the error:");
 
             if (running)
             {
-                var builds =
+                IEnumerable<Build> builds =
                     FilterRunningBuilds(await _apiClient.QueryRunningBuildsAsync(_buildDefinitions!));
-                foreach (var build in builds)
+                foreach (Build build in builds)
                 {
                     observer.OnNext(CreateBuildInfo(build));
                 }
@@ -182,7 +183,7 @@ Detail of the error:");
                 // Display cached builds results
                 if (!sinceDate.HasValue && _buildsCache is not null && _buildsCache.FinishedBuilds.Count != 0)
                 {
-                    foreach (var buildInfo in _buildsCache.FinishedBuilds)
+                    foreach (BuildInfo buildInfo in _buildsCache.FinishedBuilds)
                     {
                         observer.OnNext(buildInfo);
                     }
@@ -192,12 +193,12 @@ Detail of the error:");
                 }
 
                 IEnumerable<Build> builds = await _apiClient.QueryFinishedBuildsAsync(_buildDefinitions!, sinceDate);
-                var buildsByCommit = builds.GroupBy(b => b.SourceVersion);
+                IEnumerable<IGrouping<string?, Build>> buildsByCommit = builds.GroupBy(b => b.SourceVersion);
 
-                foreach (var buildsForACommit in buildsByCommit)
+                foreach (IGrouping<string?, Build> buildsForACommit in buildsByCommit)
                 {
-                    var buildToDisplay = buildsForACommit.OrderByDescending(b => b.FinishTime).First();
-                    var buildInfo = CreateBuildInfo(buildToDisplay);
+                    Build buildToDisplay = buildsForACommit.OrderByDescending(b => b.FinishTime).First();
+                    BuildInfo buildInfo = CreateBuildInfo(buildToDisplay);
                     observer.OnNext(buildInfo);
                     _buildsCache!.FinishedBuilds.Add(buildInfo);
                     if (buildToDisplay.FinishTime.HasValue && buildToDisplay.FinishTime.Value >= _buildsCache.LastCall)
@@ -241,7 +242,7 @@ Detail of the error:");
         }
         catch (UnauthorizedAccessException)
         {
-            var errorMessage = _badTokenErrorMessage.Text;
+            string errorMessage = _badTokenErrorMessage.Text;
             DisplayInitializationErrorInRevisionGrid(errorMessage);
 
             if (_projectOnErrorKey is null || _projectOnErrorKey != CacheKey)
@@ -259,7 +260,7 @@ Detail of the error:");
                     Buttons = { btnOpenSettings, btnIgnore }
                 };
 
-                var result = await TaskDialog.ShowDialogAsync(page);
+                TaskDialogButton result = await TaskDialog.ShowDialogAsync(page);
                 if (result == btnOpenSettings)
                 {
                     _projectOnErrorKey = null;
@@ -270,7 +271,7 @@ Detail of the error:");
         }
         catch (Exception ex)
         {
-            var errorMessage = $"{_genericErrorMessage.Text}{Environment.NewLine}{ex.Message}";
+            string errorMessage = $"{_genericErrorMessage.Text}{Environment.NewLine}{ex.Message}";
             DisplayInitializationErrorInRevisionGrid(errorMessage);
 
             if (_projectOnErrorKey is null || _projectOnErrorKey != CacheKey)
@@ -302,15 +303,15 @@ Detail of the error:");
             return runningBuilds;
         }
 
-        var byCommitBuilds = runningBuilds.GroupBy(b => b.SourceVersion);
+        IEnumerable<IGrouping<string?, Build>> byCommitBuilds = runningBuilds.GroupBy(b => b.SourceVersion);
         runningBuilds = [];
 
         // Filter running builds to display the best build as we can only display one build for a commit
         // by selecting the first started or if none, one that is waiting to start
-        foreach (var commitBuilds in byCommitBuilds)
+        foreach (IGrouping<string?, Build> commitBuilds in byCommitBuilds)
         {
-            var buildSelected = commitBuilds.Where(b => b.StartTime.HasValue).MinBy(b => b.StartTime)
-                                ?? commitBuilds.First();
+            Build buildSelected = commitBuilds.Where(b => b.StartTime.HasValue).MinBy(b => b.StartTime)
+                                  ?? commitBuilds.First();
             runningBuilds.Add(buildSelected);
         }
 
@@ -319,7 +320,7 @@ Detail of the error:");
 
     private static (string duration, string tooltip) CreateBuildTooltip(Build buildDetail)
     {
-        var duration = string.Empty;
+        string duration = string.Empty;
 
         if (buildDetail.Status is not null
             && buildDetail.Status != "none"
@@ -342,23 +343,23 @@ Detail of the error:");
 
     private static BuildInfo CreateBuildInfo(Build buildDetail)
     {
-        (var duration, var tooltip) = CreateBuildTooltip(buildDetail);
+        (string duration, string tooltip) = CreateBuildTooltip(buildDetail);
         Validates.NotNull(buildDetail.SourceVersion);
 
-        var pullRequestTooltip = string.Empty;
+        string pullRequestTooltip = string.Empty;
         string? pullRequestUrl = null;
         if (buildDetail.IsPullRequest)
         {
             // It's a PR and we need to dive into "Parameters" json to get the real commit hash
-            var pullRequestNode =
+            JsonNode? pullRequestNode =
                 buildDetail.Parameters is not null ? JsonNode.Parse(buildDetail.Parameters) : null;
-            var commitHash = GetNodeValue(pullRequestNode, "system.pullRequest.sourceCommitId");
+            string? commitHash = GetNodeValue(pullRequestNode, "system.pullRequest.sourceCommitId");
             if (!string.IsNullOrEmpty(commitHash))
             {
                 buildDetail.SourceVersion = commitHash;
             }
 
-            var pullRequestId = GetNodeValue(pullRequestNode, "system.pullRequest.pullRequestId");
+            string? pullRequestId = GetNodeValue(pullRequestNode, "system.pullRequest.pullRequestId");
             if (!string.IsNullOrWhiteSpace(pullRequestId))
             {
                 pullRequestTooltip = $"{Environment.NewLine}PR #{pullRequestId}";
@@ -440,7 +441,7 @@ Detail of the error:");
     {
         public AzureDevOpsAdapter AzureDevOpsAdapter { get; } = azureDevOpsAdapter;
 
-        public IEnumerable<Build> FilterRunningBuilds(IList<Build> runningBuilds)
+        public static IEnumerable<Build> FilterRunningBuilds(IList<Build> runningBuilds)
         {
             return AzureDevOpsAdapter.FilterRunningBuilds(runningBuilds);
         }

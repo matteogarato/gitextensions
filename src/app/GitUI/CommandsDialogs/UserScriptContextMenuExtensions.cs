@@ -1,5 +1,4 @@
-﻿using GitExtUtils;
-using GitUI.LeftPanel.ContextMenu;
+﻿using GitUI.LeftPanel.ContextMenu;
 using GitUI.ScriptsEngine;
 using ResourceManager;
 using ResourceManager.Hotkey;
@@ -31,17 +30,17 @@ public static class UserScriptContextMenuExtensions
         ArgumentNullException.ThrowIfNull(serviceProvider);
 
         RemoveOwnScripts(contextMenu, hostMenuItem);
-        var hostItemIndex = contextMenu.Items.IndexOf(hostMenuItem);
-        var lastScriptItemIndex = hostItemIndex;
+        int hostItemIndex = contextMenu.Items.IndexOf(hostMenuItem);
+        int lastScriptItemIndex = hostItemIndex;
 
-        var scriptsManager = serviceProvider.GetRequiredService<IScriptsManager>();
-        var scripts = scriptsManager.GetScripts().Where(x => x.Enabled);
+        IScriptsManager scriptsManager = serviceProvider.GetRequiredService<IScriptsManager>();
+        IEnumerable<ScriptInfo> scripts = scriptsManager.GetScripts().Where(x => x.Enabled);
 
-        var hotkeySettingsLoader = serviceProvider.GetRequiredService<IHotkeySettingsLoader>();
-        var hotkeys = hotkeySettingsLoader.LoadHotkeys(FormSettings.HotkeySettingsName);
-        var itemsAdded = false;
+        IHotkeySettingsLoader hotkeySettingsLoader = serviceProvider.GetRequiredService<IHotkeySettingsLoader>();
+        IReadOnlyList<HotkeyCommand> hotkeys = hotkeySettingsLoader.LoadHotkeys(FormSettings.HotkeySettingsName);
+        bool itemsAdded = false;
 
-        foreach (var script in scripts)
+        foreach (ScriptInfo script in scripts)
         {
             ToolStripMenuItem item = new()
             {
@@ -54,7 +53,7 @@ public static class UserScriptContextMenuExtensions
 
             item.Click += (s, e) =>
             {
-                var scriptId = script.HotkeyCommandIdentifier;
+                int scriptId = script.HotkeyCommandIdentifier;
                 scriptInvoker(scriptId);
             };
 
@@ -100,7 +99,7 @@ public static class UserScriptContextMenuExtensions
         List<ToolStripItem> list =
             [.. contextMenu.Items.Cast<ToolStripItem>().Where(x => x.Name!.EndsWith(_scriptNameSuffix))];
 
-        foreach (var item in list)
+        foreach (ToolStripItem item in list)
         {
             contextMenu.Items.Remove(item);
         }

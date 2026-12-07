@@ -10,7 +10,7 @@ public sealed class ShellTests
     public void CmdShell_GetChangeDirCommand_quotes_paths_with_spaces(string path, string expected)
     {
         // Matches CmdShell.GetChangeDirCommand: $"cd /D {path.QuoteNE()}"
-        var result = $"cd /D {path.QuoteNe()}";
+        string result = $"cd /D {path.QuoteNe()}";
         result.Should().Be(expected);
     }
 
@@ -20,7 +20,7 @@ public sealed class ShellTests
     public void PowerShellShell_GetChangeDirCommand_quotes_paths_with_spaces(string path, string expected)
     {
         // Matches PowerShellShell.GetChangeDirCommand and PwshShell.GetChangeDirCommand: $"cd {path.QuoteNE()}"
-        var result = $"cd {path.QuoteNe()}";
+        string result = $"cd {path.QuoteNe()}";
         result.Should().Be(expected);
     }
 
@@ -31,7 +31,7 @@ public sealed class ShellTests
     public void BashShell_ExecutableCommandLine_quotes_paths_with_spaces(string exePath, string expected)
     {
         // Matches BashShell constructor: $"{exePath.Quote()} --login -i"
-        var result = $"{exePath.Quote()} --login -i";
+        string result = $"{exePath.Quote()} --login -i";
         result.Should().Be(expected);
     }
 
@@ -41,7 +41,7 @@ public sealed class ShellTests
     public void Shell_ExecutableCommandLine_quotes_exe_paths_with_spaces(string exePath, string expected)
     {
         // Matches CmdShell/PowerShellShell/PwshShell constructor: exePath.Quote()
-        var result = exePath.Quote();
+        string result = exePath.Quote();
         result.Should().Be(expected);
     }
 }

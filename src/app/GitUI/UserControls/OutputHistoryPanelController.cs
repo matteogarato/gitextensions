@@ -45,7 +45,7 @@ internal class OutputHistoryPanelController : OutputHistoryControllerBase
         _verticalSplitContainer1.SplitterMoved += SetSizeByVerticalSplitContainer1;
         _verticalSplitContainer2.SplitterMoved += SetSizeByVerticalSplitContainer2;
         horizontalSplitContainer.SplitterMoved += SetSizeByVerticalSplitContainer1;
-        for (var splitterParent = horizontalSplitContainer.Parent;
+        for (Control? splitterParent = horizontalSplitContainer.Parent;
              splitterParent is not null;
              splitterParent = splitterParent.Parent)
         {
@@ -60,7 +60,7 @@ internal class OutputHistoryPanelController : OutputHistoryControllerBase
             _verticalSplitContainer1.SplitterMoved -= SetSizeByVerticalSplitContainer1;
             _verticalSplitContainer2.SplitterMoved -= SetSizeByVerticalSplitContainer2;
             horizontalSplitContainer.SplitterMoved -= SetSizeByVerticalSplitContainer1;
-            for (var splitterParent = horizontalSplitContainer.Parent;
+            for (Control? splitterParent = horizontalSplitContainer.Parent;
                  splitterParent is not null;
                  splitterParent = splitterParent.Parent)
             {
@@ -76,7 +76,7 @@ internal class OutputHistoryPanelController : OutputHistoryControllerBase
             return false;
         }
 
-        var show = !AppSettings.OutputHistoryPanelVisible.Value;
+        bool show = !AppSettings.OutputHistoryPanelVisible.Value;
         AppSettings.OutputHistoryPanelVisible.Value = show;
         _verticalSplitContainer1.Panel2Collapsed = !show;
         if (show && !_verticalSplitContainer1.Visible)
@@ -135,12 +135,12 @@ internal class OutputHistoryPanelController : OutputHistoryControllerBase
         const int offset = 1;
         const int h1Offset = 1;
 
-        var visible = !_verticalSplitContainer1.Panel2Collapsed && _verticalSplitContainer1.Visible;
+        bool visible = _verticalSplitContainer1 is { Panel2Collapsed: false, Visible: true };
         _outputHistoryControl.Visible = visible;
         _verticalSplitContainer2.Panel2Collapsed = !visible;
         if (visible)
         {
-            var width = (2 * offset) + GetWidth();
+            int width = (2 * offset) + GetWidth();
             _outputHistoryControl.SetBounds(margin, _outputHistoryControl.Parent!.Height - height - offset - margin,
                 width, (2 * offset) + height);
 
@@ -159,9 +159,9 @@ internal class OutputHistoryPanelController : OutputHistoryControllerBase
                 return h1Offset + _verticalSplitContainer1.Panel2.ClientSize.Width;
             }
 
-            var left = _verticalSplitContainer1.Panel2
+            int left = _verticalSplitContainer1.Panel2
                 .PointToScreen(new Point(_horizontalSplitContainer.Panel1.ClientRectangle.Left, 0)).X;
-            var right = _horizontalSplitContainer.Panel1
+            int right = _horizontalSplitContainer.Panel1
                 .PointToScreen(new Point(_horizontalSplitContainer.Panel1.ClientRectangle.Right, 0)).X;
             return right - left;
         }

@@ -40,7 +40,7 @@ public sealed class DiffMergeToolConfigurationManager
         get
         {
             // Only used in settings, returns native (Windows) Git tool
-            var mergetool = "";
+            string? mergetool = "";
             if (GitVersion.Current.SupportGuiMergeTool)
             {
                 mergetool = _getFileSettings()?.GetValue(SettingKeyString.MergeToolKey);
@@ -71,13 +71,13 @@ public sealed class DiffMergeToolConfigurationManager
             return;
         }
 
-        var fileSettings = _getFileSettings();
+        IConfigValueStore? fileSettings = _getFileSettings();
         if (fileSettings is null)
         {
             return;
         }
 
-        (var toolKey, var prefix) = GetInfo(toolType);
+        (string toolKey, string prefix) = GetInfo(toolType);
         fileSettings.SetValue(toolKey, toolName);
         fileSettings.SetValue(string.Concat(prefix, ".", toolName, ".path"), toolPath.ConvertPathToGitSetting());
         fileSettings.SetValue(string.Concat(prefix, ".", toolName, ".cmd"), toolCommand.ConvertPathToGitSetting());
@@ -96,13 +96,13 @@ public sealed class DiffMergeToolConfigurationManager
             return string.Empty;
         }
 
-        var command = GetToolSetting(toolName, toolType, "cmd");
+        string? command = GetToolSetting(toolName, toolType, "cmd");
         if (!string.IsNullOrWhiteSpace(command))
         {
             return command;
         }
 
-        var config = LoadDiffMergeToolConfig(toolName, null);
+        DiffMergeToolConfiguration config = LoadDiffMergeToolConfig(toolName, null);
 
         return toolType switch
         {
@@ -125,7 +125,7 @@ public sealed class DiffMergeToolConfigurationManager
             return string.Empty;
         }
 
-        var path = GetToolSetting(toolName, toolType, "path");
+        string? path = GetToolSetting(toolName, toolType, "path");
         if (!string.IsNullOrWhiteSpace(path))
         {
             return path;
@@ -143,10 +143,10 @@ public sealed class DiffMergeToolConfigurationManager
 
         string? fullPath;
 
-        var diffTool = RegisteredDiffMergeTools.Get(toolName);
+        DiffMergeTool? diffTool = RegisteredDiffMergeTools.Get(toolName);
         if (diffTool is null)
         {
-            var exeName = toolName + ".exe";
+            string exeName = toolName + ".exe";
             if (!string.IsNullOrWhiteSpace(userSuppliedPath))
             {
                 fullPath = userSuppliedPath;
@@ -166,7 +166,7 @@ public sealed class DiffMergeToolConfigurationManager
         else
         {
             // query static settings for defined fullPath to executable
-            var command = GetToolSetting(diffTool.Name, DiffMergeToolType.Merge, "path")?.RemoveQuotes();
+            string? command = GetToolSetting(diffTool.Name, DiffMergeToolType.Merge, "path")?.RemoveQuotes();
             if (!string.IsNullOrWhiteSpace(command))
             {
                 fullPath = command;
@@ -194,13 +194,13 @@ public sealed class DiffMergeToolConfigurationManager
     /// <param name="toolType">Type of the tool.</param>
     public void UnsetCurrentTool(DiffMergeToolType toolType)
     {
-        var fileSettings = _getFileSettings();
+        IConfigValueStore? fileSettings = _getFileSettings();
         if (fileSettings is null)
         {
             return;
         }
 
-        (var toolKey, _) = GetInfo(toolType);
+        (string toolKey, _) = GetInfo(toolType);
         fileSettings.SetValue(toolKey, "");
     }
 
@@ -216,7 +216,7 @@ public sealed class DiffMergeToolConfigurationManager
 
     private string? GetToolSetting(string? toolName, DiffMergeToolType toolType, string settingSuffix)
     {
-        (var toolKey, var prefix) = GetInfo(toolType);
+        (string toolKey, string prefix) = GetInfo(toolType);
 
         if (string.IsNullOrWhiteSpace(toolName))
         {
@@ -235,7 +235,7 @@ public sealed class DiffMergeToolConfigurationManager
 
     internal readonly struct TestAccessor(DiffMergeToolConfigurationManager manager)
     {
-        public (string toolKey, string prefix) GetInfo(DiffMergeToolType toolType)
+        public static (string toolKey, string prefix) GetInfo(DiffMergeToolType toolType)
         {
             return DiffMergeToolConfigurationManager.GetInfo(toolType);
         }

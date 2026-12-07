@@ -46,7 +46,7 @@ public static class LinqExtensions
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(transformer);
 
-        for (var i = 0; i < source.Length; i++)
+        for (int i = 0; i < source.Length; i++)
         {
             source[i] = transformer(source[i]);
         }
@@ -54,7 +54,7 @@ public static class LinqExtensions
 
     public static void AddAll<T>(this IList<T> list, [InstantHandle] IEnumerable<T> elementsToAdd)
     {
-        foreach (var t in elementsToAdd)
+        foreach (T t in elementsToAdd)
         {
             list.Add(t);
         }
@@ -62,7 +62,7 @@ public static class LinqExtensions
 
     public static void ForEach<T>(this IEnumerable<T> enumerable, [InstantHandle] Action<T> action)
     {
-        foreach (var t in enumerable)
+        foreach (T t in enumerable)
         {
             action(t);
         }
@@ -90,13 +90,13 @@ public static class LinqExtensions
                         return [];
                     }
 
-                    var items = new T[collection.Count];
+                    T[] items = new T[collection.Count];
                     collection.CopyTo(items, 0);
                     return items;
                 }
         }
 
-        using var e = source.GetEnumerator();
+        using IEnumerator<T> e = source.GetEnumerator();
         if (!e.MoveNext())
         {
             return [];
@@ -106,9 +106,8 @@ public static class LinqExtensions
 
         do
         {
-            list.Add(e.Current);
-        }
-        while (e.MoveNext());
+            list.Add(e._current);
+        } while (e.MoveNext());
 
         return list;
     }
@@ -119,9 +118,9 @@ public static class LinqExtensions
         this IEnumerable<T> source,
         [InstantHandle] Func<T, bool> predicate)
     {
-        var index = 0;
+        int index = 0;
 
-        foreach (var element in source)
+        foreach (T element in source)
         {
             if (predicate(element))
             {
@@ -140,9 +139,9 @@ public static class LinqExtensions
         this IReadOnlyList<TSource> source,
         [InstantHandle] Func<TSource, TResult> map)
     {
-        var array = new TResult[source.Count];
+        TResult[] array = new TResult[source.Count];
 
-        for (var i = 0; i < source.Count; i++)
+        for (int i = 0; i < source.Count; i++)
         {
             array[i] = map(source[i]);
         }
@@ -154,7 +153,7 @@ public static class LinqExtensions
     [MustUseReturnValue]
     public static IEnumerable<T> WhereNotNull<T>(this IEnumerable<T?> source)
     {
-        foreach (var item in source)
+        foreach (T? item in source)
         {
             if (item is not null)
             {
@@ -167,7 +166,7 @@ public static class LinqExtensions
     [MustUseReturnValue]
     public static IEnumerable<string> WhereNotNullOrWhiteSpace(this IEnumerable<string?> source)
     {
-        foreach (var item in source)
+        foreach (string? item in source)
         {
             if (!string.IsNullOrWhiteSpace(item))
             {
@@ -179,7 +178,7 @@ public static class LinqExtensions
     private sealed class DelegateComparer<T>(Func<T, T, int> comparer) : IComparer<T>
         where T : notnull
     {
-        int IComparer<T>.Compare(T? x, T? y)
+        public int Compare(T? x, T? y)
         {
             return comparer(x!, y!);
         }

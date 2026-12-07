@@ -14,7 +14,7 @@ public sealed class FolderBrowserDialog : IDisposable
     /// </summary>
     public string? SelectedPath { get; set; }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         // Stateless; nothing to release. Present because callers dispose the dialog.
     }
@@ -25,7 +25,7 @@ public sealed class FolderBrowserDialog : IDisposable
     /// <returns><see cref="DialogResult.Ok" /> with <see cref="SelectedPath" /> set, or <see cref="DialogResult.Cancel" />.</returns>
     public DialogResult ShowDialog(IWin32Window? owner)
     {
-        var result = ShimHost.FolderPicker.PickFolder(owner, SelectedPath);
+        string? result = ShimHost.FolderPicker.PickFolder(owner, SelectedPath);
         if (result is null)
         {
             return DialogResult.Cancel;

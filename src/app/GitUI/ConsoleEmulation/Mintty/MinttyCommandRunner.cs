@@ -29,30 +29,30 @@ internal sealed partial class MinttyCommandRunner : IConsoleCommandRunner
         get => _panel;
     }
 
-    event EventHandler<ConsoleOutputEventArgs>? IConsoleCommandRunner.CommandOutputReceived
+    public event EventHandler<ConsoleOutputEventArgs>? CommandOutputReceived
     {
         add => CommandOutputReceived += value;
         remove => CommandOutputReceived -= value;
     }
 
-    event EventHandler<ConsoleProcessExitEventArgs>? IConsoleCommandRunner.CommandProcessExited
+    public event EventHandler<ConsoleProcessExitEventArgs>? CommandProcessExited
     {
         add => CommandProcessExited += value;
         remove => CommandProcessExited -= value;
     }
 
-    event EventHandler? IConsoleCommandRunner.ConsoleHostTerminated
+    public event EventHandler? ConsoleHostTerminated
     {
         add => ConsoleHostTerminated += value;
         remove => ConsoleHostTerminated -= value;
     }
 
-    void IConsoleCommandRunner.WriteCommandProcessInput(string text)
+    public void WriteCommandProcessInput(string text)
     {
         _terminal?.SendConsoleInput(text);
     }
 
-    void IConsoleCommandRunner.KillCommandProcess()
+    public void KillCommandProcess()
     {
         _terminal?.RunningSession?.Kill();
     }
@@ -60,7 +60,7 @@ internal sealed partial class MinttyCommandRunner : IConsoleCommandRunner
     [MemberNotNull(nameof(_terminal))]
     public void ResetConsole()
     {
-        var oldTerminal = _terminal;
+        MinttyControl? oldTerminal = _terminal;
 
         _terminal = new MinttyControl { Dock = DockStyle.Fill };
 
@@ -73,7 +73,7 @@ internal sealed partial class MinttyCommandRunner : IConsoleCommandRunner
         _panel.Controls.Add(_terminal);
     }
 
-    void IConsoleCommandRunner.StartCommand(string command, string arguments, string workDir,
+    public void StartCommand(string command, string arguments, string workDir,
         Dictionary<string, string> envVariables)
     {
         if (_terminal is null)
@@ -81,11 +81,11 @@ internal sealed partial class MinttyCommandRunner : IConsoleCommandRunner
             ResetConsole();
         }
 
-        var operation = CommandLog.LogProcessStart(command, arguments, workDir);
+        ProcessOperation operation = CommandLog.LogProcessStart(command, arguments, workDir);
 
         try
         {
-            var commandLine = new ArgumentBuilder { command.Quote(), arguments }.ToString();
+            string commandLine = new ArgumentBuilder { command.Quote(), arguments }.ToString();
 
             MinttyStartInfo startInfo = new()
             {
@@ -110,7 +110,7 @@ internal sealed partial class MinttyCommandRunner : IConsoleCommandRunner
                 }
             };
 
-            foreach ((var name, var value) in envVariables)
+            foreach ((string name, string value) in envVariables)
             {
                 startInfo.EnvironmentVariables[name] = value;
             }

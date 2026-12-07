@@ -58,8 +58,8 @@ public class RevisionGraphTests
             yield return commit3;
             yield return commit4;
 
-            var prevCommit = commit5;
-            for (var i = 0; i < 1 + _lookAhead; ++i)
+            GitRevision prevCommit = commit5;
+            for (int i = 0; i < 1 + _lookAhead; ++i)
             {
                 GitRevision currCommit = new(ObjectId.Random());
                 prevCommit.ParentIds = new[] { currCommit.ObjectId };
@@ -79,7 +79,7 @@ public class RevisionGraphTests
 
         _revisionGraph = new RevisionGraph();
 
-        foreach (var revision in revisions ?? Revisions)
+        foreach (GitRevision revision in revisions ?? Revisions)
         {
             // Mark the first revision as the current checkout
             if (_revisionGraph.Count == 0)
@@ -93,7 +93,7 @@ public class RevisionGraphTests
         if (finishLoading)
         {
             _revisionGraph.LoadingCompleted();
-            var lastRowIndex = _revisionGraph.Count - 1;
+            int lastRowIndex = _revisionGraph.Count - 1;
             _revisionGraph.CacheTo(lastRowIndex, lastRowIndex, TestContext.Current.CancellationToken);
         }
     }
@@ -265,7 +265,7 @@ public class RevisionGraphTests
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
 
-        var revisionGraph = CreateGraph(" 1  2:1  3:1  4:1,3  5:4  6:5  7:5,6  8:7,2 ");
+        RevisionGraph revisionGraph = CreateGraph(" 1  2:1  3:1  4:1,3  5:4  6:5  7:5,6  8:7,2 ");
 
         await VerifyGraphLayoutAsync(revisionGraph);
     }
@@ -277,7 +277,7 @@ public class RevisionGraphTests
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
 
-        var revisionGraph = CreateGraph(" 1  2:1  3:1  4:1,3  5:2  6:5  7:4  8:4,7  9:8,6 ");
+        RevisionGraph revisionGraph = CreateGraph(" 1  2:1  3:1  4:1,3  5:2  6:5  7:4  8:4,7  9:8,6 ");
 
         await VerifyGraphLayoutAsync(revisionGraph);
     }
@@ -289,7 +289,7 @@ public class RevisionGraphTests
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
 
-        var revisionGraph = CreateGraph(" 1  2:1  3:1  4:1,3  5:2  6:4,5  7:6  8:6,7  9:8,5 ");
+        RevisionGraph revisionGraph = CreateGraph(" 1  2:1  3:1  4:1,3  5:2  6:4,5  7:6  8:6,7  9:8,5 ");
 
         await VerifyGraphLayoutAsync(revisionGraph);
     }
@@ -301,7 +301,7 @@ public class RevisionGraphTests
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
 
-        var revisionGraph = CreateGraph(" 1  2:1  3:1  4:1,3  5:2,4  6:4  7:4,6  8:7,5 ");
+        RevisionGraph revisionGraph = CreateGraph(" 1  2:1  3:1  4:1,3  5:2,4  6:4  7:4,6  8:7,5 ");
 
         await VerifyGraphLayoutAsync(revisionGraph);
     }
@@ -313,7 +313,7 @@ public class RevisionGraphTests
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
 
-        var revisionGraph = CreateGraph(" 1  2:1  3:1  4:1  5:1,4  6:2  7:2,6  8:5  9:5,8,3,7 ");
+        RevisionGraph revisionGraph = CreateGraph(" 1  2:1  3:1  4:1  5:1,4  6:2  7:2,6  8:5  9:5,8,3,7 ");
 
         await VerifyGraphLayoutAsync(revisionGraph);
     }
@@ -325,7 +325,7 @@ public class RevisionGraphTests
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
 
-        var revisionGraph = CreateGraph(" 1  2:1  3:1  6:1  7:1,6  8:3,2  9:7  10:7,9,8 ");
+        RevisionGraph revisionGraph = CreateGraph(" 1  2:1  3:1  6:1  7:1,6  8:3,2  9:7  10:7,9,8 ");
 
         await VerifyGraphLayoutAsync(revisionGraph);
     }
@@ -338,7 +338,7 @@ public class RevisionGraphTests
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = mergeGraphLanesHavingCommonParent;
 
-        var revisionGraph =
+        RevisionGraph revisionGraph =
             CreateGraph(" 1  a:1  b:1  2:1  3:1  4:1  5:4,1  6:3  7:5,6  8:7,2,6  c:8  d:8  e:8  9:8,e,d,c,b,a ");
 
         // Two segments cross at the 'X'. The one going '/' could be straightened,
@@ -352,7 +352,7 @@ public class RevisionGraphTests
     {
         AppSettings.MergeGraphLanesHavingCommonParent.Value = true;
 
-        var revisionGraph = CreateGraphTopDown(_graphWithMultiLaneCrossings);
+        RevisionGraph revisionGraph = CreateGraphTopDown(_graphWithMultiLaneCrossings);
 
         // No need to straighten the segments 7:R, 9:R, B:R at rows C to G because shared.
         await VerifyGraphLayoutAsync(revisionGraph);
@@ -361,7 +361,7 @@ public class RevisionGraphTests
     [Fact]
     public async Task SegmentsAreNotStraightenedOverMultiLaneCrossings_NoMergeGraphLanesHavingCommonParent()
     {
-        var revisionGraph = CreateGraphTopDown(_graphWithMultiLaneCrossings);
+        RevisionGraph revisionGraph = CreateGraphTopDown(_graphWithMultiLaneCrossings);
 
         // Do not move the segments 7:R, 9:R, B:R at rows C to G.
         await VerifyGraphLayoutAsync(revisionGraph);
@@ -373,7 +373,7 @@ public class RevisionGraphTests
     {
         AppSettings.StraightenGraphDiagonals.Value = true;
 
-        var revisionGraph = CreateGraphTopDown(_graphWithMultiLaneCrossings);
+        RevisionGraph revisionGraph = CreateGraphTopDown(_graphWithMultiLaneCrossings);
 
         // Do not straighten the segments 7:R, 9:R, B:R at rows C to G but create diagonals.
         await VerifyGraphLayoutAsync(revisionGraph);
@@ -387,7 +387,7 @@ public class RevisionGraphTests
     {
         AppSettings.StraightenGraphDiagonals.Value = true;
 
-        var revisionGraph = CreateGraph(commitSpecs);
+        RevisionGraph revisionGraph = CreateGraph(commitSpecs);
 
         await VerifyGraphLayoutAsync(revisionGraph);
     }
@@ -452,14 +452,14 @@ public class RevisionGraphTests
         List<GitRevision> laneCommits = [];
         Setup(false, true, GetRevisions().ToArray());
 
-        for (var lane = 0; lane < laneCommits.Count; ++lane)
+        for (int lane = 0; lane < laneCommits.Count; ++lane)
         {
-            var moveLaneCommit = laneCommits[lane];
-            _revisionGraph.TryGetRowIndex(moveLaneCommit.ObjectId, out var lastLaneCommitIndex).Should().BeTrue();
-            var revisionGraphRevision = _revisionGraph.GetNodeForRow(lastLaneCommitIndex);
-            var revisionGraphRow = _revisionGraph.GetSegmentsForRow(lastLaneCommitIndex);
+            GitRevision moveLaneCommit = laneCommits[lane];
+            _revisionGraph.TryGetRowIndex(moveLaneCommit.ObjectId, out int lastLaneCommitIndex).Should().BeTrue();
+            RevisionGraphRevision? revisionGraphRevision = _revisionGraph.GetNodeForRow(lastLaneCommitIndex);
+            IRevisionGraphRow? revisionGraphRow = _revisionGraph.GetSegmentsForRow(lastLaneCommitIndex);
             revisionGraphRow.Should().NotBeNull();
-            var initialLaneCount = lane + 1;
+            int initialLaneCount = lane + 1;
             revisionGraphRow.GetLaneCount().Should().Be(initialLaneCount);
             revisionGraphRow.MoveLanesRight(moveFirstLane ? 0 : lane);
             revisionGraphRow.GetLaneCount().Should().Be(initialLaneCount + 1);
@@ -473,7 +473,7 @@ public class RevisionGraphTests
         {
             GitRevision baseCommit = new(ObjectId.Random()) { Subject = "B", ParentIds = [] };
 
-            for (var lane = 0; lane < RevisionGraph.MaxLanes + 10; ++lane)
+            for (int lane = 0; lane < RevisionGraph.MaxLanes + 10; ++lane)
             {
                 GitRevision laneCommit =
                     new(ObjectId.Random()) { Subject = $"{lane % 10}", ParentIds = [baseCommit.ObjectId] };
@@ -499,11 +499,11 @@ public class RevisionGraphTests
         Dictionary<string, GitRevision> commitsById = [];
 
         // Parse and create commits
-        foreach (var spec in commitSpecs.Split(' ',
+        foreach (string spec in commitSpecs.Split(' ',
                      StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
-            var parts = spec.Split(':');
-            var id = parts[0];
+            string[] parts = spec.Split(':');
+            string id = parts[0];
 
             GitRevision commit = new(ObjectId.Random()) { Subject = id };
             commits.Add(commit);
@@ -511,7 +511,7 @@ public class RevisionGraphTests
 
             if (parts.Length > 1)
             {
-                var parentIds = parts[1].Split(',');
+                string[] parentIds = parts[1].Split(',');
                 commit.ParentIds = parentIds.Select(id => commitsById[id].ObjectId).ToList();
             }
         }
@@ -520,14 +520,14 @@ public class RevisionGraphTests
         RevisionGraph graph = new();
         commits.Reverse();
 
-        foreach (var commit in commits)
+        foreach (GitRevision commit in commits)
         {
             graph.Add(commit);
         }
 
         graph.LoadingCompleted();
 
-        var lastRowIndex = graph.Count - 1;
+        int lastRowIndex = graph.Count - 1;
         graph.CacheTo(lastRowIndex, lastRowIndex, TestContext.Current.CancellationToken);
 
         return graph;
@@ -546,27 +546,27 @@ public class RevisionGraphTests
     {
         List<string> graph = [];
 
-        var rowIndex = 0;
+        int rowIndex = 0;
         while (true)
         {
             // Create a line for commit
 
-            var row = revisionGraph.GetSegmentsForRow(rowIndex);
+            IRevisionGraphRow? row = revisionGraph.GetSegmentsForRow(rowIndex);
             char[] line = [.. Enumerable.Repeat(' ', (row!.GetLaneCount() * 2) + 1)];
 
             // Show '|' in lanes passing through
-            foreach (var segment in row.Segments)
+            foreach (RevisionGraphSegment segment in row.Segments)
             {
                 line[row.GetLaneForSegment(segment).Index * 2] = '|';
             }
 
             // Show '*' in lane of actual commit
-            var subject = row!.Revision.GitRevision?.Subject;
+            string? subject = row!.Revision.GitRevision?.Subject;
             line[row.GetCurrentRevisionLane() * 2] = subject?.Length is 1 ? subject[0] : '*';
 
             graph.Add(new string(line).TrimEnd());
 
-            var nextRow = revisionGraph.GetSegmentsForRow(rowIndex + 1);
+            IRevisionGraphRow? nextRow = revisionGraph.GetSegmentsForRow(rowIndex + 1);
             if (nextRow == null)
             {
                 break;
@@ -579,10 +579,10 @@ public class RevisionGraphTests
             // These drawing actions are done last, to appear on top
             List<Action> actions = [];
 
-            foreach (var segment in row.Segments)
+            foreach (RevisionGraphSegment segment in row.Segments)
             {
-                var fromPos = row.GetLaneForSegment(segment).Index * 2;
-                var toPos = nextRow.GetLaneForSegment(segment).Index * 2;
+                int fromPos = row.GetLaneForSegment(segment).Index * 2;
+                int toPos = nextRow.GetLaneForSegment(segment).Index * 2;
                 if (toPos == -2)
                 {
                     // Segment does not continue to next commit
@@ -631,7 +631,7 @@ public class RevisionGraphTests
                     // Segment shifts multiple lanes to the right
                     line[fromPos + 1] = '`';
                     line[toPos] = 'ˎ';
-                    for (var pos = fromPos + 2; pos < toPos; ++pos)
+                    for (int pos = fromPos + 2; pos < toPos; ++pos)
                     {
                         line[pos] = '-';
                     }
@@ -641,14 +641,14 @@ public class RevisionGraphTests
                     // Segment shifts multiple lanes to the left
                     line[fromPos - 1] = '´';
                     line[toPos] = ',';
-                    for (var pos = toPos + 1; pos < fromPos - 1; ++pos)
+                    for (int pos = toPos + 1; pos < fromPos - 1; ++pos)
                     {
                         line[pos] = '-';
                     }
                 }
             }
 
-            foreach (var action in actions)
+            foreach (Action action in actions)
             {
                 action();
             }
@@ -662,15 +662,15 @@ public class RevisionGraphTests
 
     private static async Task VerifyGraphLayoutAsync(RevisionGraph revisionGraph)
     {
-        var actualGraph = AsciiGraphFor(revisionGraph).Join("\n");
+        string actualGraph = AsciiGraphFor(revisionGraph).Join("\n");
         await Verify(actualGraph);
     }
 
-    private async Task VerifyGraphLayoutAsync(string commitSpecs, int testCaseIndex = 0,
+    private static async Task VerifyGraphLayoutAsync(string commitSpecs, int testCaseIndex = 0,
         [CallerMemberName] string callerMemberName = null!)
     {
-        var revisionGraph = CreateGraphTopDown(commitSpecs);
-        var actualGraph = AsciiGraphFor(revisionGraph).Join("\n");
+        RevisionGraph revisionGraph = CreateGraphTopDown(commitSpecs);
+        string actualGraph = AsciiGraphFor(revisionGraph).Join("\n");
         await Verify(actualGraph).UseFileName($"{callerMemberName}.{testCaseIndex}");
     }
 }

@@ -54,12 +54,12 @@ public partial class FileStatusList : GitExtensionsControl
             (_, _) => PathActionRequested?.Invoke(this, FileListAction.ResetFileToSelectedRevision);
         resetFileToFirstParent.Click +=
             (_, _) => PathActionRequested?.Invoke(this, FileListAction.ResetFileToFirstParent);
-        MenuItem[] menuItems = [copyPath, copyFullPath, openFile, openWithDifftool, showInFolder, showInFileTree,
-            resetFileToSelectedRevision, resetFileToFirstParent];
-        ContextMenu menu = new()
-        {
-            ItemsSource = menuItems
-        };
+        MenuItem[] menuItems =
+        [
+            copyPath, copyFullPath, openFile, openWithDifftool, showInFolder, showInFileTree,
+            resetFileToSelectedRevision, resetFileToFirstParent
+        ];
+        ContextMenu menu = new() { ItemsSource = menuItems };
         menu.Opening += (_, _) =>
         {
             bool hasSelectedFile = SelectedItem is not null;
@@ -153,7 +153,7 @@ public partial class FileStatusList : GitExtensionsControl
 
     private void UpdateActionState()
     {
-        var hasSelectedFile = SelectedItem is not null;
+        bool hasSelectedFile = SelectedItem is not null;
         btnFileHistory.IsEnabled = hasSelectedFile;
         btnBlameFile.IsEnabled = hasSelectedFile;
     }
@@ -166,7 +166,7 @@ public partial class FileStatusList : GitExtensionsControl
             return new Panel();
         }
 
-        (var marker, var color) = item switch
+        (string marker, Color color) = item switch
         {
             { IsNew: true } => ("A", Colors.SeaGreen),
             { IsDeleted: true } => ("D", Colors.IndianRed),

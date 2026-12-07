@@ -128,11 +128,11 @@ public sealed class CommitMessageManager : ICommitMessageManager
 
     public async Task<bool> GetAmendStateAsync(CancellationToken cancellationToken = default)
     {
-        var amendState = false;
+        bool amendState = false;
 
         if (AppSettings.RememberAmendCommitState)
         {
-            var amendStateRawValue = await ReadFileAsync(_amendSaveStatePath, CannotReadAmendState,
+            string amendStateRawValue = await ReadFileAsync(_amendSaveStatePath, CannotReadAmendState,
                 cancellationToken: cancellationToken);
             _ = bool.TryParse(amendStateRawValue, out amendState);
         }
@@ -191,7 +191,7 @@ public sealed class CommitMessageManager : ICommitMessageManager
     {
         await TaskScheduler.Default;
 
-        var content = message ?? string.Empty;
+        string content = message ?? string.Empty;
 
         // do not remember commit message when they have been specified by the command line
         if (content != _overriddenCommitMessage)
@@ -207,10 +207,10 @@ public sealed class CommitMessageManager : ICommitMessageManager
     {
         await TaskScheduler.Default;
 
-        var formattedCommitMessage =
+        string formattedCommitMessage =
             FormatCommitMessage(commitMessage, usingCommitTemplate, ensureCommitMessageSecondLineEmpty);
 
-        var path = messageType == CommitMessageType.Normal ? CommitMessagePath : MergeMessagePath;
+        string path = messageType == CommitMessageType.Normal ? CommitMessagePath : MergeMessagePath;
         await WriteFileAsync(path, CannotSaveCommitMessage, formattedCommitMessage, _commitEncoding, cancellationToken);
     }
 
@@ -224,7 +224,7 @@ public sealed class CommitMessageManager : ICommitMessageManager
 
         StringBuilder formattedCommitMessage = new();
 
-        var lineNumber = 1;
+        int lineNumber = 1;
         foreach (var line in commitMessage.LazySplit('\n'))
         {
             // When a committemplate is used, skip comments and do not count them as line.

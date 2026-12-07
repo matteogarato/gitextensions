@@ -12,15 +12,14 @@ namespace GitUI.UserControls.RevisionGrid;
 public sealed class RevisionFilterWindow : Window
 {
     private readonly TextBlock _allBranches = new() { Text = TranslatedStrings.PushScopeAllBranches };
+
+    private readonly TextBox _branchExpressions =
+        new() { Name = "txtFilterBranchExpressions", PlaceholderText = TranslatedStrings.FilterBranchExpressionsHint };
+
     private readonly ListBox _branches = new()
     {
         Name = "lstFilterBranches", SelectionMode = SelectionMode.Multiple, Height = 120
     };
-
-    private readonly CheckBox _manualBranches =
-        new() { Name = "chkFilterBranchExpressions", Content = TranslatedStrings.FilterBranchExpressions };
-    private readonly TextBox _branchExpressions =
-        new() { Name = "txtFilterBranchExpressions", PlaceholderText = TranslatedStrings.FilterBranchExpressionsHint };
 
     private readonly CheckBox _currentBranch = new()
     {
@@ -43,13 +42,18 @@ public sealed class RevisionFilterWindow : Window
     private readonly CheckBox _ignoreCase =
         new() { Name = "chkFilterIgnoreCase", Content = TranslatedStrings.FilterIgnoreCase };
 
+    private readonly TextBox _limit = new() { Name = "txtFilterCommitLimit", Width = 100 };
+
     private readonly CheckBox _limitEnabled =
         new() { Name = "chkFilterCommitLimit", Content = TranslatedStrings.FilterCommitLimit };
-    private readonly TextBox _limit = new() { Name = "txtFilterCommitLimit", Width = 100 };
+
     private readonly TextBlock _limitError = new()
     {
         Name = "lblFilterCommitLimitError", Text = TranslatedStrings.FilterCommitLimitInvalid, IsVisible = false
     };
+
+    private readonly CheckBox _manualBranches =
+        new() { Name = "chkFilterBranchExpressions", Content = TranslatedStrings.FilterBranchExpressions };
 
     private readonly TextBox _path = new() { Name = "txtFilterPath" };
     private readonly CheckBox _reflog = new() { Name = "chkFilterReflog", Content = TranslatedStrings.FilterReflog };
@@ -86,9 +90,10 @@ public sealed class RevisionFilterWindow : Window
         _currentBranch.IsChecked = current.ShowCurrentBranchOnly;
         _reflog.IsChecked = current.ShowReflogReferences;
         _decoration.IsChecked = current.SimplifyByDecoration;
-        var selectedBranches = current.BranchFilter.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+        HashSet<string> selectedBranches = current.BranchFilter
+            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
             .ToHashSet(StringComparer.Ordinal);
-        var availableBranches = branches.ToHashSet(StringComparer.Ordinal);
+        HashSet<string> availableBranches = branches.ToHashSet(StringComparer.Ordinal);
         bool useExpressions = selectedBranches.Any(branch => !availableBranches.Contains(branch));
         _manualBranches.IsChecked = useExpressions;
         _branchExpressions.Text = useExpressions ? current.BranchFilter : string.Empty;
@@ -141,9 +146,7 @@ public sealed class RevisionFilterWindow : Window
                 _ignoreCase,
                 new StackPanel
                 {
-                    Orientation = Orientation.Horizontal,
-                    Spacing = 8,
-                    Children = { _limitEnabled, _limit }
+                    Orientation = Orientation.Horizontal, Spacing = 8, Children = { _limitEnabled, _limit }
                 },
                 _limitError,
                 _firstParent,
@@ -218,8 +221,8 @@ public sealed class RevisionFilterWindow : Window
         _branchExpressions.IsEnabled = branchesEnabled && _manualBranches.IsChecked == true;
         _branches.IsEnabled = branchesEnabled && _manualBranches.IsChecked != true;
         _allBranches.IsVisible = branchesEnabled
-            && (_manualBranches.IsChecked == true
-                ? string.IsNullOrWhiteSpace(_branchExpressions.Text)
-                : SelectedBranches.Count == 0);
+                                 && (_manualBranches.IsChecked == true
+                                     ? string.IsNullOrWhiteSpace(_branchExpressions.Text)
+                                     : SelectedBranches.Count == 0);
     }
 }

@@ -21,12 +21,12 @@ public sealed class SafetynetAvatarProvider(IAvatarProvider avatarProvider) : IA
 
     private readonly Lazy<Image> _safetyNetFallback = new(GenerateSafetynetFallback);
 
-    bool IAvatarProvider.PerformsIo
+    public bool PerformsIo
     {
         get => _avatarProvider.PerformsIo;
     }
 
-    async Task<Image?> IAvatarProvider.GetAvatarAsync(string email, string? name, int imageSize)
+    public async Task<Image?> GetAvatarAsync(string email, string? name, int imageSize)
     {
         if (imageSize < 1)
         {
@@ -40,7 +40,7 @@ public sealed class SafetynetAvatarProvider(IAvatarProvider avatarProvider) : IA
 
         try
         {
-            var image = await _avatarProvider.GetAvatarAsync(email, name, imageSize);
+            Image? image = await _avatarProvider.GetAvatarAsync(email, name, imageSize);
 
             if (image is not null)
             {

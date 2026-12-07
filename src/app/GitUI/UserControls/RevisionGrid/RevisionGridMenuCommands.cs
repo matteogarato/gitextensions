@@ -52,9 +52,9 @@ internal sealed class RevisionGridMenuCommands : MenuCommandsBase
         void UpdateMenuCommandShortcutKeyDisplayString(IReadOnlyList<MenuCommand> targetList,
             IEnumerable<MenuCommand> sourceList)
         {
-            foreach (var source in sourceList.Where(mc => !mc.IsSeparator))
+            foreach (MenuCommand source in sourceList.Where(mc => !mc.IsSeparator))
             {
-                var target = targetList.Single(mc => !mc.IsSeparator && mc.Name == source.Name);
+                MenuCommand target = targetList.Single(mc => !mc.IsSeparator && mc.Name == source.Name);
                 target.ShortcutKeyDisplayString = source.ShortcutKeyDisplayString;
             }
         }
@@ -64,7 +64,7 @@ internal sealed class RevisionGridMenuCommands : MenuCommandsBase
     {
         MenuChanged?.Invoke(this, null!);
 
-        foreach (var menuCommand in GetMenuCommandsWithoutSeparators())
+        foreach (MenuCommand menuCommand in GetMenuCommandsWithoutSeparators())
         {
             menuCommand.SetCheckForRegisteredMenuItems();
             menuCommand.UpdateMenuItemsShortcutKeyDisplayString();
@@ -92,8 +92,8 @@ internal sealed class RevisionGridMenuCommands : MenuCommandsBase
                 U   Go to current revision
         */
 
-        return new[]
-        {
+        return
+        [
             new MenuCommand
             {
                 Name = "ToggleBetweenArtificialAndHeadCommits",
@@ -226,7 +226,7 @@ internal sealed class RevisionGridMenuCommands : MenuCommandsBase
                         .NextQuickSearch),
                 ExecuteAction = () => _revisionGrid.ExecuteCommand(RevisionGridControl.Command.NextQuickSearch)
             }
-        };
+        ];
     }
 
     private MenuCommand[] CreateViewMenuCommands()
@@ -263,8 +263,8 @@ internal sealed class RevisionGridMenuCommands : MenuCommandsBase
                 Y   Draw non relatives gray
         */
 
-        return new[]
-        {
+        return
+        [
             // the first three MenuCommands just reuse (the currently rather
             // convoluted) logic from RevisionGrid.
             //
@@ -313,7 +313,7 @@ internal sealed class RevisionGridMenuCommands : MenuCommandsBase
                     GetShortcutKeyDisplayStringFromRevisionGridIfAvailable(RevisionGridControl.Command
                         .ShowReflogReferences),
                 ExecuteAction = () => _revisionGrid.ToggleShowReflogReferences(),
-                IsCheckedFunc = () => _revisionGrid.CurrentFilter.ShowReflogReferences
+                IsCheckedFunc = () => FilterInfo.ShowReflogReferences
             },
             MenuCommand.CreateSeparator(),
             new MenuCommand
@@ -519,7 +519,7 @@ internal sealed class RevisionGridMenuCommands : MenuCommandsBase
                 Text = "Save current view settings as default",
                 ExecuteAction = SaveCurrentViewSettingsAsDefault
             }
-        };
+        ];
     }
 
     public string? GetShortcutKeyDisplayStringFromRevisionGridIfAvailable(
@@ -552,7 +552,7 @@ internal sealed class RevisionGridMenuCommands : MenuCommandsBase
             return;
         }
 
-        var commitId = formGoToCommit.ValidateAndGetSelectedObjectId();
+        ObjectId commitId = formGoToCommit.ValidateAndGetSelectedObjectId();
 
         if (!commitId.IsZero)
         {
@@ -572,10 +572,11 @@ internal sealed class RevisionGridMenuCommands : MenuCommandsBase
     /// </summary>
     public static void SaveCurrentViewSettingsAsDefault()
     {
-        foreach (var staticAppSettingField in typeof(AppSettings).GetFields(BindingFlags.Public |
-                                                                            BindingFlags.NonPublic | BindingFlags.Static))
+        foreach (FieldInfo staticAppSettingField in typeof(AppSettings).GetFields(BindingFlags.Public |
+                     BindingFlags.NonPublic |
+                     BindingFlags.Static))
         {
-            var runtimeSetting = staticAppSettingField.GetValue(null) as IRuntimeSetting;
+            IRuntimeSetting? runtimeSetting = staticAppSettingField.GetValue(null) as IRuntimeSetting;
             runtimeSetting?.Save();
         }
 

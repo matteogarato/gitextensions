@@ -68,7 +68,7 @@ public sealed partial class RevisionLinksSettingsPage : DistributedSettingsPage
     {
         Validates.NotNull(_externalLinksManager);
 
-        var effectiveLinkDefinitions = _externalLinksManager.GetEffectiveSettings();
+        IReadOnlyList<ExternalLinkDefinition> effectiveLinkDefinitions = _externalLinksManager.GetEffectiveSettings();
 
         _NO_TRANSLATE_Categories.DataSource = null;
         _NO_TRANSLATE_Categories.DisplayMember = nameof(ExternalLinkDefinition.Name);
@@ -138,7 +138,7 @@ public sealed partial class RevisionLinksSettingsPage : DistributedSettingsPage
 
     private void LoadTemplatesInMenu()
     {
-        foreach (var externalLinkDefinitionExtractor in
+        foreach (ICloudProviderExternalLinkDefinitionExtractor externalLinkDefinitionExtractor in
                  new CloudProviderExternalLinkDefinitionExtractorFactory().GetAllExtractor())
         {
             Add.DropDownItems.Add(new ToolStripMenuItem(
@@ -159,9 +159,9 @@ public sealed partial class RevisionLinksSettingsPage : DistributedSettingsPage
         }
 
         string[] remoteNames = ["upstream", "fork", "origin"];
-        foreach (var remoteName in remoteNames)
+        foreach (string remoteName in remoteNames)
         {
-            var remoteFound = remotes.FirstOrDefault(r => r.Name == remoteName);
+            Remote remoteFound = remotes.FirstOrDefault(r => r.Name == remoteName);
             if (remoteFound.Name is not null)
             {
                 return remoteFound;
@@ -178,11 +178,11 @@ public sealed partial class RevisionLinksSettingsPage : DistributedSettingsPage
         Validates.NotNull(_externalLinksManager);
 
         IReadOnlyList<Remote> remotes = ThreadHelper.JoinableTaskFactory.Run(Module.GetRemotesAsync).ToList();
-        var selectedRemote = FindRemoteByPreference([
+        Remote selectedRemote = FindRemoteByPreference([
             .. remotes.Where(r => externalLinkDefinitionExtractor.IsValidRemoteUrl(r.FetchUrl))
         ]);
 
-        var externalLinkDefinitions =
+        IList<ExternalLinkDefinition> externalLinkDefinitions =
             externalLinkDefinitionExtractor.GetDefinitions(selectedRemote.FetchUrl);
         _externalLinksManager.AddRange(externalLinkDefinitions);
 
@@ -200,7 +200,7 @@ public sealed partial class RevisionLinksSettingsPage : DistributedSettingsPage
 
         Validates.NotNull(_externalLinksManager);
 
-        var idx = _NO_TRANSLATE_Categories.SelectedIndex;
+        int idx = _NO_TRANSLATE_Categories.SelectedIndex;
 
         _externalLinksManager.Remove(SelectedLinkDefinition);
 
@@ -218,7 +218,7 @@ public sealed partial class RevisionLinksSettingsPage : DistributedSettingsPage
     {
         if (SelectedLinkDefinition is not null)
         {
-            var selected = SelectedLinkDefinition;
+            ExternalLinkDefinition selected = SelectedLinkDefinition;
             selected.Name = _NO_TRANSLATE_Name.Text;
             ReloadCategories();
             _NO_TRANSLATE_Categories.SelectedItem = selected;

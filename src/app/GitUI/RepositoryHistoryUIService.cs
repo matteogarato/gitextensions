@@ -57,7 +57,7 @@ internal sealed class RepositoryHistoryUiService : IRepositoryHistoryUiService
         _invalidRepositoryRemover = invalidRepositoryRemover;
     }
 
-    event EventHandler<GitModuleEventArgs>? IRepositoryHistoryUiService.GitModuleChanged
+    public event EventHandler<GitModuleEventArgs>? GitModuleChanged
     {
         add => GitModuleChanged += value;
         remove => GitModuleChanged -= value;
@@ -65,7 +65,7 @@ internal sealed class RepositoryHistoryUiService : IRepositoryHistoryUiService
 
     public void PopulateFavouriteRepositoriesMenu(ToolStripDropDownItem container)
     {
-        var branchCacheUpdateTask = _branchCacheUpdateTask;
+        JoinableTask? branchCacheUpdateTask = _branchCacheUpdateTask;
         if (branchCacheUpdateTask is not null && branchCacheUpdateTask.IsCompleted)
         {
             try
@@ -80,7 +80,7 @@ internal sealed class RepositoryHistoryUiService : IRepositoryHistoryUiService
 
         container.DropDownItems.Clear();
 
-        var repositoryHistory = ThreadHelper.JoinableTaskFactory.Run(
+        IList<Repository> repositoryHistory = ThreadHelper.JoinableTaskFactory.Run(
             RepositoryHistoryManager.Locals.LoadFavouriteHistoryAsync);
 
         if (repositoryHistory.Count < 1)
@@ -93,7 +93,7 @@ internal sealed class RepositoryHistoryUiService : IRepositoryHistoryUiService
 
     public void PopulateRecentRepositoriesMenu(ToolStripDropDownItem container)
     {
-        var branchCacheUpdateTask = _branchCacheUpdateTask;
+        JoinableTask? branchCacheUpdateTask = _branchCacheUpdateTask;
         if (branchCacheUpdateTask is not null && branchCacheUpdateTask.IsCompleted)
         {
             try
@@ -109,7 +109,7 @@ internal sealed class RepositoryHistoryUiService : IRepositoryHistoryUiService
         List<RecentRepoInfo> pinnedRepos = [];
         List<RecentRepoInfo> allRecentRepos = [];
 
-        var repositoryHistory = ThreadHelper.JoinableTaskFactory.Run(
+        IList<Repository> repositoryHistory = ThreadHelper.JoinableTaskFactory.Run(
             RepositoryHistoryManager.Locals.LoadRecentHistoryAsync);
 
         if (repositoryHistory.Count < 1)
@@ -121,8 +121,8 @@ internal sealed class RepositoryHistoryUiService : IRepositoryHistoryUiService
 
         splitter.SplitRecentRepos(repositoryHistory, pinnedRepos, allRecentRepos);
 
-        var number = 0;
-        foreach (var repo in CollectionsMarshal.AsSpan(pinnedRepos))
+        int number = 0;
+        foreach (RecentRepoInfo repo in CollectionsMarshal.AsSpan(pinnedRepos))
         {
             AddRecentRepositories(container, repo.Repo, repo.Caption, ++number, repo.Anchored);
         }
@@ -134,7 +134,7 @@ internal sealed class RepositoryHistoryUiService : IRepositoryHistoryUiService
                 container.DropDownItems.Add(new ToolStripSeparator());
             }
 
-            foreach (var repo in CollectionsMarshal.AsSpan(allRecentRepos))
+            foreach (RecentRepoInfo repo in CollectionsMarshal.AsSpan(allRecentRepos))
             {
                 AddRecentRepositories(container, repo.Repo, repo.Caption, ++number, repo.Anchored);
             }
@@ -179,9 +179,9 @@ internal sealed class RepositoryHistoryUiService : IRepositoryHistoryUiService
 
         async Task UpdateBranchNameCacheAsync()
         {
-            var cancellationToken = _branchCacheSequence.Next();
-            var recentHistory = await RepositoryHistoryManager.Locals.LoadRecentHistoryAsync();
-            var favouriteHistory = await RepositoryHistoryManager.Locals.LoadFavouriteHistoryAsync();
+            CancellationToken cancellationToken = _branchCacheSequence.Next();
+            IList<Repository> recentHistory = await RepositoryHistoryManager.Locals.LoadRecentHistoryAsync();
+            IList<Repository> favouriteHistory = await RepositoryHistoryManager.Locals.LoadFavouriteHistoryAsync();
 
             string[] paths =
             [
@@ -216,7 +216,7 @@ internal sealed class RepositoryHistoryUiService : IRepositoryHistoryUiService
     private void AddRecentRepositories(ToolStripDropDownItem menuItemContainer, Repository repo, string? caption,
         int number, bool anchored = false)
     {
-        var numberString = number switch { < 10 => $"&{number}", 10 => "1&0", _ => $"{number}" };
+        string numberString = number switch { < 10 => $"&{number}", 10 => "1&0", _ => $"{number}" };
         ToolStripMenuItem item = new($"{numberString}: {caption}")
         {
             DisplayStyle = ToolStripItemDisplayStyle.ImageAndText
@@ -275,7 +275,7 @@ internal sealed class RepositoryHistoryUiService : IRepositoryHistoryUiService
 
         splitter.SplitRecentRepos(repositoryHistory, pinnedRepos, allRecentRepos);
 
-        foreach (var repo in pinnedRepos.Union(allRecentRepos)
+        foreach (IGrouping<string?, RecentRepoInfo> repo in pinnedRepos.Union(allRecentRepos)
                      .GroupBy(k => k.Repo.Category).OrderBy(k => k.Key))
         {
             AddFavouriteRepositories(repo.Key, repo);
@@ -289,8 +289,8 @@ internal sealed class RepositoryHistoryUiService : IRepositoryHistoryUiService
             container.DropDownItems.Add(menuItemCategory);
 
             menuItemCategory.DropDown.SuspendLayout();
-            var number = 0;
-            foreach (var r in repos)
+            int number = 0;
+            foreach (RecentRepoInfo r in repos)
             {
                 AddRecentRepositories(menuItemCategory, r.Repo, r.Caption, ++number);
             }

@@ -22,7 +22,7 @@ public class ScriptsSettingsPageTests : IDisposable
     {
         _referenceRepository = new ReferenceRepository();
 
-        var scriptsManager = Substitute.For<IScriptsManager>();
+        IScriptsManager scriptsManager = Substitute.For<IScriptsManager>();
         scriptsManager.GetScripts().Returns(
         [
             new ScriptInfo
@@ -40,7 +40,7 @@ public class ScriptsSettingsPageTests : IDisposable
         _serviceContainer.AddService(scriptsManager);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         DisposeTest();
     }
@@ -62,25 +62,25 @@ public class ScriptsSettingsPageTests : IDisposable
             _settingsPage.OnPageShown();
             await UiTest.WaitForIdleAsync();
 
-            var accessor = _settingsPage.GetTestAccessor();
-            var propertyGrid = accessor.PropertyGrid1;
+            ScriptsSettingsPage.TestAccessor accessor = _settingsPage.GetTestAccessor();
+            PropertyGrid propertyGrid = accessor.PropertyGrid1;
             propertyGrid.SelectedObject.Should().NotBeNull();
 
-            var root = propertyGrid.SelectedGridItem!;
+            GridItem root = propertyGrid.SelectedGridItem!;
             while (root.Parent is not null)
             {
                 root = root.Parent;
             }
 
-            var iconItem = FindProperty(root, "Icon");
-            var iconFilePathItem = FindProperty(root, "IconFilePath");
+            GridItem iconItem = FindProperty(root, "Icon");
+            GridItem iconFilePathItem = FindProperty(root, "IconFilePath");
 
             // The user has typed into the grid, but the edit is not committed yet.
             // (In #12353 the pending edit was the item picked in the open Icon drop-down list.)
             iconFilePathItem.Select().Should().BeTrue();
-            var gridView = propertyGrid.Controls.Cast<Control>()
+            Control gridView = propertyGrid.Controls.Cast<Control>()
                 .Single(c => c.GetType().Name == "PropertyGridView");
-            var editTextBox = gridView.Controls.OfType<TextBox>().Single();
+            TextBox editTextBox = gridView.Controls.OfType<TextBox>().Single();
             editTextBox.Visible.Should().BeTrue();
             editTextBox.Text = "pending.ico";
 
@@ -109,7 +109,7 @@ public class ScriptsSettingsPageTests : IDisposable
 
         foreach (GridItem child in item.GridItems)
         {
-            foreach (var descendant in Flatten(child))
+            foreach (GridItem descendant in Flatten(child))
             {
                 yield return descendant;
             }
@@ -135,19 +135,19 @@ public class ScriptsSettingsPageTests : IDisposable
 
     private sealed class MockHost(GitModule module) : Form, ISettingsPageHost
     {
-        CheckSettingsLogic ISettingsPageHost.CheckSettingsLogic { get; } = new(new CommonLogic(module));
+        public CheckSettingsLogic CheckSettingsLogic { get; } = new(new CommonLogic(module));
 
-        void ISettingsPageHost.GotoPage(SettingsPageReference settingsPageReference)
+        public void GotoPage(SettingsPageReference settingsPageReference)
         {
             throw new NotImplementedException();
         }
 
-        void ISettingsPageHost.LoadAll()
+        public void LoadAll()
         {
             throw new NotImplementedException();
         }
 
-        void ISettingsPageHost.SaveAll()
+        public void SaveAll()
         {
             throw new NotImplementedException();
         }

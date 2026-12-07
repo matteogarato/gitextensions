@@ -21,7 +21,7 @@ public class GitlabAdapterTests : IDisposable
     {
         _apiClient = Substitute.For<IGitlabApiClient>();
 
-        var apiClientFactory = Substitute.For<IGitlabApiClientFactory>();
+        IGitlabApiClientFactory apiClientFactory = Substitute.For<IGitlabApiClientFactory>();
         apiClientFactory.CreateGitlabApiClient(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<int>())
             .Returns(_apiClient);
 
@@ -31,7 +31,7 @@ public class GitlabAdapterTests : IDisposable
         _target.Initialize(Substitute.For<IBuildServerWatcher>(), new MemorySettings(), () => { });
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _target.Dispose();
         _apiClient.Dispose();
@@ -62,7 +62,7 @@ public class GitlabAdapterTests : IDisposable
         _apiClient.GetPipelinesAsync(Arg.Any<DateTime?>(), false, 1, Arg.Any<CancellationToken>())
             .Returns(pagedResponse);
 
-        var result = ProcessGetFinishedBuildsRequest();
+        List<BuildInfo> result = ProcessGetFinishedBuildsRequest();
 
         _apiClient.Received(1).GetPipelinesAsync(Arg.Any<DateTime?>(), Arg.Any<bool>(), Arg.Any<int>(),
             Arg.Any<CancellationToken>());
@@ -90,7 +90,7 @@ public class GitlabAdapterTests : IDisposable
         _apiClient.GetPipelinesAsync(Arg.Any<DateTime?>(), false, 1, Arg.Any<CancellationToken>())
             .Returns(pagedResponse);
 
-        var result = ProcessGetFinishedBuildsRequest();
+        List<BuildInfo> result = ProcessGetFinishedBuildsRequest();
 
         _apiClient.Received(1).GetPipelinesAsync(Arg.Any<DateTime?>(), Arg.Any<bool>(), Arg.Any<int>(),
             Arg.Any<CancellationToken>());
@@ -118,7 +118,7 @@ public class GitlabAdapterTests : IDisposable
         _apiClient.GetPipelinesAsync(Arg.Any<DateTime?>(), true, 1, Arg.Any<CancellationToken>())
             .Returns(pagedResponse);
 
-        var result = ProcessGetRunningBuildsRequest();
+        List<BuildInfo> result = ProcessGetRunningBuildsRequest();
 
         _apiClient.Received(1).GetPipelinesAsync(Arg.Any<DateTime?>(), Arg.Any<bool>(), Arg.Any<int>(),
             Arg.Any<CancellationToken>());
@@ -170,7 +170,7 @@ public class GitlabAdapterTests : IDisposable
         _apiClient.GetPipelinesAsync(Arg.Any<DateTime?>(), false, 2, Arg.Any<CancellationToken>())
             .Returns(secondPagedResponse);
 
-        var result = ProcessGetFinishedBuildsRequest();
+        List<BuildInfo> result = ProcessGetFinishedBuildsRequest();
 
         _apiClient.Received(2).GetPipelinesAsync(Arg.Any<DateTime?>(), Arg.Any<bool>(), Arg.Any<int>(),
             Arg.Any<CancellationToken>());
@@ -221,7 +221,7 @@ public class GitlabAdapterTests : IDisposable
         _apiClient.GetPipelinesAsync(Arg.Any<DateTime?>(), false, 2, Arg.Any<CancellationToken>())
             .Returns(secondPagedResponse);
 
-        var result = ProcessGetFinishedBuildsRequest();
+        List<BuildInfo> result = ProcessGetFinishedBuildsRequest();
 
         _apiClient.Received(2).GetPipelinesAsync(Arg.Any<DateTime?>(), Arg.Any<bool>(), Arg.Any<int>(),
             Arg.Any<CancellationToken>());
@@ -249,7 +249,7 @@ public class GitlabAdapterTests : IDisposable
         _apiClient.GetPipelinesAsync(Arg.Any<DateTime?>(), false, 1, Arg.Any<CancellationToken>())
             .Returns(firstResponse);
 
-        var result = ProcessGetFinishedBuildsRequest();
+        List<BuildInfo> result = ProcessGetFinishedBuildsRequest();
 
         _apiClient.Received(1).GetPipelinesAsync(Arg.Any<DateTime?>(), Arg.Any<bool>(), Arg.Any<int>(),
             Arg.Any<CancellationToken>());
@@ -354,7 +354,7 @@ public class GitlabAdapterTests : IDisposable
         _apiClient.GetPipelinesAsync(Arg.Any<DateTime?>(), false, 3, Arg.Any<CancellationToken>())
             .Returns(thirdPagedResponse);
 
-        var result = ProcessGetFinishedBuildsRequest();
+        List<BuildInfo> result = ProcessGetFinishedBuildsRequest();
 
         result.Should().HaveCount(expectedPages);
     }
@@ -366,7 +366,7 @@ public class GitlabAdapterTests : IDisposable
         _apiClient.GetPipelinesAsync(Arg.Any<DateTime?>(), false, 1, Arg.Any<CancellationToken>())
             .Throws(new UnauthorizedAccessException());
 
-        var result = ProcessGetFinishedBuildsRequest();
+        List<BuildInfo> result = ProcessGetFinishedBuildsRequest();
 
         result.Should().BeEmpty();
     }
@@ -376,7 +376,7 @@ public class GitlabAdapterTests : IDisposable
         ManualResetEvent observableEvent = new(false);
         List<BuildInfo> result = [];
 
-        var observable = _target.GetFinishedBuildsSince(_scheduler);
+        IObservable<BuildInfo> observable = _target.GetFinishedBuildsSince(_scheduler);
         observable.Subscribe(e =>
             {
                 result.Add(e);
@@ -396,7 +396,7 @@ public class GitlabAdapterTests : IDisposable
         ManualResetEvent observableEvent = new(false);
         List<BuildInfo> result = [];
 
-        var observable = _target.GetRunningBuilds(_scheduler);
+        IObservable<BuildInfo> observable = _target.GetRunningBuilds(_scheduler);
         observable.Subscribe(e =>
             {
                 result.Add(e);

@@ -53,7 +53,7 @@ internal sealed class SimplePrompt : GitExtensionsFormBase, IUserInputPrompt
 
     private string UserInput { get; set; }
 
-    string IUserInputPrompt.UserInput
+    public string UserInput
     {
         get => UserInput;
     }

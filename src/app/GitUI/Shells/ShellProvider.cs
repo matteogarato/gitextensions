@@ -1,4 +1,4 @@
-﻿using ConEmu.WinForms;
+﻿using ConEmuWinForms;
 
 namespace GitUI.Shells;
 
@@ -9,7 +9,7 @@ public class ShellProvider : IShellProvider
     private static readonly IShellDescriptor[] _shells =
         [_defaultShell, new CmdShell(), new PwshShell(), new PowerShellShell()];
 
-    IReadOnlyList<IShellDescriptor> IShellProvider.GetShells()
+    public IReadOnlyList<IShellDescriptor> GetShells()
     {
         return _shells;
     }
@@ -19,9 +19,9 @@ public class ShellProvider : IShellProvider
         return _shells.FirstOrDefault(s => s.Name == name) ?? _defaultShell;
     }
 
-    string IShellProvider.GetShellCommandLine(string? shellType)
+    public string GetShellCommandLine(string? shellType)
     {
-        var shell = GetShell(shellType);
+        IShellDescriptor shell = GetShell(shellType);
 
         if (!shell.HasExecutable || shell.ExecutableCommandLine is null)
         {

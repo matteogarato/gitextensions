@@ -118,7 +118,7 @@ public partial class ChecklistSettingsPage : SettingsPageWithHeader
     private void DiffToolFix_Click(object sender, EventArgs e)
     {
         Validates.NotNull(_diffMergeToolConfigurationManager);
-        var diffTool = _diffMergeToolConfigurationManager.ConfiguredDiffTool;
+        string? diffTool = _diffMergeToolConfigurationManager.ConfiguredDiffTool;
         if (string.IsNullOrEmpty(diffTool))
         {
             GotoPageGlobalSettings();
@@ -131,7 +131,7 @@ public partial class ChecklistSettingsPage : SettingsPageWithHeader
     private void MergeToolFix_Click(object sender, EventArgs e)
     {
         Validates.NotNull(_diffMergeToolConfigurationManager);
-        var mergeTool = _diffMergeToolConfigurationManager.ConfiguredMergeTool;
+        string? mergeTool = _diffMergeToolConfigurationManager.ConfiguredMergeTool;
         if (string.IsNullOrEmpty(mergeTool))
         {
             GotoPageGlobalSettings();
@@ -191,14 +191,14 @@ public partial class ChecklistSettingsPage : SettingsPageWithHeader
         _diffMergeToolConfigurationManager = new DiffMergeToolConfigurationManager(() =>
             CheckSettingsLogic.CommonLogic.GitConfigSettingsSet.EffectiveSettings);
 
-        var isValid = PerformChecks();
+        bool isValid = PerformChecks();
         CheckAtStartup.Checked = IsCheckAtStartupChecked(isValid);
         return isValid;
 
         bool PerformChecks()
         {
-            var result = true;
-            foreach (var func in CheckFuncs())
+            bool result = true;
+            foreach (Func<bool> func in CheckFuncs())
             {
                 try
                 {
@@ -236,7 +236,7 @@ public partial class ChecklistSettingsPage : SettingsPageWithHeader
 
     private static bool IsCheckAtStartupChecked(bool isValid)
     {
-        var retValue = AppSettings.CheckSettings;
+        bool retValue = AppSettings.CheckSettings;
 
         if (isValid && retValue)
         {
@@ -257,7 +257,7 @@ public partial class ChecklistSettingsPage : SettingsPageWithHeader
     /// <seealso href="https://github.com/gitextensions/gitextensions/issues/3511#issuecomment-313633897" />
     private bool CheckGitCredentialWinStore()
     {
-        var setting = GetGlobalSetting(SettingKeyString.CredentialHelper) ?? string.Empty;
+        string setting = GetGlobalSetting(SettingKeyString.CredentialHelper) ?? string.Empty;
         if (setting.IndexOf("git-credential-winstore.exe", StringComparison.OrdinalIgnoreCase) < 0)
         {
             GcmDetected.Visible = false;
@@ -292,7 +292,7 @@ public partial class ChecklistSettingsPage : SettingsPageWithHeader
                 _puttyConfigured.Text);
         }
 
-        var ssh = AppSettings.SshPath;
+        string ssh = AppSettings.SshPath;
         if (!string.IsNullOrEmpty(ssh) && !File.Exists(ssh))
         {
             RenderSettingUnset(SshConfig, SshConfig_Fix, string.Format(_sshClientNotFound.Text, ssh));
@@ -323,12 +323,12 @@ public partial class ChecklistSettingsPage : SettingsPageWithHeader
             return false;
         }
 
-        var nativeGitVersion = GitVersion.Current;
-        var usedGitVersion =
+        IGitVersion nativeGitVersion = GitVersion.Current;
+        IGitVersion usedGitVersion =
             ServiceProvider is IGitUiCommands uiCommands && uiCommands.Module.IsValidGitWorkingDir()
                 ? GitVersion.CurrentVersion(uiCommands.Module.GitExecutable)
                 : nativeGitVersion;
-        var displayedVersion = nativeGitVersion == usedGitVersion
+        string displayedVersion = nativeGitVersion == usedGitVersion
             ? $"{nativeGitVersion}"
             : $"{nativeGitVersion} / WSL {usedGitVersion}";
 
@@ -355,14 +355,14 @@ public partial class ChecklistSettingsPage : SettingsPageWithHeader
         Validates.NotNull(_diffMergeToolConfigurationManager);
 
         DiffTool.Visible = true;
-        var diffTool = _diffMergeToolConfigurationManager.ConfiguredDiffTool;
+        string? diffTool = _diffMergeToolConfigurationManager.ConfiguredDiffTool;
         if (string.IsNullOrEmpty(diffTool))
         {
             RenderSettingUnset(DiffTool, DiffTool_Fix, _adviceDiffToolConfiguration.Text);
             return false;
         }
 
-        var cmd = _diffMergeToolConfigurationManager.GetToolCommand(diffTool, DiffMergeToolType.Diff);
+        string cmd = _diffMergeToolConfigurationManager.GetToolCommand(diffTool, DiffMergeToolType.Diff);
         if (string.IsNullOrWhiteSpace(cmd))
         {
             RenderSettingUnset(DiffTool, DiffTool_Fix, _adviceDiffToolConfiguration.Text);
@@ -378,14 +378,14 @@ public partial class ChecklistSettingsPage : SettingsPageWithHeader
         Validates.NotNull(_diffMergeToolConfigurationManager);
 
         MergeTool.Visible = true;
-        var mergeTool = _diffMergeToolConfigurationManager.ConfiguredMergeTool;
+        string? mergeTool = _diffMergeToolConfigurationManager.ConfiguredMergeTool;
         if (string.IsNullOrEmpty(mergeTool))
         {
             RenderSettingUnset(MergeTool, MergeTool_Fix, _configureMergeTool.Text);
             return false;
         }
 
-        var cmd = _diffMergeToolConfigurationManager.GetToolCommand(mergeTool, DiffMergeToolType.Merge);
+        string cmd = _diffMergeToolConfigurationManager.GetToolCommand(mergeTool, DiffMergeToolType.Merge);
         if (string.IsNullOrWhiteSpace(cmd))
         {
             RenderSettingUnset(MergeTool, MergeTool_Fix, string.Format(_mergeToolXConfiguredNeedsCmd.Text, mergeTool));
@@ -406,7 +406,7 @@ public partial class ChecklistSettingsPage : SettingsPageWithHeader
 
     private bool CheckEditorTool()
     {
-        var editor = CommonLogic.GetGlobalEditor();
+        string? editor = CommonLogic.GetGlobalEditor();
         return !string.IsNullOrEmpty(editor);
     }
 
@@ -446,7 +446,7 @@ public partial class ChecklistSettingsPage : SettingsPageWithHeader
 
         GitExtensionsInstall.Visible = true;
 
-        var installDir = AppSettings.GetInstallDir();
+        string? installDir = AppSettings.GetInstallDir();
 
         if (string.IsNullOrEmpty(installDir))
         {

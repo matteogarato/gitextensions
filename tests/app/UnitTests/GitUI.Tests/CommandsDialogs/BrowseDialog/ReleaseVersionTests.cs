@@ -20,9 +20,9 @@ public class ReleaseVersionTests
     public void CheckForReleaseCandidatesTest()
     {
         Version currentVersion = new(2, 47);
-        var availableVersions = ReleaseVersion.Parse(GetReleasesConfigFileText());
+        IEnumerable<ReleaseVersion> availableVersions = ReleaseVersion.Parse(GetReleasesConfigFileText());
 
-        var updates = ReleaseVersion.GetNewerVersions(currentVersion, true, availableVersions);
+        IEnumerable<ReleaseVersion> updates = ReleaseVersion.GetNewerVersions(currentVersion, true, availableVersions);
         Version[] expectedVersions =
         [
             new(2, 48),
@@ -36,9 +36,9 @@ public class ReleaseVersionTests
     public void CheckForMajorReleasesTest()
     {
         Version currentVersion = new(2, 47);
-        var availableVersions = ReleaseVersion.Parse(GetReleasesConfigFileText());
+        IEnumerable<ReleaseVersion> availableVersions = ReleaseVersion.Parse(GetReleasesConfigFileText());
 
-        var updates = ReleaseVersion.GetNewerVersions(currentVersion, false, availableVersions);
+        IEnumerable<ReleaseVersion> updates = ReleaseVersion.GetNewerVersions(currentVersion, false, availableVersions);
         Version[] expectedVersions =
         [
             new(2, 48)
@@ -50,9 +50,9 @@ public class ReleaseVersionTests
     public void CheckForNoMajorReleasesTest()
     {
         Version currentVersion = new(2, 48);
-        var availableVersions = ReleaseVersion.Parse(GetReleasesConfigFileText());
+        IEnumerable<ReleaseVersion> availableVersions = ReleaseVersion.Parse(GetReleasesConfigFileText());
 
-        var updates = ReleaseVersion.GetNewerVersions(currentVersion, false, availableVersions);
+        IEnumerable<ReleaseVersion> updates = ReleaseVersion.GetNewerVersions(currentVersion, false, availableVersions);
         updates.Select(rv => rv.ApplicationVersion).Should().BeEmpty();
     }
 }

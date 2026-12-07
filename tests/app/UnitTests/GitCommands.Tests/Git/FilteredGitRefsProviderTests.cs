@@ -15,11 +15,11 @@ public sealed class FilteredGitRefsProviderTests
 
     private IGitRef CreateSubstituteRef(string guid, string completeName, string remote)
     {
-        var isRemote = !string.IsNullOrEmpty(remote);
-        var name = (isRemote ? remote + "/" : "") + completeName.LazySplit('/').LastOrDefault();
-        var isTag = completeName.StartsWith("refs/tags/", StringComparison.InvariantCultureIgnoreCase);
-        var isHead = completeName.StartsWith("refs/heads/", StringComparison.InvariantCultureIgnoreCase);
-        var gitRef = Substitute.For<IGitRef>();
+        bool isRemote = !string.IsNullOrEmpty(remote);
+        string name = (isRemote ? remote + "/" : "") + completeName.LazySplit('/').LastOrDefault();
+        bool isTag = completeName.StartsWith("refs/tags/", StringComparison.InvariantCultureIgnoreCase);
+        bool isHead = completeName.StartsWith("refs/heads/", StringComparison.InvariantCultureIgnoreCase);
+        IGitRef gitRef = Substitute.For<IGitRef>();
         gitRef.Module.Returns(_module);
         gitRef.Guid.Returns(guid);
         gitRef.CompleteName.Returns(completeName);

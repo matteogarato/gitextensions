@@ -13,7 +13,7 @@ public class GitlabRemoteParserTests
     public void TryExtractGitlabDataFromGitlabComRemoteUrl(string url)
     {
         new GitlabRemoteParser()
-            .TryExtractGitlabDataFromRemoteUrl(url, out var host, out var owner, out var repository)
+            .TryExtractGitlabDataFromRemoteUrl(url, out string? host, out string? owner, out string? repository)
             .Should().BeTrue();
         host.Should().Be("gitlab.com");
         owner.Should().Be("owner");
@@ -29,7 +29,7 @@ public class GitlabRemoteParserTests
     public void TryExtractGitlabDataFromSelfHostedRemoteUrl(string url, string expectedHost)
     {
         new GitlabRemoteParser()
-            .TryExtractGitlabDataFromRemoteUrl(url, out var host, out var owner, out var repository)
+            .TryExtractGitlabDataFromRemoteUrl(url, out string? host, out string? owner, out string? repository)
             .Should().BeTrue();
         host.Should().Be(expectedHost);
         owner.Should().Be("owner");
@@ -40,8 +40,8 @@ public class GitlabRemoteParserTests
     public void Should_fail_in_parsing_invalid_url()
     {
         GitlabRemoteParser gitlabRemoteParser = new();
-        var url = "https://owner@dev.bad.com/owner/project/_git/repo";
-        gitlabRemoteParser.TryExtractGitlabDataFromRemoteUrl(url, out _, out var owner, out var repository)
+        string url = "https://owner@dev.bad.com/owner/project/_git/repo";
+        gitlabRemoteParser.TryExtractGitlabDataFromRemoteUrl(url, out _, out string? owner, out string? repository)
             .Should().BeFalse();
         owner.Should().BeNull();
         repository.Should().BeNull();
@@ -53,11 +53,11 @@ public class GitlabRemoteParserTests
     public void Should_Correct_in_parsing_repositoryNamespace()
     {
         GitlabRemoteParser gitlabRemoteParser = new();
-        var url = "https://dev.bad.com/groupname/groupname/repo.git";
+        string url = "https://dev.bad.com/groupname/groupname/repo.git";
         gitlabRemoteParser
-            .TryExtractGitlabDataFromRemoteUrl(url, out var host, out var owner, out var repository)
+            .TryExtractGitlabDataFromRemoteUrl(url, out string? host, out string? owner, out string? repository)
             .Should().BeTrue();
-        var repositoryNamespace = owner;
+        string? repositoryNamespace = owner;
         host.Should().BeEquivalentTo("dev.bad.com");
         repositoryNamespace.Should().BeEquivalentTo("groupname/groupname");
         repository.Should().BeEquivalentTo("repo");

@@ -29,13 +29,13 @@ public partial class ColorsSettingsPage : SettingsPageWithHeader, IColorsSetting
         InitializeComplete();
     }
 
-    ThemeId IColorsSettingsPage.SelectedThemeId
+    public ThemeId SelectedThemeId
     {
         get => ((FormattedThemeId)_NO_TRANSLATE_cbSelectTheme.SelectedItem!).ThemeId;
         set
         {
             FormattedThemeId formattedThemeId = new(value);
-            var index = _NO_TRANSLATE_cbSelectTheme.Items.IndexOf(formattedThemeId);
+            int index = _NO_TRANSLATE_cbSelectTheme.Items.IndexOf(formattedThemeId);
             if (index < 0)
             {
                 // Handle case when selected theme is missing gracefully.
@@ -44,7 +44,7 @@ public partial class ColorsSettingsPage : SettingsPageWithHeader, IColorsSetting
                 // - user saves app settings
                 // - user deletes the file with custom theme
                 // on first install; suppress MessageBox
-                var theme = formattedThemeId.ToString();
+                string theme = formattedThemeId.ToString();
                 if (!string.IsNullOrWhiteSpace(theme))
                 {
                     MessageBoxes.ShowError(FindForm(), $"Theme not found: {theme}");
@@ -57,44 +57,45 @@ public partial class ColorsSettingsPage : SettingsPageWithHeader, IColorsSetting
         }
     }
 
-    string[] IColorsSettingsPage.SelectedThemeVariations
+    public string[] SelectedThemeVariations
     {
-        get => chkColorblind.Checked
-            ? [ThemeVariations.Colorblind]
-            : ThemeVariations.None;
+        get =>
+            chkColorblind.Checked
+                ? [ThemeVariations.Colorblind]
+                : ThemeVariations.None;
 
         set => chkColorblind.Checked = value.Contains(ThemeVariations.Colorblind);
     }
 
-    bool IColorsSettingsPage.UseSystemVisualStyle
+    public bool UseSystemVisualStyle
     {
         get => chkUseSystemVisualStyle.Checked;
         set => chkUseSystemVisualStyle.Checked = value;
     }
 
-    bool IColorsSettingsPage.LabelRestartIsNeededVisible
+    public bool LabelRestartIsNeededVisible
     {
         get => lblRestartNeeded.Visible;
         set => lblRestartNeeded.Visible = value;
     }
 
-    bool IColorsSettingsPage.IsChoosingVisualStyleEnabled
+    public bool IsChoosingVisualStyleEnabled
     {
         get => chkUseSystemVisualStyle.Enabled;
         set => chkUseSystemVisualStyle.Enabled = value;
     }
 
-    void IColorsSettingsPage.ShowThemeLoadingErrorMessage(ThemeId themeId, string[] variations, Exception ex)
+    public void ShowThemeLoadingErrorMessage(ThemeId themeId, string[] variations, Exception ex)
     {
         Trace.WriteLine($"Failed to load theme {themeId.Name}: {ex}");
-        var variationsStr = string.Concat(variations.Select(_ => "." + _));
-        var identifier = new FormattedThemeId(themeId).ToString();
+        string variationsStr = string.Concat(variations.Select(_ => "." + _));
+        string identifier = new FormattedThemeId(themeId).ToString();
         AppSettings.ThemeId = ThemeId.DefaultLight;
         MessageBoxes.ShowError(this, $"Failed to load theme {identifier}{variationsStr}: {ex.Message}"
                                      + $"{Environment.NewLine}{Environment.NewLine}See also https://github.com/gitextensions/gitextensions/wiki/Dark-Mode");
     }
 
-    void IColorsSettingsPage.PopulateThemeMenu(IEnumerable<ThemeId> themeIds)
+    public void PopulateThemeMenu(IEnumerable<ThemeId> themeIds)
     {
         _NO_TRANSLATE_cbSelectTheme.Items.Clear();
         object[] formattedThemeIds =

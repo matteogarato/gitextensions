@@ -1,6 +1,6 @@
 ﻿namespace BugReporter;
 
-partial class BugReportForm
+sealed partial class BugReportForm
 {
     /// <summary>
     /// Required designer variable.

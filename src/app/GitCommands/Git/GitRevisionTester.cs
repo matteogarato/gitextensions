@@ -43,7 +43,7 @@ public class GitRevisionTester(IFullPathResolver fullPathResolver, IFileSystem? 
             return false;
         }
 
-        foreach (var item in firstSelected)
+        foreach (ObjectId item in firstSelected)
         {
             if (!selectedRevision.ParentIds.Contains(item))
             {
@@ -62,16 +62,16 @@ public class GitRevisionTester(IFullPathResolver fullPathResolver, IFileSystem? 
             return false;
         }
 
-        var items = selectedItemsWithParent as List<GitItemStatus> ?? [.. selectedItemsWithParent];
-        var localExists = items.Any(item => !item.IsTracked);
+        List<GitItemStatus> items = selectedItemsWithParent as List<GitItemStatus> ?? [.. selectedItemsWithParent];
+        bool localExists = items.Any(item => !item.IsTracked);
         if (localExists)
         {
             return true;
         }
 
-        foreach (var item in items)
+        foreach (GitItemStatus item in items)
         {
-            var filePath = fullPathResolver.Resolve(item.Name);
+            string? filePath = fullPathResolver.Resolve(item.Name);
             if (_fileSystem.File.Exists(filePath))
             {
                 return true;

@@ -31,7 +31,7 @@ public partial class FormChooseCommit : GitModuleForm
 
         if (!string.IsNullOrEmpty(preselectCommit))
         {
-            var objectId = Module.RevParse(preselectCommit);
+            ObjectId objectId = Module.RevParse(preselectCommit);
             if (!objectId.IsZero)
             {
                 revisionGrid.SelectedId = objectId;
@@ -49,7 +49,7 @@ public partial class FormChooseCommit : GitModuleForm
 
     private void btnOK_Click(object sender, EventArgs e)
     {
-        var revisions = revisionGrid.GetSelectedRevisions();
+        IReadOnlyList<GitRevision> revisions = revisionGrid.GetSelectedRevisions();
 
         if (revisions.Count == 1)
         {
@@ -77,8 +77,8 @@ public partial class FormChooseCommit : GitModuleForm
 
     private void linkLabelParent_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
     {
-        var linkLabel = (LinkLabel)sender;
-        var parentId = (ObjectId)linkLabel.Tag!;
+        LinkLabel linkLabel = (LinkLabel)sender;
+        ObjectId parentId = (ObjectId)linkLabel.Tag!;
 
         if (!revisionGrid.SetSelectedRevision(parentId))
         {
@@ -88,9 +88,9 @@ public partial class FormChooseCommit : GitModuleForm
 
     private void revisionGrid_SelectionChanged(object sender, EventArgs e)
     {
-        var revisions = revisionGrid.GetSelectedRevisions();
+        IReadOnlyList<GitRevision> revisions = revisionGrid.GetSelectedRevisions();
 
-        var singleCommitSelected = revisions.Count == 1;
+        bool singleCommitSelected = revisions.Count == 1;
         labelParents.Visible = singleCommitSelected;
         linkLabelParent.Visible = singleCommitSelected;
         linkLabelParent2.Visible = singleCommitSelected;
@@ -109,7 +109,7 @@ public partial class FormChooseCommit : GitModuleForm
             return;
         }
 
-        var parents = SelectedRevision.ParentIds;
+        IReadOnlyList<ObjectId>? parents = SelectedRevision.ParentIds;
 
         if (parents?.Count is not > 0)
         {

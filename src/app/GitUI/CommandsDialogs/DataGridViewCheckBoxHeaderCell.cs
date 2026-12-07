@@ -10,7 +10,6 @@ public sealed class DataGridViewCheckBoxHeaderCell : DataGridViewColumnHeaderCel
     /// </summary>
     private Rectangle _checkBoxArea;
 
-    private CheckState _checkedState = CheckState.Indeterminate;
     private bool _selfChanging;
     private bool _wasAttached;
 
@@ -25,18 +24,18 @@ public sealed class DataGridViewCheckBoxHeaderCell : DataGridViewColumnHeaderCel
 
     private CheckState CheckedState
     {
-        get => _checkedState;
+        get;
         set
         {
-            if (value == _checkedState)
+            if (value == field)
             {
                 return;
             }
 
-            _checkedState = value;
+            field = value;
             DataGridView!.InvalidateCell(this);
         }
-    }
+    } = CheckState.Indeterminate;
 
     private CheckBoxState CheckBoxState
     {
@@ -116,7 +115,7 @@ public sealed class DataGridViewCheckBoxHeaderCell : DataGridViewColumnHeaderCel
         base.Paint(graphics, clipBounds, cellBounds, rowIndex, dataGridViewElementState, value, formattedValue,
             errorText, cellStyle, advancedBorderStyle, paintParts);
 
-        var glyphSize = CheckBoxRenderer.GetGlyphSize(graphics, CheckBoxState.UncheckedNormal);
+        Size glyphSize = CheckBoxRenderer.GetGlyphSize(graphics, CheckBoxState.UncheckedNormal);
         Point relativeLocation = new((cellBounds.Width / 2) - (glyphSize.Width / 2),
             (cellBounds.Height / 2) - (glyphSize.Height / 2));
         Point absoluteLocation = new(cellBounds.Location.X + relativeLocation.X,
@@ -130,10 +129,10 @@ public sealed class DataGridViewCheckBoxHeaderCell : DataGridViewColumnHeaderCel
     {
         if (_checkBoxArea.Contains(e.X, e.Y))
         {
-            var newStateIsChecked = CheckedState != CheckState.Checked;
+            bool newStateIsChecked = CheckedState != CheckState.Checked;
             CheckedState = newStateIsChecked ? CheckState.Checked : CheckState.Unchecked;
             _selfChanging = true;
-            foreach (var cell in Cells)
+            foreach (DataGridViewCheckBoxCell cell in Cells)
             {
                 if (cell == DataGridView!.CurrentCell)
                 {

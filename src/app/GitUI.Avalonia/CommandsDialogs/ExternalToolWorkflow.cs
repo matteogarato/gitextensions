@@ -16,7 +16,7 @@ public static class ExternalToolWorkflow
     /// <returns>The tool name, or <see langword="null" /> when none is configured.</returns>
     public static string? GetConfiguredDiffTool(IGitModule module)
     {
-        var tool = module.GetEffectiveSetting(_guiToolKey);
+        string tool = module.GetEffectiveSetting(_guiToolKey);
         if (string.IsNullOrWhiteSpace(tool))
         {
             tool = module.GetEffectiveSetting(_toolKey);

@@ -10,7 +10,7 @@ internal sealed class GitHubHostedRemote(string name, string owner, string remot
 {
     private GitHubRepo? _repo;
 
-    IHostedRepository IHostedRemote.GetHostedRepository()
+    public IHostedRepository GetHostedRepository()
     {
         return _repo ??= new GitHubRepo(GitHub3Plugin.GitHub.GetRepository(Owner, RemoteRepositoryName))
         {
@@ -21,7 +21,7 @@ internal sealed class GitHubHostedRemote(string name, string owner, string remot
     /// <summary>
     ///     Local name of the remote, 'origin'
     /// </summary>
-    string IHostedRemote.Name { get; } = name;
+    public string Name { get; } = name;
 
     /// <summary>
     ///     Owner of the remote repository, in
@@ -35,7 +35,7 @@ internal sealed class GitHubHostedRemote(string name, string owner, string remot
     /// </summary>
     public string RemoteRepositoryName { get; } = remoteRepositoryName;
 
-    string IHostedRemote.RemoteUrl { get; } = url;
+    public string RemoteUrl { get; } = url;
 
     public GitProtocol CloneProtocol { get; } = url.IsUrlUsingHttp() ? GitProtocol.Https : GitProtocol.Ssh;
 
@@ -44,17 +44,17 @@ internal sealed class GitHubHostedRemote(string name, string owner, string remot
         get => Owner + "/" + RemoteRepositoryName;
     }
 
-    string IHostedRemote.DisplayData
+    public string DisplayData
     {
         get => Data;
     }
 
-    bool IHostedRemote.IsOwnedByMe
+    public bool IsOwnedByMe
     {
         get => GitHubLoginInfo.Username == Owner;
     }
 
-    string IHostedRemote.GetBlameUrl(string commitHash, string fileName, int lineIndex)
+    public string GetBlameUrl(string commitHash, string fileName, int lineIndex)
     {
         return $"{GitHub3Plugin.Instance.GitHubEndpoint}/{Data}/blame/{commitHash}/{fileName}#L{lineIndex}";
     }

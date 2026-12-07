@@ -30,18 +30,18 @@ public class ToolStripPushButtonTests : IDisposable
         [UsedImplicitly]
         get
         {
-            yield return new object?[] { null };
+            yield return [null];
 
-            yield return new object?[] { new Dictionary<string, AheadBehindData>() };
+            yield return [new Dictionary<string, AheadBehindData>()];
 
-            yield return new object?[]
-            {
+            yield return
+            [
                 new Dictionary<string, AheadBehindData> { { "some_branch", new AheadBehindData() } }
-            };
+            ];
         }
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _sut.Dispose();
         AppSettings.ShowAheadBehindData = _originalShowAheadBehindData;
@@ -64,7 +64,7 @@ public class ToolStripPushButtonTests : IDisposable
     public void DisplayAheadBehindInformation_should_display_default_text_image_if_ahead_behind_data_null(
         IReadOnlyDictionary<string, AheadBehindData>? data)
     {
-        var branchName = "who_cares";
+        string branchName = "who_cares";
         _aheadBehindDataProvider.GetData(branchName).Returns(x => data);
 
         _sut.DisplayStyle.Should().Be(ToolStripItemDisplayStyle.Image);
@@ -75,7 +75,7 @@ public class ToolStripPushButtonTests : IDisposable
     [Fact]
     public void DisplayAheadBehindInformation_should_display_normal_state_when_no_data_returned()
     {
-        var branchName = "(no branch) or any-branch";
+        string branchName = "(no branch) or any-branch";
         _aheadBehindDataProvider.GetData(branchName).Returns(x => null);
 
         _sut.DisplayAheadBehindInformation(_aheadBehindDataProvider?.GetData(branchName), branchName, string.Empty);
@@ -88,7 +88,7 @@ public class ToolStripPushButtonTests : IDisposable
     [Fact]
     public void DisplayAheadBehindInformation_should_display_normal_state_when_in_ahead_state()
     {
-        var branchName = "my-branch";
+        string branchName = "my-branch";
         Dictionary<string, AheadBehindData> data = new()
         {
             {
@@ -108,7 +108,7 @@ public class ToolStripPushButtonTests : IDisposable
     [Fact]
     public void DisplayAheadBehindInformation_should_display_warning_state_when_in_behind_state()
     {
-        var branchName = "my-branch";
+        string branchName = "my-branch";
         Dictionary<string, AheadBehindData> data = new()
         {
             {
@@ -128,7 +128,7 @@ public class ToolStripPushButtonTests : IDisposable
     [Fact]
     public void DisplayAheadBehindInformation_should_display_warning_state_when_in_ahead_and_behind_state()
     {
-        var branchName = "my-branch";
+        string branchName = "my-branch";
         Dictionary<string, AheadBehindData> data = new()
         {
             { branchName, new AheadBehindData { AheadCount = "99", BehindCount = "3", Branch = branchName } }
@@ -148,7 +148,7 @@ public class ToolStripPushButtonTests : IDisposable
     {
         AppSettings.ShowAheadBehindData = false;
 
-        var branchName = "my-branch";
+        string branchName = "my-branch";
 
         _sut.DisplayAheadBehindInformation(_aheadBehindDataProvider?.GetData(branchName), branchName, string.Empty);
 
@@ -161,7 +161,7 @@ public class ToolStripPushButtonTests : IDisposable
     [Fact]
     public void PushButton_should_keep_size_before_update_and_decrease_if_fewer_changes()
     {
-        var branchName = "my-branch";
+        string branchName = "my-branch";
         Dictionary<string, AheadBehindData> data = new()
         {
             { branchName, new AheadBehindData { AheadCount = "99", BehindCount = "33", Branch = branchName } }
@@ -169,7 +169,7 @@ public class ToolStripPushButtonTests : IDisposable
         _aheadBehindDataProvider.GetData(branchName).Returns(x => data);
 
         _sut.DisplayAheadBehindInformation(_aheadBehindDataProvider?.GetData(branchName), branchName, string.Empty);
-        var updatedSize = _sut.GetTestAccessor().GetButtonWidth();
+        int updatedSize = _sut.GetTestAccessor().GetButtonWidth();
         _sut.ResetBeforeUpdate();
         _sut.GetTestAccessor().GetButtonWidth().Should().Be(updatedSize);
         _sut.GetTestAccessor().GetButtonText().Should().BeNullOrEmpty();

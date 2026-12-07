@@ -13,7 +13,7 @@ public sealed class BranchWorkflowTests
     private static IGitRef CreateRef(string name, bool isHead = false, bool isRemote = false, bool isTag = false,
         bool isSelected = false, string? localName = null, string remoteName = "")
     {
-        var gitRef = Substitute.For<IGitRef>();
+        IGitRef gitRef = Substitute.For<IGitRef>();
         gitRef.Name.Returns(name);
         gitRef.LocalName.Returns(localName ?? name);
         gitRef.Remote.Returns(remoteName);
@@ -40,20 +40,22 @@ public sealed class BranchWorkflowTests
         BranchWorkflow.CanCheckoutRevision(null).Should().BeFalse();
         BranchWorkflow
             .CanCheckoutRevision(
-                new GitExtensions.Extensibility.Git.GitRevision(ObjectId.Parse(GitExtensions.Extensibility.Git.GitRevision.WorkTreeGuid)))
+                new GitRevision(
+                    ObjectId.Parse(GitRevision.WorkTreeGuid)))
             .Should().BeFalse();
         BranchWorkflow
             .CanCheckoutRevision(
-                new GitExtensions.Extensibility.Git.GitRevision(ObjectId.Parse("0123456789012345678901234567890123456789")))
+                new GitRevision(
+                    ObjectId.Parse("0123456789012345678901234567890123456789")))
             .Should().BeTrue();
     }
 
     [Fact]
     public void GetSuggestedBranchName_should_prefer_local_name_and_non_tag_refs()
     {
-        var tag = CreateRef("v1", isTag: true, localName: "release-v1");
-        var remote = CreateRef("origin/feature", isRemote: true, localName: "feature");
-        GitExtensions.Extensibility.Git.GitRevision revision =
+        IGitRef tag = CreateRef("v1", isTag: true, localName: "release-v1");
+        IGitRef remote = CreateRef("origin/feature", isRemote: true, localName: "feature");
+        GitRevision revision =
             new(ObjectId.Parse("0123456789012345678901234567890123456789")) { Refs = [tag, remote] };
 
         BranchWorkflow.GetSuggestedBranchName(null, revision).Should().Be("feature");
@@ -64,10 +66,10 @@ public sealed class BranchWorkflowTests
     [Fact]
     public void GetRenameableBranches_should_return_only_local_branches_in_original_order()
     {
-        var current = CreateRef("main", isHead: true, isSelected: true);
-        var feature = CreateRef("feature", isHead: true);
-        var remote = CreateRef("origin/feature", isRemote: true);
-        var tag = CreateRef("v1", isTag: true);
+        IGitRef current = CreateRef("main", true, isSelected: true);
+        IGitRef feature = CreateRef("feature", true);
+        IGitRef remote = CreateRef("origin/feature", isRemote: true);
+        IGitRef tag = CreateRef("v1", isTag: true);
 
         BranchWorkflow.GetRenameableBranches([current, remote, tag, feature]).Should().Equal(current, feature);
     }
@@ -100,9 +102,9 @@ public sealed class BranchWorkflowTests
     [Fact]
     public void FindTrackingBranch_should_match_only_the_local_branch_tracking_the_selected_remote()
     {
-        var remoteBranch = CreateRef("origin/feature", isRemote: true, localName: "feature", remoteName: "origin");
-        var trackingBranch = CreateRef("feature", true);
-        var unrelatedBranch = CreateRef("other", true);
+        IGitRef remoteBranch = CreateRef("origin/feature", isRemote: true, localName: "feature", remoteName: "origin");
+        IGitRef trackingBranch = CreateRef("feature", true);
+        IGitRef unrelatedBranch = CreateRef("other", true);
         trackingBranch.IsTrackingRemote(remoteBranch).Returns(true);
         unrelatedBranch.IsTrackingRemote(remoteBranch).Returns(false);
 
@@ -124,10 +126,10 @@ public sealed class BranchWorkflowTests
     public void GetResettableBranches_should_exclude_current_remote_and_destination_branches()
     {
         ObjectId destination = ObjectId.Parse("0123456789012345678901234567890123456789");
-        var feature = CreateRef("feature", isHead: true);
-        var current = CreateRef("main", isHead: true, isSelected: true);
-        var remote = CreateRef("origin/feature", isRemote: true);
-        var alreadyThere = CreateRef("already-there", isHead: true);
+        IGitRef feature = CreateRef("feature", true);
+        IGitRef current = CreateRef("main", true, isSelected: true);
+        IGitRef remote = CreateRef("origin/feature", isRemote: true);
+        IGitRef alreadyThere = CreateRef("already-there", true);
         alreadyThere.ObjectId.Returns(destination);
 
         BranchWorkflow.GetResettableBranches([current, remote, alreadyThere, feature], [], destination)
@@ -158,7 +160,7 @@ public sealed class BranchWorkflowTests
             "def456",
             null,
             false);
-        var deletedWorktree = linkedWorktree with { Path = "/tmp/deleted-worktree", IsDeleted = true };
+        GitWorktree deletedWorktree = linkedWorktree with { Path = "/tmp/deleted-worktree", IsDeleted = true };
 
         BranchWorkflow.FindWorktreeUsingBranch(CreateRef("feature", true), [linkedWorktree, detachedWorktree])
             .Should().Be(linkedWorktree);
@@ -192,7 +194,7 @@ public sealed class BranchWorkflowTests
     [Fact]
     public void ValidateNewBranchName_should_use_git_format_check()
     {
-        var module = Substitute.For<IGitModule>();
+        IGitModule module = Substitute.For<IGitModule>();
         module.CheckBranchFormat("bad name").Returns(false);
         module.CheckBranchFormat("good").Returns(true);
 
@@ -245,7 +247,7 @@ public sealed class BranchWorkflowTests
     [Fact]
     public void BuildDeleteRemoteBranch_should_build_a_remote_state_change_command()
     {
-        var command = BranchWorkflow.BuildDeleteRemoteBranch(
+        IGitCommand command = BranchWorkflow.BuildDeleteRemoteBranch(
             CreateRef("origin/feature/topic", isRemote: true, localName: "feature/topic", remoteName: "origin"));
 
         command.Arguments.Should().Be("push origin :refs/heads/\"feature/topic\"");
@@ -262,9 +264,9 @@ public sealed class BranchWorkflowTests
     [Fact]
     public void NormaliseBranchName_should_skip_names_without_valid_path_characters()
     {
-        var normaliser = Substitute.For<IGitBranchNameNormaliser>();
+        IGitBranchNameNormaliser normaliser = Substitute.For<IGitBranchNameNormaliser>();
 
-        var result = BranchWorkflow.NormaliseBranchName(" :", normaliser, new GitBranchNameOptions("_"));
+        string result = BranchWorkflow.NormaliseBranchName(" :", normaliser, new GitBranchNameOptions("_"));
 
         result.Should().Be(" :");
         normaliser.DidNotReceive().Normalise(Arg.Any<string>(), Arg.Any<GitBranchNameOptions>());
@@ -273,10 +275,10 @@ public sealed class BranchWorkflowTests
     [Fact]
     public void NormaliseBranchName_should_normalise_names_with_valid_path_characters()
     {
-        var normaliser = Substitute.For<IGitBranchNameNormaliser>();
+        IGitBranchNameNormaliser normaliser = Substitute.For<IGitBranchNameNormaliser>();
         normaliser.Normalise("feature name", Arg.Any<GitBranchNameOptions>()).Returns("feature_name");
 
-        var result = BranchWorkflow.NormaliseBranchName("feature name", normaliser, new GitBranchNameOptions("_"));
+        string result = BranchWorkflow.NormaliseBranchName("feature name", normaliser, new GitBranchNameOptions("_"));
 
         result.Should().Be("feature_name");
         normaliser.Received(1).Normalise("feature name", Arg.Any<GitBranchNameOptions>());
@@ -290,14 +292,14 @@ public sealed class BranchWorkflowTests
             "Branch name:",
             "feature",
             branchName => branchName.Replace(' ', '_'));
-        var input = ((StackPanel)prompt.Content!).Children.OfType<TextBox>().SingleOrDefault()
-                    ?? throw new InvalidOperationException("The text prompt input was not created.");
+        TextBox input = ((StackPanel)prompt.Content!).Children.OfType<TextBox>().SingleOrDefault()
+                        ?? throw new InvalidOperationException("The text prompt input was not created.");
         input.Text = "feature branch";
         prompt.Show();
         try
         {
             input.Focus();
-            var buttons = ((StackPanel)prompt.Content!).Children.OfType<StackPanel>().Single();
+            StackPanel buttons = ((StackPanel)prompt.Content!).Children.OfType<StackPanel>().Single();
             buttons.Children.OfType<Button>().First().Focus();
 
             input.Text.Should().Be("feature_branch");
@@ -325,7 +327,7 @@ public sealed class BranchWorkflowTests
     [Fact]
     public void Branch_commands_should_create_checkout_and_delete_in_real_repository()
     {
-        var directory = Path.Combine(Path.GetTempPath(), $"ge-branch-{Guid.NewGuid():N}");
+        string directory = Path.Combine(Path.GetTempPath(), $"ge-branch-{Guid.NewGuid():N}");
         Directory.CreateDirectory(directory);
         try
         {
@@ -333,7 +335,7 @@ public sealed class BranchWorkflowTests
             File.WriteAllText(Path.Combine(directory, "README"), "tracked\n");
             Git(directory, "add README");
             Git(directory, "-c user.name=t -c user.email=t@example.com commit -q -m first");
-            var head = Git(directory, "rev-parse HEAD");
+            string head = Git(directory, "rev-parse HEAD");
 
             Git(directory, BranchWorkflow.BuildCreate("without-checkout", ObjectId.Parse(head), false).ToString());
             Git(directory, "branch --show-current").Should().Be("main");
@@ -359,7 +361,7 @@ public sealed class BranchWorkflowTests
             File.WriteAllText(Path.Combine(directory, "README"), "unmerged commit\n");
             Git(directory, "add README");
             Git(directory, "-c user.name=t -c user.email=t@example.com commit -q -m unmerged");
-            var unmergedHead = Git(directory, "rev-parse HEAD");
+            string unmergedHead = Git(directory, "rev-parse HEAD");
             Git(directory, "checkout renamed-main");
             Git(directory, BranchWorkflow.BuildDelete(CreateRef("unmerged", true), true).Arguments);
             Git(directory, "branch --list unmerged").Should().BeEmpty();
@@ -382,7 +384,7 @@ public sealed class BranchWorkflowTests
         }
         finally
         {
-            foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+            foreach (string file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
             {
                 File.SetAttributes(file, FileAttributes.Normal);
             }
@@ -394,13 +396,13 @@ public sealed class BranchWorkflowTests
 
         static string Git(string workingDirectory, string arguments, bool expectSuccess = true)
         {
-            using var process = Process.Start(new ProcessStartInfo("git", arguments)
+            using Process process = Process.Start(new ProcessStartInfo("git", arguments)
             {
                 WorkingDirectory = workingDirectory, RedirectStandardOutput = true, RedirectStandardError = true
             })!;
-            var output = process.StandardOutput.ReadToEnd().Trim();
+            string output = process.StandardOutput.ReadToEnd().Trim();
             process.WaitForExit();
-            var error = process.StandardError.ReadToEnd();
+            string error = process.StandardError.ReadToEnd();
             if (expectSuccess)
             {
                 process.ExitCode.Should().Be(0, error);
@@ -417,9 +419,9 @@ public sealed class BranchWorkflowTests
     [Fact]
     public void DeleteRemoteBranch_should_delete_only_the_remote_branch_in_real_repositories()
     {
-        var root = Path.Combine(Path.GetTempPath(), $"ge-delete-remote-branch-{Guid.NewGuid():N}");
-        var workingDirectory = Path.Combine(root, "working");
-        var remoteDirectory = Path.Combine(root, "remote.git");
+        string root = Path.Combine(Path.GetTempPath(), $"ge-delete-remote-branch-{Guid.NewGuid():N}");
+        string workingDirectory = Path.Combine(root, "working");
+        string remoteDirectory = Path.Combine(root, "remote.git");
         Directory.CreateDirectory(workingDirectory);
         Directory.CreateDirectory(remoteDirectory);
         try
@@ -449,7 +451,7 @@ public sealed class BranchWorkflowTests
         }
         finally
         {
-            foreach (var file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
+            foreach (string file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
             {
                 File.SetAttributes(file, FileAttributes.Normal);
             }
@@ -461,13 +463,13 @@ public sealed class BranchWorkflowTests
 
         static string Git(string workingDirectory, string arguments, bool expectSuccess = true)
         {
-            using var process = Process.Start(new ProcessStartInfo("git", arguments)
+            using Process process = Process.Start(new ProcessStartInfo("git", arguments)
             {
                 WorkingDirectory = workingDirectory, RedirectStandardOutput = true, RedirectStandardError = true
             })!;
-            var output = process.StandardOutput.ReadToEnd().Trim();
+            string output = process.StandardOutput.ReadToEnd().Trim();
             process.WaitForExit();
-            var error = process.StandardError.ReadToEnd();
+            string error = process.StandardError.ReadToEnd();
             if (expectSuccess)
             {
                 process.ExitCode.Should().Be(0, error);
@@ -493,7 +495,7 @@ public sealed class BranchWorkflowTests
         const string mergedContent =
             "topic first\nbase second\nbase third\nbase fourth\nbase fifth\nbase sixth\nlocal seventh\n";
 
-        var directory = Path.Combine(Path.GetTempPath(), $"ge-checkout-merge-{Guid.NewGuid():N}");
+        string directory = Path.Combine(Path.GetTempPath(), $"ge-checkout-merge-{Guid.NewGuid():N}");
         Directory.CreateDirectory(directory);
         try
         {
@@ -516,7 +518,7 @@ public sealed class BranchWorkflowTests
         }
         finally
         {
-            foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+            foreach (string file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
             {
                 File.SetAttributes(file, FileAttributes.Normal);
             }
@@ -528,11 +530,11 @@ public sealed class BranchWorkflowTests
 
         static string Git(string workingDirectory, string arguments)
         {
-            using var process = Process.Start(new ProcessStartInfo("git", arguments)
+            using Process process = Process.Start(new ProcessStartInfo("git", arguments)
             {
                 WorkingDirectory = workingDirectory, RedirectStandardOutput = true, RedirectStandardError = true
             })!;
-            var output = process.StandardOutput.ReadToEnd().Trim();
+            string output = process.StandardOutput.ReadToEnd().Trim();
             process.WaitForExit();
             process.ExitCode.Should().Be(0, process.StandardError.ReadToEnd());
             return output;
@@ -542,7 +544,7 @@ public sealed class BranchWorkflowTests
     [Fact]
     public void CheckoutBranch_should_discard_tracked_changes_when_reset_is_requested()
     {
-        var directory = Path.Combine(Path.GetTempPath(), $"ge-checkout-reset-{Guid.NewGuid():N}");
+        string directory = Path.Combine(Path.GetTempPath(), $"ge-checkout-reset-{Guid.NewGuid():N}");
         Directory.CreateDirectory(directory);
         try
         {
@@ -566,7 +568,7 @@ public sealed class BranchWorkflowTests
         }
         finally
         {
-            foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+            foreach (string file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
             {
                 File.SetAttributes(file, FileAttributes.Normal);
             }
@@ -578,11 +580,11 @@ public sealed class BranchWorkflowTests
 
         static string Git(string workingDirectory, string arguments)
         {
-            using var process = Process.Start(new ProcessStartInfo("git", arguments)
+            using Process process = Process.Start(new ProcessStartInfo("git", arguments)
             {
                 WorkingDirectory = workingDirectory, RedirectStandardOutput = true, RedirectStandardError = true
             })!;
-            var output = process.StandardOutput.ReadToEnd().Trim();
+            string output = process.StandardOutput.ReadToEnd().Trim();
             process.WaitForExit();
             process.ExitCode.Should().Be(0, process.StandardError.ReadToEnd());
             return output;

@@ -5,7 +5,6 @@ using System.Diagnostics.CodeAnalysis;
 using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
 using GitUI.Theming;
@@ -144,7 +143,7 @@ public sealed partial class RevisionDataGridView : DataGridView
         {
             if (Columns[e.ColumnIndex].Tag is ColumnProvider provider)
             {
-                var revision = GetRevision(e.RowIndex);
+                GitRevision? revision = GetRevision(e.RowIndex);
                 if (revision is not null)
                 {
                     provider.OnCellFormatting(e, revision);
@@ -187,7 +186,7 @@ public sealed partial class RevisionDataGridView : DataGridView
 
         void InvalidateSelectedRows()
         {
-            for (var index = 0; index < SelectedRows.Count; ++index)
+            for (int index = 0; index < SelectedRows.Count; ++index)
             {
                 InvalidateRow(SelectedRows[index].Index);
             }
@@ -230,11 +229,11 @@ public sealed partial class RevisionDataGridView : DataGridView
                 return null;
             }
 
-            var data = new ObjectId[SelectedRows.Count];
+            ObjectId[] data = new ObjectId[SelectedRows.Count];
 
-            for (var i = 0; i < SelectedRows.Count; i++)
+            for (int i = 0; i < SelectedRows.Count; i++)
             {
-                var row = RevisionGraph.GetNodeForRow(SelectedRows[i].Index);
+                RevisionGraphRevision? row = RevisionGraph.GetNodeForRow(SelectedRows[i].Index);
 
                 if (row?.GitRevision is not null)
                 {
@@ -353,8 +352,8 @@ public sealed partial class RevisionDataGridView : DataGridView
             return;
         }
 
-        var revision = GetRevision(e.RowIndex);
-        var isSelected = e.State.HasFlag(DataGridViewElementStates.Selected);
+        GitRevision? revision = GetRevision(e.RowIndex);
+        bool isSelected = e.State.HasFlag(DataGridViewElementStates.Selected);
         if (revision != _revision || _isSelected != isSelected || _isFocused != Focused)
         {
             _revision = revision;
@@ -367,10 +366,10 @@ public sealed partial class RevisionDataGridView : DataGridView
                 return;
             }
 
-            var backBrush = GetBackground(_isSelected, _isFocused, e.RowIndex, _revision);
-            var isNonRelativeGray = _revisionGraphDrawNonRelativesTextGray && !RowIsRelative(e.RowIndex);
-            var foreColor = GetForeground(_isSelected, _isFocused, isNonRelativeGray);
-            var commitBodyForeColor = GetCommitBodyForeground(_isSelected, isNonRelativeGray);
+            Brush backBrush = GetBackground(_isSelected, _isFocused, e.RowIndex, _revision);
+            bool isNonRelativeGray = _revisionGraphDrawNonRelativesTextGray && !RowIsRelative(e.RowIndex);
+            Color foreColor = GetForeground(_isSelected, _isFocused, isNonRelativeGray);
+            Color commitBodyForeColor = GetCommitBodyForeground(_isSelected, isNonRelativeGray);
             _cellStyle = new CellStyle(backBrush, foreColor, commitBodyForeColor, _normalFont, _boldFont,
                 _monospaceFont, RemoteColors);
         }
@@ -398,7 +397,7 @@ public sealed partial class RevisionDataGridView : DataGridView
     /// <param name="revisions">The revisions to add.</param>
     public void AddRange(IEnumerable<GitRevision> revisions)
     {
-        foreach (var revision in revisions)
+        foreach (GitRevision revision in revisions)
         {
             if (RevisionGraph.Add(revision))
             {
@@ -466,7 +465,7 @@ public sealed partial class RevisionDataGridView : DataGridView
         ClearToBeSelected();
 
         // The graphdata is stored in one of the columnproviders, clear this last
-        foreach (var columnProvider in _columnProviders)
+        foreach (ColumnProvider columnProvider in _columnProviders)
         {
             columnProvider.Clear();
         }
@@ -491,8 +490,8 @@ public sealed partial class RevisionDataGridView : DataGridView
 
     public void EnsureRowVisible(int row)
     {
-        var countVisible = DisplayedRowCount(false);
-        var firstVisible = FirstDisplayedScrollingRowIndex;
+        int countVisible = DisplayedRowCount(false);
+        int firstVisible = FirstDisplayedScrollingRowIndex;
         if (row >= 0 && (row < firstVisible || firstVisible + countVisible <= row))
         {
             FirstDisplayedScrollingRowIndex = row;
@@ -511,7 +510,7 @@ public sealed partial class RevisionDataGridView : DataGridView
             return;
         }
 
-        foreach (var parentId in parents)
+        foreach (ObjectId parentId in parents)
         {
             if (RevisionGraph.TryGetRowIndex(parentId, out _))
             {
@@ -552,7 +551,7 @@ public sealed partial class RevisionDataGridView : DataGridView
             int rowCount;
 
             // Wait for the periodic background thread to load the first selected grid row, stop if aborted
-            var firstGraphIndex = _toBeSelectedGraphIndexesCache.Value[0];
+            int firstGraphIndex = _toBeSelectedGraphIndexesCache.Value[0];
             do
             {
                 rowCount = RowCount;
@@ -567,8 +566,7 @@ public sealed partial class RevisionDataGridView : DataGridView
 
                 // Wait for background thread to load grid rows
                 await Task.Delay(_backgroundThreadUpdatePeriod);
-            }
-            while (_loadedToBeSelectedRevisionsCount > 0);
+            } while (_loadedToBeSelectedRevisionsCount > 0);
 
             // Scroll to first selected only if selection is not changed
             if (firstGraphIndex >= 0 && firstGraphIndex < rowCount && Rows[firstGraphIndex].Selected)
@@ -586,7 +584,7 @@ public sealed partial class RevisionDataGridView : DataGridView
             // As fallback, select the first shown real commit or the first row (which exists here)
             if (SelectedRows.Count == 0)
             {
-                var index = GetFallbackRowIndexToSelect();
+                int index = GetFallbackRowIndexToSelect();
                 Rows[index].Selected = true;
                 CurrentCell = Rows[index].Cells[1];
                 EnsureRowVisible(index);
@@ -597,7 +595,7 @@ public sealed partial class RevisionDataGridView : DataGridView
 
         int GetFallbackRowIndexToSelect()
         {
-            for (var index = 0; index < RevisionGraph.Count; ++index)
+            for (int index = 0; index < RevisionGraph.Count; ++index)
             {
                 if (RevisionGraph.GetNodeForRow(index)?.GitRevision?.IsArtificial is false)
                 {
@@ -692,9 +690,9 @@ public sealed partial class RevisionDataGridView : DataGridView
         IList<int> CalculateGraphIndices()
         {
             List<int> toBeSelectedGraphIndexes = [];
-            foreach (var objectId in ToBeSelectedObjectIds)
+            foreach (ObjectId objectId in ToBeSelectedObjectIds)
             {
-                if (RevisionGraph.TryGetRowIndex(objectId, out var rowIndexToBeSelected))
+                if (RevisionGraph.TryGetRowIndex(objectId, out int rowIndexToBeSelected))
                 {
                     toBeSelectedGraphIndexes.Add(rowIndexToBeSelected);
                 }
@@ -721,8 +719,8 @@ public sealed partial class RevisionDataGridView : DataGridView
 
         // If updating selection, clear is required first
         ClearSelection();
-        var first = true;
-        foreach (var index in _toBeSelectedGraphIndexesCache.Value)
+        bool first = true;
+        foreach (int index in _toBeSelectedGraphIndexesCache.Value)
         {
             Rows[index].Selected = true;
 
@@ -739,7 +737,7 @@ public sealed partial class RevisionDataGridView : DataGridView
 
     private void SetRowCountAndSelectRowsIfReady()
     {
-        var rowCount = RevisionGraph.Count;
+        int rowCount = RevisionGraph.Count;
         if (RowCount < rowCount)
         {
             SetRowCount(rowCount);
@@ -773,7 +771,7 @@ public sealed partial class RevisionDataGridView : DataGridView
             _backgroundScrollTo = -1;
 
             // The graph cache must be cleared at once
-            foreach (var columnProvider in _columnProviders)
+            foreach (ColumnProvider columnProvider in _columnProviders)
             {
                 columnProvider.Clear();
             }
@@ -791,10 +789,10 @@ public sealed partial class RevisionDataGridView : DataGridView
             return;
         }
 
-        var cancellationToken = _updateVisibleRowRangeSequence.Next();
+        CancellationToken cancellationToken = _updateVisibleRowRangeSequence.Next();
 
-        var fromIndex = Math.Max(0, FirstDisplayedScrollingRowIndex);
-        var visibleRowCount = DisplayedRowCount(true);
+        int fromIndex = Math.Max(0, FirstDisplayedScrollingRowIndex);
+        int visibleRowCount = DisplayedRowCount(true);
         visibleRowCount = Math.Min(RevisionGraph.Count - fromIndex, visibleRowCount);
 
         if (_redrawMode == RedrawMode.NoRedrawNeeded && _visibleRowRange.FromIndex == fromIndex &&
@@ -815,7 +813,7 @@ public sealed partial class RevisionDataGridView : DataGridView
         try
         {
             // Preload the next page, too, in order to avoid delayed display of the graph when scrolling down
-            var newBackgroundScrollTo = fromIndex + (2 * visibleRowCount) - 1;
+            int newBackgroundScrollTo = fromIndex + (2 * visibleRowCount) - 1;
 
             // We always want to set _backgroundScrollTo. Because we want the backgroundthread to stop working when we scroll up
             _backgroundScrollTo = newBackgroundScrollTo;
@@ -831,8 +829,7 @@ public sealed partial class RevisionDataGridView : DataGridView
                 {
                     _backgroundScrollTo = Math.Min(_backgroundScrollTo, RevisionGraph.Count - 1);
                 }
-            }
-            while (curCount <= _backgroundScrollTo);
+            } while (curCount <= _backgroundScrollTo);
 
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -851,7 +848,7 @@ public sealed partial class RevisionDataGridView : DataGridView
         InitFonts();
         UpdateRowHeight();
 
-        foreach (var columnProvider in _columnProviders)
+        foreach (ColumnProvider columnProvider in _columnProviders)
         {
             columnProvider.ApplySettings();
         }
@@ -885,7 +882,7 @@ public sealed partial class RevisionDataGridView : DataGridView
     private void UpdateRowHeight()
     {
         // TODO allow custom grid row spacing
-        using var g = Graphics.FromHwnd(Handle);
+        using Graphics g = Graphics.FromHwnd(Handle);
         _rowHeight = (int)g.MeasureString("By", _normalFont).Height + DpiUtil.Scale(9);
         //// + AppSettings.GridRowSpacing
         RowTemplate.Height = _rowHeight;
@@ -893,12 +890,12 @@ public sealed partial class RevisionDataGridView : DataGridView
 
     public GitRevision? GetRevision(ObjectId objectId)
     {
-        return RevisionGraph.TryGetNode(objectId, out var node) ? node.GitRevision : null;
+        return RevisionGraph.TryGetNode(objectId, out RevisionGraphRevision? node) ? node.GitRevision : null;
     }
 
     public int? TryGetRevisionIndex(ObjectId objectId)
     {
-        return !objectId.IsZero && RevisionGraph.TryGetRowIndex(objectId, out var index) ? index : null;
+        return !objectId.IsZero && RevisionGraph.TryGetRowIndex(objectId, out int index) ? index : null;
     }
 
     public IReadOnlyList<ObjectId> GetRevisionChildren(ObjectId objectId)
@@ -906,7 +903,7 @@ public sealed partial class RevisionDataGridView : DataGridView
         // We do not need a lock here since we load the data from the first commit and walk through all
         // parents. Children are always loaded, since we start at the newest commit.
         // With lock, loading the commit info slows down terribly.
-        if (RevisionGraph.TryGetNode(objectId, out var node))
+        if (RevisionGraph.TryGetNode(objectId, out RevisionGraphRevision? node))
         {
             List<ObjectId> children = [.. node.Children.Select(d => d.GitRevision!.ObjectId)];
             children.Reverse();
@@ -939,7 +936,7 @@ public sealed partial class RevisionDataGridView : DataGridView
 
                 break;
             case Keys.Control | Keys.C:
-                var selectedObjectIds = SelectedObjectIds;
+                IReadOnlyList<ObjectId>? selectedObjectIds = SelectedObjectIds;
                 if (selectedObjectIds?.Count is > 0)
                 {
                     ClipboardUtil.TrySetText(string.Join(Environment.NewLine, selectedObjectIds));
@@ -954,7 +951,7 @@ public sealed partial class RevisionDataGridView : DataGridView
 
     protected override void OnMouseDown(MouseEventArgs e)
     {
-        var hit = HitTest(e.X, e.Y);
+        HitTestInfo hit = HitTest(e.X, e.Y);
 
         if (hit.Type == DataGridViewHitTestType.None)
         {
@@ -980,7 +977,7 @@ public sealed partial class RevisionDataGridView : DataGridView
 
     protected override void OnMouseWheel(MouseEventArgs e)
     {
-        var maxRowIndex = RowCount - 1;
+        int maxRowIndex = RowCount - 1;
         if (maxRowIndex < 0)
         {
             return;
@@ -988,8 +985,8 @@ public sealed partial class RevisionDataGridView : DataGridView
 
         if (ModifierKeys.HasFlag(Keys.Shift))
         {
-            var currentIndex = HorizontalScrollingOffset;
-            var scrollLines = DpiUtil.Scale(32);
+            int currentIndex = HorizontalScrollingOffset;
+            int scrollLines = DpiUtil.Scale(32);
 
             HorizontalScrollingOffset = e.Delta switch
             {
@@ -1007,7 +1004,7 @@ public sealed partial class RevisionDataGridView : DataGridView
             //   for scrolling one row is never reached on the first wheel rotation.
             // - When using a precision scrolling device, the unconsumed delta will offset the first scroll,
             //   which makes the user experience a subtle "lag" or "leap" at beginning of a scroll.
-            var currentTickCount = Environment.TickCount64;
+            long currentTickCount = Environment.TickCount64;
             if (currentTickCount - _lastMouseWheelTickCount > _mouseWheelDeltaTimeout)
             {
                 _mouseWheelDeltaRemainder = 0;
@@ -1015,11 +1012,11 @@ public sealed partial class RevisionDataGridView : DataGridView
 
             _lastMouseWheelTickCount = currentTickCount;
 
-            var visibleCompleteRowsCount = _rowHeight > 0 ? Height / _rowHeight : 0;
+            int visibleCompleteRowsCount = _rowHeight > 0 ? Height / _rowHeight : 0;
 
             // The wheel might be configured to scroll more than one row at once.
             // Respect this by scaling MouseEventArgs.Delta accordingly.
-            var scrollLines = SystemInformation.MouseWheelScrollLines;
+            int scrollLines = SystemInformation.MouseWheelScrollLines;
 
             // Value of -1 indicates the "One screen at a time" mouse option.
             if (scrollLines == -1)
@@ -1036,13 +1033,13 @@ public sealed partial class RevisionDataGridView : DataGridView
             // Consume the total wheel delta in multiples of SystemInformation.MouseWheelScrollDelta, which
             // is the wheel delta threshold for scrolling one row, and save the remainder for consumption
             // during the next MouseWheel event.
-            var totalWheelDelta = (scrollLines * e.Delta) + _mouseWheelDeltaRemainder;
-            var wheelDeltaPerRow = SystemInformation.MouseWheelScrollDelta;
+            int totalWheelDelta = (scrollLines * e.Delta) + _mouseWheelDeltaRemainder;
+            int wheelDeltaPerRow = SystemInformation.MouseWheelScrollDelta;
             _mouseWheelDeltaRemainder = totalWheelDelta % wheelDeltaPerRow;
-            var rowDelta = -(totalWheelDelta - _mouseWheelDeltaRemainder) / wheelDeltaPerRow;
+            int rowDelta = -(totalWheelDelta - _mouseWheelDeltaRemainder) / wheelDeltaPerRow;
             if (rowDelta != 0)
             {
-                var toRowIndex = Math.Clamp(FirstDisplayedScrollingRowIndex + rowDelta, 0, maxRowIndex);
+                int toRowIndex = Math.Clamp(FirstDisplayedScrollingRowIndex + rowDelta, 0, maxRowIndex);
 
                 // Drop unconsumed wheel delta when reaching the upper or lower bound of the grid
                 // to prevent the grid being stuck there for a moment.

@@ -1,4 +1,4 @@
-using GitCommands.Git;
+using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 
 namespace GitUI.CommandsDialogs;
@@ -8,7 +8,7 @@ internal static class SparseCheckoutWorkflow
     public static async Task<bool> IsEnabledAsync(IGitModule module, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(module);
-        var result = await module.GitExecutable.ExecuteAsync(
+        ExecutionResult result = await module.GitExecutable.ExecuteAsync(
             new GitArgumentBuilder("config") { "--type=bool", "--get", "core.sparseCheckout" },
             throwOnErrorExit: false, cancellationToken: cancellationToken);
         if (result.ExitCode == 1)

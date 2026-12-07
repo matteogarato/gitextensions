@@ -5,7 +5,7 @@ namespace GitExtensions.Plugins.AzureDevOpsIntegration;
 public class BuildsCache
 {
     public string? Id { get; set; }
-    public string? BuildDefinitions { get; init; }
+    public string? BuildDefinitions { get; set; }
     public List<BuildInfo> FinishedBuilds { get; } = [];
     public DateTime LastCall { get; set; } = DateTime.MinValue;
 }

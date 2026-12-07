@@ -53,16 +53,16 @@ public sealed class RepositoryDescriptionProvider(IGitDirectoryResolver gitDirec
         isValidGitWorkingDir ??= GitModule.IsValidGitWorkingDir;
 
         DirectoryInfo repositoryDirInfo = new(repositoryDir);
-        var rootRepositoryDirInfo = GetRootRepoDirInfo(repositoryDirInfo);
-        var repositoryDescription = GetShortName(repositoryDirInfo);
+        DirectoryInfo rootRepositoryDirInfo = GetRootRepoDirInfo(repositoryDirInfo);
+        string repositoryDescription = GetShortName(repositoryDirInfo);
         return repositoryDirInfo != rootRepositoryDirInfo
             ? $"{repositoryDescription} < {GetShortName(rootRepositoryDirInfo)}"
             : repositoryDescription;
 
         DirectoryInfo GetRootRepoDirInfo(DirectoryInfo repositoryDirInfo)
         {
-            var rootRepoDirInfo = repositoryDirInfo;
-            for (var parentDirInfo = repositoryDirInfo.Parent;
+            DirectoryInfo rootRepoDirInfo = repositoryDirInfo;
+            for (DirectoryInfo? parentDirInfo = repositoryDirInfo.Parent;
                  parentDirInfo?.Exists is true;
                  parentDirInfo = parentDirInfo?.Parent)
             {
@@ -82,7 +82,7 @@ public sealed class RepositoryDescriptionProvider(IGitDirectoryResolver gitDirec
                 return dirInfo.Name;
             }
 
-            var desc = ReadRepositoryDescription(dirInfo.FullName);
+            string? desc = ReadRepositoryDescription(dirInfo.FullName);
             if (!string.IsNullOrWhiteSpace(desc))
             {
                 return desc;
@@ -101,12 +101,12 @@ public sealed class RepositoryDescriptionProvider(IGitDirectoryResolver gitDirec
     public string GetDescriptiveUnique(string repositoryDir)
     {
         const int maxDescriptiveLength = 25;
-        var descriptive = Get(repositoryDir, isValidGitWorkingDir: default);
-        var descriptiveEnd = descriptive.GetLineEnd(lineEndings: Delimiters.LineFeedAndCarriageReturnAndNull);
+        string descriptive = Get(repositoryDir, isValidGitWorkingDir: default);
+        int descriptiveEnd = descriptive.GetLineEnd(lineEndings: Delimiters.LineFeedAndCarriageReturnAndNull);
         descriptiveEnd = Math.Min(descriptiveEnd, maxDescriptiveLength);
-        var shortName = descriptive.AsSpan(0, descriptiveEnd).Trim();
+        ReadOnlySpan<char> shortName = descriptive.AsSpan(0, descriptiveEnd).Trim();
 
-        var unique = repositoryDir.TrimEnd(Path.DirectorySeparatorChar);
+        string unique = repositoryDir.TrimEnd(Path.DirectorySeparatorChar);
         return shortName.Length == 0 ? unique : $"{shortName}  [{unique}]";
     }
 
@@ -117,8 +117,8 @@ public sealed class RepositoryDescriptionProvider(IGitDirectoryResolver gitDirec
     /// <returns>If the repository has description, returns that description, else returns <c>null</c>.</returns>
     private string? ReadRepositoryDescription(string workingDir)
     {
-        var gitDir = gitDirectoryResolver.Resolve(workingDir);
-        var descriptionFilePath = Path.Join(gitDir, _repositoryDescriptionFileName);
+        string gitDir = gitDirectoryResolver.Resolve(workingDir);
+        string descriptionFilePath = Path.Join(gitDir, _repositoryDescriptionFileName);
 
         if (!File.Exists(descriptionFilePath))
         {
@@ -127,7 +127,7 @@ public sealed class RepositoryDescriptionProvider(IGitDirectoryResolver gitDirec
 
         try
         {
-            var repositoryDescription = File.ReadLines(descriptionFilePath).FirstOrDefault();
+            string? repositoryDescription = File.ReadLines(descriptionFilePath).FirstOrDefault();
             return string.Equals(repositoryDescription, _defaultDescription, StringComparison.CurrentCulture)
                 ? null
                 : repositoryDescription;

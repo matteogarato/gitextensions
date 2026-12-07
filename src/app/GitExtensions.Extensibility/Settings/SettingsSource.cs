@@ -6,7 +6,7 @@ namespace GitExtensions.Extensibility.Settings;
 
 public abstract class SettingsSource : IConfigValueStore
 {
-    public virtual SettingLevel SettingLevel { get; init; } = SettingLevel.Unknown;
+    public virtual SettingLevel SettingLevel { get; set; } = SettingLevel.Unknown;
 
     public abstract string? GetValue(string name);
 
@@ -25,7 +25,7 @@ public abstract class SettingsSource : IConfigValueStore
 
     public bool? GetBool(string name)
     {
-        var stringValue = GetValue(name);
+        string? stringValue = GetValue(name);
 
         if (string.Equals(stringValue, "true", StringComparison.OrdinalIgnoreCase))
         {
@@ -47,16 +47,16 @@ public abstract class SettingsSource : IConfigValueStore
 
     public void SetBool(string name, bool? value)
     {
-        var stringValue = value.HasValue ? value.Value ? "true" : "false" : null;
+        string? stringValue = value.HasValue ? value.Value ? "true" : "false" : null;
 
         SetValue(name, stringValue);
     }
 
     public int? GetInt(string name)
     {
-        var stringValue = GetValue(name);
+        string? stringValue = GetValue(name);
 
-        if (int.TryParse(stringValue, out var result))
+        if (int.TryParse(stringValue, out int result))
         {
             return result;
         }
@@ -71,16 +71,16 @@ public abstract class SettingsSource : IConfigValueStore
 
     public void SetInt(string name, int? value)
     {
-        var stringValue = value.HasValue ? value.ToString() : null;
+        string? stringValue = value.HasValue ? value.ToString() : null;
 
         SetValue(name, stringValue);
     }
 
     public float? GetFloat(string name)
     {
-        var stringValue = GetValue(name);
+        string? stringValue = GetValue(name);
 
-        if (float.TryParse(stringValue, NumberStyles.Float, CultureInfo.InvariantCulture, out var result))
+        if (float.TryParse(stringValue, NumberStyles.Float, CultureInfo.InvariantCulture, out float result))
         {
             return result;
         }
@@ -100,17 +100,17 @@ public abstract class SettingsSource : IConfigValueStore
 
     public void SetFloat(string name, float? value)
     {
-        var stringValue = value.HasValue ? value.Value.ToString(CultureInfo.InvariantCulture) : null;
+        string? stringValue = value?.ToString(CultureInfo.InvariantCulture);
 
         SetValue(name, stringValue);
     }
 
     public DateTime? GetDate(string name)
     {
-        var stringValue = GetValue(name);
+        string? stringValue = GetValue(name);
 
         if (DateTime.TryParseExact(stringValue, "yyyy/M/dd", CultureInfo.InvariantCulture, DateTimeStyles.None,
-                out var result))
+                out DateTime result))
         {
             return result;
         }
@@ -125,7 +125,7 @@ public abstract class SettingsSource : IConfigValueStore
 
     public void SetDate(string name, DateTime? value)
     {
-        var stringValue = value?.ToString("yyyy/M/dd", CultureInfo.InvariantCulture);
+        string? stringValue = value?.ToString("yyyy/M/dd", CultureInfo.InvariantCulture);
 
         SetValue(name, stringValue);
     }
@@ -143,13 +143,13 @@ public abstract class SettingsSource : IConfigValueStore
 
     public Color GetColor(string name, Color defaultValue)
     {
-        var stringValue = GetValue(name);
+        string? stringValue = GetValue(name);
 
         if (!string.IsNullOrWhiteSpace(stringValue))
         {
             try
             {
-                var result = ColorTranslator.FromHtml(stringValue);
+                Color result = ColorTranslator.FromHtml(stringValue);
                 if (result != Color.Empty)
                 {
                     return result;
@@ -166,7 +166,7 @@ public abstract class SettingsSource : IConfigValueStore
 
     public T GetEnum<T>(string name, T defaultValue) where T : struct, Enum
     {
-        var stringValue = GetValue(name);
+        string? stringValue = GetValue(name);
 
         if (Enum.TryParse(stringValue, true, out T result))
         {
@@ -178,7 +178,7 @@ public abstract class SettingsSource : IConfigValueStore
 
     public void SetEnum<T>(string name, T value) where T : Enum
     {
-        var stringValue = value.ToString();
+        string stringValue = value.ToString();
 
         SetValue(name, stringValue);
     }

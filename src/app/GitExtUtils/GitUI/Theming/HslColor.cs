@@ -32,16 +32,16 @@ public readonly struct HslColor
     /// <returns>An HSL value.</returns>
     public HslColor(in Color c)
     {
-        var r = c.R / 255d;
-        var g = c.G / 255d;
-        var b = c.B / 255d;
+        double r = c.R / 255d;
+        double g = c.G / 255d;
+        double b = c.B / 255d;
 
-        var max = Math.Max(r, Math.Max(g, b));
-        var min = Math.Min(r, Math.Min(g, b));
+        double max = Math.Max(r, Math.Max(g, b));
+        double min = Math.Min(r, Math.Min(g, b));
 
         double h;
         double s;
-        var l = (max + min) / 2;
+        double l = (max + min) / 2;
 
         if (max.Equals(min))
         {
@@ -49,7 +49,7 @@ public readonly struct HslColor
         }
         else
         {
-            var d = max - min;
+            double d = max - min;
             s = l > 0.5
                 ? d / (2 - max - min)
                 : d / (max + min);
@@ -121,8 +121,8 @@ public readonly struct HslColor
         }
         else
         {
-            var q = L < 0.5 ? L * (1 + S) : L + S - (L * S);
-            var p = (2 * L) - q;
+            double q = L < 0.5 ? L * (1 + S) : L + S - (L * S);
+            double p = (2 * L) - q;
             r = Hue2Rgb(p, q, H + (1 / 3d));
             g = Hue2Rgb(p, q, H);
             b = Hue2Rgb(p, q, H - (1 / 3d));

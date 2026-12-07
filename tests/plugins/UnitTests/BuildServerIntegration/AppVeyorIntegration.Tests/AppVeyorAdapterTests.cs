@@ -19,7 +19,7 @@ public class AppVeyorAdapterTests
     [Fact]
     public void Should_return_no_build_Info_When_Api_Json_is_empty()
     {
-        var buildInfo = new AppVeyorAdapter().ExtractBuildInfo(_projectId, string.Empty);
+        IEnumerable<AppVeyorBuildInfo> buildInfo = new AppVeyorAdapter().ExtractBuildInfo(_projectId, string.Empty);
 
         buildInfo.Should().BeEmpty();
     }
@@ -40,7 +40,7 @@ public class AppVeyorAdapterTests
 
     private string BuildBuildInfoForFile(string filename)
     {
-        var resultString = EmbeddedResourceLoader.Load(Assembly.GetExecutingAssembly(),
+        string resultString = EmbeddedResourceLoader.Load(Assembly.GetExecutingAssembly(),
             $"{GetType().Namespace}.MockData.{filename}");
         AppVeyorAdapter appVeyorAdapter = new();
         appVeyorAdapter.Initialize(Substitute.For<IBuildServerWatcher>(), Substitute.For<SettingsSource>(), () => { },
@@ -52,7 +52,7 @@ public class AppVeyorAdapterTests
 
     private static string YamlSerialize(List<AppVeyorBuildInfo> buildInfo)
     {
-        var serializer = new SerializerBuilder()
+        ISerializer serializer = new SerializerBuilder()
             .WithTypeConverter(new CommitsYamlTypeConverter())
             .Build();
 
@@ -62,7 +62,7 @@ public class AppVeyorAdapterTests
 
 public class CommitsYamlTypeConverter : IYamlTypeConverter
 {
-    bool IYamlTypeConverter.Accepts(Type type)
+    public bool Accepts(Type type)
     {
         if (type == typeof(ObjectId)
             || type == typeof(ObjectId[])
@@ -74,12 +74,12 @@ public class CommitsYamlTypeConverter : IYamlTypeConverter
         return false;
     }
 
-    object IYamlTypeConverter.ReadYaml(IParser parser, Type type, ObjectDeserializer rootDeserializer)
+    public object ReadYaml(IParser parser, Type type, ObjectDeserializer rootDeserializer)
     {
         throw new NotImplementedException();
     }
 
-    void IYamlTypeConverter.WriteYaml(IEmitter emitter, object? value, Type type, ObjectSerializer serializer)
+    public void WriteYaml(IEmitter emitter, object? value, Type type, ObjectSerializer serializer)
     {
         if (type == typeof(DateTime))
         {
@@ -93,10 +93,10 @@ public class CommitsYamlTypeConverter : IYamlTypeConverter
 
         if (type == typeof(ObjectId[]))
         {
-            var commits = (ObjectId[])value!;
+            ObjectId[] commits = (ObjectId[])value!;
             emitter.Emit(new SequenceStart(null, null, false, SequenceStyle.Block));
 
-            foreach (var commit in commits)
+            foreach (ObjectId commit in commits)
             {
                 emitter.Emit(new Scalar(null, commit.ToString()));
             }

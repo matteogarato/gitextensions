@@ -26,7 +26,7 @@ public class ScriptsManagerScriptRunnerTests
     [Fact]
     public void Parse_should_not_fail_if_arguments_null()
     {
-        var result = ScriptRunner.ParseUserInputs("script_name", null,
+        (string? arguments, bool abort, bool cancel) result = ScriptRunner.ParseUserInputs("script_name", null,
             _commands,
             null!, _scriptOptionsProvider);
 
@@ -40,7 +40,7 @@ public class ScriptsManagerScriptRunnerTests
     {
         _commands.GetService<ISimplePromptCreator>().Returns(new SimplePromptCreatorForTest(
             ("input label1", "value", "foo1"), ("input label2", "value2", "bar1"), (null!, string.Empty, "foo2")));
-        var result = ScriptRunner.ParseUserInputs("script_name",
+        (string? arguments, bool abort, bool cancel) result = ScriptRunner.ParseUserInputs("script_name",
             "{UserInput:input label1=value}_{{UserInput:input label2=value2}}_{UserInput}_{{UserInput}}", _commands,
             null!, _scriptOptionsProvider);
 
@@ -54,7 +54,7 @@ public class ScriptsManagerScriptRunnerTests
     {
         _commands.GetService<ISimplePromptCreator>()
             .Returns(new SimplePromptCreatorForTest(("input label1", string.Empty, "foo1")));
-        var result = ScriptRunner.ParseUserInputs("script_name",
+        (string? arguments, bool abort, bool cancel) result = ScriptRunner.ParseUserInputs("script_name",
             "{UserInput:input label1}", _commands,
             null!, _scriptOptionsProvider);
 
@@ -68,7 +68,7 @@ public class ScriptsManagerScriptRunnerTests
     {
         _commands.GetService<ISimplePromptCreator>()
             .Returns(new SimplePromptCreatorForTest(("input label1", "value", "foo1")));
-        var result = ScriptRunner.ParseUserInputs("script_name",
+        (string? arguments, bool abort, bool cancel) result = ScriptRunner.ParseUserInputs("script_name",
             "{UserInput:input label1=value}_{UserInput:input label1}_{{UserInput:input label1}}", _commands,
             null!, _scriptOptionsProvider);
 
@@ -84,7 +84,7 @@ public class ScriptsManagerScriptRunnerTests
             .Returns(new GitRevision(ObjectId.Parse("79b9792ca4db3d01d7c0f2cd95419dd53665ec41")));
         _commands.GetService<ISimplePromptCreator>().Returns(new SimplePromptCreatorForTest(("input label1",
             "file_79b9792ca4db3d01d7c0f2cd95419dd53665ec41.bak", "file_foo.bak")));
-        var result = ScriptRunner.ParseUserInputs("script_name",
+        (string? arguments, bool abort, bool cancel) result = ScriptRunner.ParseUserInputs("script_name",
             "{UserInput:input label1=file_{HEAD}.bak}", _commands,
             null!, _scriptOptionsProvider);
 
@@ -97,7 +97,7 @@ public class ScriptsManagerScriptRunnerTests
     public void Parse_should_parse_userFiles()
     {
         _commands.GetService<IFilePromptCreator>().Returns(new FilePromptCreatorForTest(@"C:\a_file_path\file.txt"));
-        var result = ScriptRunner.ParseUserInputs("script_name",
+        (string? arguments, bool abort, bool cancel) result = ScriptRunner.ParseUserInputs("script_name",
             "unquoted path:{UserFiles} - quoted path:{{UserFiles}}", _commands,
             null!, _scriptOptionsProvider);
 
@@ -113,7 +113,7 @@ public class ScriptsManagerScriptRunnerTests
         private readonly (string label, string defaultValue, string returnedValue)[] _values = values;
         private int _indexOfNextFakeValueReturned;
 
-        IUserInputPrompt ISimplePromptCreator.Create(string? title, string? label, string? defaultValue)
+        public IUserInputPrompt Create(string? title, string? label, string? defaultValue)
         {
             if (_indexOfNextFakeValueReturned >= _values.Length)
             {
@@ -121,7 +121,7 @@ public class ScriptsManagerScriptRunnerTests
                     $"SimplePrompt expected to be called only {_values.Length} time(s): Test badly configured? Or implementation bug?!?");
             }
 
-            var value = _values[_indexOfNextFakeValueReturned];
+            (string label, string defaultValue, string returnedValue) value = _values[_indexOfNextFakeValueReturned];
             _indexOfNextFakeValueReturned++;
 
             label.Should().Be(value.label);
@@ -133,16 +133,16 @@ public class ScriptsManagerScriptRunnerTests
 
     private class UserInputForTest(string returnValue) : IUserInputPrompt
     {
-        string IUserInputPrompt.UserInput
+        public string UserInput
         {
             get => returnValue;
         }
 
-        void IDisposable.Dispose()
+        public void Dispose()
         {
         }
 
-        DialogResult IUserInputPrompt.ShowDialog(IWin32Window owner)
+        public DialogResult ShowDialog(IWin32Window owner)
         {
             return DialogResult.OK;
         }
@@ -152,7 +152,7 @@ public class ScriptsManagerScriptRunnerTests
     {
         public readonly string ReturnValue = returnValue;
 
-        IUserInputPrompt IFilePromptCreator.Create()
+        public IUserInputPrompt Create()
         {
             return new UserInputForTest(ReturnValue);
         }

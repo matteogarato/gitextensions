@@ -95,8 +95,8 @@ public sealed class CleanupRepositoryWindow : GitExtensionsFormBase
         _btnClose.Content = TranslatedStrings.Close;
         _btnClose.Click += (_, _) => Close(false);
 
-        var includePathPicker = CreatePathPicker(_txtIncludePaths, _btnBrowseInclude);
-        var excludePathPicker = CreatePathPicker(_txtExcludePaths, _btnBrowseExclude);
+        Grid includePathPicker = CreatePathPicker(_txtIncludePaths, _btnBrowseInclude);
+        Grid excludePathPicker = CreatePathPicker(_txtExcludePaths, _btnBrowseExclude);
         StackPanel options = new()
         {
             Spacing = 8,
@@ -108,8 +108,7 @@ public sealed class CleanupRepositoryWindow : GitExtensionsFormBase
                     Content =
                         new StackPanel
                         {
-                            Spacing = 6,
-                            Children = { _rbRemoveAll, _rbRemoveNonIgnored, _rbRemoveIgnored }
+                            Spacing = 6, Children = { _rbRemoveAll, _rbRemoveNonIgnored, _rbRemoveIgnored }
                         }
                 },
                 _chkRemoveDirectories,
@@ -153,7 +152,7 @@ public sealed class CleanupRepositoryWindow : GitExtensionsFormBase
 
     private async Task BrowseIncludePathsAsync()
     {
-        var folders =
+        IReadOnlyList<IStorageFolder> folders =
             await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { AllowMultiple = true });
 
         AddSelectedPaths(_txtIncludePaths, folders.Select(folder => folder.TryGetLocalPath()));
@@ -162,7 +161,7 @@ public sealed class CleanupRepositoryWindow : GitExtensionsFormBase
 
     private async Task BrowseExcludePathsAsync()
     {
-        var files =
+        IReadOnlyList<IStorageFile> files =
             await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { AllowMultiple = true });
 
         AddSelectedPaths(_txtExcludePaths, files.Select(file => file.TryGetLocalPath()));
@@ -184,8 +183,8 @@ public sealed class CleanupRepositoryWindow : GitExtensionsFormBase
                 return;
             }
 
-            var existingText = target.Text ?? string.Empty;
-            var separator = string.IsNullOrEmpty(existingText) ? string.Empty : Environment.NewLine;
+            string existingText = target.Text ?? string.Empty;
+            string separator = string.IsNullOrEmpty(existingText) ? string.Empty : Environment.NewLine;
             target.Text = existingText + separator + string.Join(Environment.NewLine, paths);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException
@@ -197,7 +196,7 @@ public sealed class CleanupRepositoryWindow : GitExtensionsFormBase
 
     private async Task PreviewAsync()
     {
-        if (!TryBuildCommands(true, out var cleanCommand, out var submoduleCommand))
+        if (!TryBuildCommands(true, out ArgumentString cleanCommand, out ArgumentString? submoduleCommand))
         {
             return;
         }
@@ -206,7 +205,7 @@ public sealed class CleanupRepositoryWindow : GitExtensionsFormBase
         try
         {
             List<string> output = [];
-            var cleanResult = await Task.Run(() => _uiCommands.Module.GitExecutable.Execute(cleanCommand));
+            ExecutionResult cleanResult = await Task.Run(() => _uiCommands.Module.GitExecutable.Execute(cleanCommand));
             output.Add(cleanResult.AllOutput);
             if (!cleanResult.ExitedSuccessfully)
             {
@@ -217,7 +216,7 @@ public sealed class CleanupRepositoryWindow : GitExtensionsFormBase
 
             if (submoduleCommand is { } submoduleArguments)
             {
-                var submoduleResult =
+                ExecutionResult submoduleResult =
                     await Task.Run(() => _uiCommands.Module.GitExecutable.Execute(submoduleArguments));
                 output.Add(submoduleResult.AllOutput);
                 if (!submoduleResult.ExitedSuccessfully)
@@ -228,7 +227,7 @@ public sealed class CleanupRepositoryWindow : GitExtensionsFormBase
                 }
             }
 
-            var previewOutput = string.Concat(output);
+            string previewOutput = string.Concat(output);
             _txtPreviewOutput.Text = string.IsNullOrWhiteSpace(previewOutput)
                 ? TranslatedStrings.CleanupNoOutput
                 : previewOutput;
@@ -246,7 +245,7 @@ public sealed class CleanupRepositoryWindow : GitExtensionsFormBase
 
     private Task CleanupAsync()
     {
-        if (!TryBuildCommands(false, out var cleanCommand, out var submoduleCommand) ||
+        if (!TryBuildCommands(false, out ArgumentString cleanCommand, out ArgumentString? submoduleCommand) ||
             !MessageBoxes.Confirm(
                 this,
                 TranslatedStrings.CleanupConfirmQuestion,
@@ -258,7 +257,7 @@ public sealed class CleanupRepositoryWindow : GitExtensionsFormBase
         }
 
         SetRunning(true);
-        var commandStarted = false;
+        bool commandStarted = false;
         try
         {
             commandStarted = true;
@@ -292,10 +291,10 @@ public sealed class CleanupRepositoryWindow : GitExtensionsFormBase
 
     private bool TryBuildCommands(bool dryRun, out ArgumentString cleanCommand, out ArgumentString? submoduleCommand)
     {
-        var paths = _chkIncludePaths.IsChecked == true
+        IReadOnlyList<string>? paths = _chkIncludePaths.IsChecked == true
             ? CleanupWorkflow.ParsePathLines(_txtIncludePaths.Text)
             : null;
-        var excludes = _chkExcludePaths.IsChecked == true
+        IReadOnlyList<string>? excludes = _chkExcludePaths.IsChecked == true
             ? CleanupWorkflow.ParsePathLines(_txtExcludePaths.Text)
             : null;
 
@@ -307,12 +306,12 @@ public sealed class CleanupRepositoryWindow : GitExtensionsFormBase
             return false;
         }
 
-        var mode = _rbRemoveIgnored.IsChecked == true
+        CleanMode mode = _rbRemoveIgnored.IsChecked == true
             ? CleanMode.OnlyIgnored
             : _rbRemoveNonIgnored.IsChecked == true
                 ? CleanMode.OnlyNonIgnored
                 : CleanMode.All;
-        var directories = _chkRemoveDirectories.IsChecked == true;
+        bool directories = _chkRemoveDirectories.IsChecked == true;
         cleanCommand = CleanupWorkflow.BuildClean(mode, dryRun, directories, paths, excludes);
         if (_chkCleanSubmodules.IsChecked == true)
         {

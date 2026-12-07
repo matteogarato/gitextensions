@@ -1,5 +1,4 @@
 ﻿using GitExtensions.Extensibility;
-using GitExtUtils;
 using GitExtUtils.GitUI.Theming;
 using GitUI.Properties;
 using ResourceManager;
@@ -37,7 +36,7 @@ public sealed class CopyContextMenuItem : ToolStripMenuItem
 
     private void AddItem(string displayText, Func<GitRevision, string> extractRevisionText, Image image, char? hotkey)
     {
-        var textToCopy = ExtractRevisionTexts(extractRevisionText);
+        string[]? textToCopy = ExtractRevisionTexts(extractRevisionText);
         if (textToCopy is null)
         {
             return;
@@ -51,7 +50,7 @@ public sealed class CopyContextMenuItem : ToolStripMenuItem
     {
         if (hotkey.HasValue)
         {
-            var position = displayText.IndexOf(hotkey.Value.ToString(), StringComparison.InvariantCultureIgnoreCase);
+            int position = displayText.IndexOf(hotkey.Value.ToString(), StringComparison.InvariantCultureIgnoreCase);
             if (position >= 0)
             {
                 displayText = displayText.Insert(position, "&");
@@ -82,7 +81,7 @@ public sealed class CopyContextMenuItem : ToolStripMenuItem
             return null;
         }
 
-        var gitRevisions = _revisionFunc?.Invoke();
+        IReadOnlyList<GitRevision>? gitRevisions = _revisionFunc?.Invoke();
         if (gitRevisions?.Count is not > 0)
         {
             return null;
@@ -93,7 +92,7 @@ public sealed class CopyContextMenuItem : ToolStripMenuItem
 
     private void OnDropDownOpening(object? sender, EventArgs e)
     {
-        var revisions = _revisionFunc?.Invoke();
+        IReadOnlyList<GitRevision>? revisions = _revisionFunc?.Invoke();
         if (revisions?.Count is not > 0)
         {
             HideDropDown();
@@ -105,7 +104,7 @@ public sealed class CopyContextMenuItem : ToolStripMenuItem
 
         List<string> branchNames = [];
         List<string> tagNames = [];
-        foreach (var revision in revisions)
+        foreach (GitRevision revision in revisions)
         {
             GitRefListsForRevision refLists = new(revision);
             branchNames.AddRange(_filterRefsFunc(refLists.GetAllBranchNames()));
@@ -121,7 +120,7 @@ public sealed class CopyContextMenuItem : ToolStripMenuItem
             MenuUtil.SetAsCaptionMenuItem(caption, Owner!);
             DropDownItems.Add(caption);
 
-            foreach (var name in branchNames)
+            foreach (string name in branchNames)
             {
                 AddItem(name, name, Images.Branch.AdaptLightness(), null);
             }
@@ -136,7 +135,7 @@ public sealed class CopyContextMenuItem : ToolStripMenuItem
             MenuUtil.SetAsCaptionMenuItem(caption, Owner!);
             DropDownItems.Add(caption);
 
-            foreach (var name in tagNames)
+            foreach (string name in tagNames)
             {
                 AddItem(name, name, Images.Tag, null);
             }
@@ -145,7 +144,7 @@ public sealed class CopyContextMenuItem : ToolStripMenuItem
         }
 
         // Add other items
-        var count = revisions.Count;
+        int count = revisions.Count;
         AddItem(ResourceManager.TranslatedStrings.GetCommitHash(count), r => r.Guid, Images.CommitId, 'C');
         AddItem(ResourceManager.TranslatedStrings.GetMessage(count), r => r.Body ?? r.Subject, Images.Message, 'M');
         AddItem(ResourceManager.TranslatedStrings.GetAuthor(count), r => $"{r.Author} <{r.AuthorEmail}>",

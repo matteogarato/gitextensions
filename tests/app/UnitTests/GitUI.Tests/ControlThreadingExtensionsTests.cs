@@ -35,7 +35,7 @@ public class ControlThreadingExtensionsTests
 
         ThreadHelper.JoinableTaskContext.IsOnMainThread.Should().BeTrue();
 
-        var awaiter = form.SwitchToMainThreadAsync().GetAwaiter();
+        ControlThreadingExtensions.ControlMainThreadAwaiter awaiter = form.SwitchToMainThreadAsync().GetAwaiter();
         awaiter.IsCompleted.Should().BeTrue();
         awaiter.GetResult();
 
@@ -79,7 +79,7 @@ public class ControlThreadingExtensionsTests
         form.Dispose();
 
         ThreadHelper.JoinableTaskContext.IsOnMainThread.Should().BeTrue();
-        var act = async () => await form.SwitchToMainThreadAsync();
+        Func<Task> act = async () => await form.SwitchToMainThreadAsync();
         await act.Should().ThrowAsync<OperationCanceledException>();
     }
 
@@ -91,7 +91,7 @@ public class ControlThreadingExtensionsTests
         await cancellationTokenSource.CancelAsync();
 
         ThreadHelper.JoinableTaskContext.IsOnMainThread.Should().BeTrue();
-        var act = async () => await form.SwitchToMainThreadAsync(cancellationTokenSource.Token);
+        Func<Task> act = async () => await form.SwitchToMainThreadAsync(cancellationTokenSource.Token);
         await act.Should().ThrowAsync<OperationCanceledException>();
     }
 
@@ -104,8 +104,8 @@ public class ControlThreadingExtensionsTests
         await cancellationTokenSource.CancelAsync();
 
         ThreadHelper.JoinableTaskContext.IsOnMainThread.Should().BeTrue();
-        var act = async () => await form.SwitchToMainThreadAsync(cancellationTokenSource.Token);
-        var exception = (await act.Should().ThrowAsync<OperationCanceledException>()).Which;
+        Func<Task> act = async () => await form.SwitchToMainThreadAsync(cancellationTokenSource.Token);
+        OperationCanceledException exception = (await act.Should().ThrowAsync<OperationCanceledException>()).Which;
 
         // If both conditions are met on entry, the explicit cancellation token is the one used for the exception
         exception.CancellationToken.Should().Be(cancellationTokenSource.Token);
@@ -116,12 +116,12 @@ public class ControlThreadingExtensionsTests
     {
         Form form = new();
 
-        var awaitable = form.SwitchToMainThreadAsync();
+        ControlThreadingExtensions.ControlMainThreadAwaitable awaitable = form.SwitchToMainThreadAsync();
 
         form.Dispose();
 
         ThreadHelper.JoinableTaskContext.IsOnMainThread.Should().BeTrue();
-        var act = async () => await awaitable;
+        Func<Task> act = async () => await awaitable;
         await act.Should().ThrowAsync<OperationCanceledException>();
     }
 
@@ -131,13 +131,13 @@ public class ControlThreadingExtensionsTests
         using Form form = new();
         using CancellationTokenSource cancellationTokenSource = new();
 
-        var awaitable =
+        ControlThreadingExtensions.ControlMainThreadAwaitable awaitable =
             form.SwitchToMainThreadAsync(cancellationTokenSource.Token);
 
         await cancellationTokenSource.CancelAsync();
 
         ThreadHelper.JoinableTaskContext.IsOnMainThread.Should().BeTrue();
-        var act = async () => await awaitable;
+        Func<Task> act = async () => await awaitable;
         await act.Should().ThrowAsync<OperationCanceledException>();
     }
 
@@ -150,7 +150,7 @@ public class ControlThreadingExtensionsTests
         await TaskScheduler.Default;
 
         ThreadHelper.JoinableTaskContext.IsOnMainThread.Should().BeFalse();
-        var act = async () => await form.SwitchToMainThreadAsync();
+        Func<Task> act = async () => await form.SwitchToMainThreadAsync();
         await act.Should().ThrowAsync<OperationCanceledException>();
     }
 
@@ -165,7 +165,7 @@ public class ControlThreadingExtensionsTests
         await cancellationTokenSource.CancelAsync();
 
         ThreadHelper.JoinableTaskContext.IsOnMainThread.Should().BeFalse();
-        var act = async () => await form.SwitchToMainThreadAsync(cancellationTokenSource.Token);
+        Func<Task> act = async () => await form.SwitchToMainThreadAsync(cancellationTokenSource.Token);
         await act.Should().ThrowAsync<OperationCanceledException>();
     }
 
@@ -176,7 +176,7 @@ public class ControlThreadingExtensionsTests
 
         await TaskScheduler.Default;
 
-        var awaitable = form.SwitchToMainThreadAsync();
+        ControlThreadingExtensions.ControlMainThreadAwaitable awaitable = form.SwitchToMainThreadAsync();
         await ThreadHelper.JoinableTaskFactory.RunAsync(async () =>
         {
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
@@ -184,7 +184,7 @@ public class ControlThreadingExtensionsTests
         });
 
         ThreadHelper.JoinableTaskContext.IsOnMainThread.Should().BeFalse();
-        var act = async () => await awaitable;
+        Func<Task> act = async () => await awaitable;
         await act.Should().ThrowAsync<OperationCanceledException>();
     }
 
@@ -197,13 +197,13 @@ public class ControlThreadingExtensionsTests
 
         using CancellationTokenSource cancellationTokenSource = new();
 
-        var awaitable =
+        ControlThreadingExtensions.ControlMainThreadAwaitable awaitable =
             form.SwitchToMainThreadAsync(cancellationTokenSource.Token);
 
         await cancellationTokenSource.CancelAsync();
 
         ThreadHelper.JoinableTaskContext.IsOnMainThread.Should().BeFalse();
-        var act = async () => await awaitable;
+        Func<Task> act = async () => await awaitable;
         await act.Should().ThrowAsync<OperationCanceledException>();
     }
 }

@@ -193,7 +193,7 @@ internal static class RichTextBoxXhtmlSupportExtension
     private static IntPtr BeginUpdate(HandleRef handleRef)
     {
         // Prevent the control from raising any events.
-        var oldEventMask = NativeMethods.SendMessage(handleRef,
+        IntPtr oldEventMask = NativeMethods.SendMessage(handleRef,
             NativeMethods.EmSeteventmask, IntPtr.Zero, IntPtr.Zero);
 
         // Prevent the control from redrawing itself.
@@ -251,19 +251,19 @@ internal static class RichTextBoxXhtmlSupportExtension
 
     public static bool IsSuperScript(this RichTextBox rtb)
     {
-        var cf = rtb.GetCharFormat();
+        Charformat cf = rtb.GetCharFormat();
         return (cf.dwEffects & Cfe.Superscript) == Cfe.Superscript;
     }
 
     public static bool IsSubScript(this RichTextBox rtb)
     {
-        var cf = rtb.GetCharFormat();
+        Charformat cf = rtb.GetCharFormat();
         return (cf.dwEffects & Cfe.Subscript) == Cfe.Subscript;
     }
 
     public static bool IsLink(this RichTextBox rtb)
     {
-        var cf = rtb.GetCharFormat();
+        Charformat cf = rtb.GetCharFormat();
         return (cf.dwEffects & Cfe.Link) == Cfe.Link;
     }
 
@@ -287,7 +287,7 @@ internal static class RichTextBoxXhtmlSupportExtension
 
                 // Encode unicode characters
                 StringBuilder sb = new();
-                foreach (var c in str)
+                foreach (char c in str)
                 {
                     if (c < 0x7f)
                     {
@@ -482,7 +482,7 @@ internal static class RichTextBoxXhtmlSupportExtension
 
     public static string GetUrl(this LinkClickedEventArgs e)
     {
-        var v = e.LinkText!.Split(Delimiters.Hash, 2);
+        string[] v = e.LinkText!.Split(Delimiters.Hash, 2);
         return v.Length switch
         {
             0 => "",
@@ -493,7 +493,7 @@ internal static class RichTextBoxXhtmlSupportExtension
 
     public static void GetLinkText(this LinkClickedEventArgs e, out string url, out string text)
     {
-        var v = e.LinkText!.Split(Delimiters.Hash, 2);
+        string[] v = e.LinkText!.Split(Delimiters.Hash, 2);
         if (v.Length == 0)
         {
             url = "";
@@ -511,23 +511,23 @@ internal static class RichTextBoxXhtmlSupportExtension
         StringBuilder strHtml = new();
 
         rtb.HideSelection = true;
-        var oldMask = rtb.BeginUpdate();
+        IntPtr oldMask = rtb.BeginUpdate();
 
-        var nStart = rtb.SelectionStart;
-        var nEnd = rtb.SelectionLength;
+        int nStart = rtb.SelectionStart;
+        int nEnd = rtb.SelectionLength;
 
         try
         {
             // to store formatting
             List<KeyValuePair<int, string>> colFormat = [];
-            var strT = ProcessTags(rtb, colFormat, bParaFormat);
+            string strT = ProcessTags(rtb, colFormat, bParaFormat);
 
             // apply format by replacing and inserting HTML tags
             // stored in the Format Array
-            var nAcum = 0;
-            for (var i = 0; i < colFormat.Count; i++)
+            int nAcum = 0;
+            for (int i = 0; i < colFormat.Count; i++)
             {
-                (var pos, var markup) = colFormat[i];
+                (int pos, string markup) = colFormat[i];
                 strHtml.Append(WebUtility.HtmlEncode(strT[nAcum..pos])).Append(markup);
                 nAcum = pos;
             }
@@ -557,25 +557,25 @@ internal static class RichTextBoxXhtmlSupportExtension
     {
         StringBuilder sbT = new();
 
-        var bold = CtformatStates.NctNone;
-        var bitalic = CtformatStates.NctNone;
-        var bstrikeout = CtformatStates.NctNone;
-        var bunderline = CtformatStates.NctNone;
-        var super = CtformatStates.NctNone;
-        var sub = CtformatStates.NctNone;
+        CtformatStates bold = CtformatStates.NctNone;
+        CtformatStates bitalic = CtformatStates.NctNone;
+        CtformatStates bstrikeout = CtformatStates.NctNone;
+        CtformatStates bunderline = CtformatStates.NctNone;
+        CtformatStates super = CtformatStates.NctNone;
+        CtformatStates sub = CtformatStates.NctNone;
 
-        var bacenter = CtformatStates.NctNone;
-        var baleft = CtformatStates.NctNone;
-        var baright = CtformatStates.NctNone;
-        var bnumbering = CtformatStates.NctNone;
-        var fontSet = false;
-        var strFont = "";
-        var crFont = 0;
-        var yHeight = 0;
+        CtformatStates bacenter = CtformatStates.NctNone;
+        CtformatStates baleft = CtformatStates.NctNone;
+        CtformatStates baright = CtformatStates.NctNone;
+        CtformatStates bnumbering = CtformatStates.NctNone;
+        bool fontSet = false;
+        string strFont = "";
+        int crFont = 0;
+        int yHeight = 0;
 
         int i;
-        var pos = 0;
-        var k = rtb.TextLength;
+        int pos = 0;
+        int k = rtb.TextLength;
         char[] chtrim = [' ', '\x0000'];
 
         //--------------------------------
@@ -587,13 +587,13 @@ internal static class RichTextBoxXhtmlSupportExtension
         {
             // select one character
             rtb.Select(i, 1);
-            var strChar = rtb.SelectedText;
+            string strChar = rtb.SelectedText;
 
             // get format for this character
-            var cf = rtb.GetCharFormat();
-            var pf = rtb.GetParaFormat();
+            Charformat cf = rtb.GetCharFormat();
+            Paraformat pf = rtb.GetParaFormat();
 
-            var strfname = cf.szFaceName;
+            string strfname = cf.szFaceName;
             strfname = strfname.Trim(chtrim);
 
             // new font format ?
@@ -616,13 +616,13 @@ internal static class RichTextBoxXhtmlSupportExtension
 
                 // font size should be translate to
                 // html size (Approximately)
-                var fsize = yHeight / (20 * 5);
+                int fsize = yHeight / (20 * 5);
 
                 // color object from COLORREF
-                var color = GetColor(crFont);
+                Color color = GetColor(crFont);
 
                 // add <font> tag
-                var strcolor = string.Concat("#", (color.ToArgb() & 0x00FFFFFF).ToString("X6"));
+                string strcolor = string.Concat("#", (color.ToArgb() & 0x00FFFFFF).ToString("X6"));
 
                 mfr = new KeyValuePair<int, string>(pos,
                     "<font face=\"" + strFont + "\" color=\"" + strcolor + "\" size=\"" + fsize + "\">");
@@ -630,7 +630,7 @@ internal static class RichTextBoxXhtmlSupportExtension
             }
 
             // are we in another line ?
-            if (strChar == "\r" || strChar == "\n")
+            if (strChar is "\r" or "\n")
             {
                 // yes?
                 // then, we need to reset paragraph format
@@ -701,53 +701,65 @@ internal static class RichTextBoxXhtmlSupportExtension
                 // align to center?
                 UpdateState(pf.wAlignment == Pfa.Center, ref bacenter);
 
-                if (bacenter == CtformatStates.NctNew)
+                switch (bacenter)
                 {
-                    KeyValuePair<int, string> mfr = new(pos, "<p align=\"center\">");
-                    colFormat.Add(mfr);
-                }
-                else if (bacenter == CtformatStates.NctReset)
-                {
-                    bacenter = CtformatStates.NctNone;
+                    case CtformatStates.NctNew:
+                        {
+                            KeyValuePair<int, string> mfr = new(pos, "<p align=\"center\">");
+                            colFormat.Add(mfr);
+                            break;
+                        }
+                    case CtformatStates.NctReset:
+                        bacenter = CtformatStates.NctNone;
+                        break;
                 }
 
                 // align to left
                 UpdateState(pf.wAlignment == Pfa.Left, ref baleft);
 
-                if (baleft == CtformatStates.NctNew)
+                switch (baleft)
                 {
-                    KeyValuePair<int, string> mfr = new(pos, "<p align=\"left\">");
-                    colFormat.Add(mfr);
-                }
-                else if (baleft == CtformatStates.NctReset)
-                {
-                    baleft = CtformatStates.NctNone;
+                    case CtformatStates.NctNew:
+                        {
+                            KeyValuePair<int, string> mfr = new(pos, "<p align=\"left\">");
+                            colFormat.Add(mfr);
+                            break;
+                        }
+                    case CtformatStates.NctReset:
+                        baleft = CtformatStates.NctNone;
+                        break;
                 }
 
                 // align to right
                 UpdateState(pf.wAlignment == Pfa.Right, ref baright);
 
-                if (baright == CtformatStates.NctNew)
+                switch (baright)
                 {
-                    KeyValuePair<int, string> mfr = new(pos, "<p align=\"right\">");
-                    colFormat.Add(mfr);
-                }
-                else if (baright == CtformatStates.NctReset)
-                {
-                    baright = CtformatStates.NctNone;
+                    case CtformatStates.NctNew:
+                        {
+                            KeyValuePair<int, string> mfr = new(pos, "<p align=\"right\">");
+                            colFormat.Add(mfr);
+                            break;
+                        }
+                    case CtformatStates.NctReset:
+                        baright = CtformatStates.NctNone;
+                        break;
                 }
 
                 // bullet
                 UpdateState(pf.wNumbering == Pfn.Bullet, ref bnumbering);
 
-                if (bnumbering == CtformatStates.NctNew)
+                switch (bnumbering)
                 {
-                    KeyValuePair<int, string> mfr = new(pos, "<li>");
-                    colFormat.Add(mfr);
-                }
-                else if (bnumbering == CtformatStates.NctReset)
-                {
-                    bnumbering = CtformatStates.NctNone;
+                    case CtformatStates.NctNew:
+                        {
+                            KeyValuePair<int, string> mfr = new(pos, "<li>");
+                            colFormat.Add(mfr);
+                            break;
+                        }
+                    case CtformatStates.NctReset:
+                        bnumbering = CtformatStates.NctNone;
+                        break;
                 }
             }
 
@@ -827,10 +839,10 @@ internal static class RichTextBoxXhtmlSupportExtension
         k = colFormat.Count;
         for (i = 0; i < k - 1; i++)
         {
-            for (var j = i + 1; j < k; j++)
+            for (int j = i + 1; j < k; j++)
             {
-                var mfr = colFormat[i];
-                var mfr2 = colFormat[j];
+                KeyValuePair<int, string> mfr = colFormat[i];
+                KeyValuePair<int, string> mfr2 = colFormat[j];
 
                 if (mfr2.Key < mfr.Key)
                 {
@@ -863,16 +875,21 @@ internal static class RichTextBoxXhtmlSupportExtension
 
     private static void AddTag(int pos, string tag, List<KeyValuePair<int, string>> colFormat, ref CtformatStates state)
     {
-        if (state == CtformatStates.NctNew)
+        switch (state)
         {
-            KeyValuePair<int, string> mfr = new(pos, "<" + tag + ">");
-            colFormat.Add(mfr);
-        }
-        else if (state == CtformatStates.NctReset)
-        {
-            KeyValuePair<int, string> mfr = new(pos, "</" + tag + ">");
-            colFormat.Add(mfr);
-            state = CtformatStates.NctNone;
+            case CtformatStates.NctNew:
+                {
+                    KeyValuePair<int, string> mfr = new(pos, "<" + tag + ">");
+                    colFormat.Add(mfr);
+                    break;
+                }
+            case CtformatStates.NctReset:
+                {
+                    KeyValuePair<int, string> mfr = new(pos, "</" + tag + ">");
+                    colFormat.Add(mfr);
+                    state = CtformatStates.NctNone;
+                    break;
+                }
         }
     }
 
@@ -893,10 +910,10 @@ internal static class RichTextBoxXhtmlSupportExtension
             return string.Empty;
         }
 
-        var oldMask = rtb.BeginUpdate();
+        IntPtr oldMask = rtb.BeginUpdate();
 
-        var nStart = rtb.SelectionStart;
-        var nEnd = rtb.SelectionLength;
+        int nStart = rtb.SelectionStart;
+        int nEnd = rtb.SelectionLength;
         StringBuilder text = new();
 
         try
@@ -906,11 +923,11 @@ internal static class RichTextBoxXhtmlSupportExtension
             // But RichTextBox doesn't provide another method to
             // get something like an array of charformat and paraformat.
             //--------------------------------
-            for (var i = from; i < to; i++)
+            for (int i = from; i < to; i++)
             {
                 // Try to select one visible character (RichTextBox returns a string, can be empty, may contain more than what is visible)
                 rtb.Select(i, 1);
-                var selectedText = rtb.SelectedText;
+                string selectedText = rtb.SelectedText;
 
                 // For every character of a link, the current RichTextBox returns the entire link (but should be the empty string). So, skip the links.
                 if (!selectedText.StartsWith(_linkSeparator))
@@ -937,16 +954,16 @@ internal static class RichTextBoxXhtmlSupportExtension
 
     public static string? GetLink(this RichTextBox rtb, int charIndex)
     {
-        var text = rtb.Text;
+        string text = rtb.Text;
         if (charIndex < 0 || text.Length <= charIndex)
         {
             return null;
         }
 
-        var oldMask = rtb.BeginUpdate();
+        IntPtr oldMask = rtb.BeginUpdate();
 
-        var nStart = rtb.SelectionStart;
-        var nEnd = rtb.SelectionLength;
+        int nStart = rtb.SelectionStart;
+        int nEnd = rtb.SelectionLength;
 
         try
         {
@@ -961,7 +978,7 @@ internal static class RichTextBoxXhtmlSupportExtension
                 return null;
             }
 
-            var from = charIndex;
+            int from = charIndex;
             while (from > 0)
             {
                 rtb.Select(from - 1, 1);
@@ -973,7 +990,7 @@ internal static class RichTextBoxXhtmlSupportExtension
                 --from;
             }
 
-            var to = charIndex + 1;
+            int to = charIndex + 1;
             while (to < text.Length)
             {
                 rtb.Select(to, 1);
@@ -996,7 +1013,7 @@ internal static class RichTextBoxXhtmlSupportExtension
 
             // prior to net47 links were created via hidden text, and had the following format: "text#link"
             // extract the link portion only
-            var linkOldFormat = text.AsSpan(from, to - from);
+            ReadOnlySpan<char> linkOldFormat = text.AsSpan(from, to - from);
             return linkOldFormat[(linkOldFormat.IndexOf(_linkSeparator) + _linkSeparator.Length)..].ToString();
         }
         catch
@@ -1016,7 +1033,7 @@ internal static class RichTextBoxXhtmlSupportExtension
 
     private static bool DoesMatchLinkSeparatorPattern(string text, int index)
     {
-        for (var ls = 0; ls < _linkSeparator.Length && index < text.Length; ls++, index++)
+        for (int ls = 0; ls < _linkSeparator.Length && index < text.Length; ls++, index++)
         {
             if (text[index] != _linkSeparator[ls])
             {
@@ -1036,7 +1053,7 @@ internal static class RichTextBoxXhtmlSupportExtension
     private static string EscapeNonXmlChars(string input)
     {
         StringBuilder result = new();
-        foreach (var ch in input)
+        foreach (char ch in input)
         {
             if (XmlConvert.IsXmlChar(ch))
             {
@@ -1069,14 +1086,14 @@ internal static class RichTextBoxXhtmlSupportExtension
         cs.Cf = GetDefaultCharFormat(handleRef); // to apply character formatting
         cs.Pf = GetDefaultParaFormat(handleRef); // to apply paragraph formatting
 
-        var oldMask = BeginUpdate(handleRef);
+        IntPtr oldMask = BeginUpdate(handleRef);
 
         XmlReaderSettings settings = new() { ConformanceLevel = ConformanceLevel.Fragment, CheckCharacters = false };
 
         try
         {
             using StringReader stringreader = new(EscapeNonXmlChars(xhtmlText));
-            var reader = XmlReader.Create(stringreader, settings);
+            XmlReader reader = XmlReader.Create(stringreader, settings);
             while (reader.Read())
             {
                 ProcessNode(rtb, handleRef, reader, cs);
@@ -1090,7 +1107,7 @@ internal static class RichTextBoxXhtmlSupportExtension
         // apply links style
         Charformat ncf = new(Cfm.Link, Cfe.Link);
         ncf.cbSize = Marshal.SizeOf(ncf);
-        foreach ((var start, var length) in cs.Links)
+        foreach ((int start, int length) in cs.Links)
         {
             rtb.Select(start, length);
             SetCharFormat(handleRef, ncf);
@@ -1113,13 +1130,13 @@ internal static class RichTextBoxXhtmlSupportExtension
                 ProcessEndElement(reader, cs, rtb);
                 break;
             case XmlNodeType.Text:
-                var strData = reader.Value;
-                var bNewParagraph = strData.IndexOf("\r\n", 0) >= 0 || strData.IndexOf('\n', 0) >= 0;
+                string strData = reader.Value;
+                bool bNewParagraph = strData.IndexOf("\r\n", 0) >= 0 || strData.IndexOf('\n', 0) >= 0;
 
                 if (strData.Length > 0)
                 {
                     // now, add text to control
-                    var nStartCache = rtb.SelectionStart;
+                    int nStartCache = rtb.SelectionStart;
                     rtb.SelectedText = strData;
                     rtb.Select(nStartCache, strData.Length);
 
@@ -1218,23 +1235,23 @@ internal static class RichTextBoxXhtmlSupportExtension
                 {
                     if (reader.Name.ToLower() == "align")
                     {
-                        if (reader.Value == "left")
+                        switch (reader.Value)
                         {
-                            cs.Pf.dwMask |= Pfm.Alignment;
-                            cs.Pf.wAlignment = Pfa.Left;
-                            cs.ParaFormatChanged = true;
-                        }
-                        else if (reader.Value == "right")
-                        {
-                            cs.Pf.dwMask |= Pfm.Alignment;
-                            cs.Pf.wAlignment = Pfa.Right;
-                            cs.ParaFormatChanged = true;
-                        }
-                        else if (reader.Value == "center")
-                        {
-                            cs.Pf.dwMask |= Pfm.Alignment;
-                            cs.Pf.wAlignment = Pfa.Center;
-                            cs.ParaFormatChanged = true;
+                            case "left":
+                                cs.Pf.dwMask |= Pfm.Alignment;
+                                cs.Pf.wAlignment = Pfa.Left;
+                                cs.ParaFormatChanged = true;
+                                break;
+                            case "right":
+                                cs.Pf.dwMask |= Pfm.Alignment;
+                                cs.Pf.wAlignment = Pfa.Right;
+                                cs.ParaFormatChanged = true;
+                                break;
+                            case "center":
+                                cs.Pf.dwMask |= Pfm.Alignment;
+                                cs.Pf.wAlignment = Pfa.Center;
+                                cs.ParaFormatChanged = true;
+                                break;
                         }
                     }
                 }
@@ -1253,9 +1270,9 @@ internal static class RichTextBoxXhtmlSupportExtension
                 break;
             case "font":
                 cs.Scf.Push(cs.Cf);
-                var strFont = cs.Cf.szFaceName;
-                var crFont = cs.Cf.crTextColor;
-                var yHeight = cs.Cf.yHeight;
+                string strFont = cs.Cf.szFaceName;
+                int crFont = cs.Cf.crTextColor;
+                int yHeight = cs.Cf.yHeight;
 
                 while (reader.MoveToNextAttribute())
                 {
@@ -1272,17 +1289,17 @@ internal static class RichTextBoxXhtmlSupportExtension
                             break;
                         case "color":
                             cs.Cf.dwMask |= Cfm.Color;
-                            var text = reader.Value;
+                            string text = reader.Value;
                             if (text.StartsWith('#'))
                             {
-                                var strCr = text[1..];
-                                var nCr = Convert.ToInt32(strCr, 16);
-                                var color = Color.FromArgb(nCr);
+                                string strCr = text[1..];
+                                int nCr = Convert.ToInt32(strCr, 16);
+                                Color color = Color.FromArgb(nCr);
                                 crFont = GetColorref(color);
                             }
                             else if (!int.TryParse(text, out crFont))
                             {
-                                var color = Color.FromName(text);
+                                Color color = Color.FromName(text);
                                 crFont = GetColorref(color);
                             }
 
@@ -1332,19 +1349,19 @@ internal static class RichTextBoxXhtmlSupportExtension
                 cs.CharFormatChanged = true;
                 break;
             case "a":
-                var length = rtb.TextLength - cs.HyperlinkStart;
+                int length = rtb.TextLength - cs.HyperlinkStart;
 
                 if (cs.Hyperlink is not null)
                 {
                     rtb.Select(cs.HyperlinkStart, length);
                     if (cs.Hyperlink != rtb.SelectedText)
                     {
-                        var rtfText = rtb.SelectedRtf;
-                        var idx = rtfText.LastIndexOf('}');
+                        string rtfText = rtb.SelectedRtf;
+                        int idx = rtfText.LastIndexOf('}');
                         if (idx != -1)
                         {
-                            var head = rtfText[..idx];
-                            var tail = rtfText[idx..];
+                            string head = rtfText[..idx];
+                            string tail = rtfText[idx..];
                             RtbSetSelectedRtf(rtb, $@"{head}\v {_linkSeparator}{cs.Hyperlink}\v0{tail}");
                             length = rtb.TextLength - cs.HyperlinkStart;
                         }
@@ -1384,7 +1401,7 @@ internal static class RichTextBoxXhtmlSupportExtension
         try
         {
             using StringReader strReader = new(xhtmlText);
-            var reader = XmlReader.Create(strReader, settings);
+            XmlReader reader = XmlReader.Create(strReader, settings);
             while (reader.Read())
             {
                 switch (reader.NodeType)
@@ -1567,9 +1584,9 @@ internal static class RichTextBoxXhtmlSupportExtension
     // convert COLORREF to Color
     private static Color GetColor(int crColor)
     {
-        var r = (byte)crColor;
-        var g = (byte)(crColor >> 8);
-        var b = (byte)(crColor >> 16);
+        byte r = (byte)crColor;
+        byte g = (byte)(crColor >> 8);
+        byte b = (byte)(crColor >> 16);
 
         return Color.FromArgb(r, g, b);
     }
@@ -1577,11 +1594,11 @@ internal static class RichTextBoxXhtmlSupportExtension
     // convert COLORREF to Color
     private static int GetColorref(int r, int g, int b)
     {
-        var r2 = r;
-        var g2 = g << 8;
-        var b2 = b << 16;
+        int r2 = r;
+        int g2 = g << 8;
+        int b2 = b << 16;
 
-        var result = r2 | g2 | b2;
+        int result = r2 | g2 | b2;
 
         return result;
     }

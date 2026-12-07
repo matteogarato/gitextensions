@@ -138,7 +138,7 @@ public partial class InteractiveGitActionControl : GitModuleControl
         BackColor = (_hasConflicts ? Color.Orange : Color.LightSkyBlue).AdaptBackColor();
         TextLabel.SetForeColorForBackColor();
 
-        var actionStr = "";
+        string actionStr = "";
 
         switch (_action)
         {

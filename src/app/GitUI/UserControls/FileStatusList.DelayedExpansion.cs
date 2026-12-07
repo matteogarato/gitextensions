@@ -30,14 +30,14 @@ partial class FileStatusList
 
     private static void ReplaceChildrenOfFolderNodesWithPlaceholder(IEnumerable<TreeNode> nodes)
     {
-        foreach (var node in nodes)
+        foreach (TreeNode node in nodes)
         {
             if (node.Nodes.Count == 0)
             {
                 continue;
             }
 
-            var children = new TreeNode[node.Nodes.Count];
+            TreeNode[] children = new TreeNode[node.Nodes.Count];
             node.Nodes.CopyTo(children, 0);
             TreeNode placeholder = new() { Tag = children };
 
@@ -55,7 +55,7 @@ partial class FileStatusList
     private void RestoreChildrenOfFolderNodes(IEnumerable<TreeNode> nodes, Action? afterAction = null,
         bool delayExpansion = false)
     {
-        var nodesWithPlaceholder = GetNodesWithPlaceHolder(nodes);
+        List<(TreeNode Parent, TreeNode[] Children)> nodesWithPlaceholder = GetNodesWithPlaceHolder(nodes);
         if (nodesWithPlaceholder.Count == 0 && afterAction is null)
         {
             return;
@@ -66,7 +66,7 @@ partial class FileStatusList
             FileStatusListView.BeforeExpand -= FileStatusListView_BeforeExpand;
             FileStatusListView.BeginUpdate();
 
-            var children = RestoreAndGetAllChildren(nodesWithPlaceholder, delayExpansion);
+            IEnumerable<TreeNode> children = RestoreAndGetAllChildren(nodesWithPlaceholder, delayExpansion);
             LoadFileIcons(children, default);
 
             afterAction?.Invoke();
@@ -82,9 +82,9 @@ partial class FileStatusList
         static List<(TreeNode Parent, TreeNode[] Children)> GetNodesWithPlaceHolder(IEnumerable<TreeNode> nodes)
         {
             List<(TreeNode Parent, TreeNode[] Children)> nodesWithPlaceholder = [];
-            foreach (var node in nodes)
+            foreach (TreeNode node in nodes)
             {
-                if (node.Nodes.Count == 1 && node.Nodes[0].Tag is TreeNode[] children)
+                if (node.Nodes is [{ Tag: TreeNode[] children }])
                 {
                     nodesWithPlaceholder.Add((node, children));
                 }
@@ -96,13 +96,13 @@ partial class FileStatusList
         static IEnumerable<TreeNode> RestoreAndGetAllChildren(
             List<(TreeNode Parent, TreeNode[] Children)> nodesWithPlaceholder, bool delayExpansion)
         {
-            foreach ((var parent, var children) in nodesWithPlaceholder)
+            foreach ((TreeNode parent, TreeNode[] children) in nodesWithPlaceholder)
             {
                 RestoreChildren(parent, children, delayExpansion);
 
-                foreach (var child in children)
+                foreach (TreeNode child in children)
                 {
-                    foreach (var subchild in child.Items())
+                    foreach (TreeNode subchild in child.Items())
                     {
                         yield return subchild;
                     }

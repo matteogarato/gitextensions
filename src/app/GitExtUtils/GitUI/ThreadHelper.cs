@@ -16,9 +16,10 @@ public static class ThreadHelper
 
     private static TaskManager TaskManager
     {
-        get => _taskManager ??
-               throw new InvalidOperationException(
-                   $"{nameof(ThreadHelper)}.{nameof(JoinableTaskContext)} has not been initialized.");
+        get =>
+            _taskManager ??
+            throw new InvalidOperationException(
+                $"{nameof(ThreadHelper)}.{nameof(JoinableTaskContext)} has not been initialized.");
     }
 
     public static bool HasJoinableTaskContext
@@ -61,7 +62,7 @@ public static class ThreadHelper
 
         if (!JoinableTaskContext.IsOnMainThread)
         {
-            var message = string.Format(CultureInfo.CurrentCulture, "{0} must be called on the UI thread.",
+            string message = string.Format(CultureInfo.CurrentCulture, "{0} must be called on the UI thread.",
                 callerMemberName);
             throw new COMException(message, _rpcEWrongThread);
         }
@@ -83,7 +84,7 @@ public static class ThreadHelper
     {
         if (JoinableTaskContext.IsOnMainThread)
         {
-            var message = string.Format(CultureInfo.CurrentCulture, "{0} must be called on a background thread.",
+            string message = string.Format(CultureInfo.CurrentCulture, "{0} must be called on a background thread.",
                 callerMemberName);
             throw new COMException(message, _rpcEWrongThread);
         }

@@ -34,7 +34,7 @@ partial class FileStatusList
 
     private void UpdateStatusOfTreeContextMenuItems()
     {
-        var hasSubnodes = FileStatusListView.SelectedNodes.Any(node => node.Nodes.Count > 0);
+        bool hasSubnodes = FileStatusListView.SelectedNodes.Any(node => node.Nodes.Count > 0);
 
         _collapseAll.Visible = hasSubnodes;
         _expandAll.Visible = hasSubnodes;
@@ -47,7 +47,7 @@ partial class FileStatusList
 
     private void CollapseAll_Click(object? sender, EventArgs e)
     {
-        foreach (var node in FileStatusListView.SelectedNodes)
+        foreach (TreeNode node in FileStatusListView.SelectedNodes)
         {
             node.Collapse(false);
         }
@@ -73,7 +73,7 @@ partial class FileStatusList
 
     private void ExpandAll_Click(object? sender, EventArgs e)
     {
-        foreach (var node in FileStatusListView.SelectedNodes)
+        foreach (TreeNode node in FileStatusListView.SelectedNodes)
         {
             ExpandAll(node);
         }
@@ -82,10 +82,10 @@ partial class FileStatusList
     private void SelectAll_Click(object? sender, EventArgs e)
     {
         HashSet<TreeNode> selectedItems = [];
-        foreach (var node in FileStatusListView.SelectedNodes)
+        foreach (TreeNode node in FileStatusListView.SelectedNodes)
         {
             ExpandAll(node);
-            foreach (var leaf in node.Items().Where(node => node.Tag is FileStatusItem))
+            foreach (TreeNode leaf in node.Items().Where(node => node.Tag is FileStatusItem))
             {
                 selectedItems.Add(leaf);
             }

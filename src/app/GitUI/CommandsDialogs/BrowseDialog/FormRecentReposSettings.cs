@@ -129,13 +129,13 @@ public partial class FormRecentReposSettings : GitExtensionsForm
 
             splitter.SplitRecentRepos(_repositoryHistory, topRepos, recentRepos);
 
-            foreach (var repo in topRepos)
+            foreach (RecentRepoInfo repo in topRepos)
             {
                 TopLB.Items.Add(GetRepositoryListViewItem(repo,
                     repo.Repo.Anchor == Repository.RepositoryAnchor.AnchoredInTop));
             }
 
-            foreach (var repo in recentRepos)
+            foreach (RecentRepoInfo repo in recentRepos)
             {
                 RecentLB.Items.Add(GetRepositoryListViewItem(repo,
                     repo.Repo.Anchor == Repository.RepositoryAnchor.AnchoredInRecent));
@@ -176,7 +176,7 @@ public partial class FormRecentReposSettings : GitExtensionsForm
         }
         else
         {
-            var width = Math.Max(_minComboWidthAllowed, (int)comboMinWidthEdit.Value);
+            int width = Math.Max(_minComboWidthAllowed, (int)comboMinWidthEdit.Value);
             TopLB.Columns[0].Width = width;
             RecentLB.Columns[0].Width = width;
         }
@@ -226,11 +226,11 @@ public partial class FormRecentReposSettings : GitExtensionsForm
 
     private void contextMenuStrip1_Opening(object sender, CancelEventArgs e)
     {
-        if (GetSelectedRepos(sender, out var repos))
+        if (GetSelectedRepos(sender, out List<RecentRepoInfo>? repos))
         {
             e.Cancel = false;
 
-            foreach (var repo in repos)
+            foreach (RecentRepoInfo repo in repos)
             {
                 anchorToTopReposToolStripMenuItem.Enabled =
                     repo.Repo.Anchor != Repository.RepositoryAnchor.AnchoredInTop;
@@ -247,13 +247,13 @@ public partial class FormRecentReposSettings : GitExtensionsForm
 
     private bool GetSelectedRepos(object? sender, [NotNullWhen(true)] out List<RecentRepoInfo>? repos)
     {
-        if (sender is ContextMenuStrip strip)
+        switch (sender)
         {
-            sender = strip.SourceControl;
-        }
-        else if (sender is ToolStripItem item)
-        {
-            return GetSelectedRepos(item.Owner, out repos);
+            case ContextMenuStrip strip:
+                sender = strip.SourceControl;
+                break;
+            case ToolStripItem item:
+                return GetSelectedRepos(item.Owner, out repos);
         }
 
         ListView? lb;
@@ -302,9 +302,9 @@ public partial class FormRecentReposSettings : GitExtensionsForm
 
     private void AnchorToMostRecentRepositories(object sender)
     {
-        if (GetSelectedRepos(sender, out var repos))
+        if (GetSelectedRepos(sender, out List<RecentRepoInfo>? repos))
         {
-            foreach (var repo in repos)
+            foreach (RecentRepoInfo repo in repos)
             {
                 repo.Repo.Anchor = Repository.RepositoryAnchor.AnchoredInTop;
             }
@@ -320,9 +320,9 @@ public partial class FormRecentReposSettings : GitExtensionsForm
 
     private void AnchorToLessRecentRepositories(object sender)
     {
-        if (GetSelectedRepos(sender, out var repos))
+        if (GetSelectedRepos(sender, out List<RecentRepoInfo>? repos))
         {
-            foreach (var repo in repos)
+            foreach (RecentRepoInfo repo in repos)
             {
                 repo.Repo.Anchor = Repository.RepositoryAnchor.AnchoredInRecent;
             }
@@ -333,9 +333,9 @@ public partial class FormRecentReposSettings : GitExtensionsForm
 
     private void removeAnchorToolStripMenuItem_Click(object sender, EventArgs e)
     {
-        if (GetSelectedRepos(sender, out var repos))
+        if (GetSelectedRepos(sender, out List<RecentRepoInfo>? repos))
         {
-            foreach (var repo in repos)
+            foreach (RecentRepoInfo repo in repos)
             {
                 repo.Repo.Anchor = Repository.RepositoryAnchor.None;
             }
@@ -348,14 +348,14 @@ public partial class FormRecentReposSettings : GitExtensionsForm
     {
         ThreadHelper.ThrowIfNotOnUIThread();
 
-        if (!GetSelectedRepos(sender, out var repos))
+        if (!GetSelectedRepos(sender, out List<RecentRepoInfo>? repos))
         {
             return;
         }
 
         ThreadHelper.JoinableTaskFactory.Run(async () =>
         {
-            foreach (var repo in repos)
+            foreach (RecentRepoInfo repo in repos)
             {
                 _repositoryHistory = await RepositoryHistoryManager.Locals.RemoveRecentAsync(repo.Repo.Path);
             }
@@ -366,10 +366,10 @@ public partial class FormRecentReposSettings : GitExtensionsForm
 
     private void listView_DrawItem(object sender, DrawListViewItemEventArgs e)
     {
-        var listView = (ListView)sender;
+        ListView listView = (ListView)sender;
 
-        var rowBounds = e.Bounds;
-        var leftMargin = e.Item.GetBounds(ItemBoundsPortion.Label).Left;
+        Rectangle rowBounds = e.Bounds;
+        int leftMargin = e.Item.GetBounds(ItemBoundsPortion.Label).Left;
         Rectangle bounds = new(leftMargin, rowBounds.Top, rowBounds.Width - leftMargin, rowBounds.Height);
 
         e.Graphics.FillRectangle(SystemBrushes.Window, bounds);

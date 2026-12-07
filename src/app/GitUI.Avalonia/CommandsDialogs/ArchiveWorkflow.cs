@@ -1,7 +1,6 @@
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 
 namespace GitUI.CommandsDialogs;
 
@@ -34,7 +33,7 @@ internal static class ArchiveWorkflow
             throw new ArgumentException("At least one path must be selected for a filtered archive.", nameof(paths));
         }
 
-        var gitOutputPath = module.GetPathForGitExecution(outputPath);
+        string gitOutputPath = module.GetPathForGitExecution(outputPath);
         if (string.IsNullOrWhiteSpace(gitOutputPath))
         {
             throw new ArgumentException("The archive output path is invalid.", nameof(outputPath));
@@ -50,7 +49,7 @@ internal static class ArchiveWorkflow
 
         if (paths is not null)
         {
-            foreach (var path in paths)
+            foreach (string path in paths)
             {
                 ArgumentException.ThrowIfNullOrWhiteSpace(path);
                 arguments.Add(path.QuoteNe());

@@ -20,7 +20,7 @@ public class KeysConverter
     /// <param name="context">Unused; present for WinForms signature compatibility.</param>
     /// <param name="culture">Unused; strings are invariant.</param>
     /// <param name="value">The <see cref="Keys" /> value to convert.</param>
-    public string? ConvertToString(object? context, CultureInfo? culture, object? value)
+    public static string? ConvertToString(object? context, CultureInfo? culture, object? value)
     {
         if (value is not Keys key)
         {

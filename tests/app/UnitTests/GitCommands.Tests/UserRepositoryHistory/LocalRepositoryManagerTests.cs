@@ -27,7 +27,7 @@ public class LocalRepositoryManagerTests : IDisposable
         _manager = new LocalRepositoryManager(_repositoryStorage, _repositoryHistoryMigrator);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         AppSettings.RecentRepositoriesHistorySize = _userSetting;
     }
@@ -45,7 +45,7 @@ public class LocalRepositoryManagerTests : IDisposable
         ];
         _repositoryStorage.Load(_keyRecentHistory).Returns(x => history);
 
-        var newHistory = await _manager.AddAsMostRecentAsync(repoToAdd);
+        IList<Repository> newHistory = await _manager.AddAsMostRecentAsync(repoToAdd);
 
         newHistory.Should().HaveCount(5);
         newHistory[0].Path.Should().Be(repoToAdd);
@@ -65,7 +65,7 @@ public class LocalRepositoryManagerTests : IDisposable
         ];
         _repositoryStorage.Load(_keyRecentHistory).Returns(x => history);
 
-        var newHistory = await _manager.AddAsMostRecentAsync(repoToAdd);
+        IList<Repository> newHistory = await _manager.AddAsMostRecentAsync(repoToAdd);
 
         newHistory.Should().HaveCount(5);
         newHistory[0].Path.Should().Be(repoToAdd);
@@ -86,7 +86,7 @@ public class LocalRepositoryManagerTests : IDisposable
         ];
         _repositoryStorage.Load(_keyRecentHistory).Returns(x => history);
 
-        var newHistory = await _manager.AddAsMostRecentAsync(repoToAdd);
+        IList<Repository> newHistory = await _manager.AddAsMostRecentAsync(repoToAdd);
 
         newHistory.Should().HaveCount(6);
         newHistory[0].Path.Should().Be(repoToAdd);
@@ -107,7 +107,7 @@ public class LocalRepositoryManagerTests : IDisposable
         ];
         _repositoryStorage.Load(_keyRecentHistory).Returns(x => history);
 
-        var newHistory = await _manager.AddAsMostRecentAsync(repoToAdd);
+        IList<Repository> newHistory = await _manager.AddAsMostRecentAsync(repoToAdd);
 
         newHistory.Should().HaveCount(5);
         newHistory[0].Path.Should().Be(repoToAdd);
@@ -117,7 +117,7 @@ public class LocalRepositoryManagerTests : IDisposable
     [Fact]
     public void AssignCategoryAsync_should_throw_if_key_null()
     {
-        var f = async () => { await _manager.AssignCategoryAsync(null!, null); };
+        Func<Task> f = async () => { await _manager.AssignCategoryAsync(null!, null); };
         f.Should().ThrowAsync<ArgumentNullException>();
     }
 
@@ -126,7 +126,7 @@ public class LocalRepositoryManagerTests : IDisposable
     {
         _repositoryStorage.Load(_keyFavouriteHistory).Returns(x => null!);
 
-        var history = await _manager.LoadFavouriteHistoryAsync();
+        IList<Repository> history = await _manager.LoadFavouriteHistoryAsync();
 
         history.Should().BeEmpty();
     }
@@ -148,7 +148,7 @@ public class LocalRepositoryManagerTests : IDisposable
     {
         _repositoryStorage.Load(_keyRecentHistory).Returns(x => null!);
 
-        var history = await _manager.LoadRecentHistoryAsync();
+        IList<Repository> history = await _manager.LoadRecentHistoryAsync();
 
         history.Should().BeEmpty();
     }
@@ -170,7 +170,7 @@ public class LocalRepositoryManagerTests : IDisposable
         ];
         _repositoryStorage.Load(_keyRecentHistory).Returns(x => history);
 
-        var repositories = await _manager.LoadRecentHistoryAsync();
+        IList<Repository> repositories = await _manager.LoadRecentHistoryAsync();
 
         repositories.Should().HaveCount(size);
         repositories.Select(r => r.Path).Should().ContainInOrder("path1", "path2", "path3");
@@ -192,7 +192,7 @@ public class LocalRepositoryManagerTests : IDisposable
         ];
         _repositoryStorage.Load(_keyRecentHistory).Returns(x => history);
 
-        var repositories = await _manager.LoadRecentHistoryAsync();
+        IList<Repository> repositories = await _manager.LoadRecentHistoryAsync();
 
         repositories.Should().HaveCount(size);
         repositories.Select(r => r.Path).Should().ContainInOrder("path1", "path5", "path6");
@@ -213,7 +213,7 @@ public class LocalRepositoryManagerTests : IDisposable
         ];
         _repositoryStorage.Load(_keyRecentHistory).Returns(x => history);
 
-        var repositories = await _manager.LoadRecentHistoryAsync();
+        IList<Repository> repositories = await _manager.LoadRecentHistoryAsync();
 
         repositories.Select(r => r.Path).Should().ContainInOrder("path2", "path3", "path4");
         repositories.Select(r => r.Path).Should().NotContain("path1");
@@ -233,7 +233,7 @@ public class LocalRepositoryManagerTests : IDisposable
         ];
         _repositoryStorage.Load(_keyRecentHistory).Returns(x => history);
 
-        var newHistory = await _manager.RemoveRecentAsync(repoToDelete);
+        IList<Repository> newHistory = await _manager.RemoveRecentAsync(repoToDelete);
 
         newHistory.Should().HaveCount(4);
         newHistory.Should().NotContain(r => r.Path == repoToDelete);
@@ -258,7 +258,7 @@ public class LocalRepositoryManagerTests : IDisposable
         _repositoryStorage.Load(_keyFavouriteHistory).Returns(x => history);
         _repositoryHistoryMigrator.MigrateAsync(Arg.Any<List<Repository>>()).Returns(x => (history, false));
 
-        var newHistory = await _manager.RemoveFavouriteAsync(repoToDelete);
+        IList<Repository> newHistory = await _manager.RemoveFavouriteAsync(repoToDelete);
 
         newHistory.Should().HaveCount(5);
         newHistory.Should().NotContain(r => r.Path == repoToDelete);
@@ -285,7 +285,7 @@ public class LocalRepositoryManagerTests : IDisposable
         _repositoryStorage.Load(_keyFavouriteHistory).Returns(x => history);
         _repositoryHistoryMigrator.MigrateAsync(Arg.Any<List<Repository>>()).Returns(x => (history, false));
 
-        var newHistory = await _manager.RemoveFavouriteAsync(repoToDelete);
+        IList<Repository> newHistory = await _manager.RemoveFavouriteAsync(repoToDelete);
 
         newHistory.Should().HaveCount(4);
         newHistory.Should().NotContain(r => r.Path == repoToDelete);
@@ -312,7 +312,7 @@ public class LocalRepositoryManagerTests : IDisposable
         ];
         _repositoryStorage.Load(_keyRecentHistory).Returns(x => history);
 
-        var newHistory = await _manager.RemoveRecentAsync(repoToDelete);
+        IList<Repository> newHistory = await _manager.RemoveRecentAsync(repoToDelete);
 
         newHistory.Should().HaveCount(5);
         newHistory.Should().NotContain(r => r.Path == repoToDelete);
@@ -324,7 +324,7 @@ public class LocalRepositoryManagerTests : IDisposable
     [Fact]
     public void SaveFavouriteHistoryAsync_should_throw_if_repositories_null()
     {
-        var action = async () => await _manager.SaveFavouriteHistoryAsync(null!);
+        Func<Task> action = async () => await _manager.SaveFavouriteHistoryAsync(null!);
         action.Should().ThrowAsync<ArgumentNullException>();
     }
 
@@ -348,7 +348,7 @@ public class LocalRepositoryManagerTests : IDisposable
     [Fact]
     public void SaveRecentHistoryAsync_should_throw_if_repositories_null()
     {
-        var action = async () => await _manager.SaveRecentHistoryAsync(null!);
+        Func<Task> action = async () => await _manager.SaveRecentHistoryAsync(null!);
         action.Should().ThrowAsync<ArgumentNullException>();
     }
 

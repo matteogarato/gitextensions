@@ -22,7 +22,7 @@ public sealed class TagWorkflowTests
     [Fact]
     public void ValidateCreate_should_reject_invalid_duplicate_and_incomplete_tags()
     {
-        var module = Substitute.For<IGitModule>();
+        IGitModule module = Substitute.For<IGitModule>();
         module.GetRefs(RefsFilter.Tags).Returns(Array.Empty<IGitRef>());
 
         TagConfiguration emptyName = new("", _commitId, TagOperation.Lightweight, "");
@@ -33,7 +33,7 @@ public sealed class TagWorkflowTests
         TagWorkflow.ValidateCreate(module, invalidName).Should().Be(TranslatedStrings.InvalidTagNameError);
 
         module.CheckBranchFormat("release").Returns(true);
-        var existingTag = Substitute.For<IGitRef>();
+        IGitRef existingTag = Substitute.For<IGitRef>();
         existingTag.Name.Returns("release");
         module.GetRefs(RefsFilter.Tags).Returns([existingTag]);
         TagConfiguration duplicate = new("release", _commitId, TagOperation.Lightweight, "");
@@ -47,7 +47,7 @@ public sealed class TagWorkflowTests
     [Fact]
     public void BuildDelete_should_quote_tag_name_and_mark_command_as_state_changing()
     {
-        var command = TagWorkflow.BuildDelete("release candidate");
+        IGitCommand command = TagWorkflow.BuildDelete("release candidate");
 
         command.Arguments.Should().Be("tag -d -- \"release candidate\"");
         command.ChangesRepoState.Should().BeTrue();
@@ -57,7 +57,7 @@ public sealed class TagWorkflowTests
     [Fact]
     public void BuildCreate_and_BuildDelete_should_create_and_delete_annotated_tag_in_repository()
     {
-        var directory = Path.Combine(Path.GetTempPath(), $"ge-tag-{Guid.NewGuid():N}");
+        string directory = Path.Combine(Path.GetTempPath(), $"ge-tag-{Guid.NewGuid():N}");
         Directory.CreateDirectory(directory);
         try
         {
@@ -67,9 +67,9 @@ public sealed class TagWorkflowTests
             File.WriteAllText(Path.Combine(directory, "file.txt"), "tag target\n");
             Git(directory, "add file.txt");
             Git(directory, "commit -q -m initial");
-            var commitId = ObjectId.Parse(Git(directory, "rev-parse HEAD"));
+            ObjectId commitId = ObjectId.Parse(Git(directory, "rev-parse HEAD"));
 
-            var messageFile = Path.Combine(directory, "tag-message.txt");
+            string messageFile = Path.Combine(directory, "tag-message.txt");
             File.WriteAllText(messageFile, "Release tag message");
             TagConfiguration configuration = new("v1.0", commitId, TagOperation.Annotate, "Release tag message");
             Git(directory, TagWorkflow.BuildCreate(configuration, messageFile, path => path).Arguments);
@@ -82,7 +82,7 @@ public sealed class TagWorkflowTests
         }
         finally
         {
-            foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+            foreach (string file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
             {
                 File.SetAttributes(file, FileAttributes.Normal);
             }
@@ -97,9 +97,9 @@ public sealed class TagWorkflowTests
         {
             WorkingDirectory = workingDirectory, RedirectStandardOutput = true, RedirectStandardError = true
         };
-        using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("Could not start git.");
-        var output = process.StandardOutput.ReadToEnd().Trim();
-        var error = process.StandardError.ReadToEnd().Trim();
+        using Process process = Process.Start(startInfo) ?? throw new InvalidOperationException("Could not start git.");
+        string output = process.StandardOutput.ReadToEnd().Trim();
+        string error = process.StandardError.ReadToEnd().Trim();
         process.WaitForExit();
         process.ExitCode.Should().Be(expectedExitCode, error);
         return output;

@@ -1,5 +1,4 @@
-﻿using GitCommands.Settings;
-using GitExtensions.Extensibility.Plugins;
+﻿using GitExtensions.Extensibility.Plugins;
 using GitExtensions.Extensibility.Settings;
 
 namespace GitUI.Plugin;
@@ -17,10 +16,10 @@ public class GitPluginSettingsContainer(Guid pluginId, string pluginName) : Sett
     public override SettingLevel SettingLevel
     {
         get => ExternalSettings.SettingLevel;
-        init => throw new InvalidOperationException(nameof(SettingLevel));
+        set => throw new InvalidOperationException(nameof(SettingLevel));
     }
 
-    SettingsSource IGitPluginSettingsContainer.GetSettingsSource()
+    public SettingsSource GetSettingsSource()
     {
         return this;
     }

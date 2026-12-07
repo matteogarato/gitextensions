@@ -68,17 +68,17 @@ public class RecentRepoSplitter
         List<RecentRepoInfo> topRepos = [];
         List<RecentRepoInfo> recentRepos = [];
 
-        var middleDot = ShorteningStrategy == ShorteningRecentRepoPathStrategy.MiddleDots;
-        var signDir = ShorteningStrategy == ShorteningRecentRepoPathStrategy.MostSignDir;
+        bool middleDot = ShorteningStrategy == ShorteningRecentRepoPathStrategy.MiddleDots;
+        bool signDir = ShorteningStrategy == ShorteningRecentRepoPathStrategy.MostSignDir;
 
-        var n = Math.Min(MaxTopRepositories, repositories.Count);
+        int n = Math.Min(MaxTopRepositories, repositories.Count);
 
         // the topRepositories repositories will be added at beginning
         // rest will be added in alphabetical order
-        foreach (var repository in repositories)
+        foreach (Repository repository in repositories)
         {
-            var topRepo = (topRepos.Count < n && repository.Anchor == Repository.RepositoryAnchor.None) ||
-                          repository.Anchor == Repository.RepositoryAnchor.AnchoredInTop;
+            bool topRepo = (topRepos.Count < n && repository.Anchor == Repository.RepositoryAnchor.None) ||
+                           repository.Anchor == Repository.RepositoryAnchor.AnchoredInTop;
             RecentRepoInfo ri = new(repository, topRepo,
                 repository.Anchor is Repository.RepositoryAnchor.AnchoredInTop
                     or Repository.RepositoryAnchor.AnchoredInRecent);
@@ -107,12 +107,12 @@ public class RecentRepoSplitter
             }
         }
 
-        var r = topRepos.Count - 1;
+        int r = topRepos.Count - 1;
 
         // remove not anchored repos if there is more than maxRecentRepositories repos
         while (topRepos.Count > n && r >= 0)
         {
-            var repo = topRepos[r];
+            RecentRepoInfo repo = topRepos[r];
             if (repo.Repo.Anchor == Repository.RepositoryAnchor.AnchoredInTop)
             {
                 r--;
@@ -163,7 +163,7 @@ public class RecentRepoSplitter
         // if there is no short name for a repo, then try to find unique caption extending short directory path
         if (shortenPath && repoInfo.DirInfo is not null)
         {
-            var s = repoInfo.DirName[repoInfo.DirInfo.FullName.Length..];
+            string s = repoInfo.DirName[repoInfo.DirInfo.FullName.Length..];
             if (!string.IsNullOrEmpty(s))
             {
                 s = s.Trim(Path.DirectorySeparatorChar);
@@ -185,7 +185,7 @@ public class RecentRepoSplitter
 
         Validates.NotNull(repoInfo.Caption);
 
-        var existsShortName = orderedRepos.TryGetValue(repoInfo.Caption, out var list);
+        bool existsShortName = orderedRepos.TryGetValue(repoInfo.Caption, out List<RecentRepoInfo>? list);
         if (!existsShortName)
         {
             list = [];
@@ -195,9 +195,9 @@ public class RecentRepoSplitter
         List<RecentRepoInfo> tmpList = [];
         if (existsShortName)
         {
-            for (var i = list!.Count - 1; i >= 0; i--)
+            for (int i = list!.Count - 1; i >= 0; i--)
             {
-                var r = list[i];
+                RecentRepoInfo r = list[i];
                 if (!r.FullPath)
                 {
                     tmpList.Add(r);
@@ -216,7 +216,7 @@ public class RecentRepoSplitter
         }
 
         // find unique caption for repos with no title
-        foreach (var r in tmpList)
+        foreach (RecentRepoInfo r in tmpList)
         {
             AddToOrderedSignDir(orderedRepos, r, shortenPath);
         }
@@ -259,7 +259,7 @@ public class RecentRepoSplitter
             string? root = null;
             string? company = null;
             string? repository = null;
-            var workingDir = dirInfo.Name;
+            string workingDir = dirInfo.Name;
             dirInfo = dirInfo.Parent;
 
             if (dirInfo is not null)
@@ -268,9 +268,9 @@ public class RecentRepoSplitter
                 dirInfo = dirInfo.Parent;
             }
 
-            var addDots = false;
+            bool addDots = false;
 
-            var isInUserProfile = PathUtil.IsInUserProfile(repoInfo.Repo.Path);
+            bool isInUserProfile = PathUtil.IsInUserProfile(repoInfo.Repo.Path);
 
             if (dirInfo is not null)
             {
@@ -327,14 +327,14 @@ public class RecentRepoSplitter
 
             bool ShortenPath(int skipCount)
             {
-                var path = repoInfo.Repo.Path;
-                var fistDir = (root ?? company) ?? repository;
-                var lastDir = workingDir;
+                string path = repoInfo.Repo.Path;
+                string? fistDir = (root ?? company) ?? repository;
+                string lastDir = workingDir;
                 if (fistDir is not null && path.Length - lastDir.Length - fistDir.Length - skipCount > 0)
                 {
-                    var middle = ((path.Length - lastDir.Length) / 2) + ((path.Length - lastDir.Length) % 2);
-                    var leftEnd = middle - (skipCount / 2);
-                    var rightStart = middle + (skipCount / 2) + (skipCount % 2);
+                    int middle = ((path.Length - lastDir.Length) / 2) + ((path.Length - lastDir.Length) % 2);
+                    int leftEnd = middle - (skipCount / 2);
+                    int rightStart = middle + (skipCount / 2) + (skipCount % 2);
 
                     if (leftEnd == rightStart)
                     {
@@ -365,20 +365,19 @@ public class RecentRepoSplitter
             {
                 SizeF captionSize;
                 bool canShorten;
-                var skipCount = 0;
+                int skipCount = 0;
                 do
                 {
                     canShorten = ShortenPath(skipCount);
                     skipCount++;
                     captionSize = TextRenderer.MeasureText(repoInfo.Caption, MeasureFont);
-                }
-                while (captionSize.Width > RecentReposComboMinWidth - 10 && canShorten);
+                } while (captionSize.Width > RecentReposComboMinWidth - 10 && canShorten);
             }
         }
 
         Validates.NotNull(repoInfo.Caption);
 
-        if (!orderedRepos.TryGetValue(repoInfo.Caption, out var list))
+        if (!orderedRepos.TryGetValue(repoInfo.Caption, out List<RecentRepoInfo>? list))
         {
             list = [];
             orderedRepos.Add(repoInfo.Caption, list);

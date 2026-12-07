@@ -22,7 +22,7 @@ internal abstract class BaseRevisionNode : Node
         }
 
         FullPath = fullPath;
-        var nameIndex = fullPath.LastIndexOf(PathSeparator);
+        int nameIndex = fullPath.LastIndexOf(PathSeparator);
         if (nameIndex == -1)
         {
             Name = fullPath;
@@ -56,7 +56,7 @@ internal abstract class BaseRevisionNode : Node
     /// <summary>
     ///     ObjectId for nodes with a revision.
     /// </summary>
-    public ObjectId ObjectId { get; init; }
+    public ObjectId ObjectId { get; set; }
 
     public override void ApplyStyle()
     {
@@ -99,7 +99,7 @@ internal abstract class BaseRevisionNode : Node
 
         BaseRevisionNode? result;
 
-        if (pathToNode.TryGetValue(ParentPath, out var parent))
+        if (pathToNode.TryGetValue(ParentPath, out BaseRevisionNode? parent))
         {
             result = null;
         }

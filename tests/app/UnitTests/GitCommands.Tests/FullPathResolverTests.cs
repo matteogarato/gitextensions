@@ -32,7 +32,7 @@ public class FullPathResolverTests
     [InlineData(@"folder\", 10000)]
     public void Resolve_should_return_long_full_path(string dir, int repeats)
     {
-        var path = string.Concat(Enumerable.Repeat(dir, repeats)) + "filename.txt";
+        string path = string.Concat(Enumerable.Repeat(dir, repeats)) + "filename.txt";
         _resolver.Resolve(path).Should().Be($"{_workingDir}\\{path}");
     }
 

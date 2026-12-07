@@ -39,7 +39,7 @@ public class SubmoduleStatusProviderTests : IDisposable
 
         _repo2.AddSubmodule(_repo3, "repo3");
         _repo1.AddSubmodule(_repo2, "repo2");
-        var submodules = _repo1.GetSubmodulesRecursive();
+        IEnumerable<IGitModule> submodules = _repo1.GetSubmodulesRecursive();
 
         _repo1Module = _repo1.Module;
         _repo2Module = submodules.ElementAt(0);
@@ -51,7 +51,7 @@ public class SubmoduleStatusProviderTests : IDisposable
             _repo2Module,
             _repo3Module
         ];
-        for (var i = 0; i < actualModules.Length; i++)
+        for (int i = 0; i < actualModules.Length; i++)
         {
             Debug.WriteLine($"Repo[{i + 1}]:{actualModules[i].WorkingDir}");
         }
@@ -59,7 +59,7 @@ public class SubmoduleStatusProviderTests : IDisposable
         _provider = new SubmoduleStatusProvider(new GitExecutorProvider(new GitDirectoryResolver()));
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         try
         {
@@ -78,7 +78,7 @@ public class SubmoduleStatusProviderTests : IDisposable
     [Fact]
     public async Task UpdateSubmoduleStructure_valid_result_for_top_module()
     {
-        var result =
+        SubmoduleInfoResult result =
             await SubmoduleTestHelpers.UpdateSubmoduleStructureAndWaitForResultAsync(_provider, _repo1Module);
 
         result.Should().NotBeNull();
@@ -94,7 +94,7 @@ public class SubmoduleStatusProviderTests : IDisposable
     [Fact]
     public async Task UpdateSubmoduleStructure_valid_result_for_first_nested_submodule()
     {
-        var result =
+        SubmoduleInfoResult result =
             await SubmoduleTestHelpers.UpdateSubmoduleStructureAndWaitForResultAsync(_provider, _repo2Module);
 
         result.Should().NotBeNull();
@@ -111,7 +111,7 @@ public class SubmoduleStatusProviderTests : IDisposable
     [Fact]
     public async Task UpdateSubmoduleStructure_valid_result_for_second_nested_submodule()
     {
-        var result =
+        SubmoduleInfoResult result =
             await SubmoduleTestHelpers.UpdateSubmoduleStructureAndWaitForResultAsync(_provider, _repo3Module);
 
         result.Should().NotBeNull();
@@ -127,14 +127,14 @@ public class SubmoduleStatusProviderTests : IDisposable
     [Fact]
     public async Task Submodule_status_changes_for_top_module_with_first_nested_module_change()
     {
-        var currentModule = _repo1Module;
-        var result =
+        IGitModule currentModule = _repo1Module;
+        SubmoduleInfoResult result =
             await SubmoduleTestHelpers.UpdateSubmoduleStructureAndWaitForResultAsync(_provider, currentModule);
 
         result.Should().NotBeNull();
 
         // No changes in repo
-        var changedFiles = GetStatusChangedFiles(currentModule);
+        IReadOnlyList<GitItemStatus> changedFiles = GetStatusChangedFiles(currentModule);
         changedFiles.Should().BeEmpty();
         await SubmoduleTestHelpers.UpdateSubmoduleStatusAndWaitForResultAsync(_provider, currentModule, changedFiles);
         result.AllSubmodules.All(i => i.Detailed is null).Should().BeTrue();
@@ -160,14 +160,14 @@ public class SubmoduleStatusProviderTests : IDisposable
     [Fact]
     public async Task Submodule_status_changes_for_top_module_with_first_nested_module_commit()
     {
-        var currentModule = _repo1Module;
-        var result =
+        IGitModule currentModule = _repo1Module;
+        SubmoduleInfoResult result =
             await SubmoduleTestHelpers.UpdateSubmoduleStructureAndWaitForResultAsync(_provider, currentModule);
 
         result.Should().NotBeNull();
 
         // No changes in repo
-        var changedFiles = GetStatusChangedFiles(currentModule);
+        IReadOnlyList<GitItemStatus> changedFiles = GetStatusChangedFiles(currentModule);
         changedFiles.Should().BeEmpty();
         await SubmoduleTestHelpers.UpdateSubmoduleStatusAndWaitForResultAsync(_provider, currentModule, changedFiles);
         result.AllSubmodules.All(i => i.Detailed is null).Should().BeTrue();
@@ -195,14 +195,14 @@ public class SubmoduleStatusProviderTests : IDisposable
     [Fact]
     public async Task Submodule_status_changes_for_top_module_with_first_nested_module_change_commit()
     {
-        var currentModule = _repo1Module;
-        var result =
+        IGitModule currentModule = _repo1Module;
+        SubmoduleInfoResult result =
             await SubmoduleTestHelpers.UpdateSubmoduleStructureAndWaitForResultAsync(_provider, currentModule);
 
         result.Should().NotBeNull();
 
         // No changes in repo
-        var changedFiles = GetStatusChangedFiles(currentModule);
+        IReadOnlyList<GitItemStatus> changedFiles = GetStatusChangedFiles(currentModule);
         changedFiles.Should().BeEmpty();
         await SubmoduleTestHelpers.UpdateSubmoduleStatusAndWaitForResultAsync(_provider, currentModule, changedFiles);
         result.AllSubmodules.All(i => i.Detailed is null).Should().BeTrue();
@@ -232,14 +232,14 @@ public class SubmoduleStatusProviderTests : IDisposable
     [Fact]
     public async Task Submodule_status_changes_for_top_module_with_second_nested_module_change()
     {
-        var currentModule = _repo1Module;
-        var result =
+        IGitModule currentModule = _repo1Module;
+        SubmoduleInfoResult result =
             await SubmoduleTestHelpers.UpdateSubmoduleStructureAndWaitForResultAsync(_provider, currentModule);
 
         result.Should().NotBeNull();
 
         // No changes in repo
-        var changedFiles = GetStatusChangedFiles(currentModule);
+        IReadOnlyList<GitItemStatus> changedFiles = GetStatusChangedFiles(currentModule);
         changedFiles.Should().BeEmpty();
         await SubmoduleTestHelpers.UpdateSubmoduleStatusAndWaitForResultAsync(_provider, currentModule, changedFiles);
         result.AllSubmodules.All(i => i.Detailed is null).Should().BeTrue();
@@ -268,14 +268,14 @@ public class SubmoduleStatusProviderTests : IDisposable
     public async Task
         Submodule_status_changes_for_top_module_with_first_nested_module_commit_second_nested_module_change()
     {
-        var currentModule = _repo1Module;
-        var result =
+        IGitModule currentModule = _repo1Module;
+        SubmoduleInfoResult result =
             await SubmoduleTestHelpers.UpdateSubmoduleStructureAndWaitForResultAsync(_provider, currentModule);
 
         result.Should().NotBeNull();
 
         // No changes in repo
-        var changedFiles = GetStatusChangedFiles(currentModule);
+        IReadOnlyList<GitItemStatus> changedFiles = GetStatusChangedFiles(currentModule);
         changedFiles.Should().BeEmpty();
         await SubmoduleTestHelpers.UpdateSubmoduleStatusAndWaitForResultAsync(_provider, currentModule, changedFiles);
         result.AllSubmodules.All(i => i.Detailed is null).Should().BeTrue();
@@ -317,14 +317,14 @@ public class SubmoduleStatusProviderTests : IDisposable
     [Fact]
     public async Task Submodule_status_changes_for_top_module_with_second_nested_module_commit()
     {
-        var currentModule = _repo1Module;
-        var result =
+        IGitModule currentModule = _repo1Module;
+        SubmoduleInfoResult result =
             await SubmoduleTestHelpers.UpdateSubmoduleStructureAndWaitForResultAsync(_provider, currentModule);
 
         result.Should().NotBeNull();
 
         // No changes in repo
-        var changedFiles = GetStatusChangedFiles(currentModule);
+        IReadOnlyList<GitItemStatus> changedFiles = GetStatusChangedFiles(currentModule);
         changedFiles.Should().BeEmpty();
         await SubmoduleTestHelpers.UpdateSubmoduleStatusAndWaitForResultAsync(_provider, currentModule, changedFiles);
         result.AllSubmodules.All(i => i.Detailed is null).Should().BeTrue();
@@ -353,14 +353,14 @@ public class SubmoduleStatusProviderTests : IDisposable
     [Fact]
     public async Task Submodule_status_changes_for_top_module_with_top_module_change()
     {
-        var currentModule = _repo1Module;
-        var result =
+        IGitModule currentModule = _repo1Module;
+        SubmoduleInfoResult result =
             await SubmoduleTestHelpers.UpdateSubmoduleStructureAndWaitForResultAsync(_provider, currentModule);
 
         result.Should().NotBeNull();
 
         // No changes in repo
-        var changedFiles = GetStatusChangedFiles(currentModule);
+        IReadOnlyList<GitItemStatus> changedFiles = GetStatusChangedFiles(currentModule);
         changedFiles.Should().BeEmpty();
         await SubmoduleTestHelpers.UpdateSubmoduleStatusAndWaitForResultAsync(_provider, currentModule, changedFiles);
         result.AllSubmodules.All(i => i.Detailed is null).Should().BeTrue();
@@ -386,14 +386,14 @@ public class SubmoduleStatusProviderTests : IDisposable
     [Fact]
     public async Task Submodule_status_changes_for_top_module_top_module_commit()
     {
-        var currentModule = _repo1Module;
-        var result =
+        IGitModule currentModule = _repo1Module;
+        SubmoduleInfoResult result =
             await SubmoduleTestHelpers.UpdateSubmoduleStructureAndWaitForResultAsync(_provider, currentModule);
 
         result.Should().NotBeNull();
 
         // No changes in repo
-        var changedFiles = GetStatusChangedFiles(currentModule);
+        IReadOnlyList<GitItemStatus> changedFiles = GetStatusChangedFiles(currentModule);
         changedFiles.Should().BeEmpty();
         await SubmoduleTestHelpers.UpdateSubmoduleStatusAndWaitForResultAsync(_provider, currentModule, changedFiles);
         result.AllSubmodules.All(i => i.Detailed is null).Should().BeTrue();
@@ -418,14 +418,14 @@ public class SubmoduleStatusProviderTests : IDisposable
     [Fact]
     public async Task Submodule_status_changes_for_first_nested_module_with_top_module_changes()
     {
-        var currentModule = _repo2Module;
-        var result =
+        IGitModule currentModule = _repo2Module;
+        SubmoduleInfoResult result =
             await SubmoduleTestHelpers.UpdateSubmoduleStructureAndWaitForResultAsync(_provider, currentModule);
 
         result.Should().NotBeNull();
 
         // No changes in repo
-        var changedFiles = GetStatusChangedFiles(currentModule);
+        IReadOnlyList<GitItemStatus> changedFiles = GetStatusChangedFiles(currentModule);
         changedFiles.Should().BeEmpty();
         await SubmoduleTestHelpers.UpdateSubmoduleStatusAndWaitForResultAsync(_provider, currentModule, changedFiles);
         result.AllSubmodules.All(i => i.Detailed is null).Should().BeTrue();
@@ -449,14 +449,14 @@ public class SubmoduleStatusProviderTests : IDisposable
     [Fact]
     public async Task Submodule_status_changes_for_first_nested_module_with_second_nested_module_changes()
     {
-        var currentModule = _repo2Module;
-        var result =
+        IGitModule currentModule = _repo2Module;
+        SubmoduleInfoResult result =
             await SubmoduleTestHelpers.UpdateSubmoduleStructureAndWaitForResultAsync(_provider, currentModule);
 
         result.Should().NotBeNull();
 
         // No changes in repo
-        var changedFiles = GetStatusChangedFiles(currentModule);
+        IReadOnlyList<GitItemStatus> changedFiles = GetStatusChangedFiles(currentModule);
         changedFiles.Should().BeEmpty();
         await SubmoduleTestHelpers.UpdateSubmoduleStatusAndWaitForResultAsync(_provider, currentModule, changedFiles);
         result.AllSubmodules.All(i => i.Detailed is null).Should().BeTrue();
@@ -483,14 +483,14 @@ public class SubmoduleStatusProviderTests : IDisposable
     [Fact]
     public async Task Submodule_status_changes_for_first_nested_module_with_second_nested_module_commit()
     {
-        var currentModule = _repo2Module;
-        var result =
+        IGitModule currentModule = _repo2Module;
+        SubmoduleInfoResult result =
             await SubmoduleTestHelpers.UpdateSubmoduleStructureAndWaitForResultAsync(_provider, currentModule);
 
         result.Should().NotBeNull();
 
         // No changes in repo
-        var changedFiles = GetStatusChangedFiles(currentModule);
+        IReadOnlyList<GitItemStatus> changedFiles = GetStatusChangedFiles(currentModule);
         changedFiles.Should().BeEmpty();
         await SubmoduleTestHelpers.UpdateSubmoduleStatusAndWaitForResultAsync(_provider, currentModule, changedFiles);
         result.AllSubmodules.All(i => i.Detailed is null).Should().BeTrue();
@@ -518,14 +518,14 @@ public class SubmoduleStatusProviderTests : IDisposable
     [Fact]
     public async Task Submodule_status_changes_for_second_nested_module_with_second_nested_module_changes()
     {
-        var currentModule = _repo3Module;
-        var result =
+        IGitModule currentModule = _repo3Module;
+        SubmoduleInfoResult result =
             await SubmoduleTestHelpers.UpdateSubmoduleStructureAndWaitForResultAsync(_provider, currentModule);
 
         result.Should().NotBeNull();
 
         // No changes in repo
-        var changedFiles = GetStatusChangedFiles(currentModule);
+        IReadOnlyList<GitItemStatus> changedFiles = GetStatusChangedFiles(currentModule);
         changedFiles.Should().BeEmpty();
         await SubmoduleTestHelpers.UpdateSubmoduleStatusAndWaitForResultAsync(_provider, currentModule, changedFiles);
         result.AllSubmodules.All(i => i.Detailed is null).Should().BeTrue();
@@ -550,14 +550,14 @@ public class SubmoduleStatusProviderTests : IDisposable
     [Fact]
     public async Task Submodule_status_changes_for_second_nested_module_with_second_nested_module_commit()
     {
-        var currentModule = _repo3Module;
-        var result =
+        IGitModule currentModule = _repo3Module;
+        SubmoduleInfoResult result =
             await SubmoduleTestHelpers.UpdateSubmoduleStructureAndWaitForResultAsync(_provider, currentModule);
 
         result.Should().NotBeNull();
 
         // No changes in repo
-        var changedFiles = GetStatusChangedFiles(currentModule);
+        IReadOnlyList<GitItemStatus> changedFiles = GetStatusChangedFiles(currentModule);
         changedFiles.Should().BeEmpty();
         await SubmoduleTestHelpers.UpdateSubmoduleStatusAndWaitForResultAsync(_provider, currentModule, changedFiles);
         result.AllSubmodules.All(i => i.Detailed is null).Should().BeTrue();
@@ -580,14 +580,14 @@ public class SubmoduleStatusProviderTests : IDisposable
     [Fact]
     public async Task Submodule_status_changes_for_second_nested_module_with_first_nested_module_commit()
     {
-        var currentModule = _repo3Module;
-        var result =
+        IGitModule currentModule = _repo3Module;
+        SubmoduleInfoResult result =
             await SubmoduleTestHelpers.UpdateSubmoduleStructureAndWaitForResultAsync(_provider, currentModule);
 
         result.Should().NotBeNull();
 
         // No changes in repo
-        var changedFiles = GetStatusChangedFiles(currentModule);
+        IReadOnlyList<GitItemStatus> changedFiles = GetStatusChangedFiles(currentModule);
         changedFiles.Should().BeEmpty();
         await SubmoduleTestHelpers.UpdateSubmoduleStatusAndWaitForResultAsync(_provider, currentModule, changedFiles);
         result.AllSubmodules.All(i => i.Detailed is null).Should().BeTrue();
@@ -610,14 +610,14 @@ public class SubmoduleStatusProviderTests : IDisposable
     [Fact(Skip = "Delays tests with 15s without much value in the test")]
     public async Task Submodule_status_changes_for_top_module_with_no_forced_changes()
     {
-        var currentModule = _repo1Module;
-        var result =
+        IGitModule currentModule = _repo1Module;
+        SubmoduleInfoResult result =
             await SubmoduleTestHelpers.UpdateSubmoduleStructureAndWaitForResultAsync(_provider, currentModule);
 
         result.Should().NotBeNull();
 
         // No changes in repo
-        var changedFiles = GetStatusChangedFiles(currentModule);
+        IReadOnlyList<GitItemStatus> changedFiles = GetStatusChangedFiles(currentModule);
         changedFiles.Should().BeEmpty();
         await SubmoduleTestHelpers.UpdateSubmoduleStatusAndWaitForResultAsync(_provider, currentModule, changedFiles);
         result.AllSubmodules.All(i => i.Detailed is null).Should().BeTrue();
@@ -625,7 +625,7 @@ public class SubmoduleStatusProviderTests : IDisposable
         result.TopProject!.Detailed.Should().BeNull();
 
         // Make a change in repo1 without force update, should take 15s
-        var statusStart = DateTime.Now;
+        DateTime statusStart = DateTime.Now;
         _repo1.CreateFile(_repo1Module.WorkingDir, "test.txt", "test");
         changedFiles = GetStatusChangedFiles(currentModule);
         changedFiles.Should().ContainSingle();
@@ -646,10 +646,10 @@ public class SubmoduleStatusProviderTests : IDisposable
     [Fact]
     public async Task Submodule_status_changes_for_top_module_with_top_module_changes()
     {
-        var currentModule = _repo1Module;
+        IGitModule currentModule = _repo1Module;
         _repo1.CreateFile(_repo1Module.WorkingDir, "test.txt", "test");
 
-        var result =
+        SubmoduleInfoResult result =
             await SubmoduleTestHelpers.UpdateSubmoduleStructureAndWaitForResultAsync(_provider, currentModule);
 
         result.Should().NotBeNull();
@@ -659,7 +659,7 @@ public class SubmoduleStatusProviderTests : IDisposable
         result.OurSubmodules.Should().BeEquivalentTo(result.AllSubmodules);
         result.TopProject!.Detailed.Should().BeNull();
 
-        var changedFiles = GetStatusChangedFiles(currentModule);
+        IReadOnlyList<GitItemStatus> changedFiles = GetStatusChangedFiles(currentModule);
         changedFiles.Should().ContainSingle();
         await SubmoduleTestHelpers.UpdateSubmoduleStatusAndWaitForResultAsync(_provider, currentModule, changedFiles);
         result.AllSubmodules.All(i => i.Detailed is null).Should().BeTrue();
@@ -675,11 +675,11 @@ public class SubmoduleStatusProviderTests : IDisposable
     [Fact]
     public async Task Submodule_status_changes_for_second_nested_module_with_first_nested_module_prechanges()
     {
-        var currentModule = _repo3Module;
+        IGitModule currentModule = _repo3Module;
 
         // Update commit in repo2, will check status
         _repo2Module.GitExecutable.GetOutput(@"commit --allow-empty -m ""Dummy commit""");
-        var result =
+        SubmoduleInfoResult result =
             await SubmoduleTestHelpers.UpdateSubmoduleStructureAndWaitForResultAsync(_provider, currentModule);
 
         result.Should().NotBeNull();
@@ -699,7 +699,7 @@ public class SubmoduleStatusProviderTests : IDisposable
     [Fact]
     public async Task Submodule_status_changes_for_second_nested_module_with_prechanges_noupdate()
     {
-        var currentModule = _repo3Module;
+        IGitModule currentModule = _repo3Module;
 
         // Update repos
         _repo1.CreateFile(_repo1Module.WorkingDir, "test.txt", "test");
@@ -710,7 +710,7 @@ public class SubmoduleStatusProviderTests : IDisposable
         _repo3Module.GitExecutable.GetOutput(@"commit --allow-empty -m ""Dummy commit""");
 
         // Update requires: AppSettings.ShowSubmoduleStatus && (AppSettings.ShowGitStatusInBrowseToolbar || (AppSettings.ShowGitStatusForArtificialCommits && AppSettings.RevisionGraphShowWorkingDirChanges))
-        var result =
+        SubmoduleInfoResult result =
             await SubmoduleTestHelpers.UpdateSubmoduleStructureAndWaitForResultAsync(_provider, currentModule, false);
 
         result.Should().NotBeNull();
@@ -734,11 +734,11 @@ public class SubmoduleStatusProviderTests : IDisposable
     [Fact]
     public async Task Submodule_status_changes_for_second_nested_module_with_first_nested_module_precommit()
     {
-        var currentModule = _repo3Module;
+        IGitModule currentModule = _repo3Module;
 
         // Update commit in repo2, will check status
         _repo2Module.GitExecutable.GetOutput(@"commit --allow-empty -m ""Dummy commit""");
-        var result =
+        SubmoduleInfoResult result =
             await SubmoduleTestHelpers.UpdateSubmoduleStructureAndWaitForResultAsync(_provider, currentModule);
 
         result.Should().NotBeNull();
@@ -751,7 +751,7 @@ public class SubmoduleStatusProviderTests : IDisposable
 
         // Make a change in repo3, still not changing
         _repo1.CreateFile(_repo3Module.WorkingDir, "test.txt", "test");
-        var changedFiles = GetStatusChangedFiles(currentModule);
+        IReadOnlyList<GitItemStatus> changedFiles = GetStatusChangedFiles(currentModule);
         changedFiles.Should().ContainSingle();
         await SubmoduleTestHelpers.UpdateSubmoduleStatusAndWaitForResultAsync(_provider, currentModule, changedFiles);
         result.AllSubmodules[0].Detailed!.IsDirty.Should().BeTrue();
@@ -775,7 +775,7 @@ public class SubmoduleStatusProviderTests : IDisposable
     /// <returns>a Task</returns>
     private async Task CheckRevertedStatus(SubmoduleInfoResult result)
     {
-        var changedFiles = GetStatusChangedFiles(_repo1Module);
+        IReadOnlyList<GitItemStatus> changedFiles = GetStatusChangedFiles(_repo1Module);
         changedFiles.Should().BeEmpty();
         await SubmoduleTestHelpers.UpdateSubmoduleStatusAndWaitForResultAsync(_provider, _repo1Module, changedFiles);
         result.AllSubmodules.All(i => i.Detailed is null).Should().BeTrue();
@@ -784,8 +784,8 @@ public class SubmoduleStatusProviderTests : IDisposable
 
     private static IReadOnlyList<GitItemStatus> GetStatusChangedFiles(IGitModule module)
     {
-        var cmd = Commands.GetAllChangedFiles(true, UntrackedFilesMode.Default, noLocks: true);
-        var output = module.GitExecutable.GetOutput(cmd);
+        ArgumentString cmd = Commands.GetAllChangedFiles(true, UntrackedFilesMode.Default, noLocks: true);
+        string output = module.GitExecutable.GetOutput(cmd);
         return new GetAllChangedFilesOutputParser(() => module).Parse(output);
     }
 }

@@ -1,5 +1,3 @@
-using GitCommands.Git;
-
 namespace GitUI.CommandsDialogs;
 
 /// <summary>

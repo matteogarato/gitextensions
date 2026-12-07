@@ -25,21 +25,21 @@ public sealed partial class GithubAvatarProvider([NotNull] IAvatarDownloader dow
         RegexOptions.IgnoreCase | RegexOptions.ExplicitCapture)]
     private static partial Regex GitHubEmailRegex { get; }
 
-    bool IAvatarProvider.PerformsIo
+    public bool PerformsIo
     {
         get => true;
     }
 
-    async Task<Image?> IAvatarProvider.GetAvatarAsync(string email, string? name, int imageSize)
+    public async Task<Image?> GetAvatarAsync(string email, string? name, int imageSize)
     {
-        var uri = await BuildAvatarUriAsync(email, imageSize);
+        Uri? uri = await BuildAvatarUriAsync(email, imageSize);
 
         if (uri is null)
         {
             return null;
         }
 
-        var image = await _downloader.DownloadImageAsync(uri);
+        Image? image = await _downloader.DownloadImageAsync(uri);
 
         // Sadly GitHub doesn't provide an option to return a 404 error for non-custom avatars
         // and always provides a fallback image (identicon). Using GitHubs fallback image would
@@ -49,7 +49,7 @@ public sealed partial class GithubAvatarProvider([NotNull] IAvatarDownloader dow
         // GitHub are never scaled and always 420 x 420 - even if a different size was requested.
 
         // We exploit that fact to filter out identicons.
-        var isIdenticon = imageSize != 420 && image?.Size.Width is 420;
+        bool isIdenticon = imageSize != 420 && image?.Size.Width is 420;
 
         if (isIdenticon)
         {
@@ -61,13 +61,13 @@ public sealed partial class GithubAvatarProvider([NotNull] IAvatarDownloader dow
 
     private async Task<Uri?> BuildAvatarUriAsync(string email, int imageSize)
     {
-        var match = GitHubEmailRegex.Match(email);
+        Match match = GitHubEmailRegex.Match(email);
 
         if (match.Success)
         {
             // email is an @users.noreply.github.com address
 
-            var username = match.Groups["username"].Value;
+            string username = match.Groups["username"].Value;
 
             // For real users we can directly access the avatar by using
             // https://avatars.githubusercontent.com/{encodedUsername}?s={imageSize}
@@ -80,12 +80,12 @@ public sealed partial class GithubAvatarProvider([NotNull] IAvatarDownloader dow
             // query the GitHub profile first.
 
             // GitHub user names can't contain square brackets but bots use them.
-            var isBot = username.Contains('[');
+            bool isBot = username.Contains('[');
 
             if (isBot)
             {
                 Client client = new();
-                var userProfile = await client.GetUserAsync(username);
+                User? userProfile = await client.GetUserAsync(username);
 
                 if (string.IsNullOrEmpty(userProfile?.AvatarUrl))
                 {
@@ -100,7 +100,7 @@ public sealed partial class GithubAvatarProvider([NotNull] IAvatarDownloader dow
                 return builder.Uri;
             }
 
-            var encodedUsername = HttpUtility.UrlEncode(match.Groups["username"].Value);
+            string encodedUsername = HttpUtility.UrlEncode(match.Groups["username"].Value);
             return new Uri($"https://avatars.githubusercontent.com/{encodedUsername}?s={imageSize}");
         }
 
@@ -111,7 +111,7 @@ public sealed partial class GithubAvatarProvider([NotNull] IAvatarDownloader dow
             return null;
         }
 
-        var encodedEmail = HttpUtility.UrlEncode(email);
+        string encodedEmail = HttpUtility.UrlEncode(email);
         return new Uri($"https://avatars.githubusercontent.com/u/e?email={encodedEmail}&s={imageSize}");
     }
 }

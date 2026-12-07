@@ -51,21 +51,21 @@ public partial class SettingsUserControl : GitExtensionsControl, IBuildServerSet
         get => ProjectUrlHelper.TryGetTokenManagementUrlFromProject(_currentSettings.ProjectUrl).tokenManagementUrl;
     }
 
-    void IBuildServerSettingsUserControl.Initialize(string defaultProjectName, IEnumerable<string?> remotes)
+    public void Initialize(string defaultProjectName, IEnumerable<string?> remotes)
     {
         _defaultProjectName = defaultProjectName;
         _remotes = remotes;
     }
 
-    void IBuildServerSettingsUserControl.LoadSettings(SettingsSource buildServerConfig)
+    public void LoadSettings(SettingsSource buildServerConfig)
     {
-        var settings = IntegrationSettings.ReadFrom(buildServerConfig);
+        IntegrationSettings settings = IntegrationSettings.ReadFrom(buildServerConfig);
 
         if (string.IsNullOrWhiteSpace(settings.ProjectUrl))
         {
             Validates.NotNull(_remotes);
 
-            (var vstsOrTfsProjectFound, var autoDetectedProjectUrl) =
+            (bool vstsOrTfsProjectFound, string? autoDetectedProjectUrl) =
                 ProjectUrlHelper.TryDetectProjectFromRemoteUrls(_remotes);
             if (vstsOrTfsProjectFound)
             {
@@ -77,7 +77,7 @@ public partial class SettingsUserControl : GitExtensionsControl, IBuildServerSet
         UpdateView();
     }
 
-    void IBuildServerSettingsUserControl.SaveSettings(SettingsSource buildServerConfig)
+    public void SaveSettings(SettingsSource buildServerConfig)
     {
         if (_currentSettings.IsValid())
         {
@@ -144,8 +144,8 @@ public partial class SettingsUserControl : GitExtensionsControl, IBuildServerSet
     {
         this.InvokeAndForget(async () =>
         {
-            var buildUrl = Clipboard.ContainsText() ? Clipboard.GetText() : "";
-            (var success, var projectUrl, var buildId) = ProjectUrlHelper.TryParseBuildUrl(buildUrl);
+            string buildUrl = Clipboard.ContainsText() ? Clipboard.GetText() : "";
+            (bool success, string? projectUrl, int buildId) = ProjectUrlHelper.TryParseBuildUrl(buildUrl);
             if (success)
             {
                 Validates.NotNull(projectUrl);

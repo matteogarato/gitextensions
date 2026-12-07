@@ -20,7 +20,7 @@ public sealed class CustomDiffMergeToolCacheTests
         new[] { "winmerge" })]
     public void ParseCustomDiffMergeToolTest(string output, string[] expected)
     {
-        var tools = CustomDiffMergeToolCache.DiffToolCache.GetTestAccessor()
+        IEnumerable<string> tools = CustomDiffMergeToolCache.DiffToolCache.GetTestAccessor()
             .ParseCustomDiffMergeTool(output, "winmerge");
 
         tools.Should().BeEquivalentTo(expected);

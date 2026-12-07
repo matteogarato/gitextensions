@@ -1,6 +1,5 @@
 ﻿using GitCommands.Git;
 using GitCommands.Settings;
-using GitExtUtils;
 using GitUI.Properties;
 using ResourceManager;
 
@@ -21,7 +20,7 @@ public class ToolStripPushButton : ToolStripButton
     {
         if (string.IsNullOrWhiteSpace(branchName)
             || !AppSettings.ShowAheadBehindData
-            || aheadBehindData?.TryGetValue(branchName, out var data) is not true)
+            || aheadBehindData?.TryGetValue(branchName, out AheadBehindData data) is not true)
         {
             ResetToDefaultState();
             ToolTipText = ToolTipText?.UpdateSuffix(shortcut);

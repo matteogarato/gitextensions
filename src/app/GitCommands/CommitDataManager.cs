@@ -4,7 +4,6 @@ using GitCommands.Git;
 using GitCommands.Git.Extensions;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitRevision = GitExtensions.Extensibility.Git.GitRevision;
 
@@ -55,7 +54,7 @@ public sealed class CommitDataManager(Func<IGitModule> getModule) : ICommitDataM
 {
     private readonly CancellationTokenSequence _cancellationTokenSequence = new();
 
-    event EventHandler<GitRevision>? ICommitDataManager.RevisionDetailsLoaded
+    public event EventHandler<GitRevision>? RevisionDetailsLoaded
     {
         add => RevisionDetailsLoaded += value;
         remove => RevisionDetailsLoaded -= value;
@@ -63,7 +62,7 @@ public sealed class CommitDataManager(Func<IGitModule> getModule) : ICommitDataM
 
     public void InitiateDelayedLoadingOfDetails(GitRevision revision)
     {
-        var cancellationToken = _cancellationTokenSequence.Next();
+        CancellationToken cancellationToken = _cancellationTokenSequence.Next();
         ThreadHelper.FileAndForget(async () =>
         {
             const int millisecondsDelayBetweenSubsequentDetailLoading = 100;
@@ -77,12 +76,12 @@ public sealed class CommitDataManager(Func<IGitModule> getModule) : ICommitDataM
 
     public void UpdateBodyAndNotes(GitRevision revision)
     {
-        var appendNotesOnly = revision.Body is not null;
+        bool appendNotesOnly = revision.Body is not null;
         const string bodyAndNotesFormat = $"%B{RevisionReader.NotesFormat}";
         const string notesFormat = "%N";
 
         if (!TryGetCommitLog(revision.ObjectId.ToString(), appendNotesOnly ? notesFormat : bodyAndNotesFormat,
-                out var error, out var data, false))
+                out string? error, out string? data, false))
         {
             Trace.WriteLine($"Exception in {nameof(UpdateBodyAndNotes)}: {error}", "git");
             return;
@@ -99,7 +98,7 @@ public sealed class CommitDataManager(Func<IGitModule> getModule) : ICommitDataM
                 return;
             }
 
-            var splitPos = data.LastIndexOf(RevisionReader.NotesMarkerWithoutTrailingLf);
+            int splitPos = data.LastIndexOf(RevisionReader.NotesMarkerWithoutTrailingLf);
             revision.Body = data[..splitPos].TrimEnd();
             splitPos += RevisionReader.NotesMarkerWithoutTrailingLf.Length + /*LF*/ 1;
             revision.Notes = splitPos >= data.Length ? "" : data[splitPos..];
@@ -112,7 +111,7 @@ public sealed class CommitDataManager(Func<IGitModule> getModule) : ICommitDataM
 
     public CommitData? GetCommitData(string commitId, bool includeNotes = false)
     {
-        var revision =
+        GitRevision? revision =
             new RevisionReader(GetModule(), true).GetRevision(commitId, includeNotes, false, default);
         return revision is not null
             ? CreateFromRevision(revision, null)
@@ -167,7 +166,7 @@ public sealed class CommitDataManager(Func<IGitModule> getModule) : ICommitDataM
         DebugHelpers.Assert(!cache || ObjectId.TryParse(commitId, out _),
             $"git-log cache should be used only for sha ({commitId})");
 
-        var exec = GetModule().GitExecutable.Execute(arguments,
+        ExecutionResult exec = GetModule().GitExecutable.Execute(arguments,
             outputEncoding: GitModule.LosslessEncoding,
             cache: cache ? GitModule.GitCommandCache : null, throwOnErrorExit: false);
 

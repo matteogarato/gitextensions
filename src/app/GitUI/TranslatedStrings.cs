@@ -1,5 +1,4 @@
-﻿using GitCommands.Settings;
-using GitExtensions.Extensibility.Translations;
+﻿using GitExtensions.Extensibility.Translations;
 using ResourceManager;
 
 namespace GitUI;
@@ -35,11 +34,17 @@ internal sealed class TranslatedStrings : Translate
     public static string SettingsCommitTab = _instance.Value._settingsCommitTab.Text;
     public static string SettingsCommitAndPush = _instance.Value._settingsCommitAndPush.Text;
     public static string SettingsComposeCommitMessage = _instance.Value._settingsComposeCommitMessage.Text;
-    public static string SettingsEnsureCommitMessageSecondLineEmpty = _instance.Value._settingsEnsureCommitMessageSecondLineEmpty.Text;
+
+    public static string SettingsEnsureCommitMessageSecondLineEmpty =
+        _instance.Value._settingsEnsureCommitMessageSecondLineEmpty.Text;
+
     public static string SettingsCommitValidation = _instance.Value._settingsCommitValidation.Text;
     public static string SettingsCommitFirstLineLimit = _instance.Value._settingsCommitFirstLineLimit.Text;
     public static string SettingsCommitLineLimit = _instance.Value._settingsCommitLineLimit.Text;
-    public static string SettingsCommitRequireEmptySecondLine = _instance.Value._settingsCommitRequireEmptySecondLine.Text;
+
+    public static string SettingsCommitRequireEmptySecondLine =
+        _instance.Value._settingsCommitRequireEmptySecondLine.Text;
+
     public static string SettingsCommitInvalidLineLimit = _instance.Value._settingsCommitInvalidLineLimit.Text;
     public static string SettingsCommitValidationRegex = _instance.Value._settingsCommitValidationRegex.Text;
     public static string SettingsCommitInvalidRegex = _instance.Value._settingsCommitInvalidRegex.Text;
@@ -98,6 +103,10 @@ internal sealed class TranslatedStrings : Translate
     public static string CloneBranchScopeDefault = _instance.Value._cloneBranchScopeDefault.Text;
     public static string CloneBranchScopeSingle = _instance.Value._cloneBranchScopeSingle.Text;
     public static string CloneBranchScopeAll = _instance.Value._cloneBranchScopeAll.Text;
+    private readonly TranslationString _abortMerge = new("&Abort merge");
+    private readonly TranslationString _abortOperation = new("&Abort operation");
+    private readonly TranslationString _abortPatch = new("&Abort patch");
+    private readonly TranslationString _abortRebase = new("&Abort rebase");
     private readonly TranslationString _aboutClipboardUnavailable = new("The clipboard is unavailable.");
     private readonly TranslationString _aboutCopied = new("Environment information copied.");
     private readonly TranslationString _aboutCopyEnvironment = new("Copy environment information");
@@ -106,28 +115,12 @@ internal sealed class TranslatedStrings : Translate
     private readonly TranslationString _aboutGitVersionFailed = new("Could not determine Git version: {0}");
     private readonly TranslationString _aboutOperatingSystem = new("Operating system: {0}");
     private readonly TranslationString _aboutTitle = new("About Git Extensions");
-    private readonly TranslationString _changeLogTitle = new("Change log");
-    private readonly TranslationString _donateOpenFailed = new("Could not open the donation page: {0}");
-    private readonly TranslationString _donateTitle = new("Donate");
-    private readonly TranslationString _filePreviewFailed = new("Could not display the file: {0}");
-    private readonly TranslationString _previousHunk = new("Previous hunk");
-    private readonly TranslationString _nextHunk = new("Next hunk");
-    private readonly TranslationString _searchRepositoryObjects = new("Filter repository objects...");
-    private readonly TranslationString _searchRevisionFiles = new("Filter current directory...");
-    private readonly TranslationString _unhandledErrorTitle = new("Unexpected error");
-    private readonly TranslationString _unhandledErrorWarning = new("An unexpected error occurred. The application may be unstable. Review the details for sensitive information before sharing them.");
-    private readonly TranslationString _unhandledErrorCopied = new("Error details copied.");
-    private readonly TranslationString _unhandledErrorCopyFailed = new("Could not copy error details: {0}");
-    private readonly TranslationString _abortMerge = new("&Abort merge");
-    private readonly TranslationString _abortOperation = new("&Abort operation");
-    private readonly TranslationString _abortPatch = new("&Abort patch");
-    private readonly TranslationString _abortRebase = new("&Abort rebase");
     private readonly TranslationString _activateRemote = new("Activate remote");
-    private readonly TranslationString _addRemote = new("Add remote");
-    private readonly TranslationString _addFilesTitle = new("Add files");
+    private readonly TranslationString _addFilesPathspecRequired = new("Enter at least one pathspec.");
     private readonly TranslationString _addFilesPathspecs = new("Git pathspecs (one per line):");
     private readonly TranslationString _addFilesPreview = new("Show files");
-    private readonly TranslationString _addFilesPathspecRequired = new("Enter at least one pathspec.");
+    private readonly TranslationString _addFilesTitle = new("Add files");
+    private readonly TranslationString _addRemote = new("Add remote");
     private readonly TranslationString _addSubmodule = new("Add submodule");
     private readonly TranslationString _addToGitIgnore = new("Add to .gitignore");
     private readonly TranslationString _addUpstreamRemote = new("Add upstream remote");
@@ -165,23 +158,46 @@ internal sealed class TranslatedStrings : Translate
 
     private readonly TranslationString _authored = new("authored");
     private readonly TranslationString _authoredAndCommitted = new("authored and committed");
+
+    private readonly TranslationString _autosquashConflictingAmend =
+        new("An autosquash commit cannot also amend HEAD. Clear the Amend option before committing.");
+
+    private readonly TranslationString _autosquashEmptySubject =
+        new("The selected commit has no subject to match for autosquash.");
+
+    private readonly TranslationString _autosquashReplaceMessage = new("Replace the current commit message?");
+
+    private readonly TranslationString _autosquashRepositoryChanged =
+        new("The repository has changed. Select the target commit again before creating an autosquash commit.");
+
+    private readonly TranslationString _autosquashRequiresEditor =
+        new("Enable composing commit messages in the application to create an autosquash commit.");
+
     private readonly TranslationString _autostashRevision = new("autostash");
     private readonly TranslationString _bareRepository = new("Create a bare repository");
+    private readonly TranslationString _bisectBadCurrentMenu = new("Mark current revision bad");
+    private readonly TranslationString _bisectBadSelectedMenu = new("Mark selected revision bad");
+
+    private readonly TranslationString _bisectGoodCurrentMenu = new("Mark current revision good");
+    private readonly TranslationString _bisectGoodSelectedMenu = new("Mark selected revision good");
     private readonly TranslationString _bisectInProgress = new("Bisect in progress");
     private readonly TranslationString _bisectMenu = new("Bisect");
+    private readonly TranslationString _bisectSkipCurrentMenu = new("Skip current revision");
+    private readonly TranslationString _bisectSkipSelectedMenu = new("Skip selected revision");
     private readonly TranslationString _bisectStartMenu = new("Start bisect");
-    private readonly TranslationString _bisectStartRangeMenu = new("Start bisect with selected revisions...");
+
     private readonly TranslationString _bisectStartRangeConfirmation =
         new("Start bisect with these revisions?\n\nBad: {0}\nGood: {1}");
-    private readonly TranslationString _bisectGoodCurrentMenu = new("Mark current revision good");
-    private readonly TranslationString _bisectBadCurrentMenu = new("Mark current revision bad");
-    private readonly TranslationString _bisectSkipCurrentMenu = new("Skip current revision");
+
+    private readonly TranslationString _bisectStartRangeMenu = new("Start bisect with selected revisions...");
     private readonly TranslationString _bisectStopMenu = new("Stop bisect");
-    private readonly TranslationString _bisectGoodSelectedMenu = new("Mark selected revision good");
-    private readonly TranslationString _bisectBadSelectedMenu = new("Mark selected revision bad");
-    private readonly TranslationString _bisectSkipSelectedMenu = new("Skip selected revision");
-    private readonly TranslationString _blameCopyWarning = new("Could prevent blame from calculating accurate line numbers when blaming previous revisions.");
-    private readonly TranslationString _blameDetectInAll = new("Detect moved or copied lines from all files in the same commit");
+
+    private readonly TranslationString _blameCopyWarning =
+        new("Could prevent blame from calculating accurate line numbers when blaming previous revisions.");
+
+    private readonly TranslationString _blameDetectInAll =
+        new("Detect moved or copied lines from all files in the same commit");
+
     private readonly TranslationString _blameDetectInFile = new("Detect moved or copied lines within the blamed file");
     private readonly TranslationString _blameFile = new("Blame");
     private readonly TranslationString _blameIgnoreWhitespace = new("Ignore whitespace");
@@ -211,6 +227,8 @@ internal sealed class TranslatedStrings : Translate
 
     private readonly TranslationString _cannotInitializeRepositoryOnFile =
         new("Cannot initialize a repository on a file.");
+
+    private readonly TranslationString _changeLogTitle = new("Change log");
 
     private readonly TranslationString _checkoutBranchDiscardChangesMenu = new("Discard local changes and checkout...");
     private readonly TranslationString _checkoutBranchMenu = new("&Checkout");
@@ -259,17 +277,23 @@ internal sealed class TranslatedStrings : Translate
     private readonly TranslationString _cleanupRepositoryTitle = new("Clean working directory");
     private readonly TranslationString _cleanupSubmodulesRecursive = new("Clean submodules recursively");
     private readonly TranslationString _clearFilter = new("Clear");
-    private readonly TranslationString _closeText = new("Close");
     private readonly TranslationString _cloneBranch = new("Branch or tag (empty for remote default):");
-    private readonly TranslationString _cloneDepth = new("Depth (empty for full history):");
-    private readonly TranslationString _cloneDepthInvalid = new("Enter a positive whole number for clone depth, or leave it empty.");
-    private readonly TranslationString _cloneNoCheckout = new("Do not check out files after cloning");
-    private readonly TranslationString _cloneNoCheckoutHint =
-        new("Branch selection and submodule initialization are unavailable without a checkout.");
+
     private readonly TranslationString _cloneBranchScope = new("Branches to fetch:");
+    private readonly TranslationString _cloneBranchScopeAll = new("All branches");
     private readonly TranslationString _cloneBranchScopeDefault = new("Git default");
     private readonly TranslationString _cloneBranchScopeSingle = new("Single branch");
-    private readonly TranslationString _cloneBranchScopeAll = new("All branches");
+    private readonly TranslationString _cloneDepth = new("Depth (empty for full history):");
+
+    private readonly TranslationString _cloneDepthInvalid =
+        new("Enter a positive whole number for clone depth, or leave it empty.");
+
+    private readonly TranslationString _cloneNoCheckout = new("Do not check out files after cloning");
+
+    private readonly TranslationString _cloneNoCheckoutHint =
+        new("Branch selection and submodule initialization are unavailable without a checkout.");
+
+    private readonly TranslationString _closeText = new("Close");
     private readonly TranslationString _combinedDiff = new("Combined diff");
 
     private readonly TranslationString _commandLogCopy = new("Copy all");
@@ -308,19 +332,25 @@ internal sealed class TranslatedStrings : Translate
                                                                           "Do you want to continue?");
 
     private readonly TranslationString _commitResetAuthor = new("Reset author to committer");
-    private readonly TranslationString _commitTemplates = new("Commit templates");
     private readonly TranslationString _commitTemplateName = new("Template name");
-    private readonly TranslationString _commitTemplateText = new("Template message");
     private readonly TranslationString _commitTemplateRegex = new("Enable branch regex expansion");
+
     private readonly TranslationString _commitTemplateRegexHint =
         new("Use {{pattern}}[group] to extract text from the branch name. The default group is 1.");
+
+    private readonly TranslationString _commitTemplateText = new("Template message");
+    private readonly TranslationString _commitTemplates = new("Commit templates");
+
     private readonly TranslationString _commitValidationCaption = new("Commit validation");
     private readonly TranslationString _committed = new("committed");
     private readonly TranslationString _committer = new("Committer");
     private readonly TranslationString _compareRevisionsFileCount = new("{0} changed file(s)");
     private readonly TranslationString _compareRevisionsMenu = new("Compare _revisions...");
     private readonly TranslationString _compareRevisionsWindowTitle = new("Compare {0}..{1}");
+
+    private readonly TranslationString _compareToBranchMenu = new("Compare with branch...");
     private readonly TranslationString _compareToHeadMenu = new("Compare with current HEAD...");
+    private readonly TranslationString _compareToWorkingTreeMenu = new("Compare with working tree");
     private readonly TranslationString _compressGitDatabaseMenu = new("Compress git database");
 
     private readonly TranslationString _confirmCheckoutDiscardChanges =
@@ -390,16 +420,21 @@ internal sealed class TranslatedStrings : Translate
     private readonly TranslationString _copyPathMenu = new("Copy path");
     private readonly TranslationString _copyShortHashMenu = new("Short hash");
     private readonly TranslationString _copySubjectMenu = new("Subject");
+    private readonly TranslationString _createAmendCommitMenu = new("Create an amend commit...");
     private readonly TranslationString _createBranchMenu = new("Create &branch here...");
     private readonly TranslationString _createBranchWithoutCheckoutMenu = new("Create branch here without checkout...");
+
+    private readonly TranslationString _createFixupCommitMenu = new("Create a fixup commit...");
     private readonly TranslationString _createOrphanBranchMenu = new("Create orphan branch here...");
     private readonly TranslationString _createPullRequest = new("Create pull request");
+    private readonly TranslationString _createSquashCommitMenu = new("Create a squash commit...");
     private readonly TranslationString _createTagMenu = new("Create tag...");
 
     private readonly TranslationString _createWorktree = new("Create worktree...");
     private readonly TranslationString _darkTheme = new("Dark theme");
     private readonly TranslationString _deactivateRemote = new("Deactivate remote");
     private readonly TranslationString _deleteBranchMenu = new("&Delete branch");
+    private readonly TranslationString _deleteCurrentWorktreeRefused = new("The current worktree cannot be deleted.");
     private readonly TranslationString _deleteIndexLockMenu = new("Delete index.lock");
 
     private readonly TranslationString _deleteMainWorktreeRefused =
@@ -415,12 +450,22 @@ internal sealed class TranslatedStrings : Translate
         new("Are you sure you want to delete the worktree at {0}?");
 
     private readonly TranslationString _deleteWorktreeFailed = new("Failed to delete worktree: {0}");
+    private readonly TranslationString _deleteWorktreeMenu = new("Delete worktree...");
 
     private readonly TranslationString _detachedHeadPushError =
         new("HEAD is detached; check out a branch before pushing");
 
     private readonly TranslationString _diffBaseWith = new("Diff BASE with");
     private readonly TranslationString _diffContent = new("Diff contains");
+    private readonly TranslationString _diffContextApply = new("Apply");
+    private readonly TranslationString _diffContextDefault = new("Git default");
+
+    private readonly TranslationString _diffContextInvalid =
+        new("Enter a non-negative whole number of context lines, or leave it empty for the Git default.");
+
+    private readonly TranslationString _diffContextLabel = new("Context lines:");
+
+    private readonly TranslationString _diffCopyPatch = new("Copy patch");
     private readonly TranslationString _diffLoaded = new("Diff loaded");
     private readonly TranslationString _diffRange = new("Range diff");
     private readonly TranslationString _diffSelectedRevision = new("View selected revision's diff");
@@ -429,6 +474,12 @@ internal sealed class TranslatedStrings : Translate
     private readonly TranslationString _diffToolRevisionsMenu = new("Compare in the diff tool");
 
     private readonly TranslationString _diffToolWorkingTreeMenu = new("Open working tree changes in the diff tool");
+    private readonly TranslationString _diffWhitespaceAll = new("Ignore all");
+    private readonly TranslationString _diffWhitespaceChanges = new("Ignore changes");
+    private readonly TranslationString _diffWhitespaceEndOfLine = new("Ignore at end of line");
+
+    private readonly TranslationString _diffWhitespaceLabel = new("Whitespace:");
+    private readonly TranslationString _diffWhitespaceNone = new("Do not ignore");
     private readonly TranslationString _diffWithParent = new("Diff with A ");
 
     private readonly TranslationString _directoryIsNotAValidRepository =
@@ -437,6 +488,8 @@ internal sealed class TranslatedStrings : Translate
     private readonly TranslationString _discardSelectedFiles = new("&Discard selected");
 
     private readonly TranslationString _discardSelectedLines = new("Discard selected line(s)");
+    private readonly TranslationString _donateOpenFailed = new("Could not open the donation page: {0}");
+    private readonly TranslationString _donateTitle = new("Donate");
     private readonly TranslationString _dontShowAgain = new("&Don't show me this message again");
     private readonly TranslationString _editRebaseTodo = new("Edit todo...");
     private readonly TranslationString _enterBranchNameError = new("Please enter a branch name");
@@ -481,17 +534,19 @@ Copy error details to clipboard?");
     private readonly TranslationString _fileHistory = new("History");
     private readonly TranslationString _fileHistoryLoaded = new("File history loaded");
     private readonly TranslationString _fileHistoryWindowTitle = new("File history: {0}");
+    private readonly TranslationString _filePreviewFailed = new("Could not display the file: {0}");
     private readonly TranslationString _fileTree = new("File tree");
-    private readonly TranslationString _helpMenu = new("&Help");
-    private readonly TranslationString _userManualMenu = new("User &manual");
-    private readonly TranslationString _userManualOpenFailed = new("Could not open the user manual: {0}");
-    private readonly TranslationString _showIgnoredFiles = new("Show ignored files");
-    private readonly TranslationString _showInFileTree = new("Show in File tree");
-    private readonly TranslationString _showIndexFlaggedFiles =
-        new("Show files with assume-unchanged or skip-worktree flags");
-    private readonly TranslationString _showLeftPanel = new("Show left panel");
-    private readonly TranslationString _showSplitView = new("Show split view");
-    private readonly TranslationString _skipWorktreeMenu = new("S&kip worktree");
+
+    private readonly TranslationString _filterBranchExpressions = new("Use branch or revision expressions");
+
+    private readonly TranslationString _filterBranchExpressionsHint =
+        new("Space-separated branches, wildcards or revision ranges");
+
+    private readonly TranslationString _filterCommitLimit = new("Limit commits (0 = unlimited)");
+
+    private readonly TranslationString _filterCommitLimitInvalid =
+        new("Enter a non-negative whole number for the commit limit.");
+
     private readonly TranslationString _filterCurrentBranchOnly = new("Show current branch only");
     private readonly TranslationString _filterDateFrom = new("Commits since (date)");
     private readonly TranslationString _filterDateTo = new("Commits until (date)");
@@ -499,6 +554,7 @@ Copy error details to clipboard?");
     private readonly TranslationString _filterFileInGrid = new("Filter file in &grid");
     private readonly TranslationString _filterFirstParent = new("Show only first parent");
     private readonly TranslationString _filterHideMerges = new("Hide merge commits");
+    private readonly TranslationString _filterIgnoreCase = new("Ignore case");
     private readonly TranslationString _filterPath = new("Only commits touching path");
     private readonly TranslationString _filterReflog = new("Show reflog references");
     private readonly TranslationString _filterSimplifyByDecoration = new("Simplify by decoration");
@@ -540,6 +596,7 @@ To be able to open this repository, you need to either:
 
     private readonly TranslationString _goToCommitPrompt = new("Revision (hash, branch, tag or expression):");
     private readonly TranslationString _goToSuperprojectMenu = new("Go to parent repository");
+    private readonly TranslationString _helpMenu = new("&Help");
     private readonly TranslationString _hideErrorMessage = new("Hide error message...");
     private readonly TranslationString _ignoringReference = new("\"{0}\" is not a Git revision and will be ignored.");
     private readonly TranslationString _includeUntrackedFilesInStash = new("Include untracked files");
@@ -586,6 +643,7 @@ To be able to open this repository, you need to either:
     private readonly TranslationString _moreFiltersTitle = new("History filters");
     private readonly TranslationString _moveDown = new("Move down");
     private readonly TranslationString _moveUp = new("Move up");
+    private readonly TranslationString _nextHunk = new("Next hunk");
     private readonly TranslationString _no = new("No");
 
     private readonly TranslationString _noBranch = new("no branch");
@@ -624,6 +682,7 @@ To be able to open this repository, you need to either:
     private readonly TranslationString _patchOptionsTitle = new("Apply patch options");
     private readonly TranslationString _pathFilter = new("Path filter");
     private readonly TranslationString _pluginsMenu = new("&Plugins");
+    private readonly TranslationString _previousHunk = new("Previous hunk");
     private readonly TranslationString _pruneWorktrees = new("Prune worktrees");
     private readonly TranslationString _pullAutoStash = new("Auto-stash local changes");
     private readonly TranslationString _pullExecute = new("Pull");
@@ -645,7 +704,10 @@ To be able to open this repository, you need to either:
     private readonly TranslationString _pushUrl = new("Push URL (optional):");
     private readonly TranslationString _rebaseAutoStash = new("Stash and restore local changes automatically");
     private readonly TranslationString _rebaseAutosquash = new("Autosquash fixup commits");
-    private readonly TranslationString _rebaseCommitterDateIsAuthorDate = new("Use the original author date as the committer date");
+
+    private readonly TranslationString _rebaseCommitterDateIsAuthorDate =
+        new("Use the original author date as the committer date");
+
     private readonly TranslationString _rebaseDetachedHeadError = new("Cannot rebase while HEAD is detached.");
     private readonly TranslationString _rebaseExecute = new("Rebase");
     private readonly TranslationString _rebaseIgnoreDate = new("Use the current date as the author date");
@@ -719,13 +781,7 @@ To be able to open this repository, you need to either:
     private readonly TranslationString _resetAllChangesMenu = new("&Reset all changes...");
     private readonly TranslationString _resetChangesCaption = new("Reset changes");
     private readonly TranslationString _resetCurrentBranchToRevisionMenu = new("Reset current branch to this commit");
-    private readonly TranslationString _resetOtherBranchMenu = new("Reset another branch to this commit...");
-    private readonly TranslationString _resetOtherBranchDestination = new("Destination commit: {0}");
-    private readonly TranslationString _resetOtherBranchNone = new("No other local branch is available to reset.");
-    private readonly TranslationString _resetOtherBranchChanged =
-        new("The selected branch has changed or is now checked out. No branch was reset.");
-    private readonly TranslationString _resetOtherBranchConfirmation =
-        new("Move branch '{0}' from {1} to {2}? This can discard commits from the branch.");
+
     private readonly TranslationString _resetFileToFirstParentMenu = new("Reset file to first parent");
     private readonly TranslationString _resetFileToSelectedRevisionMenu = new("Reset file to selected revision");
     private readonly TranslationString _resetHardToRevisionMenu = new("Hard: discard all local changes");
@@ -736,6 +792,16 @@ To be able to open this repository, you need to either:
 
     private readonly TranslationString _resetMergeToRevisionMenu = new("Merge: keep non-conflicting local changes");
     private readonly TranslationString _resetMixedToRevisionMenu = new("Mixed: reset index, keep working tree");
+
+    private readonly TranslationString _resetOtherBranchChanged =
+        new("The selected branch has changed or is now checked out. No branch was reset.");
+
+    private readonly TranslationString _resetOtherBranchConfirmation =
+        new("Move branch '{0}' from {1} to {2}? This can discard commits from the branch.");
+
+    private readonly TranslationString _resetOtherBranchDestination = new("Destination commit: {0}");
+    private readonly TranslationString _resetOtherBranchMenu = new("Reset another branch to this commit...");
+    private readonly TranslationString _resetOtherBranchNone = new("No other local branch is available to reset.");
     private readonly TranslationString _resetSelectedLines = new("Reset selected line(s)");
 
     private readonly TranslationString _resetSelectedLinesConfirmation =
@@ -764,65 +830,62 @@ To be able to open this repository, you need to either:
     private readonly TranslationString _saveArchiveAs = new("Save archive as");
     private readonly TranslationString _saveRemote = new("Save remote");
     private readonly TranslationString _saveStashOptions = new("Save");
+    private readonly TranslationString _searchRepositoryObjects = new("Filter repository objects...");
+    private readonly TranslationString _searchRevisionFiles = new("Filter current directory...");
     private readonly TranslationString _searchingFor = new("Searching for: ");
 
     private readonly TranslationString _seeErrorMessage = new("See error message...");
     private readonly TranslationString _selectOnlyOneOrTwoRevisions = new("Select only one or two revisions. Abort.");
     private readonly TranslationString _settingsApplicationTab = new("Application");
-    private readonly TranslationString _settingsConfirmationsTab = new("Confirmations");
-    private readonly TranslationString _settingsConfirmAmend = new("Confirm before amending a commit");
-    private readonly TranslationString _settingsConfirmUndoCommit = new("Confirm before undoing the last commit");
-    private readonly TranslationString _settingsConfirmDetachedCommit = new("Confirm before committing on a detached HEAD");
-    private readonly TranslationString _settingsConfirmStashDrop = new("Confirm before dropping a stash");
-    private readonly TranslationString _filterIgnoreCase = new("Ignore case");
-    private readonly TranslationString _filterCommitLimit = new("Limit commits (0 = unlimited)");
-    private readonly TranslationString _filterCommitLimitInvalid = new("Enter a non-negative whole number for the commit limit.");
-    private readonly TranslationString _filterBranchExpressions = new("Use branch or revision expressions");
-    private readonly TranslationString _filterBranchExpressionsHint = new("Space-separated branches, wildcards or revision ranges");
-    private readonly TranslationString _settingsConfirmSwitchWorktree = new("Confirm before switching worktrees");
-    private readonly TranslationString _deleteWorktreeMenu = new("Delete worktree...");
-    private readonly TranslationString _deleteCurrentWorktreeRefused = new("The current worktree cannot be deleted.");
-    private readonly TranslationString _worktreeNotFound = new("The selected worktree no longer exists or is not registered.");
-    private readonly TranslationString _settingsCommitTab = new("Commit");
-    private readonly TranslationString _settingsCommitAndPush = new("Show commit and push button");
-    private readonly TranslationString _settingsComposeCommitMessage = new("Compose commit messages in the application");
-    private readonly TranslationString _settingsEnsureCommitMessageSecondLineEmpty =
-        new("Insert an empty second line in commit messages");
-    private readonly TranslationString _settingsCommitValidation = new("Commit message validation");
-    private readonly TranslationString _settingsCommitFirstLineLimit = new("Maximum characters in the first line (0 disables)");
-    private readonly TranslationString _settingsCommitLineLimit = new("Maximum characters per line (0 disables)");
-    private readonly TranslationString _settingsCommitRequireEmptySecondLine = new("Require an empty second line");
-    private readonly TranslationString _settingsCommitInvalidLineLimit = new("Enter a whole number for each commit message line limit.");
-    private readonly TranslationString _settingsCommitValidationRegex = new("Commit message regular expression (empty disables)");
-    private readonly TranslationString _settingsCommitInvalidRegex = new("Invalid commit message regular expression: {0}");
-    private readonly TranslationString _diffWhitespaceLabel = new("Whitespace:");
-    private readonly TranslationString _diffWhitespaceNone = new("Do not ignore");
-    private readonly TranslationString _diffWhitespaceEndOfLine = new("Ignore at end of line");
-    private readonly TranslationString _diffWhitespaceChanges = new("Ignore changes");
-    private readonly TranslationString _diffWhitespaceAll = new("Ignore all");
-    private readonly TranslationString _diffContextLabel = new("Context lines:");
-    private readonly TranslationString _diffContextDefault = new("Git default");
-    private readonly TranslationString _diffContextApply = new("Apply");
-    private readonly TranslationString _diffContextInvalid = new("Enter a non-negative whole number of context lines, or leave it empty for the Git default.");
-    private readonly TranslationString _diffCopyPatch = new("Copy patch");
-    private readonly TranslationString _settingsHistogramDiff = new("Use the histogram algorithm for diffs");
-    private readonly TranslationString _settingsExactHistoryRenames = new("Follow only exact renames in file history");
-    private readonly TranslationString _settingsAutoStashUntracked = new("Include untracked files when automatically stashing");
-    private readonly TranslationString _createFixupCommitMenu = new("Create a fixup commit...");
-    private readonly TranslationString _createSquashCommitMenu = new("Create a squash commit...");
-    private readonly TranslationString _createAmendCommitMenu = new("Create an amend commit...");
-    private readonly TranslationString _autosquashReplaceMessage = new("Replace the current commit message?");
-    private readonly TranslationString _autosquashRequiresEditor = new("Enable composing commit messages in the application to create an autosquash commit.");
-    private readonly TranslationString _autosquashEmptySubject = new("The selected commit has no subject to match for autosquash.");
-    private readonly TranslationString _autosquashRepositoryChanged = new("The repository has changed. Select the target commit again before creating an autosquash commit.");
-    private readonly TranslationString _autosquashConflictingAmend = new("An autosquash commit cannot also amend HEAD. Clear the Amend option before committing.");
-    private readonly TranslationString _compareToBranchMenu = new("Compare with branch...");
-    private readonly TranslationString _compareToWorkingTreeMenu = new("Compare with working tree");
+
+    private readonly TranslationString _settingsAutoStashUntracked =
+        new("Include untracked files when automatically stashing");
 
     private readonly TranslationString _settingsCloseProcessDialog =
         new("Close process dialogs when the command succeeds");
 
+    private readonly TranslationString _settingsCommitAndPush = new("Show commit and push button");
+
+    private readonly TranslationString _settingsCommitFirstLineLimit =
+        new("Maximum characters in the first line (0 disables)");
+
+    private readonly TranslationString _settingsCommitInvalidLineLimit =
+        new("Enter a whole number for each commit message line limit.");
+
+    private readonly TranslationString _settingsCommitInvalidRegex =
+        new("Invalid commit message regular expression: {0}");
+
+    private readonly TranslationString _settingsCommitLineLimit = new("Maximum characters per line (0 disables)");
+    private readonly TranslationString _settingsCommitRequireEmptySecondLine = new("Require an empty second line");
+
+    private readonly TranslationString _settingsCommitTab = new("Commit");
+
+    private readonly TranslationString _settingsCommitValidation = new("Commit message validation");
+
+    private readonly TranslationString _settingsCommitValidationRegex =
+        new("Commit message regular expression (empty disables)");
+
+    private readonly TranslationString
+        _settingsComposeCommitMessage = new("Compose commit messages in the application");
+
+    private readonly TranslationString _settingsConfirmAmend = new("Confirm before amending a commit");
+
+    private readonly TranslationString _settingsConfirmDetachedCommit =
+        new("Confirm before committing on a detached HEAD");
+
+    private readonly TranslationString _settingsConfirmStashDrop = new("Confirm before dropping a stash");
+
+    private readonly TranslationString _settingsConfirmSwitchWorktree = new("Confirm before switching worktrees");
+    private readonly TranslationString _settingsConfirmUndoCommit = new("Confirm before undoing the last commit");
+    private readonly TranslationString _settingsConfirmationsTab = new("Confirmations");
+
+    private readonly TranslationString _settingsEnsureCommitMessageSecondLineEmpty =
+        new("Insert an empty second line in commit messages");
+
+    private readonly TranslationString _settingsExactHistoryRenames = new("Follow only exact renames in file history");
+
     private readonly TranslationString _settingsGitTab = new("Git configuration");
+    private readonly TranslationString _settingsHistogramDiff = new("Use the histogram algorithm for diffs");
     private readonly TranslationString _settingsMenu = new("&Settings...");
     private readonly TranslationString _settingsNormaliseBranchName = new("Normalise new branch names");
     private readonly TranslationString _settingsRebaseAutoStash = new("Auto-stash local changes when rebasing");
@@ -855,27 +918,21 @@ all the first selected with the last selected commit.
 - For more than four selected commits, show the difference from the first to
 the last selected commit.");
 
+    private readonly TranslationString _showIgnoredFiles = new("Show ignored files");
+    private readonly TranslationString _showInFileTree = new("Show in File tree");
+
     private readonly TranslationString _showInFolderMenu = new("Show in folder");
+
+    private readonly TranslationString _showIndexFlaggedFiles =
+        new("Show files with assume-unchanged or skip-worktree flags");
+
+    private readonly TranslationString _showLeftPanel = new("Show left panel");
     private readonly TranslationString _showOnlyFirstParent = new("Show only first parent");
     private readonly TranslationString _showReflog = new("Show reflog");
     private readonly TranslationString _showReflogMenu = new("Show reflo&g...");
     private readonly TranslationString _showReflogTooltip = new("Show all reflog references");
-    private readonly TranslationString _sparseDescription = new("Enable cone-mode sparse checkout for selected directories. Root files remain included. An existing sparse checkout must be disabled before configuring it here.");
-    private readonly TranslationString _sparseDirectories = new("Directories relative to the repository root (one per line):");
-    private readonly TranslationString _sparseDisable = new("Disable sparse checkout");
-    private readonly TranslationString _sparseDisableConfirm = new("Disable sparse checkout and restore the full working tree? Git may refuse if files would be overwritten.");
-    private readonly TranslationString _sparseDisabled = new("Sparse checkout is disabled.");
-    private readonly TranslationString _sparseEnable = new("Enable sparse checkout");
-    private readonly TranslationString _sparseEnableConfirm = new("Enable sparse checkout? Git will update the working tree, replace any previously saved sparse rules and may enable worktree-specific configuration.");
-    private readonly TranslationString _sparseEnabled = new("Sparse checkout is enabled. Existing rules cannot be edited here.");
-    private readonly TranslationString _sparseInvalidDirectories = new("Enter at least one valid directory, one per line.");
-    private readonly TranslationString _sparseOperationError = new("Sparse checkout operation failed: {0}");
-    private readonly TranslationString _sparseReadError = new("Could not read sparse checkout state: {0}");
-    private readonly TranslationString _sparseRefresh = new("Refresh state");
-    private readonly TranslationString _sparseRefreshAfterFailure = new("The operation did not succeed. Refresh the state before trying again.");
-    private readonly TranslationString _sparseStateChanged = new("The repository or sparse checkout state changed. Refresh the state or reopen this dialog before trying again.");
-    private readonly TranslationString _sparseTitle = new("Sparse working copy");
-    private readonly TranslationString _sparseUnknown = new("Sparse checkout state is unknown.");
+    private readonly TranslationString _showSplitView = new("Show split view");
+    private readonly TranslationString _signOffCommitOption = new("S&ign off");
     private readonly TranslationString _signatureBad = new("Bad signature");
     private readonly TranslationString _signatureExpired = new("Signature has expired");
     private readonly TranslationString _signatureGood = new("Good signature");
@@ -886,16 +943,55 @@ the last selected commit.");
     private readonly TranslationString _signatureUnknownTrust = new("Good signature with unknown trust");
     private readonly TranslationString _signatureUnverifiable = new("Signature could not be verified");
     private readonly TranslationString _signatureVerificationFailed = new("Signature verification failed");
-    private readonly TranslationString _signOffCommitOption = new("S&ign off");
     private readonly TranslationString _simplifyByDecoration = new("Simplify by decoration");
 
     // FormRevisionFilter
     private readonly TranslationString _since = new("Since");
     private readonly TranslationString _skipRebase = new("&Skip commit");
+    private readonly TranslationString _skipWorktreeMenu = new("S&kip worktree");
 
     private readonly TranslationString _sortBy = new("&Sort by");
     private readonly TranslationString _sortGroupBy = new("&Sort and group by");
     private readonly TranslationString _sortOrder = new("&Sort order");
+
+    private readonly TranslationString _sparseDescription =
+        new(
+            "Enable cone-mode sparse checkout for selected directories. Root files remain included. An existing sparse checkout must be disabled before configuring it here.");
+
+    private readonly TranslationString _sparseDirectories =
+        new("Directories relative to the repository root (one per line):");
+
+    private readonly TranslationString _sparseDisable = new("Disable sparse checkout");
+
+    private readonly TranslationString _sparseDisableConfirm =
+        new("Disable sparse checkout and restore the full working tree? Git may refuse if files would be overwritten.");
+
+    private readonly TranslationString _sparseDisabled = new("Sparse checkout is disabled.");
+    private readonly TranslationString _sparseEnable = new("Enable sparse checkout");
+
+    private readonly TranslationString _sparseEnableConfirm =
+        new(
+            "Enable sparse checkout? Git will update the working tree, replace any previously saved sparse rules and may enable worktree-specific configuration.");
+
+    private readonly TranslationString _sparseEnabled =
+        new("Sparse checkout is enabled. Existing rules cannot be edited here.");
+
+    private readonly TranslationString _sparseInvalidDirectories =
+        new("Enter at least one valid directory, one per line.");
+
+    private readonly TranslationString _sparseOperationError = new("Sparse checkout operation failed: {0}");
+    private readonly TranslationString _sparseReadError = new("Could not read sparse checkout state: {0}");
+    private readonly TranslationString _sparseRefresh = new("Refresh state");
+
+    private readonly TranslationString _sparseRefreshAfterFailure =
+        new("The operation did not succeed. Refresh the state before trying again.");
+
+    private readonly TranslationString _sparseStateChanged =
+        new(
+            "The repository or sparse checkout state changed. Refresh the state or reopen this dialog before trying again.");
+
+    private readonly TranslationString _sparseTitle = new("Sparse working copy");
+    private readonly TranslationString _sparseUnknown = new("Sparse checkout state is unknown.");
     private readonly TranslationString _stageConflictResolution = new("Stage selected resolution");
     private readonly TranslationString _stageSelectedFiles = new("&Stage selected");
 
@@ -955,6 +1051,15 @@ the last selected commit.");
         new("You will still be able to find all the commit's changes in the staging area\n\nDo you want to continue?");
 
     private readonly TranslationString _undoLastCommitMenu = new("&Undo last commit...");
+
+    private readonly TranslationString _unhandledErrorCopied = new("Error details copied.");
+    private readonly TranslationString _unhandledErrorCopyFailed = new("Could not copy error details: {0}");
+    private readonly TranslationString _unhandledErrorTitle = new("Unexpected error");
+
+    private readonly TranslationString _unhandledErrorWarning =
+        new(
+            "An unexpected error occurred. The application may be unstable. Review the details for sensitive information before sharing them.");
+
     private readonly TranslationString _uninterestingDiffOmitted = new("Uninteresting diff hunks are omitted.");
 
     private readonly TranslationString _unrecognizedConflictOperation =
@@ -970,6 +1075,8 @@ the last selected commit.");
     private readonly TranslationString _until = new("Until");
     private readonly TranslationString _useOursResolution = new("Use ours");
     private readonly TranslationString _useTheirsResolution = new("Use theirs");
+    private readonly TranslationString _userManualMenu = new("User &manual");
+    private readonly TranslationString _userManualOpenFailed = new("Could not open the user manual: {0}");
     private readonly TranslationString _verifyDeleteLostFoundTags = new("Delete LOST_FOUND tags");
     private readonly TranslationString _verifyDeleteTagsCaption = new("Delete LOST_FOUND tags");
 
@@ -1001,6 +1108,10 @@ the last selected commit.");
     private readonly TranslationString _workingTree = new("Working tree");
     private readonly TranslationString _workingTreeStatusSummary = new("{0} changed, {1} untracked");
     private readonly TranslationString _worktreeDirectoryNotFound = new("Worktree directory does not exist: {0}");
+
+    private readonly TranslationString _worktreeNotFound =
+        new("The selected worktree no longer exists or is not registered.");
+
     private readonly TranslationString _worktreesText = new("Worktrees");
     private readonly TranslationString _yes = new("Yes");
     private readonly TranslationString _zipFileFilter = new("Zip file (*.zip)");
@@ -2347,15 +2458,50 @@ the last selected commit.");
         get => _instance.Value._bisectInProgress.Text;
     }
 
-    public static string BisectMenu => _instance.Value._bisectMenu.Text;
-    public static string BisectStartMenu => _instance.Value._bisectStartMenu.Text;
-    public static string BisectGoodCurrentMenu => _instance.Value._bisectGoodCurrentMenu.Text;
-    public static string BisectBadCurrentMenu => _instance.Value._bisectBadCurrentMenu.Text;
-    public static string BisectSkipCurrentMenu => _instance.Value._bisectSkipCurrentMenu.Text;
-    public static string BisectStopMenu => _instance.Value._bisectStopMenu.Text;
-    public static string BisectGoodSelectedMenu => _instance.Value._bisectGoodSelectedMenu.Text;
-    public static string BisectBadSelectedMenu => _instance.Value._bisectBadSelectedMenu.Text;
-    public static string BisectSkipSelectedMenu => _instance.Value._bisectSkipSelectedMenu.Text;
+    public static string BisectMenu
+    {
+        get => _instance.Value._bisectMenu.Text;
+    }
+
+    public static string BisectStartMenu
+    {
+        get => _instance.Value._bisectStartMenu.Text;
+    }
+
+    public static string BisectGoodCurrentMenu
+    {
+        get => _instance.Value._bisectGoodCurrentMenu.Text;
+    }
+
+    public static string BisectBadCurrentMenu
+    {
+        get => _instance.Value._bisectBadCurrentMenu.Text;
+    }
+
+    public static string BisectSkipCurrentMenu
+    {
+        get => _instance.Value._bisectSkipCurrentMenu.Text;
+    }
+
+    public static string BisectStopMenu
+    {
+        get => _instance.Value._bisectStopMenu.Text;
+    }
+
+    public static string BisectGoodSelectedMenu
+    {
+        get => _instance.Value._bisectGoodSelectedMenu.Text;
+    }
+
+    public static string BisectBadSelectedMenu
+    {
+        get => _instance.Value._bisectBadSelectedMenu.Text;
+    }
+
+    public static string BisectSkipSelectedMenu
+    {
+        get => _instance.Value._bisectSkipSelectedMenu.Text;
+    }
 
     public static string UnresolvedConflicts
     {
@@ -2652,43 +2798,185 @@ the last selected commit.");
         get => _instance.Value._fileHistory.Text;
     }
 
-    public static string SparseDescription => _instance.Value._sparseDescription.Text;
-    public static string SparseDirectories => _instance.Value._sparseDirectories.Text;
-    public static string SparseDisable => _instance.Value._sparseDisable.Text;
-    public static string SparseDisableConfirm => _instance.Value._sparseDisableConfirm.Text;
-    public static string SparseDisabled => _instance.Value._sparseDisabled.Text;
-    public static string SparseEnable => _instance.Value._sparseEnable.Text;
-    public static string SparseEnableConfirm => _instance.Value._sparseEnableConfirm.Text;
-    public static string SparseEnabled => _instance.Value._sparseEnabled.Text;
-    public static string SparseInvalidDirectories => _instance.Value._sparseInvalidDirectories.Text;
-    public static string SparseOperationError => _instance.Value._sparseOperationError.Text;
-    public static string SparseReadError => _instance.Value._sparseReadError.Text;
-    public static string SparseRefresh => _instance.Value._sparseRefresh.Text;
-    public static string SparseRefreshAfterFailure => _instance.Value._sparseRefreshAfterFailure.Text;
-    public static string SparseStateChanged => _instance.Value._sparseStateChanged.Text;
-    public static string SparseTitle => _instance.Value._sparseTitle.Text;
-    public static string SparseUnknown => _instance.Value._sparseUnknown.Text;
+    public static string SparseDescription
+    {
+        get => _instance.Value._sparseDescription.Text;
+    }
 
-    public static string AboutClipboardUnavailable => _instance.Value._aboutClipboardUnavailable.Text;
-    public static string AboutCopied => _instance.Value._aboutCopied.Text;
-    public static string AboutCopyEnvironment => _instance.Value._aboutCopyEnvironment.Text;
-    public static string AboutCopyFailed => _instance.Value._aboutCopyFailed.Text;
-    public static string AboutGitVersion => _instance.Value._aboutGitVersion.Text;
-    public static string AboutGitVersionFailed => _instance.Value._aboutGitVersionFailed.Text;
-    public static string AboutOperatingSystem => _instance.Value._aboutOperatingSystem.Text;
-    public static string AboutTitle => _instance.Value._aboutTitle.Text;
-    public static string ChangeLogTitle => _instance.Value._changeLogTitle.Text;
-    public static string DonateOpenFailed => _instance.Value._donateOpenFailed.Text;
-    public static string DonateTitle => _instance.Value._donateTitle.Text;
-    public static string FilePreviewFailed => _instance.Value._filePreviewFailed.Text;
-    public static string PreviousHunk => _instance.Value._previousHunk.Text;
-    public static string NextHunk => _instance.Value._nextHunk.Text;
-    public static string SearchRepositoryObjects => _instance.Value._searchRepositoryObjects.Text;
-    public static string SearchRevisionFiles => _instance.Value._searchRevisionFiles.Text;
-    public static string UnhandledErrorTitle => _instance.Value._unhandledErrorTitle.Text;
-    public static string UnhandledErrorWarning => _instance.Value._unhandledErrorWarning.Text;
-    public static string UnhandledErrorCopied => _instance.Value._unhandledErrorCopied.Text;
-    public static string UnhandledErrorCopyFailed => _instance.Value._unhandledErrorCopyFailed.Text;
+    public static string SparseDirectories
+    {
+        get => _instance.Value._sparseDirectories.Text;
+    }
+
+    public static string SparseDisable
+    {
+        get => _instance.Value._sparseDisable.Text;
+    }
+
+    public static string SparseDisableConfirm
+    {
+        get => _instance.Value._sparseDisableConfirm.Text;
+    }
+
+    public static string SparseDisabled
+    {
+        get => _instance.Value._sparseDisabled.Text;
+    }
+
+    public static string SparseEnable
+    {
+        get => _instance.Value._sparseEnable.Text;
+    }
+
+    public static string SparseEnableConfirm
+    {
+        get => _instance.Value._sparseEnableConfirm.Text;
+    }
+
+    public static string SparseEnabled
+    {
+        get => _instance.Value._sparseEnabled.Text;
+    }
+
+    public static string SparseInvalidDirectories
+    {
+        get => _instance.Value._sparseInvalidDirectories.Text;
+    }
+
+    public static string SparseOperationError
+    {
+        get => _instance.Value._sparseOperationError.Text;
+    }
+
+    public static string SparseReadError
+    {
+        get => _instance.Value._sparseReadError.Text;
+    }
+
+    public static string SparseRefresh
+    {
+        get => _instance.Value._sparseRefresh.Text;
+    }
+
+    public static string SparseRefreshAfterFailure
+    {
+        get => _instance.Value._sparseRefreshAfterFailure.Text;
+    }
+
+    public static string SparseStateChanged
+    {
+        get => _instance.Value._sparseStateChanged.Text;
+    }
+
+    public static string SparseTitle
+    {
+        get => _instance.Value._sparseTitle.Text;
+    }
+
+    public static string SparseUnknown
+    {
+        get => _instance.Value._sparseUnknown.Text;
+    }
+
+    public static string AboutClipboardUnavailable
+    {
+        get => _instance.Value._aboutClipboardUnavailable.Text;
+    }
+
+    public static string AboutCopied
+    {
+        get => _instance.Value._aboutCopied.Text;
+    }
+
+    public static string AboutCopyEnvironment
+    {
+        get => _instance.Value._aboutCopyEnvironment.Text;
+    }
+
+    public static string AboutCopyFailed
+    {
+        get => _instance.Value._aboutCopyFailed.Text;
+    }
+
+    public static string AboutGitVersion
+    {
+        get => _instance.Value._aboutGitVersion.Text;
+    }
+
+    public static string AboutGitVersionFailed
+    {
+        get => _instance.Value._aboutGitVersionFailed.Text;
+    }
+
+    public static string AboutOperatingSystem
+    {
+        get => _instance.Value._aboutOperatingSystem.Text;
+    }
+
+    public static string AboutTitle
+    {
+        get => _instance.Value._aboutTitle.Text;
+    }
+
+    public static string ChangeLogTitle
+    {
+        get => _instance.Value._changeLogTitle.Text;
+    }
+
+    public static string DonateOpenFailed
+    {
+        get => _instance.Value._donateOpenFailed.Text;
+    }
+
+    public static string DonateTitle
+    {
+        get => _instance.Value._donateTitle.Text;
+    }
+
+    public static string FilePreviewFailed
+    {
+        get => _instance.Value._filePreviewFailed.Text;
+    }
+
+    public static string PreviousHunk
+    {
+        get => _instance.Value._previousHunk.Text;
+    }
+
+    public static string NextHunk
+    {
+        get => _instance.Value._nextHunk.Text;
+    }
+
+    public static string SearchRepositoryObjects
+    {
+        get => _instance.Value._searchRepositoryObjects.Text;
+    }
+
+    public static string SearchRevisionFiles
+    {
+        get => _instance.Value._searchRevisionFiles.Text;
+    }
+
+    public static string UnhandledErrorTitle
+    {
+        get => _instance.Value._unhandledErrorTitle.Text;
+    }
+
+    public static string UnhandledErrorWarning
+    {
+        get => _instance.Value._unhandledErrorWarning.Text;
+    }
+
+    public static string UnhandledErrorCopied
+    {
+        get => _instance.Value._unhandledErrorCopied.Text;
+    }
+
+    public static string UnhandledErrorCopyFailed
+    {
+        get => _instance.Value._unhandledErrorCopyFailed.Text;
+    }
 
     public static string BlameFile
     {

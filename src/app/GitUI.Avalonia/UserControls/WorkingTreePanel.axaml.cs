@@ -15,15 +15,10 @@ public partial class WorkingTreePanel : GitExtensionsControl
     private bool _canDiscardSelectedLines;
     private bool _canStageSelectedLines;
     private bool _canUnstageSelectedLines;
-
-    private bool _autosquashCommitPrepared;
     private bool _operationInProgress;
-    private bool _updatingCommitTemplates;
     private CommitTemplateItem? _selectedCommitTemplate;
     private string _selectedCommitTemplateText = string.Empty;
-
-    internal Func<CommitTemplateItem, string?>? CommitTemplateResolver { get; set; }
-    internal bool IsAutosquashCommitPrepared => _autosquashCommitPrepared;
+    private bool _updatingCommitTemplates;
 
     public WorkingTreePanel()
     {
@@ -63,15 +58,12 @@ public partial class WorkingTreePanel : GitExtensionsControl
             new CommitSigningOption(TranslatedStrings.CommitGpgDefaultKey, true),
             new CommitSigningOption(TranslatedStrings.CommitGpgSpecificKey, true, true)
         };
-        cbxCommitGpgSigning.ItemTemplate = new FuncDataTemplate<CommitSigningOption>(
-            (option, _) => new TextBlock { Text = option?.Text },
-            false);
-        cbxCommitTemplates.ItemTemplate = new FuncDataTemplate<CommitTemplateItem>(
-            (template, _) => new TextBlock { Text = template?.Name },
-            false);
-        cbxPreviousCommitMessages.ItemTemplate = new FuncDataTemplate<CommitMessageHistoryItem>(
-            (item, _) => new TextBlock { Text = item?.Preview, TextTrimming = TextTrimming.CharacterEllipsis },
-            false);
+        cbxCommitGpgSigning.ItemTemplate =
+            new FuncDataTemplate<CommitSigningOption>((option, _) => new TextBlock { Text = option?.Text });
+        cbxCommitTemplates.ItemTemplate =
+            new FuncDataTemplate<CommitTemplateItem>((template, _) => new TextBlock { Text = template?.Name });
+        cbxPreviousCommitMessages.ItemTemplate = new FuncDataTemplate<CommitMessageHistoryItem>((item, _) =>
+            new TextBlock { Text = item?.Preview, TextTrimming = TextTrimming.CharacterEllipsis });
         cbxCommitGpgSigning.SelectedIndex = 0;
         cbxCommitGpgSigning.SelectionChanged += (_, _) => UpdateCommitSigningState();
         cbxCommitTemplates.SelectionChanged += (_, _) => SelectCommitTemplate();
@@ -88,14 +80,14 @@ public partial class WorkingTreePanel : GitExtensionsControl
         {
             if (!CommitWorkflow.IsAutosquashMessage(CommitMessage))
             {
-                _autosquashCommitPrepared = false;
+                IsAutosquashCommitPrepared = false;
             }
         };
         txtCommitMessage.Text = AppSettings.LastCommitMessage;
         txtCommitMessage.PlaceholderText = TranslatedStrings.CommitMessageWatermark;
 
-        lstUnstaged.ItemTemplate = new FuncDataTemplate<GitItemStatus>(CreateFileRow, false);
-        lstStaged.ItemTemplate = new FuncDataTemplate<GitItemStatus>(CreateFileRow, false);
+        lstUnstaged.ItemTemplate = new FuncDataTemplate<GitItemStatus>(CreateFileRow);
+        lstStaged.ItemTemplate = new FuncDataTemplate<GitItemStatus>(CreateFileRow);
         lstUnstaged.ContextMenu = CreateIndexFlagsContextMenu(lstUnstaged);
         lstStaged.ContextMenu = CreateIndexFlagsContextMenu(lstStaged);
         lstUnstaged.SelectionChanged += SelectionChangedHandler;
@@ -118,16 +110,9 @@ public partial class WorkingTreePanel : GitExtensionsControl
         InitializeComplete();
     }
 
-    /// <summary>
-    ///     Applies commit preferences without clearing the current message or selections.
-    /// </summary>
-    public void ApplyCommitSettings()
-    {
-        btnCommitAndPush.IsVisible = AppSettings.ShowCommitAndPush;
-        txtCommitMessage.IsEnabled = AppSettings.UseFormCommitMessage;
-        cbxPreviousCommitMessages.IsEnabled = AppSettings.UseFormCommitMessage;
-        cbxCommitTemplates.IsEnabled = AppSettings.UseFormCommitMessage;
-    }
+    internal Func<CommitTemplateItem, string?>? CommitTemplateResolver { get; set; }
+
+    internal bool IsAutosquashCommitPrepared { get; private set; }
 
     /// <summary>
     ///     Gets the number of staged files currently listed.
@@ -137,8 +122,9 @@ public partial class WorkingTreePanel : GitExtensionsControl
     /// </summary>
     public int ChangedCount
     {
-        get => StagedCount +
-               (lstUnstaged.ItemsSource is IReadOnlyCollection<GitItemStatus> unstaged ? unstaged.Count : 0);
+        get =>
+            StagedCount +
+            (lstUnstaged.ItemsSource is IReadOnlyCollection<GitItemStatus> unstaged ? unstaged.Count : 0);
     }
 
     public int StagedCount
@@ -185,6 +171,17 @@ public partial class WorkingTreePanel : GitExtensionsControl
     private ListBox SelectedList
     {
         get => statusTabs.SelectedItem == stagedTab ? lstStaged : lstUnstaged;
+    }
+
+    /// <summary>
+    ///     Applies commit preferences without clearing the current message or selections.
+    /// </summary>
+    public void ApplyCommitSettings()
+    {
+        btnCommitAndPush.IsVisible = AppSettings.ShowCommitAndPush;
+        txtCommitMessage.IsEnabled = AppSettings.UseFormCommitMessage;
+        cbxPreviousCommitMessages.IsEnabled = AppSettings.UseFormCommitMessage;
+        cbxCommitTemplates.IsEnabled = AppSettings.UseFormCommitMessage;
     }
 
     public event EventHandler? SelectionChanged;
@@ -260,13 +257,13 @@ public partial class WorkingTreePanel : GitExtensionsControl
         GitItemStatus[] unstaged =
         [
             .. status
-                .Where(item => !item.IsStatusOnly && item.Staged == StagedStatus.WorkTree)
+                .Where(item => item is { IsStatusOnly: false, Staged: StagedStatus.WorkTree })
                 .OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
         ];
         GitItemStatus[] staged =
         [
             .. status
-                .Where(item => !item.IsStatusOnly && item.Staged == StagedStatus.Index)
+                .Where(item => item is { IsStatusOnly: false, Staged: StagedStatus.Index })
                 .OrderBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
         ];
 
@@ -318,7 +315,7 @@ public partial class WorkingTreePanel : GitExtensionsControl
     /// <param name="preserveSelection">Whether to retain the selected template and message.</param>
     public void SetCommitTemplates(IReadOnlyList<CommitTemplateItem> templates, bool preserveSelection = false)
     {
-        var selected = preserveSelection ? cbxCommitTemplates.SelectedItem as CommitTemplateItem : null;
+        CommitTemplateItem? selected = preserveSelection ? cbxCommitTemplates.SelectedItem as CommitTemplateItem : null;
         _updatingCommitTemplates = true;
         try
         {
@@ -328,7 +325,7 @@ public partial class WorkingTreePanel : GitExtensionsControl
             {
                 cbxCommitTemplates.SelectedItem = templates.FirstOrDefault(template =>
                     template.Name == selected.Name && template.Text == selected.Text
-                    && template.IsRegex == selected.IsRegex);
+                                                   && template.IsRegex == selected.IsRegex);
             }
         }
         finally
@@ -343,7 +340,7 @@ public partial class WorkingTreePanel : GitExtensionsControl
     /// <param name="message">The message to display.</param>
     public void SetCommitMessage(string message)
     {
-        _autosquashCommitPrepared = false;
+        IsAutosquashCommitPrepared = false;
         _selectedCommitTemplate = null;
         txtCommitMessage.Text = message;
     }
@@ -358,7 +355,7 @@ public partial class WorkingTreePanel : GitExtensionsControl
         cbxCommitTemplates.SelectedItem = null;
         cbxPreviousCommitMessages.SelectedItem = null;
         SetCommitMessage(message);
-        _autosquashCommitPrepared = true;
+        IsAutosquashCommitPrepared = true;
     }
 
     /// <summary>
@@ -371,7 +368,7 @@ public partial class WorkingTreePanel : GitExtensionsControl
 
     public void ResetCommitOptions()
     {
-        _autosquashCommitPrepared = false;
+        IsAutosquashCommitPrepared = false;
         txtCommitMessage.Text = string.Empty;
         chkAmend.IsChecked = false;
         chkNoVerify.IsChecked = false;
@@ -510,7 +507,7 @@ public partial class WorkingTreePanel : GitExtensionsControl
             return new TextBlock();
         }
 
-        (var marker, IBrush color) = item switch
+        (string marker, IBrush color) = item switch
         {
             { IsUnmerged: true } => ("U", new SolidColorBrush(Colors.IndianRed)),
             { IsNew: true } => ("A", new SolidColorBrush(Colors.SeaGreen)),
@@ -547,13 +544,11 @@ public partial class WorkingTreePanel : GitExtensionsControl
     {
         MenuItem assumeUnchanged = new()
         {
-            Header = TranslatedStrings.AssumeUnchangedMenu,
-            ToggleType = MenuItemToggleType.CheckBox
+            Header = TranslatedStrings.AssumeUnchangedMenu, ToggleType = MenuItemToggleType.CheckBox
         };
         MenuItem skipWorktree = new()
         {
-            Header = TranslatedStrings.SkipWorktreeMenu,
-            ToggleType = MenuItemToggleType.CheckBox
+            Header = TranslatedStrings.SkipWorktreeMenu, ToggleType = MenuItemToggleType.CheckBox
         };
         assumeUnchanged.Click += (_, _) => AssumeUnchangedRequested?.Invoke(this, assumeUnchanged.IsChecked);
         skipWorktree.Click += (_, _) => SkipWorktreeRequested?.Invoke(this, skipWorktree.IsChecked);
@@ -561,7 +556,8 @@ public partial class WorkingTreePanel : GitExtensionsControl
         ContextMenu menu = new() { ItemsSource = new[] { assumeUnchanged, skipWorktree } };
         menu.Opening += (_, _) =>
         {
-            var selectedItems = IndexFileFlagsWorkflow.GetEligibleFiles(GetSelectedItems(list));
+            IReadOnlyList<GitItemStatus>
+                selectedItems = IndexFileFlagsWorkflow.GetEligibleFiles(GetSelectedItems(list));
             bool hasEligibleFiles = selectedItems.Count > 0;
             assumeUnchanged.IsVisible = hasEligibleFiles;
             assumeUnchanged.IsEnabled = hasEligibleFiles && !_operationInProgress;
@@ -575,8 +571,8 @@ public partial class WorkingTreePanel : GitExtensionsControl
 
     private CommitRequest GetCommitRequest(bool pushAfterCommit)
     {
-        var signingOption = cbxCommitGpgSigning.SelectedItem as CommitSigningOption;
-        var gpgKeyId = signingOption?.RequiresKey == true ? txtCommitGpgKeyId.Text ?? string.Empty : string.Empty;
+        CommitSigningOption? signingOption = cbxCommitGpgSigning.SelectedItem as CommitSigningOption;
+        string gpgKeyId = signingOption?.RequiresKey == true ? txtCommitGpgKeyId.Text ?? string.Empty : string.Empty;
         return new CommitRequest(
             txtCommitMessage.Text ?? string.Empty,
             chkAmend.IsChecked == true,
@@ -600,7 +596,8 @@ public partial class WorkingTreePanel : GitExtensionsControl
         }
 
         string? text = template.IsRegex
-            ? (CommitTemplateResolver ?? throw new InvalidOperationException("Commit template resolver is not configured."))(template)
+            ? (CommitTemplateResolver ??
+               throw new InvalidOperationException("Commit template resolver is not configured."))(template)
             : template.Text;
         if (text is null)
         {
@@ -619,7 +616,7 @@ public partial class WorkingTreePanel : GitExtensionsControl
 
         _selectedCommitTemplate = template;
         _selectedCommitTemplateText = text;
-        _autosquashCommitPrepared = false;
+        IsAutosquashCommitPrepared = false;
         txtCommitMessage.Text = text;
         cbxPreviousCommitMessages.SelectedItem = null;
     }
@@ -632,7 +629,7 @@ public partial class WorkingTreePanel : GitExtensionsControl
         }
 
         _selectedCommitTemplate = null;
-        _autosquashCommitPrepared = false;
+        IsAutosquashCommitPrepared = false;
         txtCommitMessage.Text = item.Message;
         cbxCommitTemplates.SelectedItem = null;
     }
@@ -658,7 +655,8 @@ public partial class WorkingTreePanel : GitExtensionsControl
         btnDiscardSelected.IsEnabled = btnStageSelected.IsEnabled;
         btnIgnoreSelected.IsEnabled = !_operationInProgress
                                       && statusTabs.SelectedItem != stagedTab
-                                      && GetSelectedItems(lstUnstaged).Any(item => !item.IsTracked && item.IsNew);
+                                      && GetSelectedItems(lstUnstaged)
+                                          .Any(item => item is { IsTracked: false, IsNew: true });
         btnStashSelected.IsEnabled = !_operationInProgress
                                      && statusTabs.SelectedItem != stagedTab
                                      && GetSelectedItems(lstUnstaged).Count > 0;
@@ -680,7 +678,7 @@ public partial class WorkingTreePanel : GitExtensionsControl
     private static void RestoreSelection(ListBox list, IReadOnlyList<GitItemStatus> items,
         IReadOnlyList<string> selectedNames)
     {
-        foreach (var item in items.Where(item => selectedNames.Contains(item.Name, StringComparer.Ordinal)))
+        foreach (GitItemStatus item in items.Where(item => selectedNames.Contains(item.Name, StringComparer.Ordinal)))
         {
             list.SelectedItems?.Add(item);
         }

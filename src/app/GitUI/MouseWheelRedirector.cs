@@ -34,7 +34,7 @@ public sealed class MouseWheelRedirector : IMessageFilter
         }
     }
 
-    bool IMessageFilter.PreFilterMessage(ref Message m)
+    public bool PreFilterMessage(ref Message m)
     {
         const int mouseWheelMessage = 0x20a;
         const int mouseHorizontalWheelMessage = 0x20e;
@@ -44,13 +44,13 @@ public sealed class MouseWheelRedirector : IMessageFilter
         }
 
         // WM_MOUSEWHEEL, find the control at screen position m.LParam
-        var hwnd = NativeMethods.WindowFromPoint(m.LParam.ToPoint());
+        IntPtr hwnd = NativeMethods.WindowFromPoint(m.LParam.ToPoint());
         if (hwnd == IntPtr.Zero)
         {
             return false;
         }
 
-        var control = Control.FromHandle(hwnd);
+        Control? control = Control.FromHandle(hwnd);
         if (control is null)
         {
             return false;
@@ -63,7 +63,7 @@ public sealed class MouseWheelRedirector : IMessageFilter
 
         while (control is not (null or GitExtensionsControl))
         {
-            var nonScrollableRtbx = IsNonScrollableRichTextBox(control);
+            bool nonScrollableRtbx = IsNonScrollableRichTextBox(control);
 
             control = control.Parent;
             if (nonScrollableRtbx)

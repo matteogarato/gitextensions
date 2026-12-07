@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Threading;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
@@ -12,8 +11,8 @@ namespace GitExtensions;
 internal sealed class UnhandledErrorReporter : IDisposable
 {
     private readonly Func<Exception, bool> _show;
-    private bool _reporting;
     private bool _attached;
+    private bool _reporting;
 
     public UnhandledErrorReporter(IClassicDesktopStyleApplicationLifetime desktop)
         : this(exception =>
@@ -45,6 +44,16 @@ internal sealed class UnhandledErrorReporter : IDisposable
         _show = show;
     }
 
+    public void Dispose()
+    {
+        if (_attached)
+        {
+            Dispatcher.UIThread.UnhandledException -= OnDispatcherException;
+            ShimApplication.ThreadException -= OnThreadException;
+            _attached = false;
+        }
+    }
+
     public void Attach()
     {
         if (_attached)
@@ -55,16 +64,6 @@ internal sealed class UnhandledErrorReporter : IDisposable
         Dispatcher.UIThread.UnhandledException += OnDispatcherException;
         ShimApplication.ThreadException += OnThreadException;
         _attached = true;
-    }
-
-    public void Dispose()
-    {
-        if (_attached)
-        {
-            Dispatcher.UIThread.UnhandledException -= OnDispatcherException;
-            ShimApplication.ThreadException -= OnThreadException;
-            _attached = false;
-        }
     }
 
     private void OnDispatcherException(object sender, DispatcherUnhandledExceptionEventArgs args)

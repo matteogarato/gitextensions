@@ -65,7 +65,7 @@ internal sealed class ReleaseVersion
 
         Enum.TryParse(section.GetValue(nameof(ReleaseType)), true, out ReleaseType releaseType);
 
-        _ = Version.TryParse(section.GetValue("NetRuntimeVersion"), out var requiredNetRuntimeVersion);
+        _ = Version.TryParse(section.GetValue("NetRuntimeVersion"), out Version? requiredNetRuntimeVersion);
 
         return new ReleaseVersion(appVersion, releaseType, section.GetValue(nameof(DownloadPage)),
             requiredNetRuntimeVersion);
@@ -80,7 +80,7 @@ internal sealed class ReleaseVersion
     {
         ConfigFile cfg = new("");
         cfg.LoadFromString(versionsStr);
-        var sections = cfg.GetConfigSections("Version");
+        IEnumerable<IConfigSection> sections = cfg.GetConfigSections("Version");
         sections = sections.Concat(cfg.GetConfigSections("RCVersion"));
 
         return sections.Select(FromSection).WhereNotNull();
@@ -98,7 +98,7 @@ internal sealed class ReleaseVersion
         bool checkForReleaseCandidates,
         IEnumerable<ReleaseVersion> availableVersions)
     {
-        var versions = availableVersions.Where(version =>
+        IEnumerable<ReleaseVersion> versions = availableVersions.Where(version =>
             version.ReleaseType == ReleaseType.Major ||
             version.ReleaseType == ReleaseType.HotFix ||
             (checkForReleaseCandidates && version.ReleaseType == ReleaseType.ReleaseCandidate));

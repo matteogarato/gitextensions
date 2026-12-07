@@ -28,9 +28,10 @@ public readonly struct ThemeId(string name, bool isBuiltin = false)
     /// </summary>
     public static ThemeId ColorModeThemeId
     {
-        get => Application.SystemColorMode == SystemColorMode.Dark
-            ? DefaultDark
-            : DefaultLight;
+        get =>
+            Application.SystemColorMode == SystemColorMode.Dark
+                ? DefaultDark
+                : DefaultLight;
     }
 
     public override bool Equals(object? obj)
@@ -41,7 +42,7 @@ public readonly struct ThemeId(string name, bool isBuiltin = false)
     public override int GetHashCode()
     {
         // Name can be null because of default struct constructor
-        var nameHashCode = Name is null
+        int nameHashCode = Name is null
             ? 0
             : StringComparer.OrdinalIgnoreCase.GetHashCode(Name);
         return nameHashCode ^ IsBuiltin.GetHashCode();

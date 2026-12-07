@@ -2,10 +2,10 @@
 using GitCommands.Git;
 using GitCommands.Settings;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI.Theming;
 using GitUI.Theming;
 using ICSharpCode.TextEditor.Document;
+using ICSharpCode.TextEditor.Document.MarkerStrategy;
 
 namespace GitUI.Editor.Diff;
 
@@ -39,8 +39,8 @@ public abstract class DiffHighlightService : TextHighlightService
         }
 
         GitCommandConfiguration commandConfiguration = new();
-        var items = GitCommandConfiguration.Default.Get(command);
-        foreach (var cfg in items)
+        IReadOnlyList<GitConfigItem> items = GitCommandConfiguration.Default.Get(command);
+        foreach (GitConfigItem cfg in items)
         {
             commandConfiguration.Add(cfg, command);
         }
@@ -57,7 +57,7 @@ public abstract class DiffHighlightService : TextHighlightService
         SetIfUnsetInGit("diff.colormoved", "dimmed-zebra");
 
         // Use reverse color to follow GE theme
-        var reverse = AppSettings.ReverseGitColoring.Value ? "reverse" : "";
+        string reverse = AppSettings.ReverseGitColoring.Value ? "reverse" : "";
 
         SetIfUnsetInGit("color.diff.old", $"red {reverse}");
         SetIfUnsetInGit("color.diff.new", $"green {reverse}");
@@ -117,8 +117,8 @@ public abstract class DiffHighlightService : TextHighlightService
 
     public override bool IsSearchMatch(DiffViewerLineNumberControl lineNumbersControl, int indexInText)
     {
-        return lineNumbersControl.GetLineInfo(indexInText)?.LineType is (DiffLineType.Minus or DiffLineType.Plus
-            or DiffLineType.MinusPlus or DiffLineType.Grep);
+        return lineNumbersControl.GetLineInfo(indexInText)?.LineType is DiffLineType.Minus or DiffLineType.Plus
+            or DiffLineType.MinusPlus or DiffLineType.Grep;
     }
 
     public abstract string[] GetFullDiffPrefixes();
@@ -148,7 +148,7 @@ public abstract class DiffHighlightService : TextHighlightService
         // Apply GE word highlighting for Patch display (may apply to Difftastic setting, if not available for a repo)
         if (!UseGitColoring || AppSettings.DiffDisplayAppearance.Value != DiffDisplayAppearance.GitWordDiff)
         {
-            var markers = UseGitColoring ? [] : TextMarkers;
+            List<TextMarker> markers = UseGitColoring ? [] : TextMarkers;
             AddInlineDifferenceMarkers(markers, text);
             if (UseGitColoring)
             {
@@ -170,17 +170,17 @@ public abstract class DiffHighlightService : TextHighlightService
     /// <param name="textMarkers">The markers to append to.</param>
     private void HighlightAddedAndDeletedLines(List<TextMarker> textMarkers)
     {
-        foreach (var segment in GetAllLines(DiffLineType.Minus))
+        foreach (ISegment segment in GetAllLines(DiffLineType.Minus))
         {
             textMarkers.Add(CreateTextMarker(segment.Offset, segment.Length, _removedBackColor));
         }
 
-        foreach (var segment in GetAllLines(DiffLineType.Plus))
+        foreach (ISegment segment in GetAllLines(DiffLineType.Plus))
         {
             textMarkers.Add(CreateTextMarker(segment.Offset, segment.Length, _addedBackColor));
         }
 
-        foreach (var segment in GetAllLines(DiffLineType.Header))
+        foreach (ISegment segment in GetAllLines(DiffLineType.Header))
         {
             textMarkers.Add(CreateTextMarker(segment.Offset, segment.Length, AppColor.DiffSection.GetThemeColor()));
         }
@@ -192,11 +192,11 @@ public abstract class DiffHighlightService : TextHighlightService
     /// </summary>
     private void AddInlineDifferenceMarkers(List<TextMarker> textMarkers, string text)
     {
-        var index = 0;
+        int index = 0;
         DiffLineInfo[] diffLines = [.. DiffLinesInfo.DiffLines.Values.OrderBy(l => l.LineNumInDiff)];
         const int
             diffContentOffset = 1; // in order to skip the prefixes '-' / '+' (this is only for normal patch format)
-        var dimBackground = !UseGitColoring || AppSettings.ReverseGitColoring.Value;
+        bool dimBackground = !UseGitColoring || AppSettings.ReverseGitColoring.Value;
 
         // Process the next blocks of removed / added diffLines and mark in-line differences
         while (index < diffLines.Length)
@@ -214,7 +214,7 @@ public abstract class DiffHighlightService : TextHighlightService
                 continue;
             }
 
-            foreach ((var lineRemoved, var lineAdded) in LinesMatcher.FindLinePairs(GetText, linesRemoved,
+            foreach ((ISegment lineRemoved, ISegment lineAdded) in LinesMatcher.FindLinePairs(GetText, linesRemoved,
                          linesAdded))
             {
                 AddDifferenceMarkers(textMarkers, GetText, lineRemoved, lineAdded, diffContentOffset, dimBackground);
@@ -248,11 +248,11 @@ public abstract class DiffHighlightService : TextHighlightService
         bool found)
     {
         List<ISegment> result = [];
-        var gapLines = 0;
+        int gapLines = 0;
 
         for (; index < diffLines.Length; ++index)
         {
-            var diffLine = diffLines[index];
+            DiffLineInfo? diffLine = diffLines[index];
             if (diffLine.LineType != diffLineType)
             {
                 if (!found)
@@ -292,11 +292,11 @@ public abstract class DiffHighlightService : TextHighlightService
     internal static void AddDifferenceMarkers(List<TextMarker> markers, Func<ISegment, string> getText,
         ISegment lineRemoved, ISegment lineAdded, int beginOffset, bool dimBackground)
     {
-        var textRemoved = LimitLength(getText(lineRemoved).AsSpan());
-        var textAdded = LimitLength(getText(lineAdded).AsSpan());
-        var offsetRemoved = lineRemoved.Offset + beginOffset;
-        var offsetAdded = lineAdded.Offset + beginOffset;
-        (var lengthIdenticalAtStart, var lengthIdenticalAtEnd) = AddDifferenceMarkers(markers, textRemoved, textAdded,
+        ReadOnlySpan<char> textRemoved = LimitLength(getText(lineRemoved).AsSpan());
+        ReadOnlySpan<char> textAdded = LimitLength(getText(lineAdded).AsSpan());
+        int offsetRemoved = lineRemoved.Offset + beginOffset;
+        int offsetAdded = lineAdded.Offset + beginOffset;
+        (int lengthIdenticalAtStart, int lengthIdenticalAtEnd) = AddDifferenceMarkers(markers, textRemoved, textAdded,
             offsetRemoved, offsetAdded, dimBackground);
 
         if (lengthIdenticalAtStart > 0)
@@ -335,29 +335,29 @@ public abstract class DiffHighlightService : TextHighlightService
         //        4.      3.          4.      3.
         // "d"" b ""R"" a """   """ b ""A"" a ""i"
 
-        var lengthIdenticalAtStart = 0;
-        var lengthIdenticalAtEnd = 0;
+        int lengthIdenticalAtStart = 0;
+        int lengthIdenticalAtEnd = 0;
 
-        var endRemoved = textRemoved.Length;
-        var endAdded = textAdded.Length;
+        int endRemoved = textRemoved.Length;
+        int endAdded = textAdded.Length;
         if (endRemoved == endAdded && textRemoved == textAdded)
         {
             lengthIdenticalAtStart = endRemoved;
             return (lengthIdenticalAtStart, lengthIdenticalAtEnd);
         }
 
-        (var commonWord, var startIndexIdenticalRemoved, var startIndexIdenticalAdded) =
+        (string? commonWord, int startIndexIdenticalRemoved, int startIndexIdenticalAdded) =
             LinesMatcher.FindBestMatch(textRemoved.ToString(), textAdded.ToString());
         if (commonWord is not null)
         {
-            var lengthIdentical = commonWord.Length;
+            int lengthIdentical = commonWord.Length;
 
             // "LeftPart|CommonWord|RightPart"
             // "LeftPart|CommonWord|identical|Different|identical"
             // "LeftPart|CommonWord+identical" ignored  ^^^^^^^^^ -> lengthIdenticalAtEnd (final value)
-            var startIndexRightPartRemoved = startIndexIdenticalRemoved + lengthIdentical;
-            var startIndexRightPartAdded = startIndexIdenticalAdded + lengthIdentical;
-            (var lengthIdenticalAtStartRightPart, lengthIdenticalAtEnd) = AddDifferenceMarkers(markers,
+            int startIndexRightPartRemoved = startIndexIdenticalRemoved + lengthIdentical;
+            int startIndexRightPartAdded = startIndexIdenticalAdded + lengthIdentical;
+            (int lengthIdenticalAtStartRightPart, lengthIdenticalAtEnd) = AddDifferenceMarkers(markers,
                 textRemoved[startIndexRightPartRemoved..], textAdded[startIndexRightPartAdded..],
                 offsetRemoved + startIndexRightPartRemoved, offsetAdded + startIndexRightPartAdded, dimBackground);
             lengthIdentical += lengthIdenticalAtStartRightPart;
@@ -365,7 +365,7 @@ public abstract class DiffHighlightService : TextHighlightService
             ////                                                             "LeftPart|CommonWord+identical"
             ////                                        "identical|Different|identical|CommonWord+identical"
             //// lengthIdenticalAtStart (final value) <- ^^^^^^^^^  ignored "identical+CommonWord+identical"
-            (lengthIdenticalAtStart, var lengthIdenticalAtLeftPartEnd) = AddDifferenceMarkers(markers,
+            (lengthIdenticalAtStart, int lengthIdenticalAtLeftPartEnd) = AddDifferenceMarkers(markers,
                 textRemoved[..startIndexIdenticalRemoved], textAdded[..startIndexIdenticalAdded],
                 offsetRemoved, offsetAdded, dimBackground);
             lengthIdentical += lengthIdenticalAtLeftPartEnd;
@@ -394,7 +394,7 @@ public abstract class DiffHighlightService : TextHighlightService
         else
         {
             // find end of identical part at start
-            var minEnd = Math.Min(endRemoved, endAdded);
+            int minEnd = Math.Min(endRemoved, endAdded);
             while (lengthIdenticalAtStart < minEnd
                    && textRemoved[lengthIdenticalAtStart] == textAdded[lengthIdenticalAtStart])
             {
@@ -402,8 +402,8 @@ public abstract class DiffHighlightService : TextHighlightService
             }
 
             // find start of identical part at end
-            var startIndexIdenticalAtEndRemoved = endRemoved;
-            var startIndexIdenticalAtEndAdded = endAdded;
+            int startIndexIdenticalAtEndRemoved = endRemoved;
+            int startIndexIdenticalAtEndAdded = endAdded;
             while (startIndexIdenticalAtEndRemoved > lengthIdenticalAtStart && startIndexIdenticalAtEndAdded >
                                                                             lengthIdenticalAtStart
                                                                             && textRemoved[
@@ -416,15 +416,16 @@ public abstract class DiffHighlightService : TextHighlightService
                 ++lengthIdenticalAtEnd;
             }
 
-            var lengthDifferentRemoved = startIndexIdenticalAtEndRemoved - lengthIdenticalAtStart;
-            var lengthDifferentAdded = startIndexIdenticalAtEndAdded - lengthIdenticalAtStart;
-            if (lengthDifferentRemoved == 0 && lengthDifferentAdded > 0)
+            int lengthDifferentRemoved = startIndexIdenticalAtEndRemoved - lengthIdenticalAtStart;
+            int lengthDifferentAdded = startIndexIdenticalAtEndAdded - lengthIdenticalAtStart;
+            switch (lengthDifferentRemoved)
             {
-                markers.Add(CreateAnchorMarker(offsetRemoved + lengthIdenticalAtStart, _addedForeColor));
-            }
-            else if (lengthDifferentRemoved > 0 && lengthDifferentAdded == 0)
-            {
-                markers.Add(CreateAnchorMarker(offsetAdded + lengthIdenticalAtStart, _removedForeColor));
+                case 0 when lengthDifferentAdded > 0:
+                    markers.Add(CreateAnchorMarker(offsetRemoved + lengthIdenticalAtStart, _addedForeColor));
+                    break;
+                case > 0 when lengthDifferentAdded == 0:
+                    markers.Add(CreateAnchorMarker(offsetAdded + lengthIdenticalAtStart, _removedForeColor));
+                    break;
             }
         }
 

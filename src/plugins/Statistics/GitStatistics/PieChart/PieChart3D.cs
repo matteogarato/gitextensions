@@ -7,23 +7,23 @@ namespace GitExtensions.Plugins.GitStatistics.PieChart;
 /// <summary>
 ///     Object representing a pie chart.
 /// </summary>
-public class PieChart3D : IDisposable
+public sealed class PieChart3D : IDisposable
 {
     /// <summary>
     ///     Initial angle from which chart is drawn.
     /// </summary>
-    protected float InitialAngle;
+    private float _initialAngle;
 
     /// <summary>
     ///     Array of ordered pie slices constituting the chart, starting from
     ///     270 degrees axis.
     /// </summary>
-    protected PieSlice[] PieSlices = [];
+    private PieSlice[] _pieSlices = [];
 
     /// <summary>
     ///     Array of colors used for rendering.
     /// </summary>
-    protected Color[] SliceColors =
+    private Color[] _sliceColors =
     [
         Color.Red,
         Color.Green,
@@ -42,22 +42,22 @@ public class PieChart3D : IDisposable
     /// <summary>
     ///     Array of relative displacements from the common center.
     /// </summary>
-    protected float[] SliceRelativeDisplacements = [0F];
+    private float[] _sliceRelativeDisplacements = [0F];
 
     /// <summary>
     ///     Slice relative height.
     /// </summary>
-    protected float SliceRelativeHeight;
+    private float _sliceRelativeHeight;
 
     /// <summary>
     ///     Array of values to be presented by the chart.
     /// </summary>
-    protected decimal[] Values = [];
+    private decimal[] _values = [];
 
     /// <summary>
     ///     Initializes an empty instance of <c>PieChart3D</c>.
     /// </summary>
-    protected PieChart3D()
+    private PieChart3D()
     {
         HighlightedIndex = -1;
         FitToBoundingRectangle = true;
@@ -126,7 +126,7 @@ public class PieChart3D : IDisposable
         decimal[] values, float sliceRelativeHeight)
         : this(xBoundingRect, yBoundingRect, widthBoundingRect, heightBoundingRect, values)
     {
-        SliceRelativeHeight = sliceRelativeHeight;
+        _sliceRelativeHeight = sliceRelativeHeight;
     }
 
     /// <summary>
@@ -178,7 +178,7 @@ public class PieChart3D : IDisposable
         decimal[] values, Color[] sliceColors, float sliceRelativeHeight)
         : this(xBoundingRect, yBoundingRect, widthBoundingRect, heightBoundingRect, values, sliceRelativeHeight)
     {
-        SliceColors = sliceColors;
+        _sliceColors = sliceColors;
     }
 
     /// <summary>
@@ -200,13 +200,13 @@ public class PieChart3D : IDisposable
     public PieChart3D(RectangleF boundingRectangle, decimal[] values, Color[] sliceColors, float sliceRelativeHeight)
         : this(boundingRectangle, values, sliceRelativeHeight)
     {
-        SliceColors = sliceColors;
+        _sliceColors = sliceColors;
     }
 
     /// <summary>
     ///     Collection of reordered pie slices mapped to original order.
     /// </summary>
-    protected List<int> PieSlicesMapping { get; } = [];
+    private List<int> PieSlicesMapping { get; } = [];
 
     /// <summary>
     ///     Sets slice edge color mode. If set to <c>PenColor</c> (default),
@@ -289,16 +289,16 @@ public class PieChart3D : IDisposable
     /// <summary>
     ///     Finds the largest displacement.
     /// </summary>
-    protected float LargestDisplacement
+    private float LargestDisplacement
     {
         get
         {
-            var value = 0F;
-            for (var i = 0; i < SliceRelativeDisplacements.Length && i < Values.Length; ++i)
+            float value = 0F;
+            for (int i = 0; i < _sliceRelativeDisplacements.Length && i < _values.Length; ++i)
             {
-                if (SliceRelativeDisplacements[i] > value)
+                if (_sliceRelativeDisplacements[i] > value)
                 {
-                    value = SliceRelativeDisplacements[i];
+                    value = _sliceRelativeDisplacements[i];
                 }
             }
 
@@ -309,13 +309,13 @@ public class PieChart3D : IDisposable
     /// <summary>
     ///     Gets the top ellipse size.
     /// </summary>
-    protected SizeF TopEllipseSize
+    private SizeF TopEllipseSize
     {
         get
         {
-            var factor = 1 + LargestDisplacement;
-            var widthTopEllipse = Width / factor;
-            var heightTopEllipse = Height / factor * (1 - SliceRelativeHeight);
+            float factor = 1 + LargestDisplacement;
+            float widthTopEllipse = Width / factor;
+            float heightTopEllipse = Height / factor * (1 - _sliceRelativeHeight);
             return new SizeF(widthTopEllipse, heightTopEllipse);
         }
     }
@@ -323,13 +323,13 @@ public class PieChart3D : IDisposable
     /// <summary>
     ///     Gets the ellipse defined by largest displacement.
     /// </summary>
-    protected SizeF LargestDisplacementEllipseSize
+    private SizeF LargestDisplacementEllipseSize
     {
         get
         {
-            var factor = LargestDisplacement;
-            var widthDisplacementEllipse = TopEllipseSize.Width * factor;
-            var heightDisplacementEllipse = TopEllipseSize.Height * factor;
+            float factor = LargestDisplacement;
+            float widthDisplacementEllipse = TopEllipseSize.Width * factor;
+            float heightDisplacementEllipse = TopEllipseSize.Height * factor;
             return new SizeF(widthDisplacementEllipse, heightDisplacementEllipse);
         }
     }
@@ -337,9 +337,9 @@ public class PieChart3D : IDisposable
     /// <summary>
     ///     Calculates the pie height.
     /// </summary>
-    protected float PieHeight
+    private float PieHeight
     {
-        get => Height / (1 + LargestDisplacement) * SliceRelativeHeight;
+        get => Height / (1 + LargestDisplacement) * _sliceRelativeHeight;
     }
 
     #region IDisposable Members
@@ -347,9 +347,9 @@ public class PieChart3D : IDisposable
     /// <summary>
     ///     Disposes of all pie slices.
     /// </summary>
-    public virtual void Dispose()
+    public void Dispose()
     {
-        foreach (var slice in PieSlices)
+        foreach (PieSlice slice in _pieSlices)
         {
             slice.Dispose();
         }
@@ -366,7 +366,7 @@ public class PieChart3D : IDisposable
     {
         Requires.NotNullOrEmpty(values);
 
-        Values = values;
+        _values = values;
     }
 
     /// <summary>
@@ -374,7 +374,7 @@ public class PieChart3D : IDisposable
     /// </summary>
     public void SetColors(Color[] value)
     {
-        SliceColors = value;
+        _sliceColors = value;
     }
 
     /// <summary>
@@ -384,7 +384,7 @@ public class PieChart3D : IDisposable
     public void SetSliceRelativeHeight(float value)
     {
         DebugHelpers.Assert(value <= 0.5F, "value <= 0.5F");
-        SliceRelativeHeight = value;
+        _sliceRelativeHeight = value;
     }
 
     /// <summary>
@@ -394,7 +394,7 @@ public class PieChart3D : IDisposable
     public void SetSliceRelativeDisplacement(float value)
     {
         DebugHelpers.Assert(IsDisplacementValid(value), "IsDisplacementValid(value)");
-        SliceRelativeDisplacements = [value];
+        _sliceRelativeDisplacements = [value];
     }
 
     /// <summary>
@@ -403,7 +403,7 @@ public class PieChart3D : IDisposable
     /// </summary>
     public void SetSliceRelativeDisplacements(float[] value)
     {
-        SliceRelativeDisplacements = value;
+        _sliceRelativeDisplacements = value;
         DebugHelpers.Assert(AreDisplacementsValid(value), "AreDisplacementsValid(value)");
     }
 
@@ -421,10 +421,10 @@ public class PieChart3D : IDisposable
     /// </summary>
     public void SetInitialAngle(float value)
     {
-        InitialAngle = value % 360;
-        if (InitialAngle < 0)
+        _initialAngle = value % 360;
+        if (_initialAngle < 0)
         {
-            InitialAngle += 360;
+            _initialAngle += 360;
         }
     }
 
@@ -436,15 +436,15 @@ public class PieChart3D : IDisposable
     /// </param>
     public void Draw(Graphics graphics)
     {
-        DebugHelpers.Assert(Values?.Length is > 0, "Values?.Length is > 0");
+        DebugHelpers.Assert(_values?.Length is > 0, "Values?.Length is > 0");
         InitializePieSlices();
         if (FitToBoundingRectangle)
         {
-            var newBoundingRectangle = GetFittingRectangle();
+            RectangleF newBoundingRectangle = GetFittingRectangle();
             ReadjustSlices(newBoundingRectangle);
         }
 
-        if (SliceRelativeHeight > 0F)
+        if (_sliceRelativeHeight > 0F)
         {
             DrawSliceSides(graphics);
         }
@@ -466,9 +466,9 @@ public class PieChart3D : IDisposable
     public int FindPieSliceUnderPoint(PointF point)
     {
         // first check tops
-        for (var i = 0; i < PieSlices.Length; ++i)
+        for (int i = 0; i < _pieSlices.Length; ++i)
         {
-            var slice = PieSlices[i];
+            PieSlice slice = _pieSlices[i];
             if (slice.PieSliceContainsPoint(point))
             {
                 return PieSlicesMapping[i];
@@ -476,25 +476,25 @@ public class PieChart3D : IDisposable
         }
 
         // split the backmost (at 270 degrees) pie slice
-        List<PieSlice> pieSlices = [.. PieSlices];
-        var splitSlices = PieSlices[0].Split(270F);
+        List<PieSlice> pieSlices = [.. _pieSlices];
+        PieSlice[] splitSlices = _pieSlices[0].Split(270F);
         pieSlices[0] = splitSlices[0];
         if (splitSlices[1].SweepAngle > 0F)
         {
             pieSlices.Add(splitSlices[1]);
         }
 
-        var indexFound = -1;
+        int indexFound = -1;
 
         // if not found yet, then check for peripheries
-        var incrementIndex = 0;
-        var decrementIndex = pieSlices.Count - 1;
+        int incrementIndex = 0;
+        int decrementIndex = pieSlices.Count - 1;
         while (incrementIndex <= decrementIndex)
         {
-            var sliceLeft = pieSlices[decrementIndex];
-            var angle1 = 270 - sliceLeft.StartAngle;
-            var sliceRight = pieSlices[incrementIndex];
-            var angle2 = (sliceRight.EndAngle + 90) % 360;
+            PieSlice sliceLeft = pieSlices[decrementIndex];
+            float angle1 = 270 - sliceLeft.StartAngle;
+            PieSlice sliceRight = pieSlices[incrementIndex];
+            float angle2 = (sliceRight.EndAngle + 90) % 360;
             DebugHelpers.Assert(angle2 >= 0, "angle2 >= 0");
             if (angle2 < angle1)
             {
@@ -519,14 +519,14 @@ public class PieChart3D : IDisposable
         // check for start/stop sides, starting from the foremost
         if (indexFound < 0)
         {
-            var foremostPieIndex = GetForemostPieSlice(pieSlices);
+            int foremostPieIndex = GetForemostPieSlice(pieSlices);
 
             // check for start sides from the foremost slice to the left
             // side
-            var i = foremostPieIndex;
+            int i = foremostPieIndex;
             while (i < pieSlices.Count)
             {
-                var sliceLeft = pieSlices[i];
+                PieSlice sliceLeft = pieSlices[i];
                 if (sliceLeft.StartSideContainsPoint(point))
                 {
                     indexFound = i;
@@ -543,7 +543,7 @@ public class PieChart3D : IDisposable
                 i = foremostPieIndex;
                 while (i >= 0)
                 {
-                    var sliceLeft = pieSlices[i];
+                    PieSlice sliceLeft = pieSlices[i];
                     if (sliceLeft.EndSideContainsPoint(point))
                     {
                         indexFound = i;
@@ -555,23 +555,25 @@ public class PieChart3D : IDisposable
             }
         }
 
-        // finally search for bottom sides
-        if (indexFound < 0)
+        switch (indexFound)
         {
-            for (var i = 0; i < PieSlices.Length; ++i)
-            {
-                var slice = PieSlices[i];
-                if (slice.BottomSurfaceSectionContainsPoint(point))
+            // finally search for bottom sides
+            case < 0:
                 {
-                    return PieSlicesMapping[i];
-                }
-            }
-        }
+                    for (int i = 0; i < _pieSlices.Length; ++i)
+                    {
+                        PieSlice slice = _pieSlices[i];
+                        if (slice.BottomSurfaceSectionContainsPoint(point))
+                        {
+                            return PieSlicesMapping[i];
+                        }
+                    }
 
-        if (indexFound > -1)
-        {
-            indexFound %= PieSlicesMapping.Count;
-            return PieSlicesMapping[indexFound];
+                    break;
+                }
+            case > -1:
+                indexFound %= PieSlicesMapping.Count;
+                return PieSlicesMapping[indexFound];
         }
 
         return -1;
@@ -591,9 +593,9 @@ public class PieChart3D : IDisposable
     {
         Requires.NotNullOrEmpty(pieSlices);
 
-        for (var i = 0; i < pieSlices.Count; ++i)
+        for (int i = 0; i < pieSlices.Count; ++i)
         {
-            var pieSlice = pieSlices[i];
+            PieSlice pieSlice = pieSlices[i];
             if ((pieSlice.StartAngle <= 90 && pieSlice.StartAngle + pieSlice.SweepAngle >= 90) ||
                 (pieSlice.StartAngle + pieSlice.SweepAngle > 360 && pieSlice.StartAngle <= 450 &&
                  pieSlice.StartAngle + pieSlice.SweepAngle >= 450))
@@ -612,12 +614,12 @@ public class PieChart3D : IDisposable
     /// <returns>
     ///     <c>RectangleF</c> into which all member slices fit.
     /// </returns>
-    protected RectangleF GetFittingRectangle()
+    private RectangleF GetFittingRectangle()
     {
-        var boundingRectangle = PieSlices[0].GetFittingRectangle();
-        for (var i = 1; i < PieSlices.Length; ++i)
+        RectangleF boundingRectangle = _pieSlices[0].GetFittingRectangle();
+        for (int i = 1; i < _pieSlices.Length; ++i)
         {
-            boundingRectangle = RectangleF.Union(boundingRectangle, PieSlices[i].GetFittingRectangle());
+            boundingRectangle = RectangleF.Union(boundingRectangle, _pieSlices[i].GetFittingRectangle());
         }
 
         return boundingRectangle;
@@ -629,19 +631,19 @@ public class PieChart3D : IDisposable
     /// <param name="newBoundingRectangle">
     ///     <c>RectangleF</c> representing new boundary.
     /// </param>
-    protected void ReadjustSlices(RectangleF newBoundingRectangle)
+    private void ReadjustSlices(RectangleF newBoundingRectangle)
     {
-        var xResizeFactor = Width / newBoundingRectangle.Width;
-        var yResizeFactor = Height / newBoundingRectangle.Height;
-        var xOffset = newBoundingRectangle.X - X;
-        var yOffset = newBoundingRectangle.Y - Y;
-        foreach (var slice in PieSlices)
+        float xResizeFactor = Width / newBoundingRectangle.Width;
+        float yResizeFactor = Height / newBoundingRectangle.Height;
+        float xOffset = newBoundingRectangle.X - X;
+        float yOffset = newBoundingRectangle.Y - Y;
+        foreach (PieSlice slice in _pieSlices)
         {
-            var x = slice.BoundingRectangle.X - xOffset;
-            var y = slice.BoundingRectangle.Y - yOffset;
-            var width = slice.BoundingRectangle.Width * xResizeFactor;
-            var height = slice.BoundingRectangle.Height * yResizeFactor;
-            var sliceHeight = slice.SliceHeight * yResizeFactor;
+            float x = slice.BoundingRectangle.X - xOffset;
+            float y = slice.BoundingRectangle.Y - yOffset;
+            float width = slice.BoundingRectangle.Width * xResizeFactor;
+            float height = slice.BoundingRectangle.Height * yResizeFactor;
+            float sliceHeight = slice.SliceHeight * yResizeFactor;
             slice.Readjust(x, y, width, height, sliceHeight);
         }
     }
@@ -652,37 +654,37 @@ public class PieChart3D : IDisposable
     /// Creates a list of pies, starting with the pie that is crossing the
     /// 270 degrees boundary, i.e. "backmost" pie that always has to be
     /// drawn first to ensure correct surface overlapping.
-    protected virtual void InitializePieSlices()
+    private void InitializePieSlices()
     {
         // calculates the sum of values required to evaluate sweep angles
         // for individual pies
-        var sum = Values.Sum(itemValue => (double)itemValue);
+        double sum = _values.Sum(itemValue => (double)itemValue);
 
         // some values and indices that will be used in the loop
-        var topEllipseSize = TopEllipseSize;
-        var largestDisplacementEllipseSize = LargestDisplacementEllipseSize;
-        var maxDisplacementIndex = SliceRelativeDisplacements.Length - 1;
-        var largestDisplacement = LargestDisplacement;
+        SizeF topEllipseSize = TopEllipseSize;
+        SizeF largestDisplacementEllipseSize = LargestDisplacementEllipseSize;
+        int maxDisplacementIndex = _sliceRelativeDisplacements.Length - 1;
+        float largestDisplacement = LargestDisplacement;
         List<PieSlice> listPieSlices = [];
         PieSlicesMapping.Clear();
-        var colorIndex = 0;
-        var backPieIndex = -1;
-        var displacementIndex = 0;
-        double startAngle = InitialAngle;
-        for (var i = 0; i < Values.Length; ++i)
+        int colorIndex = 0;
+        int backPieIndex = -1;
+        int displacementIndex = 0;
+        double startAngle = _initialAngle;
+        for (int i = 0; i < _values.Length; ++i)
         {
-            var itemValue = Values[i];
+            decimal itemValue = _values[i];
 
-            var sweepAngle = sum == 0 ? 0 : (double)itemValue / sum * 360;
+            double sweepAngle = sum == 0 ? 0 : (double)itemValue / sum * 360;
 
             // displacement from the center of the ellipse
-            var xDisplacement = SliceRelativeDisplacements[displacementIndex];
-            var yDisplacement = SliceRelativeDisplacements[displacementIndex];
+            float xDisplacement = _sliceRelativeDisplacements[displacementIndex];
+            float yDisplacement = _sliceRelativeDisplacements[displacementIndex];
             if (xDisplacement > 0F)
             {
                 DebugHelpers.Assert(largestDisplacement > 0F, "largestDisplacement > 0F");
-                var pieDisplacement = GetSliceDisplacement((float)(startAngle + (sweepAngle / 2)),
-                    SliceRelativeDisplacements[displacementIndex]);
+                SizeF pieDisplacement = GetSliceDisplacement((float)(startAngle + (sweepAngle / 2)),
+                    _sliceRelativeDisplacements[displacementIndex]);
                 xDisplacement = pieDisplacement.Width;
                 yDisplacement = pieDisplacement.Height;
             }
@@ -695,7 +697,7 @@ public class PieChart3D : IDisposable
                         X + (largestDisplacementEllipseSize.Width / 2) + xDisplacement,
                         Y + (largestDisplacementEllipseSize.Height / 2) + yDisplacement,
                         topEllipseSize.Width, topEllipseSize.Height, PieHeight, (float)(startAngle % 360),
-                        (float)sweepAngle, SliceColors[colorIndex].AdaptBackColor(), ShadowStyle, EdgeColorType,
+                        (float)sweepAngle, _sliceColors[colorIndex].AdaptBackColor(), ShadowStyle, EdgeColorType,
                         EdgeLineWidth);
             }
             else
@@ -703,7 +705,7 @@ public class PieChart3D : IDisposable
                 slice = CreatePieSlice(X + (largestDisplacementEllipseSize.Width / 2) + xDisplacement,
                     Y + (largestDisplacementEllipseSize.Height / 2) + yDisplacement,
                     topEllipseSize.Width, topEllipseSize.Height, PieHeight,
-                    (float)(startAngle % 360), (float)sweepAngle, SliceColors[colorIndex].AdaptBackColor(),
+                    (float)(startAngle % 360), (float)sweepAngle, _sliceColors[colorIndex].AdaptBackColor(),
                     ShadowStyle, EdgeColorType, EdgeLineWidth);
             }
 
@@ -730,7 +732,7 @@ public class PieChart3D : IDisposable
             ++colorIndex;
 
             // if all colors have been exhausted, reset color index
-            if (colorIndex >= SliceColors.Length)
+            if (colorIndex >= _sliceColors.Length)
             {
                 colorIndex = 0;
             }
@@ -743,7 +745,7 @@ public class PieChart3D : IDisposable
             }
         }
 
-        PieSlices = [.. listPieSlices];
+        _pieSlices = [.. listPieSlices];
     }
 
     /// <summary>
@@ -789,7 +791,7 @@ public class PieChart3D : IDisposable
     /// <returns>
     ///     <c>PieSlice</c> object with given values.
     /// </returns>
-    protected virtual PieSlice CreatePieSlice(float boundingRectLeft, float boundingRectTop, float boundingRectWidth,
+    private static PieSlice CreatePieSlice(float boundingRectLeft, float boundingRectTop, float boundingRectWidth,
         float boundingRectHeight, float sliceHeight, float startAngle,
         float sweepAngle, Color color, ShadowStyle shadowStyle,
         EdgeColorType edgeColorType, float edgeLineWidth)
@@ -841,13 +843,13 @@ public class PieChart3D : IDisposable
     /// <returns>
     ///     <c>PieSlice</c> object with given values.
     /// </returns>
-    protected virtual PieSlice CreatePieSliceHighlighted(float boundingRectLeft, float boundingRectTop,
+    private static PieSlice CreatePieSliceHighlighted(float boundingRectLeft, float boundingRectTop,
         float boundingRectWidth, float boundingRectHeight,
         float sliceHeight, float startAngle, float sweepAngle,
         Color color, ShadowStyle shadowStyle,
         EdgeColorType edgeColorType, float edgeLineWidth)
     {
-        var highLightedColor = ColorUtil.CreateColorWithCorrectedLightness(color,
+        Color highLightedColor = ColorUtil.CreateColorWithCorrectedLightness(color,
             ColorUtil.BrightnessEnhancementFactor1);
         return new PieSlice(boundingRectLeft, boundingRectTop, boundingRectWidth, boundingRectHeight, sliceHeight,
             startAngle % 360, sweepAngle, highLightedColor, shadowStyle, edgeColorType,
@@ -866,7 +868,7 @@ public class PieChart3D : IDisposable
     /// <returns>
     ///     <c>SizeF</c> representing displacement.
     /// </returns>
-    protected SizeF GetSliceDisplacement(float angle, float displacementFactor)
+    private SizeF GetSliceDisplacement(float angle, float displacementFactor)
     {
         DebugHelpers.Assert(IsDisplacementValid(displacementFactor), "displacementFactor is (>= 0F and <= 1F)");
         if (displacementFactor == 0F)
@@ -874,8 +876,8 @@ public class PieChart3D : IDisposable
             return SizeF.Empty;
         }
 
-        var xDisplacement = (float)(TopEllipseSize.Width * displacementFactor / 2 * Math.Cos(angle * Math.PI / 180));
-        var yDisplacement = (float)(TopEllipseSize.Height * displacementFactor / 2 * Math.Sin(angle * Math.PI / 180));
+        float xDisplacement = (float)(TopEllipseSize.Width * displacementFactor / 2 * Math.Cos(angle * Math.PI / 180));
+        float yDisplacement = (float)(TopEllipseSize.Height * displacementFactor / 2 * Math.Sin(angle * Math.PI / 180));
         return new SizeF(xDisplacement, yDisplacement);
     }
 
@@ -885,14 +887,14 @@ public class PieChart3D : IDisposable
     /// <param name="graphics">
     ///     <c>Graphics</c> used for drawing.
     /// </param>
-    protected void DrawSliceSides(Graphics graphics)
+    private void DrawSliceSides(Graphics graphics)
     {
-        List<PieSlice> pieSlices = [.. PieSlices];
+        List<PieSlice> pieSlices = [.. _pieSlices];
 
         // if the first slice spreads across 180 and 360 degrees boundaries it
         // will appear on both left and right edge so its periphery has to be
         // drawn twice
-        var splitSlices = PieSlices[0].Split(270F);
+        PieSlice[] splitSlices = _pieSlices[0].Split(270F);
         pieSlices[0] = splitSlices[0];
         if (splitSlices[1].SweepAngle > 0F)
         {
@@ -900,8 +902,8 @@ public class PieChart3D : IDisposable
         }
 
         // finds the leftmost slice that is crossing 180 degrees boundary
-        var decrementIndex = pieSlices.Count - 1;
-        for (var i = decrementIndex; i > 0; --i)
+        int decrementIndex = pieSlices.Count - 1;
+        for (int i = decrementIndex; i > 0; --i)
         {
             if (pieSlices[i].StartAngle >= 180)
             {
@@ -913,11 +915,11 @@ public class PieChart3D : IDisposable
         }
 
         // finds the rightmost slice that is crossing 0 degrees boundary
-        var incrementIndex = decrementIndex;
-        for (var i = 0; i < pieSlices.Count - 1; ++i)
+        int incrementIndex = decrementIndex;
+        for (int i = 0; i < pieSlices.Count - 1; ++i)
         {
-            var slice = pieSlices[i];
-            if (slice.StartAngle + slice.SweepAngle <= 360 && (slice.EndAngle >= 180 || slice.EndAngle <= 0))
+            PieSlice slice = pieSlices[i];
+            if (slice.StartAngle + slice.SweepAngle <= 360 && slice.EndAngle is >= 180 or <= 0)
             {
                 continue;
             }
@@ -928,17 +930,17 @@ public class PieChart3D : IDisposable
 
         // draws visible start sides for slices from the backmost (at 270 degrees)
         // to the leftmost one
-        for (var i = pieSlices.Count - 1; i > decrementIndex; --i)
+        for (int i = pieSlices.Count - 1; i > decrementIndex; --i)
         {
-            var slice = pieSlices[i];
+            PieSlice slice = pieSlices[i];
             slice.DrawVisibleStartSide(graphics);
         }
 
         // draws visible end sides for slices from the backmost (at 270 degrees)
         // to the rightmost one
-        for (var i = 0; i < incrementIndex; ++i)
+        for (int i = 0; i < incrementIndex; ++i)
         {
-            var slice = pieSlices[i];
+            PieSlice slice = pieSlices[i];
             slice.DrawVisibleEndSide(graphics);
         }
 
@@ -946,10 +948,10 @@ public class PieChart3D : IDisposable
         // with larger offset from 90 degrees first
         while (incrementIndex < decrementIndex)
         {
-            var sliceLeft = pieSlices[decrementIndex];
-            var angle1 = 270 - sliceLeft.StartAngle;
-            var sliceRight = pieSlices[incrementIndex];
-            var angle2 = (sliceRight.EndAngle + 90) % 360;
+            PieSlice sliceLeft = pieSlices[decrementIndex];
+            float angle1 = 270 - sliceLeft.StartAngle;
+            PieSlice sliceRight = pieSlices[incrementIndex];
+            float angle2 = (sliceRight.EndAngle + 90) % 360;
             DebugHelpers.Assert(angle2 >= 0, "angle2 >= 0");
             if (angle2 < angle1)
             {
@@ -975,9 +977,9 @@ public class PieChart3D : IDisposable
     /// <param name="graphics">
     ///     <c>Graphics</c> used for drawing.
     /// </param>
-    protected void DrawTops(Graphics graphics)
+    private void DrawTops(Graphics graphics)
     {
-        foreach (var slice in PieSlices)
+        foreach (PieSlice slice in _pieSlices)
         {
             slice.DrawTop(graphics);
         }

@@ -15,7 +15,7 @@ internal sealed class DateColumnProvider : ColumnProvider
     {
         _grid = grid;
 
-        var initialWidth = AppSettings.RelativeDate
+        int initialWidth = AppSettings.RelativeDate
             ? DpiUtil.Scale(130)
             : TextRenderer.MeasureText(DateTime.Now.ToString("G"), AppSettings.Font).Width;
 
@@ -43,7 +43,7 @@ internal sealed class DateColumnProvider : ColumnProvider
 
     public override void OnCellFormatting(DataGridViewCellFormattingEventArgs e, GitRevision revision)
     {
-        var dateTime = AppSettings.ShowAuthorDate
+        DateTime dateTime = AppSettings.ShowAuthorDate
             ? revision.AuthorDate
             : revision.CommitDate;
 

@@ -27,7 +27,7 @@ public sealed class VerifyWorkflowTests : IDisposable
         Directory.CreateDirectory(_root);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _serviceContainer.Dispose();
         Directory.Delete(_root, true);
@@ -36,7 +36,7 @@ public sealed class VerifyWorkflowTests : IDisposable
     [Fact]
     public void BuildFsck_should_add_requested_options()
     {
-        var arguments = VerifyWorkflow.BuildFsck(true, true, true);
+        ArgumentString arguments = VerifyWorkflow.BuildFsck(true, true, true);
 
         arguments.ToString().Should().Be("fsck-objects --unreachable --full --no-reflogs");
     }
@@ -45,9 +45,9 @@ public sealed class VerifyWorkflowTests : IDisposable
     public void ParseFsckOutput_should_extract_supported_object_diagnostics()
     {
         const string objectId = "0123456789012345678901234567890123456789";
-        var output = $"dangling blob {objectId}\nwarning in tree {objectId}\nunrecognized diagnostic {objectId}\n";
+        string output = $"dangling blob {objectId}\nwarning in tree {objectId}\nunrecognized diagnostic {objectId}\n";
 
-        var objects = VerifyWorkflow.ParseFsckOutput(output);
+        IReadOnlyList<VerifyObject> objects = VerifyWorkflow.ParseFsckOutput(output);
 
         objects.Should().HaveCount(2);
         objects[0].Diagnostic.Should().Be("dangling blob");
@@ -60,29 +60,30 @@ public sealed class VerifyWorkflowTests : IDisposable
     [Fact]
     public void BuildFsck_should_find_a_real_unreferenced_git_object()
     {
-        var module = CreateRepository();
-        var filePath = Path.Combine(_root, "loose-object.txt");
+        GitModule module = CreateRepository();
+        string filePath = Path.Combine(_root, "loose-object.txt");
         File.WriteAllText(filePath, "unreferenced object");
-        var objectId = module.GitExecutable.GetOutput(new GitArgumentBuilder("hash-object") { "-w", filePath.Quote() })
+        string objectId = module.GitExecutable
+            .GetOutput(new GitArgumentBuilder("hash-object") { "-w", filePath.Quote() })
             .Trim();
 
-        var result = module.GitExecutable.Execute(
+        ExecutionResult result = module.GitExecutable.Execute(
             VerifyWorkflow.BuildFsck(false, false, false),
             throwOnErrorExit: false,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        ((bool)result.ExitedSuccessfully).Should().BeTrue(result.AllOutput);
+        result.ExitedSuccessfully.Should().BeTrue(result.AllOutput);
         VerifyWorkflow.ParseFsckOutput(result.AllOutput)
             .Should()
             .Contain(item => item.Type == "blob" && item.ObjectId.ToString() == objectId);
     }
 
-    private GitCommands.Git.GitModule CreateRepository()
+    private GitModule CreateRepository()
     {
-        var path = Path.Combine(_root, "repository");
+        string path = Path.Combine(_root, "repository");
         Directory.CreateDirectory(path);
-        GitCommands.Git.GitModule module = new(_executorProvider, path);
-        module.Init(bare: false, shared: false);
+        GitModule module = new(_executorProvider, path);
+        module.Init(false, false);
         module.SetSetting("user.name", "Avalonia Test");
         module.SetSetting("user.email", "avalonia@example.com");
         module.SetSetting("core.safecrlf", "false");

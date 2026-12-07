@@ -7,7 +7,6 @@ public enum DialogResult
 {
     None = 0,
     Ok = 1,
-    OK = Ok,
     Cancel = 2,
     Abort = 3,
     Retry = 4,

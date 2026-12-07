@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Data;
 using GitExtensions.Extensibility.Git;
 
 namespace GitUI.CommandsDialogs;
@@ -13,10 +14,15 @@ internal sealed class ResetOtherBranchWindow : OptionsWindow
             Name = "cbxResetOtherBranch",
             ItemsSource = branches,
             SelectedIndex = 0,
-            DisplayMemberBinding = new Avalonia.Data.Binding(nameof(IGitRef.Name))
+            DisplayMemberBinding = new Binding(nameof(IGitRef.Name))
         };
-        Button reset = new() { Name = "btnResetOtherBranch", Content = TranslatedStrings.Ok, IsDefault = true };
-        reset.IsEnabled = branch.SelectedItem is IGitRef;
+        Button reset = new()
+        {
+            Name = "btnResetOtherBranch",
+            Content = TranslatedStrings.Ok,
+            IsDefault = true,
+            IsEnabled = branch.SelectedItem is IGitRef
+        };
         branch.SelectionChanged += (_, _) => reset.IsEnabled = branch.SelectedItem is IGitRef;
         reset.Click += (_, _) =>
         {

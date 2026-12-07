@@ -28,7 +28,7 @@ internal partial class BranchFinder
     {
         Validates.NotNull(node.GitRevision);
 
-        foreach (var gitReference in node.GitRevision.Refs)
+        foreach (IGitRef gitReference in node.GitRevision.Refs)
         {
             if (gitReference.IsHead || gitReference.IsRemote || gitReference.IsStash)
             {
@@ -56,10 +56,8 @@ internal partial class BranchFinder
     {
         Validates.NotNull(node.GitRevision);
 
-        var isTheFirstBranch = parent is null || node.Parents.FirstOrDefault() == parent;
-        string? mergedInto;
-        string? mergedWith;
-        (mergedInto, mergedWith) = ParseMergeMessage(node.GitRevision.Subject, isTheFirstBranch);
+        bool isTheFirstBranch = parent is null || node.Parents.FirstOrDefault() == parent;
+        (string? mergedInto, string? mergedWith) = ParseMergeMessage(node.GitRevision.Subject, isTheFirstBranch);
 
         if (mergedInto is not null)
         {
@@ -75,12 +73,12 @@ internal partial class BranchFinder
     {
         string? into = null;
         string? with = null;
-        var match = MergeRegex.Match(commitSubject);
+        Match match = MergeRegex.Match(commitSubject);
         if (match.Success)
         {
-            var matchPullRequest = match.Groups["pr"];
-            var matchWith = match.Groups["with"];
-            var matchInto = match.Groups["into"];
+            Group matchPullRequest = match.Groups["pr"];
+            Group matchWith = match.Groups["with"];
+            Group matchInto = match.Groups["into"];
             into = matchInto.Success ? matchInto.Value : "master";
             with = matchWith.Success ? matchWith.Value : "?";
             if (appendPullRequest && matchPullRequest.Success)

@@ -8,7 +8,7 @@ internal abstract class MenuCommandsBase : ITranslate
     // for translation category
     protected abstract string TranslationCategoryName { get; }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
     }
 
@@ -36,7 +36,7 @@ internal abstract class MenuCommandsBase : ITranslate
 
     private IEnumerable<(string name, object item)> GetMenuCommandsForTranslationImpl()
     {
-        foreach (var menuCommand in GetMenuCommandsForTranslation())
+        foreach (MenuCommand menuCommand in GetMenuCommandsForTranslation())
         {
             Validates.NotNull(menuCommand.Name);
             yield return (menuCommand.Name, menuCommand);

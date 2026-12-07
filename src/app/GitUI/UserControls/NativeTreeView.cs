@@ -1,6 +1,4 @@
-﻿using static GitUI.Interops.NativeMethods;
-
-namespace GitUI.UserControls;
+﻿namespace GitUI.UserControls;
 
 public class NativeTreeView : TreeView
 {
@@ -60,7 +58,7 @@ public class NativeTreeView : TreeView
             Sbh direction;
             int count;
 
-            var scrollLines = SystemInformation.MouseWheelScrollLines;
+            int scrollLines = SystemInformation.MouseWheelScrollLines;
             if (scrollLines == -1)
             {
                 direction = delta > 0 ? Sbh.Pageright : Sbh.Pageleft;
@@ -72,9 +70,9 @@ public class NativeTreeView : TreeView
                 count = Math.Max(1, Math.Abs(delta) * scrollLines * 3 / SystemInformation.MouseWheelScrollDelta);
             }
 
-            for (var i = 0; i < count; i++)
+            for (int i = 0; i < count; i++)
             {
-                var hscrollMsg = Message.Create(Handle, WmHscroll, (IntPtr)direction, IntPtr.Zero);
+                Message hscrollMsg = Message.Create(Handle, WmHscroll, (IntPtr)direction, IntPtr.Zero);
                 DefWndProc(ref hscrollMsg);
             }
         }

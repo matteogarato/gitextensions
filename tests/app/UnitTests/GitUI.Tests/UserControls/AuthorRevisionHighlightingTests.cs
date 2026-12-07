@@ -24,9 +24,9 @@ public class AuthorRevisionHighlightingTests
     public void When_multiple_revisions_selected_Then_ProcessSelectionChange_should_return_NoAction()
     {
         AuthorRevisionHighlighting sut = new();
-        var currentModule = NewModule();
+        GitModule currentModule = NewModule();
 
-        var action = sut.ProcessRevisionSelectionChange(currentModule,
+        bool action = sut.ProcessRevisionSelectionChange(currentModule,
             new[]
             {
                 NewRevisionWithAuthorEmail(_expectedAuthorEmail1), NewRevisionWithAuthorEmail(_expectedAuthorEmail1)
@@ -40,7 +40,7 @@ public class AuthorRevisionHighlightingTests
         Given_previously_selected_revision_When_multiple_revisions_selected_Then_AuthorEmailToHighlight_should_not_change()
     {
         AuthorRevisionHighlighting sut = new();
-        var currentModule = NewModule();
+        GitModule currentModule = NewModule();
         sut.ProcessRevisionSelectionChange(currentModule,
             new[] { NewRevisionWithAuthorEmail(_expectedAuthorEmail1) }).Should().BeTrue();
 
@@ -58,9 +58,9 @@ public class AuthorRevisionHighlightingTests
         Given_no_previously_selected_revision_When_single_revision_selected_Then_ProcessSelectionChange_should_return_RefreshUserInterface()
     {
         AuthorRevisionHighlighting sut = new();
-        var currentModule = NewModule();
+        GitModule currentModule = NewModule();
 
-        var action = sut.ProcessRevisionSelectionChange(currentModule,
+        bool action = sut.ProcessRevisionSelectionChange(currentModule,
             new[] { NewRevisionWithAuthorEmail(_expectedAuthorEmail1) });
 
         action.Should().Be(true);
@@ -71,7 +71,7 @@ public class AuthorRevisionHighlightingTests
         Given_no_previously_selected_revision_When_single_revision_selected_Then_AuthorEmailToHighlight_should_change()
     {
         AuthorRevisionHighlighting sut = new();
-        var currentModule = NewModule();
+        GitModule currentModule = NewModule();
 
         sut.ProcessRevisionSelectionChange(currentModule, new[] { NewRevisionWithAuthorEmail(_expectedAuthorEmail1) });
 
@@ -83,10 +83,10 @@ public class AuthorRevisionHighlightingTests
         Given_previously_selected_revision_When_single_revision_with_same_author_email_selected_Then_ProcessSelectionChange_should_return_NoAction()
     {
         AuthorRevisionHighlighting sut = new();
-        var currentModule = NewModule();
+        GitModule currentModule = NewModule();
         sut.ProcessRevisionSelectionChange(currentModule, new[] { NewRevisionWithAuthorEmail(_expectedAuthorEmail1) });
 
-        var action = sut.ProcessRevisionSelectionChange(currentModule,
+        bool action = sut.ProcessRevisionSelectionChange(currentModule,
             new[] { NewRevisionWithAuthorEmail(_expectedAuthorEmail1) });
 
         action.Should().Be(false);
@@ -97,7 +97,7 @@ public class AuthorRevisionHighlightingTests
         Given_previously_selected_revision_When_single_revision_with_same_author_email_selected_Then_AuthorEmailToHighlight_should_not_change()
     {
         AuthorRevisionHighlighting sut = new();
-        var currentModule = NewModule();
+        GitModule currentModule = NewModule();
         sut.ProcessRevisionSelectionChange(currentModule, new[] { NewRevisionWithAuthorEmail(_expectedAuthorEmail1) });
 
         sut.ProcessRevisionSelectionChange(currentModule, new[] { NewRevisionWithAuthorEmail(_expectedAuthorEmail1) });
@@ -110,10 +110,10 @@ public class AuthorRevisionHighlightingTests
         Given_previously_selected_revision_When_single_revision_with_different_author_email_selected_Then_ProcessSelectionChange_should_return_RefreshUserInterface()
     {
         AuthorRevisionHighlighting sut = new();
-        var currentModule = NewModule();
+        GitModule currentModule = NewModule();
         sut.ProcessRevisionSelectionChange(currentModule, new[] { NewRevisionWithAuthorEmail(_expectedAuthorEmail1) });
 
-        var action = sut.ProcessRevisionSelectionChange(currentModule,
+        bool action = sut.ProcessRevisionSelectionChange(currentModule,
             new[] { NewRevisionWithAuthorEmail(_expectedAuthorEmail2) });
 
         action.Should().Be(true);
@@ -124,7 +124,7 @@ public class AuthorRevisionHighlightingTests
         Given_previously_selected_revision_When_single_revision_with_different_author_email_selected_Then_AuthorEmailToHighlight_should_change()
     {
         AuthorRevisionHighlighting sut = new();
-        var currentModule = NewModule();
+        GitModule currentModule = NewModule();
         sut.ProcessRevisionSelectionChange(currentModule, new[] { NewRevisionWithAuthorEmail(_expectedAuthorEmail1) });
 
         sut.ProcessRevisionSelectionChange(currentModule, new[] { NewRevisionWithAuthorEmail(_expectedAuthorEmail2) });
@@ -137,11 +137,11 @@ public class AuthorRevisionHighlightingTests
         Given_previously_selected_revision_When_no_revision_selected_Then_ProcessSelectionChange_should_return_RefreshUserInterface()
     {
         AuthorRevisionHighlighting sut = new();
-        var currentModule = Substitute.For<IGitModule>();
+        IGitModule currentModule = Substitute.For<IGitModule>();
         currentModule.GetEffectiveSetting(SettingKeyString.UserEmail).Returns(_expectedAuthorEmail2);
         sut.ProcessRevisionSelectionChange(currentModule, new[] { NewRevisionWithAuthorEmail(_expectedAuthorEmail1) });
 
-        var action = sut.ProcessRevisionSelectionChange(currentModule, []);
+        bool action = sut.ProcessRevisionSelectionChange(currentModule, []);
 
         action.Should().Be(true);
     }
@@ -151,7 +151,7 @@ public class AuthorRevisionHighlightingTests
         Given_previously_selected_revision_When_no_revision_selected_Then_AuthorEmailToHighlight_should_be_value_of_current_user_email_setting()
     {
         AuthorRevisionHighlighting sut = new();
-        var currentModule = Substitute.For<IGitModule>();
+        IGitModule currentModule = Substitute.For<IGitModule>();
         currentModule.GetEffectiveSetting(SettingKeyString.UserEmail).Returns(_expectedAuthorEmail2);
         sut.ProcessRevisionSelectionChange(currentModule, new[] { NewRevisionWithAuthorEmail(_expectedAuthorEmail1) });
 
@@ -189,7 +189,7 @@ public class AuthorRevisionHighlightingTests
     public void IsHighlighted_should_return_true_if_revision_AuthorEmail_matches_AuthorEmailToHighlight(
         string? authorEmail, string? highlightEmail, bool expected)
     {
-        var currentModule = NewModule();
+        GitModule currentModule = NewModule();
         AuthorRevisionHighlighting sut = new();
         sut.ProcessRevisionSelectionChange(currentModule, new[] { NewRevisionWithAuthorEmail(highlightEmail) });
         sut.AuthorEmailToHighlight.Should().Be(highlightEmail);

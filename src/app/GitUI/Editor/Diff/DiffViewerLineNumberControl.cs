@@ -1,7 +1,8 @@
 using GitExtensions.Extensibility;
 using GitExtUtils.GitUI.Theming;
 using GitUI.Theming;
-using ICSharpCode.TextEditor;
+using ICSharpCode.TextEditor.Document.HighlightingStrategy;
+using ICSharpCode.TextEditor.Gui;
 
 namespace GitUI.Editor.Diff;
 
@@ -25,8 +26,8 @@ public class DiffViewerLineNumberControl(TextArea textArea) : AbstractMargin(tex
             if (_visible && _diffLines.Count != 0)
             {
                 // add a space behind each number
-                var maxDigits = MaxLineNumber > 0 ? (int)Math.Log10(MaxLineNumber) + 1 : 0;
-                var length = (_showLeftColumn ? 2 : 1) * (1 + maxDigits);
+                int maxDigits = MaxLineNumber > 0 ? (int)Math.Log10(MaxLineNumber) + 1 : 0;
+                int length = (_showLeftColumn ? 2 : 1) * (1 + maxDigits);
                 return _textHorizontalMargin + (textArea.TextView.WideSpaceWidth * length);
             }
 
@@ -45,31 +46,31 @@ public class DiffViewerLineNumberControl(TextArea textArea) : AbstractMargin(tex
     /// <param name="caretLine">0-based (in contrast to the displayed line numbers which are 1-based).</param>
     public DiffLineInfo? GetLineInfo(int caretLine)
     {
-        _diffLines.TryGetValue(caretLine + 1, out var diffLine);
+        _diffLines.TryGetValue(caretLine + 1, out DiffLineInfo? diffLine);
         return diffLine;
     }
 
     public override void Paint(Graphics g, Rectangle rect)
     {
-        var numbersWidth = Width - _textHorizontalMargin;
-        var leftWidth = _showLeftColumn ? _textHorizontalMargin + (numbersWidth / 2) : 0;
-        var rightWidth = rect.Width - leftWidth;
+        int numbersWidth = Width - _textHorizontalMargin;
+        int leftWidth = _showLeftColumn ? _textHorizontalMargin + (numbersWidth / 2) : 0;
+        int rightWidth = rect.Width - leftWidth;
 
-        var fontHeight = textArea.TextView.FontHeight;
-        var lineNumberPainterColor = textArea.Document.HighlightingStrategy.GetColorFor("LineNumbers");
-        var lineNumberCurrentPainterColor =
+        int fontHeight = textArea.TextView.FontHeight;
+        HighlightColor lineNumberPainterColor = textArea.Document.HighlightingStrategy.GetColorFor("LineNumbers");
+        HighlightColor lineNumberCurrentPainterColor =
             textArea.Document.HighlightingStrategy.GetColorFor("LineNumberSelected");
-        var fillBrush = textArea.Enabled
+        Brush fillBrush = textArea.Enabled
             ? BrushRegistry.GetBrush(lineNumberPainterColor.BackgroundColor)
             : SystemBrushes.InactiveBorder;
-        var drawBrush = BrushRegistry.GetBrush(lineNumberPainterColor.Color);
-        var currentLineBrush = BrushRegistry.GetBrush(lineNumberCurrentPainterColor.Color);
+        Brush drawBrush = BrushRegistry.GetBrush(lineNumberPainterColor.Color);
+        Brush currentLineBrush = BrushRegistry.GetBrush(lineNumberCurrentPainterColor.Color);
 
-        for (var y = 0;
+        for (int y = 0;
              y < ((DrawingPosition.Height + textArea.TextView.VisibleLineDrawingRemainder) / fontHeight) + 1;
              ++y)
         {
-            var ypos = drawingPosition.Y + (fontHeight * y) - textArea.TextView.VisibleLineDrawingRemainder;
+            int ypos = drawingPosition.Y + (fontHeight * y) - textArea.TextView.VisibleLineDrawingRemainder;
             Rectangle backgroundRectangle = new(drawingPosition.X, ypos, drawingPosition.Width, fontHeight);
             if (!rect.IntersectsWith(backgroundRectangle))
             {
@@ -77,12 +78,12 @@ public class DiffViewerLineNumberControl(TextArea textArea) : AbstractMargin(tex
             }
 
             g.FillRectangle(fillBrush, backgroundRectangle);
-            var curLine =
+            int curLine =
                 textArea.Document.GetFirstLogicalLine(
                     textArea.Document.GetVisibleLine(textArea.TextView.FirstVisibleLine) + y);
 
             if (curLine >= textArea.Document.TotalNumberOfLines
-                || !_diffLines.TryGetValue(curLine + 1, out var diffLine))
+                || !_diffLines.TryGetValue(curLine + 1, out DiffLineInfo? diffLine))
             {
                 continue;
             }
@@ -91,7 +92,7 @@ public class DiffViewerLineNumberControl(TextArea textArea) : AbstractMargin(tex
             {
                 if (diffLine.LineType is not DiffLineType.PlusRight)
                 {
-                    var leftBrush = BrushRegistry.GetBrush(AppColor.AnsiTerminalRedBackNormal.GetThemeColor());
+                    Brush leftBrush = BrushRegistry.GetBrush(AppColor.AnsiTerminalRedBackNormal.GetThemeColor());
                     g.FillRectangle(leftBrush,
                         new Rectangle(0, backgroundRectangle.Top, backgroundRectangle.Width / 2,
                             backgroundRectangle.Height));
@@ -99,7 +100,7 @@ public class DiffViewerLineNumberControl(TextArea textArea) : AbstractMargin(tex
 
                 if (diffLine.LineType is not DiffLineType.MinusLeft)
                 {
-                    var rightBrush = BrushRegistry.GetBrush(AppColor.AnsiTerminalGreenBackNormal.GetThemeColor());
+                    Brush rightBrush = BrushRegistry.GetBrush(AppColor.AnsiTerminalGreenBackNormal.GetThemeColor());
                     g.FillRectangle(rightBrush,
                         new Rectangle(backgroundRectangle.Width / 2, backgroundRectangle.Top, rightWidth,
                             backgroundRectangle.Height));
@@ -107,7 +108,7 @@ public class DiffViewerLineNumberControl(TextArea textArea) : AbstractMargin(tex
             }
             else if (diffLine.LineType != DiffLineType.Context)
             {
-                var brush = diffLine.LineType switch
+                Brush? brush = diffLine.LineType switch
                 {
                     DiffLineType.Plus => BrushRegistry.GetBrush(AppColor.AnsiTerminalGreenBackNormal.GetThemeColor()),
                     DiffLineType.Minus => BrushRegistry.GetBrush(AppColor.AnsiTerminalRedBackNormal.GetThemeColor()),
@@ -117,16 +118,16 @@ public class DiffViewerLineNumberControl(TextArea textArea) : AbstractMargin(tex
                 };
 
                 DebugHelpers.Assert(brush is not null,
-                    string.Format("brush is not null, unknow diff line style {0}", diffLine.LineType));
+                    $"brush is not null, unknow diff line style {diffLine.LineType}");
                 g.FillRectangle(brush,
                     new Rectangle(0, backgroundRectangle.Top, leftWidth, backgroundRectangle.Height));
                 g.FillRectangle(brush,
                     new Rectangle(leftWidth, backgroundRectangle.Top, rightWidth, backgroundRectangle.Height));
             }
 
-            var isCurrentLine = curLine == textArea.Caret.Line && MarkSelectedLine;
-            var lineBrush = isCurrentLine ? currentLineBrush : drawBrush;
-            var font = isCurrentLine
+            bool isCurrentLine = curLine == textArea.Caret.Line && MarkSelectedLine;
+            Brush lineBrush = isCurrentLine ? currentLineBrush : drawBrush;
+            Font font = isCurrentLine
                 ? lineNumberCurrentPainterColor.GetFont(TextEditorProperties.FontContainer)
                 : lineNumberPainterColor.GetFont(TextEditorProperties.FontContainer);
             if (diffLine.LeftLineNumber != DiffLineInfo.NotApplicableLineNum)
@@ -177,7 +178,7 @@ public class DiffViewerLineNumberControl(TextArea textArea) : AbstractMargin(tex
             get
             {
                 DiffLinesInfo diffLinesInfo = new();
-                foreach (var kvp in diffViewerLineNumberControl._diffLines)
+                foreach (KeyValuePair<int, DiffLineInfo> kvp in diffViewerLineNumberControl._diffLines)
                 {
                     diffLinesInfo.Add(kvp.Value);
                 }

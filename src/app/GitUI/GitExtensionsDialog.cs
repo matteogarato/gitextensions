@@ -63,7 +63,9 @@ public partial class GitExtensionsDialog : GitModuleForm
     /// </summary>
     public int PreferredMinimumHeight
     {
-        get => MainPanel.PreferredSize.Height + ControlsPanel.PreferredSize.Height + (Size.Height - ClientSize.Height);
+        get =>
+            MainPanel.PreferredSize.Height + ControlsPanel.PreferredSize.Height +
+            (Size.Height - ClientSize.Height);
     }
 
     protected override void OnHelpButtonClicked(CancelEventArgs e)
@@ -78,7 +80,7 @@ public partial class GitExtensionsDialog : GitModuleForm
 
         base.OnHelpButtonClicked(e);
 
-        var url = UserManual.UserManual.UrlFor(ManualSectionSubfolder, ManualSectionAnchorName);
+        string url = UserManual.UserManual.UrlFor(ManualSectionSubfolder, ManualSectionAnchorName);
         OsShellUtil.OpenUrlInDefaultBrowser(url);
 
         // We've handled the event

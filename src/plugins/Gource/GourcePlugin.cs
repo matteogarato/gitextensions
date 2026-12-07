@@ -43,25 +43,25 @@ public class GourcePlugin : GitPluginBase, IGitPluginForRepository
                 Directory.CreateDirectory(outputFolder);
             }
 
-            var outputFolderFullPath = Path.GetFullPath(string.IsNullOrEmpty(outputFolder) ? "." : outputFolder);
+            string outputFolderFullPath = Path.GetFullPath(string.IsNullOrEmpty(outputFolder) ? "." : outputFolder);
 
-            using (var archive = ZipFile.OpenRead(zipPathAndFile))
+            using (ZipArchive archive = ZipFile.OpenRead(zipPathAndFile))
             {
-                foreach (var entry in archive.Entries)
+                foreach (ZipArchiveEntry entry in archive.Entries)
                 {
                     if (string.IsNullOrEmpty(entry.Name) || entry.FullName.Contains(".ini"))
                     {
                         continue;
                     }
 
-                    var destinationPath = Path.Combine(outputFolder, entry.FullName).Replace("\\ ", "\\");
-                    var fullDestinationPath = Path.GetFullPath(destinationPath);
+                    string destinationPath = Path.Combine(outputFolder, entry.FullName).Replace("\\ ", "\\");
+                    string fullDestinationPath = Path.GetFullPath(destinationPath);
                     if (!fullDestinationPath.StartsWith(outputFolderFullPath, StringComparison.OrdinalIgnoreCase))
                     {
                         continue;
                     }
 
-                    var fullDirPath = Path.GetDirectoryName(fullDestinationPath);
+                    string? fullDirPath = Path.GetDirectoryName(fullDestinationPath);
                     if (fullDirPath is not null && !Directory.Exists(fullDirPath))
                     {
                         Directory.CreateDirectory(fullDirPath);
@@ -86,8 +86,8 @@ public class GourcePlugin : GitPluginBase, IGitPluginForRepository
     {
         try
         {
-            using var remoteStream = await _httpClient.GetStreamAsync(remoteFilename);
-            using var localStream = File.Create(localFilename);
+            using Stream remoteStream = await _httpClient.GetStreamAsync(remoteFilename);
+            using FileStream localStream = File.Create(localFilename);
             await remoteStream.CopyToAsync(localStream);
 
             return (int)localStream.Position;
@@ -109,7 +109,7 @@ public class GourcePlugin : GitPluginBase, IGitPluginForRepository
 
         try
         {
-            var url = await FindWin64AssetAsync(latestApiUrl);
+            string url = await FindWin64AssetAsync(latestApiUrl);
             if (!string.IsNullOrEmpty(url))
             {
                 return url;
@@ -128,18 +128,18 @@ public class GourcePlugin : GitPluginBase, IGitPluginForRepository
         {
             using HttpRequestMessage request = new(HttpMethod.Get, apiUrl);
             request.Headers.UserAgent.ParseAdd("GitExtensions");
-            using var response = await _httpClient.SendAsync(request);
+            using HttpResponseMessage response = await _httpClient.SendAsync(request);
             if (!response.IsSuccessStatusCode)
             {
                 return string.Empty;
             }
 
-            var json = await response.Content.ReadAsStringAsync();
-            using var doc = JsonDocument.Parse(json);
+            string json = await response.Content.ReadAsStringAsync();
+            using JsonDocument doc = JsonDocument.Parse(json);
 
-            foreach (var asset in doc.RootElement.GetProperty("assets").EnumerateArray())
+            foreach (JsonElement asset in doc.RootElement.GetProperty("assets").EnumerateArray())
             {
-                var name = asset.GetProperty("name").GetString() ?? string.Empty;
+                string name = asset.GetProperty("name").GetString() ?? string.Empty;
                 if (name.StartsWith("gource-", StringComparison.OrdinalIgnoreCase)
                     && name.EndsWith(win64ZipSuffix, StringComparison.OrdinalIgnoreCase))
                 {
@@ -195,11 +195,11 @@ public class GourcePlugin : GitPluginBase, IGitPluginForRepository
             return false;
         }
 
-        var pathToGource = _gourcePath.ValueOrDefault(Settings);
+        string pathToGource = _gourcePath.ValueOrDefault(Settings);
 
         if (!string.IsNullOrEmpty(pathToGource) && !File.Exists(pathToGource))
         {
-            var result = MessageBoxes.Show(
+            DialogResult result = MessageBoxes.Show(
                 args.OwnerForm,
                 string.Format(_resetConfigPath.Text, pathToGource), _gource.Text, MessageBoxButtons.YesNo,
                 MessageBoxIcon.Warning);
@@ -217,7 +217,7 @@ public class GourcePlugin : GitPluginBase, IGitPluginForRepository
                     args.OwnerForm, _doYouWantDownloadGource.Text, _download.Text,
                     MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
             {
-                var gourceUrl = ThreadHelper.JoinableTaskFactory.Run(() => SearchForGourceUrlAsync(args.OwnerForm));
+                string gourceUrl = ThreadHelper.JoinableTaskFactory.Run(() => SearchForGourceUrlAsync(args.OwnerForm));
 
                 if (string.IsNullOrEmpty(gourceUrl))
                 {
@@ -225,9 +225,9 @@ public class GourcePlugin : GitPluginBase, IGitPluginForRepository
                     return false;
                 }
 
-                var downloadDir = Path.GetTempPath();
-                var fileName = Path.Join(downloadDir, "gource.zip");
-                var downloadSize =
+                string downloadDir = Path.GetTempPath();
+                string fileName = Path.Join(downloadDir, "gource.zip");
+                int downloadSize =
                     ThreadHelper.JoinableTaskFactory.Run(() => DownloadFileAsync(args.OwnerForm, gourceUrl, fileName));
                 if (downloadSize > 0)
                 {
@@ -236,7 +236,7 @@ public class GourcePlugin : GitPluginBase, IGitPluginForRepository
                     Directory.CreateDirectory(Path.Join(downloadDir, "gource"));
                     UnZipFiles(args.OwnerForm, fileName, Path.Join(downloadDir, "gource"), true);
 
-                    var newGourcePath = Path.Join(downloadDir, "gource\\gource.exe");
+                    string newGourcePath = Path.Join(downloadDir, "gource\\gource.exe");
                     if (File.Exists(newGourcePath))
                     {
                         MessageBoxes.Show(args.OwnerForm, _gourceDownloadedAndUnzipped.Text, "Information",

@@ -6,7 +6,11 @@ namespace GitExtensions.Extensibility;
 public readonly struct ArgumentString
 {
     public string? Arguments { get; }
-    public int Length { get => Arguments?.Length ?? 0; }
+
+    public int Length
+    {
+        get => Arguments?.Length ?? 0;
+    }
 
     private ArgumentString(string arguments)
     {

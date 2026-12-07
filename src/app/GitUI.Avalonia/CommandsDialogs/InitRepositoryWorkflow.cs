@@ -1,4 +1,3 @@
-using GitCommands.Git;
 using GitExtensions.Extensibility.Git;
 
 namespace GitUI.CommandsDialogs;

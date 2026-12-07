@@ -36,7 +36,7 @@ public partial class PluginSettingsPage : AutoLayoutSettingsPage
         {
             state.Append(_gitPlugin is null ? "null" : $"{(_gitPlugin.HasSettings ? "" : "not ")}having settings");
 
-            var settings = GetSettings();
+            IEnumerable<ISetting> settings = GetSettings();
 
             state.Append(", enumerable");
 
@@ -44,7 +44,7 @@ public partial class PluginSettingsPage : AutoLayoutSettingsPage
 
             state.Append($" with {settingsArray.Length} setting(s)");
 
-            foreach (var setting in settingsArray)
+            foreach (ISetting setting in settingsArray)
             {
                 AddSettingControl(SettingControlBindingsProvider.CreateControlBinding(setting));
                 state.Append('.');
@@ -72,7 +72,7 @@ public partial class PluginSettingsPage : AutoLayoutSettingsPage
     public static PluginSettingsPage CreateSettingsPageFromPlugin(ISettingsPageHost pageHost, IGitPlugin gitPlugin,
         IServiceProvider serviceProvider)
     {
-        var result = Create<PluginSettingsPage>(pageHost, serviceProvider);
+        PluginSettingsPage result = Create<PluginSettingsPage>(pageHost, serviceProvider);
         result.Init(gitPlugin);
         return result;
     }
@@ -106,7 +106,7 @@ public partial class PluginSettingsPage : AutoLayoutSettingsPage
 
         labelNoSettings.Visible = !_gitPlugin.HasSettings;
 
-        var layout = base.CreateSettingsLayout();
+        ISettingsLayout layout = base.CreateSettingsLayout();
 
         tableLayoutPanel1.Controls.Add(layout.GetControl(), 0, 1);
 

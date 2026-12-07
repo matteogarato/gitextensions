@@ -1,8 +1,6 @@
 using GitCommands;
-using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 
 namespace GitUI.CommandsDialogs;
 
@@ -40,7 +38,7 @@ public static class PatchWorkflow
         ArgumentException.ThrowIfNullOrWhiteSpace(patchFile);
 
         using StreamReader reader = new(patchFile);
-        var firstLine = reader.ReadLine();
+        string? firstLine = reader.ReadLine();
 
         return firstLine is not null
                && (firstLine.StartsWith("diff ", StringComparison.Ordinal)
@@ -88,7 +86,7 @@ public static class PatchWorkflow
         ArgumentException.ThrowIfNullOrWhiteSpace(to);
         ArgumentException.ThrowIfNullOrWhiteSpace(outputDirectory);
 
-        var outputPath = module.GetPathForGitExecution(outputDirectory);
+        string outputPath = module.GetPathForGitExecution(outputDirectory);
 
         return new GitArgumentBuilder("format-patch")
         {
@@ -123,31 +121,14 @@ public static class PatchWorkflow
             throw new ArgumentException("Selected revisions must be real commits.", nameof(revisions));
         }
 
-        if (revisions.Count == 2)
+        return revisions.Count switch
         {
-            return
-            [
-                BuildFormatPatch(
-                    module,
-                    GetFirstParent(revisions[0]),
-                    revisions[1].Guid,
-                    outputDirectory)
-            ];
-        }
-
-        if (revisions.Count == 1)
-        {
-            return [BuildFormatPatch(module, GetFirstParent(revisions[0]), revisions[0].Guid, outputDirectory)];
-        }
-
-        return revisions
-            .Select((revision, index) => BuildFormatPatch(
-                module,
-                GetFirstParent(revision),
-                revision.Guid,
-                outputDirectory,
-                index + 1))
-            .ToArray();
+            2 => [BuildFormatPatch(module, GetFirstParent(revisions[0]), revisions[1].Guid, outputDirectory)],
+            1 => [BuildFormatPatch(module, GetFirstParent(revisions[0]), revisions[0].Guid, outputDirectory)],
+            _ => revisions.Select((revision, index) =>
+                    BuildFormatPatch(module, GetFirstParent(revision), revision.Guid, outputDirectory, index + 1))
+                .ToArray()
+        };
 
         static string GetFirstParent(GitRevision revision)
         {

@@ -1,6 +1,6 @@
 ﻿namespace GitUI.SpellChecker;
 
-partial class EditNetSpell
+sealed partial class EditNetSpell
 {
     /// <summary> 
     /// Required designer variable.

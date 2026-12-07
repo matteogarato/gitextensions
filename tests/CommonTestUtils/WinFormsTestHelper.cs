@@ -20,8 +20,8 @@ public static class WinFormsTestHelper
     /// <param name="maxMilliseconds">Maximum time to wait in milliseconds.</param>
     public static void ProcessUntil(string processName, Func<bool> condition, int maxMilliseconds = 1500)
     {
-        var maxIterations = (maxMilliseconds + _processDelayMilliseconds - 1) / _processDelayMilliseconds;
-        for (var iteration = 0; iteration < maxIterations; ++iteration)
+        int maxIterations = (maxMilliseconds + _processDelayMilliseconds - 1) / _processDelayMilliseconds;
+        for (int iteration = 0; iteration < maxIterations; ++iteration)
         {
             if (condition())
             {
@@ -42,8 +42,8 @@ public static class WinFormsTestHelper
     /// <param name="milliseconds">The minimum duration to process events.</param>
     public static void ProcessEventsFor(int milliseconds)
     {
-        var maxIterations = (milliseconds + _processDelayMilliseconds - 1) / _processDelayMilliseconds;
-        for (var iteration = 0; iteration < maxIterations; ++iteration)
+        int maxIterations = (milliseconds + _processDelayMilliseconds - 1) / _processDelayMilliseconds;
+        for (int iteration = 0; iteration < maxIterations; ++iteration)
         {
             Application.DoEvents();
             Thread.Sleep(_processDelayMilliseconds);

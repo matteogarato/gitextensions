@@ -30,7 +30,7 @@ public sealed class UserRepositoriesListController(
     // This is done to allow fast filtering of all known repos.
     private IList<Repository>? _allRecentRepositories;
 
-    async Task IUserRepositoriesListController.AssignCategoryAsync(Repository repository, string? category)
+    public async Task AssignCategoryAsync(Repository repository, string? category)
     {
         ArgumentNullException.ThrowIfNull(repository);
 
@@ -42,14 +42,14 @@ public sealed class UserRepositoriesListController(
     ///     Note: The info in _branchNameCache is updated by Dashboard (but not read), the data is shared
     ///     with the repo menus in both Dashboard and Browse.
     /// </summary>
-    void IUserRepositoriesListController.ClearCache()
+    public void ClearCache()
     {
         _allRecentRepositories = null;
         _allFavoriteRepositories = null;
         branchNameCache.InvalidateAll();
     }
 
-    string IUserRepositoriesListController.GetCurrentBranchName(string path)
+    public string GetCurrentBranchName(string path)
     {
         if (!AppSettings.ShowRepoCurrentBranch || GitModule.IsBareRepository(path))
         {
@@ -59,13 +59,12 @@ public sealed class UserRepositoriesListController(
         return branchNameCache.GetCurrentBranchName(path);
     }
 
-    bool IUserRepositoriesListController.IsValidGitWorkingDir(string path)
+    public bool IsValidGitWorkingDir(string path)
     {
         return GitModule.IsValidGitWorkingDir(path);
     }
 
-    (IReadOnlyList<RecentRepoInfo> recentRepositories, IReadOnlyList<RecentRepoInfo> favouriteRepositories)
-        IUserRepositoriesListController.PreRenderRepositories(string pattern)
+    public (IReadOnlyList<RecentRepoInfo> recentRepositories, IReadOnlyList<RecentRepoInfo> favouriteRepositories) PreRenderRepositories(string pattern)
     {
         List<RecentRepoInfo> topRepos = [];
         List<RecentRepoInfo> recentRepos = [];
@@ -82,7 +81,7 @@ public sealed class UserRepositoriesListController(
 
         _allRecentRepositories ??=
             ThreadHelper.JoinableTaskFactory.Run(RepositoryHistoryManager.Locals.LoadRecentHistoryAsync);
-        var repositories = Filter(_allRecentRepositories, pattern);
+        IList<Repository> repositories = Filter(_allRecentRepositories, pattern);
         splitter.SplitRecentRepos(repositories, topRepos, recentRepos);
         List<RecentRepoInfo> recentRepositories = [.. topRepos.Union(recentRepos)];
 
@@ -97,7 +96,7 @@ public sealed class UserRepositoriesListController(
         return (recentRepositories, favouriteRepositories);
     }
 
-    bool IUserRepositoriesListController.RemoveInvalidRepository(string path)
+    public bool RemoveInvalidRepository(string path)
     {
         return invalidRepositoryRemover.ShowDeleteInvalidRepositoryDialog(path);
     }

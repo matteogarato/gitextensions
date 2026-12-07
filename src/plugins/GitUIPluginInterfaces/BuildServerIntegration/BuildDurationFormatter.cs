@@ -7,7 +7,7 @@ public interface IBuildDurationFormatter
 
 public class BuildDurationFormatter : IBuildDurationFormatter
 {
-    string IBuildDurationFormatter.Format(long? durationMilliseconds)
+    public string Format(long? durationMilliseconds)
     {
         return durationMilliseconds.HasValue
             ? TimeSpan.FromMilliseconds(durationMilliseconds.Value).ToString(@"mm\:ss")

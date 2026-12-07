@@ -30,7 +30,7 @@ public sealed class GitBranchNameOptions
             if (!PathUtil.IsValidPathChar(replacementToken[0]))
             {
                 throw new ArgumentOutOfRangeException(nameof(replacementToken),
-                    string.Format("Replacement token invalid: '{0}'", replacementToken));
+                    $"Replacement token invalid: '{replacementToken}'");
             }
         }
 

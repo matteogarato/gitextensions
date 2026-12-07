@@ -19,7 +19,7 @@ public static class DispatcherPump
             return Dispatcher.UIThread.InvokeAsync(asyncFunc).GetAwaiter().GetResult();
         }
 
-        var task = asyncFunc();
+        Task<T> task = asyncFunc();
         if (!task.IsCompleted)
         {
             DispatcherFrame frame = new();

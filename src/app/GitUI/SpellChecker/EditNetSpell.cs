@@ -14,7 +14,7 @@ using SpellChecker.Dictionary;
 namespace GitUI.SpellChecker;
 
 [DefaultEvent("TextChanged")]
-public partial class EditNetSpell : GitModuleControl
+public sealed partial class EditNetSpell : GitModuleControl
 {
     private static WordDictionary? _wordDictionary;
 
@@ -58,7 +58,6 @@ public partial class EditNetSpell : GitModuleControl
 
     private bool _skipSelectionUndo;
     private Spelling? _spelling;
-    private string _watermarkText = "";
 
     public EditNetSpell()
     {
@@ -126,15 +125,15 @@ public partial class EditNetSpell : GitModuleControl
     [DefaultValue("")]
     public string WatermarkText
     {
-        get => _watermarkText;
+        get;
 
         set
         {
             HideWatermark();
-            _watermarkText = value;
+            field = value;
             ShowWatermark();
         }
-    }
+    } = "";
 
     [Category("Appearance")]
     [Browsable(false)]
@@ -148,7 +147,7 @@ public partial class EditNetSpell : GitModuleControl
     [Category("Appearance")]
     [Browsable(false)]
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public virtual int SelectionLength
+    public int SelectionLength
     {
         get => TextBox.SelectionLength;
 
@@ -158,7 +157,7 @@ public partial class EditNetSpell : GitModuleControl
     [Category("Appearance")]
     [Browsable(false)]
     [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
-    public virtual string? SelectedText
+    public string? SelectedText
     {
         get => TextBox.SelectedText;
         set
@@ -169,7 +168,7 @@ public partial class EditNetSpell : GitModuleControl
         }
     }
 
-    protected DistributedSettings Settings
+    private DistributedSettings Settings
     {
         get => Module.GetEffectiveSettings() as DistributedSettings ?? AppSettings.SettingsContainer;
     }
@@ -204,8 +203,8 @@ public partial class EditNetSpell : GitModuleControl
 
     public void ReplaceLine(int line, string withText)
     {
-        var oldPos = TextBox.SelectionStart + TextBox.SelectionLength;
-        var startIdx = TextBox.GetFirstCharIndexFromLine(line);
+        int oldPos = TextBox.SelectionStart + TextBox.SelectionLength;
+        int startIdx = TextBox.GetFirstCharIndexFromLine(line);
         TextBox.SelectionLength = 0;
         TextBox.SelectionStart = startIdx;
         TextBox.SelectionLength = Line(line).Length;
@@ -305,7 +304,7 @@ public partial class EditNetSpell : GitModuleControl
             ToolStripMenuItem noDicToolStripMenuItem = new("None");
             noDicToolStripMenuItem.Click += DicToolStripMenuItemClick;
 
-            var detachedSettings = Settings.Detached();
+            IDetachedSettings detachedSettings = Settings.Detached();
 
             if (detachedSettings.Dictionary is "None")
             {
@@ -314,12 +313,12 @@ public partial class EditNetSpell : GitModuleControl
 
             toolStripDropDown.Items.Add(noDicToolStripMenuItem);
 
-            foreach (var fileName in Directory.GetFiles(AppSettings.GetDictionaryDir(), "*.dic",
+            foreach (string fileName in Directory.GetFiles(AppSettings.GetDictionaryDir(), "*.dic",
                          SearchOption.TopDirectoryOnly))
             {
                 FileInfo file = new(fileName);
 
-                var dic = file.Name.Replace(".dic", "");
+                string dic = file.Name.Replace(".dic", "");
 
                 ToolStripMenuItem dicToolStripMenuItem = new(dic);
                 dicToolStripMenuItem.Click += DicToolStripMenuItemClick;
@@ -365,9 +364,9 @@ public partial class EditNetSpell : GitModuleControl
             // generate suggestions
             _spelling.Suggest();
 
-            foreach (var suggestion in _spelling.Suggestions)
+            foreach (string suggestion in _spelling.Suggestions)
             {
-                var si = AddContextMenuItem(suggestion, SuggestionToolStripItemClick);
+                ToolStripMenuItem si = AddContextMenuItem(suggestion, SuggestionToolStripItemClick);
                 si.Font = new Font(si.Font, FontStyle.Bold);
             }
 
@@ -394,8 +393,8 @@ public partial class EditNetSpell : GitModuleControl
             return;
         }
 
-        var detachedSettings = Settings.Detached();
-        var dictionaryFile =
+        IDetachedSettings detachedSettings = Settings.Detached();
+        string dictionaryFile =
             string.Concat(Path.Join(AppSettings.GetDictionaryDir(), detachedSettings.Dictionary), ".dic");
 
         if (_wordDictionary is null || _wordDictionary.DictionaryFile != dictionaryFile)
@@ -419,14 +418,14 @@ public partial class EditNetSpell : GitModuleControl
         }
 
         InitializeAutoCompleteWordsTask();
-        var cancellationToken = _autoCompleteCancellationTokenSource.Token;
+        CancellationToken cancellationToken = _autoCompleteCancellationTokenSource.Token;
 
         Validates.NotNull(_autoCompleteListTask);
         Validates.NotNull(_spelling);
 
         ThreadHelper.FileAndForget(async () =>
         {
-            var words = await _autoCompleteListTask.GetValueAsync(cancellationToken);
+            IEnumerable<AutoCompleteWord>? words = await _autoCompleteListTask.GetValueAsync(cancellationToken);
             await this.SwitchToMainThreadAsync(cancellationToken);
 
             _spelling.AddAutoCompleteWords(words!.Select(x => x.Word));
@@ -480,12 +479,12 @@ public partial class EditNetSpell : GitModuleControl
             return;
         }
 
-        var numLines = TextBox.Lines.Length;
-        var chars = 0;
-        for (var curLine = 0; curLine < numLines; ++curLine)
+        int numLines = TextBox.Lines.Length;
+        int chars = 0;
+        for (int curLine = 0; curLine < numLines; ++curLine)
         {
-            var curLength = TextBox.Lines[curLine].Length;
-            var curMaxLength = curLine switch
+            int curLength = TextBox.Lines[curLine].Length;
+            int curMaxLength = curLine switch
             {
                 0 => 50,
                 1 => 0,
@@ -504,8 +503,8 @@ public partial class EditNetSpell : GitModuleControl
 
     private void SpellingDeletedWord(object? sender, SpellingEventArgs e)
     {
-        var start = TextBox.SelectionStart;
-        var length = TextBox.SelectionLength;
+        int start = TextBox.SelectionStart;
+        int length = TextBox.SelectionLength;
 
         TextBox.Select(e.TextIndex, e.Word.Length);
         TextBox.SelectedText = "";
@@ -525,8 +524,8 @@ public partial class EditNetSpell : GitModuleControl
 
     private void SpellingReplacedWord(object? sender, ReplaceWordEventArgs e)
     {
-        var start = TextBox.SelectionStart;
-        var length = TextBox.SelectionLength;
+        int start = TextBox.SelectionStart;
+        int length = TextBox.SelectionLength;
 
         TextBox.Select(e.TextIndex, e.Word.Length);
         TextBox.SelectedText = e.ReplacementWord;
@@ -547,7 +546,7 @@ public partial class EditNetSpell : GitModuleControl
     private void SpellCheckContextMenuOpening(object sender, CancelEventArgs e)
     {
         TextBox.Focus();
-        var pos = TextBox.SelectionStart;
+        int pos = TextBox.SelectionStart;
         if (pos < 0)
         {
             e.Cancel = true;
@@ -626,8 +625,8 @@ public partial class EditNetSpell : GitModuleControl
         // if a Module is available, then always change the "repository local" setting
         // it will set a dictionary only for this Module (repository) locally
 
-        var settings = Module.GetLocalSettings() as DistributedSettings ?? Settings;
-        var detachedSettings = settings.Detached();
+        DistributedSettings settings = Module.GetLocalSettings() as DistributedSettings ?? Settings;
+        IDetachedSettings detachedSettings = settings.Detached();
 
         detachedSettings.Dictionary = ((ToolStripItem)sender!).Text!;
 
@@ -675,7 +674,7 @@ public partial class EditNetSpell : GitModuleControl
         {
             OnTextChanged(e);
 
-            var detachedSettings = Settings.Detached();
+            IDetachedSettings detachedSettings = Settings.Detached();
 
             if (detachedSettings.Dictionary is "None" || TextBox.Text.Length < 4)
             {
@@ -721,51 +720,48 @@ public partial class EditNetSpell : GitModuleControl
 
     private void TextBox_KeyDown(object sender, KeyEventArgs e)
     {
-        if (!e.Alt && !e.Control && !e.Shift && _keysToSendToAutoComplete.ContainsKey(e.KeyCode) &&
-            AutoComplete.Visible)
+        switch (e)
         {
-            if (e.KeyCode == Keys.Up && AutoComplete.SelectedIndex == 0)
-            {
-                AutoComplete.SelectedIndex = AutoComplete.Items.Count - 1;
-            }
-            else if (e.KeyCode == Keys.Down && AutoComplete.SelectedIndex == AutoComplete.Items.Count - 1)
-            {
-                AutoComplete.SelectedIndex = 0;
-            }
-            else
-            {
-                AutoComplete.Focus();
-                SendKeys.SendWait(_keysToSendToAutoComplete[e.KeyCode]);
-                TextBox.Focus();
-            }
+            case { Alt: false, Control: false, Shift: false } when _keysToSendToAutoComplete.ContainsKey(e.KeyCode) &&
+                                                                   AutoComplete.Visible:
+                {
+                    switch (e.KeyCode)
+                    {
+                        case Keys.Up when AutoComplete.SelectedIndex == 0:
+                            AutoComplete.SelectedIndex = AutoComplete.Items.Count - 1;
+                            break;
+                        case Keys.Down when AutoComplete.SelectedIndex == AutoComplete.Items.Count - 1:
+                            AutoComplete.SelectedIndex = 0;
+                            break;
+                        default:
+                            AutoComplete.Focus();
+                            SendKeys.SendWait(_keysToSendToAutoComplete[e.KeyCode]);
+                            TextBox.Focus();
+                            break;
+                    }
 
-            e.Handled = true;
-            e.SuppressKeyPress = true;
-            return;
-        }
-
-        // handle paste from clipboard (Ctrl+V, Shift+Ins)
-        if ((e.Control && e.KeyCode == Keys.V) || (e.Shift && e.KeyCode == Keys.Insert))
-        {
-            PasteTextFromClipboard();
-            e.Handled = true;
-            return;
-        }
-
-        if (e.Control && !e.Alt && e.KeyCode == Keys.Z)
-        {
-            UndoHighlighting();
-        }
-        else if (e.Control && !e.Alt && e.KeyCode == Keys.Space && AppSettings.ProvideAutocompletion)
-        {
-            UpdateOrShowAutoComplete(true);
-            e.Handled = true;
-            e.SuppressKeyPress = true;
-            return;
+                    e.Handled = true;
+                    e.SuppressKeyPress = true;
+                    return;
+                }
+            // handle paste from clipboard (Ctrl+V, Shift+Ins)
+            case { Control: true, KeyCode: Keys.V }:
+            case { Shift: true, KeyCode: Keys.Insert }:
+                PasteTextFromClipboard();
+                e.Handled = true;
+                return;
+            case { Control: true, Alt: false, KeyCode: Keys.Z }:
+                UndoHighlighting();
+                break;
+            case { Control: true, Alt: false, KeyCode: Keys.Space } when AppSettings.ProvideAutocompletion:
+                UpdateOrShowAutoComplete(true);
+                e.Handled = true;
+                e.SuppressKeyPress = true;
+                return;
         }
 
         // handle vertical tab (Shift + Enter)
-        if (e.Shift && e.KeyCode == Keys.Enter)
+        if (e is { Shift: true, KeyCode: Keys.Enter })
         {
             AddNewLine();
             e.Handled = true;
@@ -778,14 +774,14 @@ public partial class EditNetSpell : GitModuleControl
     private void PasteTextFromClipboard()
     {
         // insert only text with replace vertical tab to line feed
-        var clipboardText = Clipboard.GetText().Replace('\v', '\n');
+        string clipboardText = Clipboard.GetText().Replace('\v', '\n');
 
         TextBox.SelectedText = clipboardText;
     }
 
     private void TextBox_KeyPress(object sender, KeyPressEventArgs e)
     {
-        var isSeparator = e.KeyChar.IsSeparator();
+        bool isSeparator = e.KeyChar.IsSeparator();
         _disableAutoCompleteTriggerOnTextUpdate = isSeparator;
 
         if (e.KeyChar == (char)Keys.Back)
@@ -812,8 +808,8 @@ public partial class EditNetSpell : GitModuleControl
 
     private void TextBox_DoubleClick(object? sender, EventArgs e)
     {
-        var charIndexAtMousePosition = TextBox.GetCharIndexFromPosition(TextBox.PointToClient(MousePosition));
-        (var start, var length) = _wordAtCursorExtractor.GetWordBounds(TextBox.Text, charIndexAtMousePosition);
+        int charIndexAtMousePosition = TextBox.GetCharIndexFromPosition(TextBox.PointToClient(MousePosition));
+        (int start, int length) = _wordAtCursorExtractor.GetWordBounds(TextBox.Text, charIndexAtMousePosition);
         TextBox.Select(start, length);
     }
 
@@ -884,13 +880,13 @@ public partial class EditNetSpell : GitModuleControl
 
     public void ChangeTextColor(int line, int offset, int length, Color color)
     {
-        var oldPos = TextBox.SelectionStart;
-        var oldColor = TextBox.SelectionColor;
-        var lineIndex = TextBox.GetFirstCharIndexFromLine(line);
+        int oldPos = TextBox.SelectionStart;
+        Color oldColor = TextBox.SelectionColor;
+        int lineIndex = TextBox.GetFirstCharIndexFromLine(line);
         TextBox.SelectionStart = Math.Max(lineIndex + offset, 0);
         TextBox.SelectionLength = length;
         TextBox.SelectionColor = color;
-        var restoreColor =
+        bool restoreColor =
             oldPos < TextBox.SelectionStart || oldPos > TextBox.SelectionStart + TextBox.SelectionLength;
 
         TextBox.SelectionLength = 0;
@@ -911,13 +907,13 @@ public partial class EditNetSpell : GitModuleControl
     /// </summary>
     public void EnsureEmptyLine(bool addBullet, int afterLine)
     {
-        var lineLength = LineLength(afterLine);
+        int lineLength = LineLength(afterLine);
         if (lineLength > 0)
         {
-            var bullet = addBullet ? " - " : string.Empty;
-            var indexOfLine = TextBox.GetFirstCharIndexFromLine(afterLine);
-            var newLine = Environment.NewLine;
-            var newCursorPos = indexOfLine + newLine.Length + bullet.Length + lineLength - 1;
+            string bullet = addBullet ? " - " : string.Empty;
+            int indexOfLine = TextBox.GetFirstCharIndexFromLine(afterLine);
+            string newLine = Environment.NewLine;
+            int newCursorPos = indexOfLine + newLine.Length + bullet.Length + lineLength - 1;
             TextBox.SelectionLength = 0;
             TextBox.SelectionStart = indexOfLine;
             TextBox.SelectedText = newLine + bullet;
@@ -938,7 +934,7 @@ public partial class EditNetSpell : GitModuleControl
     {
         CancelAutoComplete();
         _autoCompleteCancellationTokenSource = new CancellationTokenSource();
-        var cancellationToken = _autoCompleteCancellationTokenSource.Token;
+        CancellationToken cancellationToken = _autoCompleteCancellationTokenSource.Token;
         _autoCompleteListTask = new AsyncLazy<IEnumerable<AutoCompleteWord>?>(
             async () =>
             {
@@ -948,7 +944,7 @@ public partial class EditNetSpell : GitModuleControl
                     [.. _autoCompleteProviders.Select(p => p.GetAutoCompleteWordsAsync(cancellationToken))];
                 try
                 {
-                    var results = await Task.WhenAll(subTasks);
+                    IEnumerable<AutoCompleteWord>[] results = await Task.WhenAll(subTasks);
                     return results.SelectMany(result => result).Distinct();
                 }
                 catch (OperationCanceledException)
@@ -979,16 +975,14 @@ public partial class EditNetSpell : GitModuleControl
     {
         if (AutoComplete.Visible)
         {
-            if (keyData is Keys.Tab or Keys.Enter)
+            switch (keyData)
             {
-                AcceptAutoComplete();
-                return true;
-            }
-
-            if (keyData == Keys.Escape)
-            {
-                CloseAutoComplete();
-                return true;
+                case Keys.Tab or Keys.Enter:
+                    AcceptAutoComplete();
+                    return true;
+                case Keys.Escape:
+                    CloseAutoComplete();
+                    return true;
             }
         }
 
@@ -1009,7 +1003,7 @@ public partial class EditNetSpell : GitModuleControl
     private void AcceptAutoComplete(AutoCompleteWord? completionWord = null)
     {
         completionWord ??= (AutoCompleteWord?)AutoComplete.SelectedItem;
-        var word = GetWordAtCursor();
+        string word = GetWordAtCursor();
         TextBox.Select(TextBox.SelectionStart - word.Length, word.Length);
         TextBox.SelectedText = completionWord!.Word;
         CloseAutoComplete();
@@ -1057,7 +1051,7 @@ public partial class EditNetSpell : GitModuleControl
         AutoCompleteToolTipTimer.Stop();
         AutoCompleteToolTip.Hide(TextBox);
 
-        var word = GetWordAtCursor();
+        string? word = GetWordAtCursor();
 
         if (word is null || (word.Length <= 1 && !calledByUser && !_autoCompleteWasUserActivated))
         {
@@ -1069,24 +1063,24 @@ public partial class EditNetSpell : GitModuleControl
             return;
         }
 
-        var autoCompleteList =
+        IEnumerable<AutoCompleteWord>? autoCompleteList =
             ThreadHelper.JoinableTaskFactory.Run(_autoCompleteListTask.GetValueAsync);
         IReadOnlyList<AutoCompleteWord> list = autoCompleteList!.Where(x => x.Matches(word)).ToList();
 
-        if (list.Count == 0)
+        switch (list.Count)
         {
-            if (AutoComplete.Visible)
-            {
-                CloseAutoComplete();
-            }
+            case 0:
+                {
+                    if (AutoComplete.Visible)
+                    {
+                        CloseAutoComplete();
+                    }
 
-            return;
-        }
-
-        if (list.Count == 1 && calledByUser)
-        {
-            AcceptAutoComplete(list[0]);
-            return;
+                    return;
+                }
+            case 1 when calledByUser:
+                AcceptAutoComplete(list[0]);
+                return;
         }
 
         if (calledByUser)
@@ -1096,11 +1090,11 @@ public partial class EditNetSpell : GitModuleControl
 
         List<Size> sizes = [.. list.Select(x => TextRenderer.MeasureText(x.Word, TextBox.Font))];
 
-        var cursorPos = GetCursorPosition();
+        Point cursorPos = GetCursorPosition();
 
-        var top = cursorPos.Y;
-        var height = (sizes.Count + 1) * AutoComplete.ItemHeight;
-        var width = sizes.Max(x => x.Width);
+        int top = cursorPos.Y;
+        int height = (sizes.Count + 1) * AutoComplete.ItemHeight;
+        int width = sizes.Max(x => x.Width);
         if (top + height > TextBox.Height)
         {
             // if reduced height is not too small then shrink only
@@ -1129,7 +1123,7 @@ public partial class EditNetSpell : GitModuleControl
 
     private Point GetCursorPosition()
     {
-        var cursorPos = TextBox.GetPositionFromCharIndex(TextBox.SelectionStart);
+        Point cursorPos = TextBox.GetPositionFromCharIndex(TextBox.SelectionStart);
         cursorPos.Y += (int)Math.Ceiling(TextBox.Font.GetHeight());
         cursorPos.X += 2;
         return cursorPos;

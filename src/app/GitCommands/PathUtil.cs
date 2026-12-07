@@ -82,9 +82,9 @@ public static partial class PathUtil
         }
 
         path = path.ToPosixPath();
-        if (path.Length >= 2 && path[1] == ':')
+        if (path is [_, ':', ..])
         {
-            var drive = char.ToLowerInvariant(path[0]);
+            char drive = char.ToLowerInvariant(path[0]);
             if (drive is >= 'a' and <= 'z')
             {
                 return $"{prefix}{drive}{path[2..]}";
@@ -150,7 +150,7 @@ public static partial class PathUtil
     public static string GetFileName(string fileName)
     {
         ReadOnlySpan<char> pathSeparators = [NativeDirectorySeparatorChar, PosixDirectorySeparatorChar];
-        var pos = fileName.LastIndexOfAny(pathSeparators);
+        int pos = fileName.LastIndexOfAny(pathSeparators);
         if (pos != -1)
         {
             fileName = fileName[(pos + 1)..];
@@ -299,7 +299,7 @@ public static partial class PathUtil
     /// <returns>The name of the distro or empty for non WSL2 paths</returns>
     public static string GetWslDistro(string? path)
     {
-        var distroLen = GetWslDistroLength(path);
+        int distroLen = GetWslDistroLength(path);
         return distroLen <= 0 ? "" : path!.Substring(_wslPrefix.Length, distroLen);
 
         static int GetWslDistroLength(string? path)
@@ -332,7 +332,7 @@ public static partial class PathUtil
             return path.ToPosixPath();
         }
 
-        var pathDistro = GetWslDistro(path);
+        string pathDistro = GetWslDistro(path);
         if (!string.IsNullOrEmpty(pathDistro))
         {
             // Unexpected but not handled as an error
@@ -381,13 +381,13 @@ public static partial class PathUtil
 
     public static string GetRepositoryName(string? repositoryUrl)
     {
-        var name = "";
+        string name = "";
 
         if (repositoryUrl is not null)
         {
             const string standardRepositorySuffix = ".git";
-            var path = (Uri.IsWellFormedUriString(repositoryUrl, UriKind.Absolute) ||
-                        repositoryUrl.StartsWith("git@", StringComparison.OrdinalIgnoreCase)
+            string path = (Uri.IsWellFormedUriString(repositoryUrl, UriKind.Absolute) ||
+                           repositoryUrl.StartsWith("git@", StringComparison.OrdinalIgnoreCase)
                     ? WebUtility.UrlDecode(repositoryUrl)
                     : repositoryUrl)
                 .TrimEnd('\\', '/');
@@ -416,7 +416,7 @@ public static partial class PathUtil
                 return true;
             }
 
-            foreach (var path in _environmentPathsProvider.GetEnvironmentValidPaths())
+            foreach (string path in _environmentPathsProvider.GetEnvironmentValidPaths())
             {
                 fullPath = Path.Join(path, fileName);
                 if (File.Exists(fullPath))
@@ -452,7 +452,7 @@ public static partial class PathUtil
         // the real MSYS2 bash in "usr/bin", and running mintty against the wrapper instead of the
         // real shell breaks its detection of when an interactive git command has finished (#13312 -
         // a regression from when this method started looking below gitDir at all).
-        foreach (var dir in new[] { gitDir, Path.Join(gitDir, "usr", "bin"), Path.Join(gitDir, "bin") })
+        foreach (string dir in new[] { gitDir, Path.Join(gitDir, "usr", "bin"), Path.Join(gitDir, "bin") })
         {
             shellPath = Path.Join(dir, shell);
             if (File.Exists(shellPath))
@@ -473,7 +473,7 @@ public static partial class PathUtil
             // "C:\Program Files\Git\usr\bin" as the example), so it must win over guessing at a
             // Git installation below ProgramW6432/ProgramFilesX86 - otherwise the guess can find a
             // shell first and silently override what the user configured (#13312).
-            var linuxToolsDir = AppSettings.LinuxToolsDir;
+            string linuxToolsDir = AppSettings.LinuxToolsDir;
             if (!string.IsNullOrEmpty(linuxToolsDir))
             {
                 shellPath = Path.Join(linuxToolsDir, shell);
@@ -483,14 +483,14 @@ public static partial class PathUtil
                 }
             }
 
-            var programW6432 = _environmentAbstraction.GetEnvironmentVariable("ProgramW6432");
+            string? programW6432 = _environmentAbstraction.GetEnvironmentVariable("ProgramW6432");
             if (!string.IsNullOrEmpty(programW6432) &&
                 TryFindShellInGitDir(Path.Join(programW6432, "Git"), shell, out shellPath))
             {
                 return true;
             }
 
-            var programFilesX86 = _environmentAbstraction.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+            string programFilesX86 = _environmentAbstraction.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
             if (!string.IsNullOrEmpty(programFilesX86) &&
                 TryFindShellInGitDir(Path.Join(programFilesX86, "Git"), shell, out shellPath))
             {
@@ -525,7 +525,7 @@ public static partial class PathUtil
     {
         if (IsInUserProfile(path))
         {
-            var length = path.Length - UserProfilePath.Length;
+            int length = path.Length - UserProfilePath.Length;
             if (path.EndsWith('/') || path.EndsWith('\\'))
             {
                 length--;
@@ -561,7 +561,7 @@ public static partial class PathUtil
 
     public static string FindInFolders(this string fileName, IEnumerable<string?> folders)
     {
-        foreach (var location in folders)
+        foreach (string? location in folders)
         {
             if (string.IsNullOrWhiteSpace(location))
             {
@@ -602,13 +602,13 @@ public static partial class PathUtil
 
         static string? FindFileInEnvVarFolder(string environmentVariable, string location, string fileName1)
         {
-            var envVarFolder = Environment.GetEnvironmentVariable(environmentVariable);
+            string? envVarFolder = Environment.GetEnvironmentVariable(environmentVariable);
             if (string.IsNullOrEmpty(envVarFolder))
             {
                 return null;
             }
 
-            var path = Path.Join(envVarFolder, location);
+            string path = Path.Join(envVarFolder, location);
             if (!Directory.Exists(path))
             {
                 return null;
@@ -619,7 +619,7 @@ public static partial class PathUtil
 
         static string? FindFile(string location, string fileName1)
         {
-            var fullName = Path.Join(location, fileName1);
+            string fullName = Path.Join(location, fileName1);
             if (File.Exists(fullName))
             {
                 return fullName;

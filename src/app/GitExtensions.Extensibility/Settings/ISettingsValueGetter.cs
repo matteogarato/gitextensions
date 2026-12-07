@@ -16,13 +16,13 @@ public interface ISettingsValueGetter
     /// </exception>
     T? GetValue<T>(string setting) where T : struct
     {
-        var value = GetValue(setting);
+        string? value = GetValue(setting);
         if (string.IsNullOrWhiteSpace(value))
         {
             return null;
         }
 
-        var targetType = typeof(T);
+        Type targetType = typeof(T);
 
         if (targetType.IsEnum && Enum.TryParse(value, true, out T result))
         {

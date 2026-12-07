@@ -4,7 +4,6 @@ using GitCommands.Git;
 using GitCommands.Settings;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
 using GitUI.Properties;
@@ -13,7 +12,7 @@ using static System.Windows.Forms.ListViewItem;
 
 namespace GitUI.CommandsDialogs.BrowseDialog.DashboardControl;
 
-public partial class UserRepositoriesList : GitExtensionsControl
+public sealed partial class UserRepositoriesList : GitExtensionsControl
 {
     private static readonly Color _defaultFavouriteColor = Color.DarkGoldenrod.AdaptBackColor();
     private static readonly Color _defaultBranchNameColor = SystemColors.HotTrack;
@@ -38,20 +37,12 @@ public partial class UserRepositoriesList : GitExtensionsControl
     private readonly TranslationString _repositorySearchPlaceholder = new("Search repositories...");
 
     private readonly Font _secondaryFont;
-    private Color _branchNameColor = _defaultBranchNameColor;
     private Brush _branchNameColorBrush = new SolidBrush(_defaultBranchNameColor);
-    private Color _favouriteColor = _defaultFavouriteColor;
     private Brush _favouriteColorBrush = new SolidBrush(_defaultFavouriteColor);
     private Brush _foreColorBrush;
     private bool _hasInvalidRepos;
-    private Color _headerBackColor;
-    private Color _headerColor;
-    private Color _hoverColor;
     private Brush _hoverColorBrush = new SolidBrush(SystemColors.InactiveCaption);
-    private ListViewItem? _hoveredItem;
-    private Color _mainBackColor;
     private ListViewItem? _rightClickedItem;
-    private Color _searchBackColor;
 
     public UserRepositoriesList()
     {
@@ -89,49 +80,50 @@ public partial class UserRepositoriesList : GitExtensionsControl
 
     private IUserRepositoriesListController Controller
     {
-        get => field ??= new UserRepositoriesListController(
-            RepositoryHistoryManager.Locals,
-            new InvalidRepositoryRemover(),
-            ServiceProvider.GetRequiredService<IRepositoryCurrentBranchNameCache>());
+        get =>
+            field ??= new UserRepositoriesListController(
+                RepositoryHistoryManager.Locals,
+                new InvalidRepositoryRemover(),
+                ServiceProvider.GetRequiredService<IRepositoryCurrentBranchNameCache>());
     }
 
     [Category("Appearance")]
     [DefaultValue(typeof(SystemColors), "HotTrack")]
     public Color BranchNameColor
     {
-        get => _branchNameColor;
+        get;
         set
         {
-            if (_branchNameColor == value)
+            if (field == value)
             {
                 return;
             }
 
-            _branchNameColor = value;
+            field = value;
             _branchNameColorBrush?.Dispose();
             _branchNameColorBrush = new SolidBrush(value);
             Invalidate();
         }
-    }
+    } = _defaultBranchNameColor;
 
     [Category("Appearance")]
     [DefaultValue(typeof(Color), "DarkGoldenrod")]
     public Color FavouriteColor
     {
-        get => _favouriteColor;
+        get;
         set
         {
-            if (_favouriteColor == value)
+            if (field == value)
             {
                 return;
             }
 
-            _favouriteColor = value;
+            field = value;
             _favouriteColorBrush?.Dispose();
             _favouriteColorBrush = new SolidBrush(value);
             Invalidate();
         }
-    }
+    } = _defaultFavouriteColor;
 
     [Category("Appearance")]
     public override Color ForeColor
@@ -155,15 +147,15 @@ public partial class UserRepositoriesList : GitExtensionsControl
     [Category("Appearance")]
     public Color HeaderColor
     {
-        get => _headerColor;
+        get;
         set
         {
-            if (_headerColor == value)
+            if (field == value)
             {
                 return;
             }
 
-            _headerColor = value;
+            field = value;
             lblRecentRepositories.ForeColor = value;
             lblRecentRepositories.Invalidate();
         }
@@ -173,15 +165,15 @@ public partial class UserRepositoriesList : GitExtensionsControl
     [DefaultValue(typeof(SystemColors), "Window")]
     public Color HeaderBackColor
     {
-        get => _headerBackColor;
+        get;
         set
         {
-            if (_headerBackColor == value)
+            if (field == value)
             {
                 return;
             }
 
-            _headerBackColor = value;
+            field = value;
             pnlHeader.BackColor = value;
             pnlHeader.Invalidate();
         }
@@ -202,15 +194,15 @@ public partial class UserRepositoriesList : GitExtensionsControl
     [Category("Appearance")]
     public Color HoverColor
     {
-        get => _hoverColor;
+        get;
         set
         {
-            if (_hoverColor == value)
+            if (field == value)
             {
                 return;
             }
 
-            _hoverColor = value;
+            field = value;
             _hoverColorBrush?.Dispose();
             _hoverColorBrush = new SolidBrush(value);
             Invalidate();
@@ -220,15 +212,15 @@ public partial class UserRepositoriesList : GitExtensionsControl
     [Category("Appearance")]
     public Color MainBackColor
     {
-        get => _mainBackColor;
+        get;
         set
         {
-            if (_mainBackColor == value)
+            if (field == value)
             {
                 return;
             }
 
-            _mainBackColor = value;
+            field = value;
             BackColor = value;
             listView1.BackColor = value;
         }
@@ -238,36 +230,36 @@ public partial class UserRepositoriesList : GitExtensionsControl
     [DefaultValue(typeof(SystemColors), "Window")]
     public Color SearchBackColor
     {
-        get => _searchBackColor;
+        get;
         set
         {
-            if (_searchBackColor == value)
+            if (field == value)
             {
                 return;
             }
 
-            _searchBackColor = value;
+            field = value;
             textBoxSearch.BackColor = value;
         }
     }
 
     private ListViewItem? HoveredItem
     {
-        get => _hoveredItem;
+        get;
         set
         {
-            if (value == _hoveredItem)
+            if (value == field)
             {
                 return;
             }
 
-            if (_hoveredItem is not null)
+            if (field is not null)
             {
                 // The previously hovered item may be already removed from the view, example:
                 // user locates mouse pointer over an item and triggers data refresh by pressing F5
-                if (listView1.Items.Contains(_hoveredItem))
+                if (listView1.Items.Contains(field))
                 {
-                    listView1.Invalidate(listView1.GetItemRect(_hoveredItem.Index));
+                    listView1.Invalidate(listView1.GetItemRect(field.Index));
                 }
             }
 
@@ -276,7 +268,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
                 listView1.Invalidate(listView1.GetItemRect(value.Index));
             }
 
-            _hoveredItem = value;
+            field = value;
         }
     }
 
@@ -294,9 +286,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
             Controller.ClearCache();
         }
 
-        IReadOnlyList<RecentRepoInfo> recentRepositories;
-        IReadOnlyList<RecentRepoInfo> favouriteRepositories;
-        (recentRepositories, favouriteRepositories) = Controller.PreRenderRepositories(textBoxSearch.Text);
+        var (recentRepositories, favouriteRepositories) = Controller.PreRenderRepositories(textBoxSearch.Text);
 
         try
         {
@@ -335,9 +325,9 @@ public partial class UserRepositoriesList : GitExtensionsControl
 
         void BindRepositories(IReadOnlyList<RecentRepoInfo> repos, bool isFavourite)
         {
-            for (var index = 0; index < repos.Count; index++)
+            for (int index = 0; index < repos.Count; index++)
             {
-                var recent = repos[index];
+                RecentRepoInfo recent = repos[index];
                 ListViewItem item = new(recent.Caption)
                 {
                     ForeColor = ForeColor,
@@ -352,8 +342,8 @@ public partial class UserRepositoriesList : GitExtensionsControl
 
                 ThreadHelper.FileAndForget(async () =>
                 {
-                    var isValidGitDir = Controller.IsValidGitWorkingDir(recent.Repo.Path);
-                    var branchName = isValidGitDir ? Controller.GetCurrentBranchName(recent.Repo.Path) : "";
+                    bool isValidGitDir = Controller.IsValidGitWorkingDir(recent.Repo.Path);
+                    string branchName = isValidGitDir ? Controller.GetCurrentBranchName(recent.Repo.Path) : "";
                     await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
                     if (isValidGitDir)
                     {
@@ -379,9 +369,9 @@ public partial class UserRepositoriesList : GitExtensionsControl
         textBoxSearch.Text = "";
     }
 
-    protected virtual void OnModuleChanged(GitModuleEventArgs args)
+    private void OnModuleChanged(GitModuleEventArgs args)
     {
-        var handler = GitModuleChanged;
+        EventHandler<GitModuleEventArgs>? handler = GitModuleChanged;
         handler?.Invoke(this, args);
     }
 
@@ -421,10 +411,10 @@ public partial class UserRepositoriesList : GitExtensionsControl
     private static SelectedRepositoryItem? GetSelectedRepositoryItem(ToolStripItem? menuItem)
     {
         // Retrieve the ContextMenuStrip that owns this ToolStripItem
-        var contextMenu = menuItem?.Owner as ContextMenuStrip;
+        ContextMenuStrip? contextMenu = menuItem?.Owner as ContextMenuStrip;
 
         // Get the control that is displaying this context menu
-        var selected = contextMenu?.Tag as SelectedRepositoryItem;
+        SelectedRepositoryItem? selected = contextMenu?.Tag as SelectedRepositoryItem;
         if (string.IsNullOrWhiteSpace(selected?.Repository?.Path))
         {
             return null;
@@ -440,7 +430,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
             return null;
         }
 
-        var selected = listView1.SelectedItems[0].Tag as Repository;
+        Repository? selected = listView1.SelectedItems[0].Tag as Repository;
         if (string.IsNullOrWhiteSpace(selected?.Path))
         {
             return null;
@@ -458,26 +448,26 @@ public partial class UserRepositoriesList : GitExtensionsControl
     private Size GetTileSize(IEnumerable<RecentRepoInfo> recentRepositories,
         IEnumerable<RecentRepoInfo> favouriteRepositories)
     {
-        var spacing1 = DpiUtil.Scale(1f);
-        var spacing2 = DpiUtil.Scale(2f);
+        float spacing1 = DpiUtil.Scale(1f);
+        float spacing2 = DpiUtil.Scale(2f);
 
         var longestPath = recentRepositories.Union(favouriteRepositories)
             .Select(r =>
             {
-                var size = TextRenderer.MeasureText(r.Caption, AppSettings.Font);
+                Size size = TextRenderer.MeasureText(r.Caption, AppSettings.Font);
                 return new { r.Caption, size.Width, size.Height };
             })
             .OrderByDescending(r => r.Width)
             .First();
-        var branchTextSize = TextRenderer.MeasureText("A", _secondaryFont);
+        Size branchTextSize = TextRenderer.MeasureText("A", _secondaryFont);
 
-        var width = AppSettings.RecentReposComboMinWidth;
+        int width = AppSettings.RecentReposComboMinWidth;
         if (width < 1)
         {
             width = longestPath.Width + imageList1.ImageSize.Width;
         }
 
-        var height = longestPath.Height + (2 * branchTextSize.Height) +
+        float height = longestPath.Height + (2 * branchTextSize.Height) +
             /* offset from top and bottom */(2 * spacing2) +
             /* twice space between text */(2 * spacing1);
 
@@ -486,7 +476,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
 
     private static void RepositoryContextAction(ToolStripItem? menuItem, Action<SelectedRepositoryItem> action)
     {
-        var selected = GetSelectedRepositoryItem(menuItem);
+        SelectedRepositoryItem? selected = GetSelectedRepositoryItem(menuItem);
         if (selected is not null)
         {
             action(selected);
@@ -496,7 +486,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
     private static string ShortenText(string text, Font font, float maxWidth)
     {
         const char ellipsis = '…';
-        var width = TextRenderer.MeasureText(text, font).Width;
+        int width = TextRenderer.MeasureText(text, font).Width;
         if (width < maxWidth)
         {
             return text;
@@ -531,7 +521,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
 
     private bool PromptUserConfirm(string question, string caption)
     {
-        var dialogResult = MessageBoxes.Show(this,
+        DialogResult dialogResult = MessageBoxes.Show(this,
             question,
             caption,
             MessageBoxButtons.YesNo,
@@ -543,7 +533,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
 
     private void UpdateCategoryName(string? originalName, string? newName)
     {
-        foreach (var repository in GetRepositories().Where(r => r.Category == originalName))
+        foreach (Repository repository in GetRepositories().Where(r => r.Category == originalName))
         {
             ThreadHelper.JoinableTaskFactory.Run(() => Controller.AssignCategoryAsync(repository, newName));
         }
@@ -559,7 +549,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
 
     private void contextMenuStrip_Opening(object sender, CancelEventArgs e)
     {
-        var selected = GetSelectedRepository();
+        Repository? selected = GetSelectedRepository();
 
         tsmiRemoveFromList.Visible =
             toolStripMenuItem1.Visible =
@@ -584,13 +574,13 @@ public partial class UserRepositoriesList : GitExtensionsControl
 
     private void listView1_DrawItem(object sender, DrawListViewItemEventArgs e)
     {
-        var spacing1 = DpiUtil.Scale(1f);
-        var spacing2 = DpiUtil.Scale(2f);
-        var spacing4 = DpiUtil.Scale(4f);
-        var spacing6 = DpiUtil.Scale(6f);
+        float spacing1 = DpiUtil.Scale(1f);
+        float spacing2 = DpiUtil.Scale(2f);
+        float spacing4 = DpiUtil.Scale(4f);
+        float spacing6 = DpiUtil.Scale(6f);
 
-        var textOffset = spacing2 + imageList1.ImageSize.Width + spacing2;
-        var textWidth = e.Bounds.Width - (int)textOffset;
+        float textOffset = spacing2 + imageList1.ImageSize.Width + spacing2;
+        int textWidth = e.Bounds.Width - (int)textOffset;
 
         if (e.Item == HoveredItem || e.Item.Selected)
         {
@@ -616,20 +606,20 @@ public partial class UserRepositoriesList : GitExtensionsControl
         // render path
         PointF textPadding = new(e.Bounds.Left + spacing4, e.Bounds.Top + spacing6);
         PointF pointPath = new(textPadding.X + textOffset, textPadding.Y);
-        var pathBounds = DrawText(e.Graphics, e.Item.Text, AppSettings.Font, _foreColorBrush, textWidth,
+        RectangleF pathBounds = DrawText(e.Graphics, e.Item.Text, AppSettings.Font, _foreColorBrush, textWidth,
             pointPath, spacing4 * 2);
 
         if (e.Item.SubItems.Count > 1)
         {
             // render branch
             PointF pointBranch = new(pointPath.X, pointPath.Y + pathBounds.Height + spacing1);
-            var branchBounds = DrawText(e.Graphics, e.Item.SubItems[1].Text, _secondaryFont,
+            RectangleF branchBounds = DrawText(e.Graphics, e.Item.SubItems[1].Text, _secondaryFont,
                 _branchNameColorBrush, textWidth, pointBranch, spacing4 * 2);
 
             // render category
             if (e.Item.SubItems.Count > 2 && !string.IsNullOrWhiteSpace(e.Item.SubItems[2].Text))
             {
-                var pointCategory = string.IsNullOrWhiteSpace(e.Item.SubItems[1].Text)
+                PointF pointCategory = string.IsNullOrWhiteSpace(e.Item.SubItems[1].Text)
                     ? pointBranch
                     : new PointF(pointBranch.X, pointBranch.Y + branchBounds.Height + spacing1);
                 DrawText(e.Graphics, e.Item.SubItems[2].Text, _secondaryFont, SystemBrushes.GrayText, textWidth,
@@ -640,10 +630,10 @@ public partial class UserRepositoriesList : GitExtensionsControl
         static RectangleF DrawText(Graphics g, string text, Font font, Brush brush, int maxTextWidth, PointF location,
             float spacing)
         {
-            var textBounds = TextRenderer.MeasureText(text, font);
-            var minWidth = Math.Min(textBounds.Width + spacing, maxTextWidth);
+            Size textBounds = TextRenderer.MeasureText(text, font);
+            float minWidth = Math.Min(textBounds.Width + spacing, maxTextWidth);
             RectangleF bounds = new(location, new SizeF(minWidth, textBounds.Height));
-            var text1 = Math.Abs(maxTextWidth - minWidth) < float.Epsilon ? ShortenText(text, font, minWidth) : text;
+            string text1 = Math.Abs(maxTextWidth - minWidth) < float.Epsilon ? ShortenText(text, font, minWidth) : text;
             g.DrawString(text1, font, brush, bounds, StringFormat.GenericTypographic);
 
             return bounds;
@@ -652,8 +642,8 @@ public partial class UserRepositoriesList : GitExtensionsControl
 
     private void ListView1_GroupTaskLinkClick(object sender, ListViewGroupEventArgs e)
     {
-        var group = listView1.Groups[e.GroupIndex];
-        var isRecentRepositoriesGroup = group == _lvgRecentRepositories;
+        ListViewGroup group = listView1.Groups[e.GroupIndex];
+        bool isRecentRepositoriesGroup = group == _lvgRecentRepositories;
         tsmiCategoryDelete.Visible = !isRecentRepositoriesGroup;
         tsmiCategoryRename.Visible = !isRecentRepositoriesGroup;
         tsmiCategoryClear.Visible = isRecentRepositoriesGroup;
@@ -664,14 +654,15 @@ public partial class UserRepositoriesList : GitExtensionsControl
 
     private void listView1_MouseClick(object sender, MouseEventArgs e)
     {
-        if (e.Button == MouseButtons.Left)
+        switch (e.Button)
         {
-            TryOpenRepository(GetSelectedRepository());
-        }
-        else if (e.Button == MouseButtons.Right)
-        {
-            _rightClickedItem = listView1.GetItemAt(e.X, e.Y);
-            _rightClickedItem?.Selected = true;
+            case MouseButtons.Left:
+                TryOpenRepository(GetSelectedRepository());
+                break;
+            case MouseButtons.Right:
+                _rightClickedItem = listView1.GetItemAt(e.X, e.Y);
+                _rightClickedItem?.Selected = true;
+                break;
         }
     }
 
@@ -682,20 +673,23 @@ public partial class UserRepositoriesList : GitExtensionsControl
 
     private void TextBoxSearch_KeyDown(object sender, KeyEventArgs e)
     {
-        if (e.KeyCode == Keys.Enter)
+        switch (e.KeyCode)
         {
-            // Open the first repo in the list
-            var items = listView1.Items;
-            if (items.Count == 0)
-            {
-                return;
-            }
+            case Keys.Enter:
+                {
+                    // Open the first repo in the list
+                    ListView.ListViewItemCollection items = listView1.Items;
+                    if (items.Count == 0)
+                    {
+                        return;
+                    }
 
-            TryOpenRepository(items[0].Tag as Repository);
-        }
-        else if (e.KeyCode == Keys.Down)
-        {
-            listView1.Focus();
+                    TryOpenRepository(items[0].Tag as Repository);
+                    break;
+                }
+            case Keys.Down:
+                listView1.Focus();
+                break;
         }
     }
 
@@ -722,7 +716,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
         if (e.KeyCode == Keys.Up && listView1.SelectedItems.Count > 0)
         {
             // Compare current item to the very first item to see if it's at the top
-            var selectedItem = listView1.SelectedItems[0];
+            ListViewItem selectedItem = listView1.SelectedItems[0];
             if (selectedItem.Bounds.Y == listView1.Items[0].Bounds.Y)
             {
                 textBoxSearch.Focus();
@@ -735,7 +729,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
     private void mnuConfigure_Click(object sender, EventArgs e)
     {
         using FormRecentReposSettings frm = new();
-        var result = frm.ShowDialog(this);
+        DialogResult result = frm.ShowDialog(this);
         if (result == DialogResult.OK)
         {
             ShowRecentRepositories();
@@ -750,9 +744,9 @@ public partial class UserRepositoriesList : GitExtensionsControl
         }
 
         ToolStripItem[] menus = [mnuConfigure];
-        var menuStrip = form.FindDescendantOfType<MenuStrip>(p => p.Name == "mainMenuStrip");
+        MenuStrip? menuStrip = form.FindDescendantOfType<MenuStrip>(p => p.Name == "mainMenuStrip");
         Validates.NotNull(menuStrip);
-        var dashboardMenu =
+        ToolStripMenuItem? dashboardMenu =
             menuStrip.Items.Cast<ToolStripItem>().SingleOrDefault(p => p.Name == "dashboardToolStripMenuItem") as
                 ToolStripMenuItem;
         dashboardMenu?.DropDownItems.AddRange(menus);
@@ -770,7 +764,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
         tsmiCategories.DropDown.SuspendLayout();
         tsmiCategories.DropDownItems.Clear();
 
-        var categories = GetCategories();
+        List<string> categories = GetCategories();
         if (categories.Count > 0)
         {
             tsmiCategories.DropDownItems.Add(tsmiCategoryNone);
@@ -807,14 +801,14 @@ public partial class UserRepositoriesList : GitExtensionsControl
 
     private void tsmiCategory_Click(object? sender, EventArgs e)
     {
-        var selectedRepositoryItem =
+        SelectedRepositoryItem? selectedRepositoryItem =
             GetSelectedRepositoryItem((sender as ToolStripMenuItem)?.OwnerItem);
         if (selectedRepositoryItem is null)
         {
             return;
         }
 
-        var category = (sender as ToolStripMenuItem)?.Tag as string;
+        string? category = (sender as ToolStripMenuItem)?.Tag as string;
         ThreadHelper.JoinableTaskFactory.Run(() =>
             Controller.AssignCategoryAsync(selectedRepositoryItem.Repository, category));
         ShowRecentRepositories();
@@ -824,7 +818,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
     {
         RepositoryContextAction((sender as ToolStripMenuItem)?.OwnerItem, selectedRepositoryItem =>
         {
-            if (PromptCategoryName(GetCategories(), null, out var categoryName))
+            if (PromptCategoryName(GetCategories(), null, out string? categoryName))
             {
                 ThreadHelper.JoinableTaskFactory.Run(() =>
                     Controller.AssignCategoryAsync(selectedRepositoryItem.Repository, categoryName));
@@ -863,13 +857,13 @@ public partial class UserRepositoriesList : GitExtensionsControl
 
     private void tsmiCategoryRename_Click(object sender, EventArgs e)
     {
-        var categoryGroup = (ListViewGroup)contextMenuStripCategory.Tag!;
-        var originalName = categoryGroup.Name;
+        ListViewGroup categoryGroup = (ListViewGroup)contextMenuStripCategory.Tag!;
+        string? originalName = categoryGroup.Name;
 
-        var categories = GetCategories();
+        List<string> categories = GetCategories();
         categories.Remove(originalName!);
 
-        if (PromptCategoryName(categories, originalName, out var newName))
+        if (PromptCategoryName(categories, originalName, out string? newName))
         {
             UpdateCategoryName(originalName, newName);
         }
@@ -877,9 +871,9 @@ public partial class UserRepositoriesList : GitExtensionsControl
 
     private void tsmiCategoryDelete_Click(object sender, EventArgs e)
     {
-        var categoryGroup = (ListViewGroup)contextMenuStripCategory.Tag!;
-        var name = categoryGroup.Name;
-        var question = string.Format(_deleteCategoryQuestion.Text, name, categoryGroup.Items.Count);
+        ListViewGroup categoryGroup = (ListViewGroup)contextMenuStripCategory.Tag!;
+        string? name = categoryGroup.Name;
+        string question = string.Format(_deleteCategoryQuestion.Text, name, categoryGroup.Items.Count);
 
         if (!PromptUserConfirm(question, _deleteCategoryCaption.Text))
         {
@@ -892,13 +886,13 @@ public partial class UserRepositoriesList : GitExtensionsControl
     private void tsmiCategoryClear_Click(object sender, EventArgs e)
     {
         List<Repository> repositories = [.. GetRepositories()];
-        var question = string.Format(_clearRecentCategoryQuestion.Text, repositories.Count);
+        string question = string.Format(_clearRecentCategoryQuestion.Text, repositories.Count);
         if (!PromptUserConfirm(question, _clearRecentCategoryCaption.Text))
         {
             return;
         }
 
-        foreach (var repository in repositories)
+        foreach (Repository repository in repositories)
         {
             ThreadHelper.JoinableTaskFactory.Run(() =>
                 RepositoryHistoryManager.Locals.RemoveRecentAsync(repository.Path));
@@ -916,7 +910,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
                 return;
             }
 
-            var dir = fileNameArray[0];
+            string dir = fileNameArray[0];
             if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
             {
                 GitModule module = new(ServiceProvider.GetRequiredService<IGitExecutorProvider>(), dir);
@@ -943,7 +937,7 @@ public partial class UserRepositoriesList : GitExtensionsControl
                 return;
             }
 
-            var dir = fileNameArray[0];
+            string dir = fileNameArray[0];
             if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
             {
                 // Allow drop (copy, not move) folders

@@ -71,7 +71,7 @@ public static class PluginRegistry
 
             lock (Plugins)
             {
-                foreach (var plugin in plugins)
+                foreach (IGitPlugin plugin in plugins)
                 {
                     Validates.NotNull(plugin.Description);
 

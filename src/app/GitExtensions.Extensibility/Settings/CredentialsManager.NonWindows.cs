@@ -24,18 +24,18 @@ internal class CredentialsManager : ICredentialsManager
         _getWorkingDir = getWorkingDir;
     }
 
-    void ICredentialsManager.Save()
+    public void Save()
     {
         // Nothing can have been queued because SetCredentials always throws on this platform.
     }
 
-    protected internal NetworkCredential GetCredentialOrDefault(SettingLevel settingLevel, string name,
+    protected internal static NetworkCredential GetCredentialOrDefault(SettingLevel settingLevel, string name,
         NetworkCredential defaultValue)
     {
         return defaultValue;
     }
 
-    protected internal void SetCredentials(SettingLevel settingLevel, string name, NetworkCredential? value)
+    protected internal static void SetCredentials(SettingLevel settingLevel, string name, NetworkCredential? value)
     {
         throw new PlatformNotSupportedException("Storing credentials is not supported on this platform yet.");
     }

@@ -47,8 +47,8 @@ public static class BugReportInvoker
     /// <returns>The inner-most exception message.</returns>
     internal static string GetRootError(Exception exception)
     {
-        var rootError = exception.Message;
-        for (var innerException = exception.InnerException;
+        string rootError = exception.Message;
+        for (Exception? innerException = exception.InnerException;
              innerException is not null;
              innerException = innerException.InnerException)
         {
@@ -68,14 +68,14 @@ public static class BugReportInvoker
     /// <param name="isTerminating">Indicates whether the exception is terminating the application.</param>
     public static void LogError(Exception exception, bool isTerminating = false)
     {
-        var tempFolder = Path.GetTempPath();
-        var tempFileName =
+        string tempFolder = Path.GetTempPath();
+        string tempFileName =
             $"{AppSettings.ApplicationId}.{AppSettings.AppVersion}.{DateTime.Now:yyyyMMdd.HHmmssfff}.log";
-        var tempFile = Path.Join(tempFolder, tempFileName);
+        string tempFile = Path.Join(tempFolder, tempFileName);
 
         try
         {
-            var content = $"Is fatal: {isTerminating}\r\n{exception}";
+            string content = $"Is fatal: {isTerminating}\r\n{exception}";
             File.WriteAllText(tempFile, content);
         }
         catch (Exception ex)
@@ -102,22 +102,20 @@ public static class BugReportInvoker
             return;
         }
 
-        // Ignore accessibility-specific exception (refer to https://github.com/gitextensions/gitextensions/issues/11385)
-        if (exception is InvalidOperationException &&
-            exception.StackTrace?.Contains("ListViewGroup.get_AccessibilityObject") is true)
+        switch (exception)
         {
-            Trace.WriteLine(exception);
-            return;
+            // Ignore accessibility-specific exception (refer to https://github.com/gitextensions/gitextensions/issues/11385)
+            case InvalidOperationException when
+                (exception.StackTrace?.Contains("ListViewGroup.get_AccessibilityObject") is true):
+                Trace.WriteLine(exception);
+                return;
+            // Do not report cancellation of async implementations awaited by the UI thread (refer to https://github.com/gitextensions/gitextensions/issues/11636)
+            case OperationCanceledException or TaskCanceledException:
+                Debug.WriteLine(exception);
+                return;
         }
 
-        // Do not report cancellation of async implementations awaited by the UI thread (refer to https://github.com/gitextensions/gitextensions/issues/11636)
-        if (exception is OperationCanceledException or TaskCanceledException)
-        {
-            Debug.WriteLine(exception);
-            return;
-        }
-
-        var externalOperationException = exception as ExternalOperationException;
+        ExternalOperationException? externalOperationException = exception as ExternalOperationException;
 
         if (externalOperationException?.InnerException?.Message?.Contains(DubiousOwnershipSecurityConfigString) is true)
         {
@@ -130,14 +128,14 @@ public static class BugReportInvoker
             // TODO: this is not very efficient
             // GetExceptionInfo() info is lost
             SerializableException serializableException = new(exception);
-            var xml = serializableException.ToXmlString();
-            var encoded = Base64Encode(xml);
+            string xml = serializableException.ToXmlString();
+            string encoded = Base64Encode(xml);
             Process.Start("BugReporter.exe", encoded);
 
             return;
         }
 
-        var isUserExternalOperation
+        bool isUserExternalOperation
             = exception is UserExternalOperationException
                   or GitConfigFormatException
 
@@ -146,17 +144,17 @@ public static class BugReportInvoker
                   StringComparison.InvariantCultureIgnoreCase)
               || string.Equals(AppSettings.WslCommand, externalOperationException?.Command,
                   StringComparison.InvariantCultureIgnoreCase);
-        var isExternalOperation = isUserExternalOperation
-                                  || exception is ExternalOperationException
-                                      or IOException
-                                      or SecurityException
-                                      or FileNotFoundException
-                                      or DirectoryNotFoundException
-                                      or PathTooLongException
-                                      or Win32Exception;
+        bool isExternalOperation = isUserExternalOperation
+                                   || exception is ExternalOperationException
+                                       or IOException
+                                       or SecurityException
+                                       or FileNotFoundException
+                                       or DirectoryNotFoundException
+                                       or PathTooLongException
+                                       or Win32Exception;
 
-        var text = exception.GetExceptionInfo();
-        var rootError = GetRootError(exception);
+        StringBuilder text = exception.GetExceptionInfo();
+        string rootError = GetRootError(exception);
 
         _bugReporter.ReportError(
             exception,
@@ -188,7 +186,7 @@ public static class BugReportInvoker
 
     private static string Base64Encode(string plainText)
     {
-        var plainTextBytes = Encoding.UTF8.GetBytes(plainText);
+        byte[] plainTextBytes = Encoding.UTF8.GetBytes(plainText);
         return Convert.ToBase64String(plainTextBytes);
     }
 }

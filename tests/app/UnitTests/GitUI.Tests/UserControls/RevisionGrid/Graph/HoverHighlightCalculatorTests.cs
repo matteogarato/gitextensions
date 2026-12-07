@@ -20,7 +20,7 @@ public class HoverHighlightCalculatorTests
         const string otherTipId = "dddddddddddddddddddddddddddddddddddddddd";
 
         RevisionGraph revisionGraph = new();
-        var main = CreateBranchRef("main", true);
+        IGitRef main = CreateBranchRef("main", true);
         revisionGraph.Add(CreateRevision(tipId, [parentId], main));
         revisionGraph.Add(CreateRevision(otherTipId, [rootId], CreateBranchRef("feature", true)));
         revisionGraph.Add(CreateRevision(parentId, [rootId]));
@@ -29,7 +29,7 @@ public class HoverHighlightCalculatorTests
         const int rowCount = 4;
         revisionGraph.CacheTo(rowCount - 1, rowCount - 1, TestContext.Current.CancellationToken);
 
-        var testAccessor = CreateProvider(revisionGraph);
+        RevisionGraphColumnProvider.TestAccessor testAccessor = CreateProvider(revisionGraph);
         VisibleRowRange range = new(0, rowCount);
         testAccessor.RenderGraphToCache(range, rowCount - 1, _rowHeight);
 
@@ -51,7 +51,7 @@ public class HoverHighlightCalculatorTests
         const string rootId = "cccccccccccccccccccccccccccccccccccccccc";
 
         RevisionGraph revisionGraph = new();
-        var main = CreateBranchRef("main", true);
+        IGitRef main = CreateBranchRef("main", true);
         revisionGraph.Add(CreateRevision(tipId, [parentId], main));
         revisionGraph.Add(CreateRevision(parentId, [rootId]));
         revisionGraph.Add(CreateRevision(rootId, []));
@@ -59,7 +59,7 @@ public class HoverHighlightCalculatorTests
         const int rowCount = 3;
         revisionGraph.CacheTo(rowCount - 1, rowCount - 1, TestContext.Current.CancellationToken);
 
-        var testAccessor = CreateProvider(revisionGraph);
+        RevisionGraphColumnProvider.TestAccessor testAccessor = CreateProvider(revisionGraph);
 
         // Visible range covers only tip and parent; root is scrolled out of view.
         VisibleRowRange range = new(0, 2);
@@ -82,14 +82,14 @@ public class HoverHighlightCalculatorTests
         const string parentId = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 
         RevisionGraph revisionGraph = new();
-        var main = CreateBranchRef("main", true);
+        IGitRef main = CreateBranchRef("main", true);
         revisionGraph.Add(CreateRevision(tipId, [parentId], main));
         revisionGraph.Add(CreateRevision(parentId, []));
 
         const int rowCount = 2;
         revisionGraph.CacheTo(rowCount - 1, rowCount - 1, TestContext.Current.CancellationToken);
 
-        var testAccessor = CreateProvider(revisionGraph);
+        RevisionGraphColumnProvider.TestAccessor testAccessor = CreateProvider(revisionGraph);
         VisibleRowRange range = new(0, rowCount);
         testAccessor.RenderGraphToCache(range, rowCount - 1, _rowHeight);
 
@@ -111,18 +111,18 @@ public class HoverHighlightCalculatorTests
         const string parentId = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
 
         RevisionGraph revisionGraph = new();
-        var main = CreateBranchRef("main", true);
+        IGitRef main = CreateBranchRef("main", true);
         revisionGraph.Add(CreateRevision(tipId, [parentId], main));
         revisionGraph.Add(CreateRevision(parentId, []));
 
         const int rowCount = 2;
         revisionGraph.CacheTo(rowCount - 1, rowCount - 1, TestContext.Current.CancellationToken);
 
-        var testAccessor = CreateProvider(revisionGraph);
+        RevisionGraphColumnProvider.TestAccessor testAccessor = CreateProvider(revisionGraph);
         VisibleRowRange range = new(0, rowCount);
         testAccessor.RenderGraphToCache(range, rowCount - 1, _rowHeight);
 
-        var tipRow = GetRowForId(revisionGraph, rowCount, tipId);
+        int tipRow = GetRowForId(revisionGraph, rowCount, tipId);
 
         testAccessor.HoverHighlight.SetHoverHighlight(main, tipRow);
         testAccessor.HoverHighlight.IsDirty.Should().BeTrue();
@@ -136,8 +136,8 @@ public class HoverHighlightCalculatorTests
 
     private static int GetRowForId(RevisionGraph revisionGraph, int rowCount, string id)
     {
-        var objectId = ObjectId.Parse(id);
-        for (var row = 0; row < rowCount; row++)
+        ObjectId objectId = ObjectId.Parse(id);
+        for (int row = 0; row < rowCount; row++)
         {
             if (revisionGraph.GetNodeForRow(row)?.Objectid == objectId)
             {
@@ -150,7 +150,7 @@ public class HoverHighlightCalculatorTests
 
     private static IGitRef CreateBranchRef(string localName, bool isHead, bool isRemote = false)
     {
-        var gitRef = Substitute.For<IGitRef>();
+        IGitRef gitRef = Substitute.For<IGitRef>();
         gitRef.IsHead.Returns(isHead);
         gitRef.IsRemote.Returns(isRemote);
         gitRef.LocalName.Returns(localName);
@@ -159,7 +159,7 @@ public class HoverHighlightCalculatorTests
 
     private static RevisionGraphColumnProvider.TestAccessor CreateProvider(RevisionGraph revisionGraph)
     {
-        var gitRevisionSummaryBuilder = Substitute.For<IGitRevisionSummaryBuilder>();
+        IGitRevisionSummaryBuilder gitRevisionSummaryBuilder = Substitute.For<IGitRevisionSummaryBuilder>();
         RevisionGraphColumnProvider revisionGraphColumnProvider = new(revisionGraph, gitRevisionSummaryBuilder);
         return revisionGraphColumnProvider.GetTestAccessor();
     }
@@ -167,7 +167,7 @@ public class HoverHighlightCalculatorTests
     private static GitRevision CreateRevision(string id, IReadOnlyList<string> parentIds, params IGitRef[] refs)
     {
         List<ObjectId> parsedParentIds = [];
-        foreach (var parentId in parentIds)
+        foreach (string parentId in parentIds)
         {
             parsedParentIds.Add(ObjectId.Parse(parentId));
         }

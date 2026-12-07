@@ -70,7 +70,7 @@ internal abstract class Node : NodeBase, INode
         _treeViewNode.Name = NodeName();
 
         // Check before if value has changed because that's a costly operation
-        var updatedText = DisplayText();
+        string updatedText = DisplayText();
         if (updatedText != _treeViewNode.Text)
         {
             _treeViewNode.Text = updatedText;
@@ -83,8 +83,8 @@ internal abstract class Node : NodeBase, INode
     /// </summary>
     protected void GoToRevision(string @ref)
     {
-        var treeView = TreeViewNode.TreeView;
-        var toggleSelection = Control.ModifierKeys.HasFlag(Keys.Control);
+        TreeView? treeView = TreeViewNode.TreeView;
+        bool toggleSelection = Control.ModifierKeys.HasFlag(Keys.Control);
 
         treeView?.BeginInvoke(() =>
         {
@@ -125,7 +125,7 @@ internal abstract class Node : NodeBase, INode
 
     public static void OnNode<T>(TreeNode? treeNode, Action<T> action) where T : class, INode
     {
-        var node = GetNodeSafe<T>(treeNode);
+        T? node = GetNodeSafe<T>(treeNode);
 
         if (node is not null)
         {

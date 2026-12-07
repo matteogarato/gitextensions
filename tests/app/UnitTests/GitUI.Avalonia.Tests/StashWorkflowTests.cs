@@ -72,7 +72,7 @@ public sealed class StashWorkflowTests
     [Fact]
     public void BuildSave_and_BuildApplyLatest_should_preserve_changes_across_checkout()
     {
-        var directory = Path.Combine(Path.GetTempPath(), $"ge-stash-checkout-{Guid.NewGuid():N}");
+        string directory = Path.Combine(Path.GetTempPath(), $"ge-stash-checkout-{Guid.NewGuid():N}");
         Directory.CreateDirectory(directory);
         try
         {
@@ -102,7 +102,7 @@ public sealed class StashWorkflowTests
         }
         finally
         {
-            foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+            foreach (string file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
             {
                 File.SetAttributes(file, FileAttributes.Normal);
             }
@@ -114,11 +114,11 @@ public sealed class StashWorkflowTests
 
         static string Git(string workingDirectory, string arguments)
         {
-            using var process = Process.Start(new ProcessStartInfo("git", arguments)
+            using Process process = Process.Start(new ProcessStartInfo("git", arguments)
             {
                 WorkingDirectory = workingDirectory, RedirectStandardOutput = true, RedirectStandardError = true
             })!;
-            var output = process.StandardOutput.ReadToEnd().Trim();
+            string output = process.StandardOutput.ReadToEnd().Trim();
             process.WaitForExit();
             process.ExitCode.Should().Be(0, process.StandardError.ReadToEnd());
             return output;
@@ -128,7 +128,7 @@ public sealed class StashWorkflowTests
     [Fact]
     public void BuildSave_with_selected_files_should_stash_only_matching_tracked_and_untracked_changes()
     {
-        var directory = Path.Combine(Path.GetTempPath(), $"ge-stash-partial-{Guid.NewGuid():N}");
+        string directory = Path.Combine(Path.GetTempPath(), $"ge-stash-partial-{Guid.NewGuid():N}");
         Directory.CreateDirectory(directory);
         try
         {
@@ -159,7 +159,7 @@ public sealed class StashWorkflowTests
         }
         finally
         {
-            foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+            foreach (string file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
             {
                 File.SetAttributes(file, FileAttributes.Normal);
             }
@@ -171,11 +171,11 @@ public sealed class StashWorkflowTests
 
         static string Git(string workingDirectory, string arguments)
         {
-            using var process = Process.Start(new ProcessStartInfo("git", arguments)
+            using Process process = Process.Start(new ProcessStartInfo("git", arguments)
             {
                 WorkingDirectory = workingDirectory, RedirectStandardOutput = true, RedirectStandardError = true
             })!;
-            var output = process.StandardOutput.ReadToEnd().Trim();
+            string output = process.StandardOutput.ReadToEnd().Trim();
             process.WaitForExit();
             process.ExitCode.Should().Be(0, process.StandardError.ReadToEnd());
             return output;
@@ -185,7 +185,7 @@ public sealed class StashWorkflowTests
     [Fact]
     public void BuildPop_when_stash_conflicts_should_preserve_stash_and_report_unmerged_file()
     {
-        var directory = Path.Combine(Path.GetTempPath(), $"ge-stash-conflict-{Guid.NewGuid():N}");
+        string directory = Path.Combine(Path.GetTempPath(), $"ge-stash-conflict-{Guid.NewGuid():N}");
         Directory.CreateDirectory(directory);
         try
         {
@@ -209,7 +209,7 @@ public sealed class StashWorkflowTests
         }
         finally
         {
-            foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+            foreach (string file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
             {
                 File.SetAttributes(file, FileAttributes.Normal);
             }
@@ -221,12 +221,12 @@ public sealed class StashWorkflowTests
 
         static string Git(string workingDirectory, string arguments, int expectedExitCode = 0)
         {
-            using var process = Process.Start(new ProcessStartInfo("git", arguments)
+            using Process process = Process.Start(new ProcessStartInfo("git", arguments)
             {
                 WorkingDirectory = workingDirectory, RedirectStandardOutput = true, RedirectStandardError = true
             })!;
-            var output = process.StandardOutput.ReadToEnd().Trim();
-            var error = process.StandardError.ReadToEnd();
+            string output = process.StandardOutput.ReadToEnd().Trim();
+            string error = process.StandardError.ReadToEnd();
             process.WaitForExit();
             process.ExitCode.Should().Be(expectedExitCode, error);
             return output;
@@ -239,8 +239,8 @@ public sealed class StashWorkflowTests
         WorkingTreePanel panel = new();
         Window window = new() { Content = panel };
         window.Show();
-        var unstagedList = panel.FindControl<ListBox>("lstUnstaged")
-                           ?? throw new InvalidOperationException("The unstaged files list was not created.");
+        ListBox unstagedList = panel.FindControl<ListBox>("lstUnstaged")
+                               ?? throw new InvalidOperationException("The unstaged files list was not created.");
         GitItemStatus item = new("selected.txt") { Staged = StagedStatus.WorkTree };
         panel.SetStatus([item]);
         List<string>? selectedFiles = null;
@@ -248,8 +248,8 @@ public sealed class StashWorkflowTests
             (_, _) => selectedFiles = [.. panel.SelectedItems.Select(status => status.Name)];
 
         unstagedList.SelectedItems!.Add(item);
-        var stashButton = panel.FindControl<Button>("btnStashSelected")
-                          ?? throw new InvalidOperationException("The stash selected button was not created.");
+        Button stashButton = panel.FindControl<Button>("btnStashSelected")
+                             ?? throw new InvalidOperationException("The stash selected button was not created.");
         stashButton.IsEnabled.Should().BeTrue();
         panel.StashSelectedFiles();
 
@@ -262,12 +262,12 @@ public sealed class StashWorkflowTests
         Window owner = new();
         owner.Show();
         StashOptionsWindow dialog = new(false, false);
-        var result = dialog.ShowDialog<ManualStashOptions?>(owner);
-        var content = (StackPanel)dialog.Content!;
+        Task<ManualStashOptions?> result = dialog.ShowDialog<ManualStashOptions?>(owner);
+        StackPanel content = (StackPanel)dialog.Content!;
         CheckBox[] options = [.. content.Children.OfType<CheckBox>()];
         options[0].IsChecked = true;
         options[1].IsChecked = true;
-        var save = content.Children.OfType<StackPanel>().Single().Children.OfType<Button>().First();
+        Button save = content.Children.OfType<StackPanel>().Single().Children.OfType<Button>().First();
         save.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
         (await result).Should().Be(new ManualStashOptions(true, true));
@@ -280,12 +280,12 @@ public sealed class StashWorkflowTests
         Window owner = new();
         owner.Show();
         StashOptionsWindow dialog = new(true, false);
-        var result = dialog.ShowDialog<ManualStashOptions?>(owner);
-        var content = (StackPanel)dialog.Content!;
+        Task<ManualStashOptions?> result = dialog.ShowDialog<ManualStashOptions?>(owner);
+        StackPanel content = (StackPanel)dialog.Content!;
         CheckBox[] options = [.. content.Children.OfType<CheckBox>()];
         options[0].IsChecked.Should().BeTrue();
         options[1].IsChecked.Should().BeFalse();
-        var cancel = content.Children.OfType<StackPanel>().Single().Children.OfType<Button>().Last();
+        Button cancel = content.Children.OfType<StackPanel>().Single().Children.OfType<Button>().Last();
         cancel.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
         (await result).Should().BeNull();

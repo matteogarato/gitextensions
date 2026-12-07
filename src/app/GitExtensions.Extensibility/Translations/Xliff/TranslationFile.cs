@@ -24,17 +24,17 @@ public class TranslationFile() : ITranslation
 
     [XmlElement(ElementName = "file")] public List<TranslationCategory> TranslationCategories { get; set; } = [];
 
-    void ITranslation.AddTranslationItem(string category, string item, string property, string neutralValue)
+    public void AddTranslationItem(string category, string item, string property, string neutralValue)
     {
         FindOrAddTranslationCategory(category).Body
             .AddTranslationItemIfNotExist(new TranslationItem(item, property, neutralValue));
     }
 
-    string? ITranslation.TranslateItem(string category, string item, string property, Func<string?> provideDefaultValue)
+    public string? TranslateItem(string category, string item, string property, Func<string?> provideDefaultValue)
     {
-        var tc = FindOrAddTranslationCategory(category);
+        TranslationCategory tc = FindOrAddTranslationCategory(category);
 
-        var ti = tc.Body.GetTranslationItem(item, property);
+        TranslationItem? ti = tc.Body.GetTranslationItem(item, property);
 
         if (ti is null)
         {
@@ -42,7 +42,7 @@ public class TranslationFile() : ITranslation
             // to be able to retrieve it later (eg. when to a caption
             // is added an additional information like 'Commit (<number of changes>)',
             // and then the caption needs to be refreshed)
-            var defaultValue = provideDefaultValue();
+            string? defaultValue = provideDefaultValue();
             tc.Body.AddTranslationItemIfNotExist(new TranslationItem(item, property, defaultValue));
             return defaultValue;
         }
@@ -57,7 +57,7 @@ public class TranslationFile() : ITranslation
 
     public TranslationCategory FindOrAddTranslationCategory(string? translationCategory)
     {
-        var tc = GetTranslationCategory(translationCategory);
+        TranslationCategory? tc = GetTranslationCategory(translationCategory);
         if (tc is null)
         {
             tc = new TranslationCategory(translationCategory, SourceLanguage, TargetLanguage);
@@ -86,7 +86,7 @@ public class TranslationFile() : ITranslation
     public void Sort()
     {
         TranslationCategories.Sort();
-        foreach (var tc in TranslationCategories)
+        foreach (TranslationCategory tc in TranslationCategories)
         {
             tc.Body.TranslationItems.Sort();
         }

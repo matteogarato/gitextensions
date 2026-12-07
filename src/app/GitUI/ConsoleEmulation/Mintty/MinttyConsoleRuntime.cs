@@ -20,13 +20,13 @@ internal static partial class MinttyConsoleRuntime
 
     internal static CommandLaunchParams CreateLaunchParams(MinttyStartInfo startInfo)
     {
-        var script = BuildWrapperScript(startInfo.ConsoleProcessCommandLine);
-        var scriptBase64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(script));
+        string script = BuildWrapperScript(startInfo.ConsoleProcessCommandLine);
+        string scriptBase64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(script));
 
         const string bashBootstrap = @"GITEX_D=$(printf '%s' \""$GITEX_SCRIPT\"" | base64 -d) && eval \""$GITEX_D\""";
 
         Dictionary<string, string> envVars = [];
-        foreach ((var key, var value) in startInfo.EnvironmentVariables)
+        foreach ((string key, string value) in startInfo.EnvironmentVariables)
         {
             envVars[key] = value;
         }
@@ -62,18 +62,18 @@ internal static partial class MinttyConsoleRuntime
         // GetMaxCharCount accounts for a partial multi-byte sequence the decoder
         // buffered from the previous read; sizing by the byte count alone can fall
         // one char short and make GetChars throw, killing the reader.
-        var charBuf = new char[Encoding.UTF8.GetMaxCharCount(byteBufferSize)];
+        char[] charBuf = new char[Encoding.UTF8.GetMaxCharCount(byteBufferSize)];
         StringBuilder pendingLine = new();
-        var decoder = Encoding.UTF8.GetDecoder();
+        Decoder decoder = Encoding.UTF8.GetDecoder();
 
         try
         {
-            var stdout = minttyProcess.StandardOutput.BaseStream;
-            var buffer = new byte[byteBufferSize];
+            Stream stdout = minttyProcess.StandardOutput.BaseStream;
+            byte[] buffer = new byte[byteBufferSize];
 
             while (true)
             {
-                var read = await stdout.ReadAsync(buffer.AsMemory());
+                int read = await stdout.ReadAsync(buffer.AsMemory());
                 if (read == 0)
                 {
                     break;
@@ -100,10 +100,10 @@ internal static partial class MinttyConsoleRuntime
         {
             // flush: false mid-stream so a multi-byte UTF-8 sequence split across reads
             // is carried into the next call instead of being emitted as U+FFFD.
-            var count = decoder.GetChars(bytes, charBuf, flush);
-            for (var i = 0; i < count; i++)
+            int count = decoder.GetChars(bytes, charBuf, flush);
+            for (int i = 0; i < count; i++)
             {
-                var c = charBuf[i];
+                char c = charBuf[i];
 
                 // A '\r' not followed by '\n' terminates a transient progress line
                 // (e.g. git's "Receiving objects: 42%\r"). Emit it with the trailing
@@ -127,8 +127,8 @@ internal static partial class MinttyConsoleRuntime
 
         void EmitLine(string text)
         {
-            var match = ExitSentinelRegex().Match(text);
-            if (match.Success && int.TryParse(match.Groups[1].ValueSpan, out var exitCode))
+            Match match = ExitSentinelRegex().Match(text);
+            if (match.Success && int.TryParse(match.Groups[1].ValueSpan, out int exitCode))
             {
                 exitCallback?.Invoke(exitCode);
             }
@@ -144,7 +144,7 @@ internal static partial class MinttyConsoleRuntime
 
     private static string BuildWrapperScript(string commandLine)
     {
-        var bashCommandLine = ConvertCommandLineToBash(commandLine);
+        string bashCommandLine = ConvertCommandLineToBash(commandLine);
 
         return
             $$"""
@@ -173,7 +173,7 @@ internal static partial class MinttyConsoleRuntime
     /// </summary>
     internal static string ConvertCommandLineToBash(string commandLine)
     {
-        var tokens = TokenizeWindowsCommandLine(commandLine);
+        List<string> tokens = TokenizeWindowsCommandLine(commandLine);
         if (tokens.Count == 0)
         {
             return string.Empty;
@@ -195,41 +195,41 @@ internal static partial class MinttyConsoleRuntime
     {
         List<string> tokens = [];
         StringBuilder current = new();
-        var inQuotes = false;
-        var hasToken = false;
-        var pendingBackslashes = 0;
+        bool inQuotes = false;
+        bool hasToken = false;
+        int pendingBackslashes = 0;
 
-        foreach (var c in commandLine)
+        foreach (char c in commandLine)
         {
-            if (c == '\\')
+            switch (c)
             {
-                // Defer: per the Windows CommandLineToArgvW rules, the meaning of a
-                // backslash run depends on whether a '"' follows it.
-                pendingBackslashes++;
-                hasToken = true;
-                continue;
-            }
+                case '\\':
+                    // Defer: per the Windows CommandLineToArgvW rules, the meaning of a
+                    // backslash run depends on whether a '"' follows it.
+                    pendingBackslashes++;
+                    hasToken = true;
+                    continue;
+                case '"':
+                    {
+                        // Resolve the deferred backslash run:
+                        //   2n   backslashes + '"' => n literal backslashes, the quote toggles
+                        //   2n+1 backslashes + '"' => n literal backslashes + a literal '"'
+                        // Without this, a quoted path ending in '\' (escaped as `\\"`) loses its
+                        // closing quote and swallows every following token.
+                        current.Append('\\', pendingBackslashes / 2);
+                        if (pendingBackslashes % 2 == 0)
+                        {
+                            inQuotes = !inQuotes;
+                        }
+                        else
+                        {
+                            current.Append('"');
+                        }
 
-            if (c == '"')
-            {
-                // Resolve the deferred backslash run:
-                //   2n   backslashes + '"' => n literal backslashes, the quote toggles
-                //   2n+1 backslashes + '"' => n literal backslashes + a literal '"'
-                // Without this, a quoted path ending in '\' (escaped as `\\"`) loses its
-                // closing quote and swallows every following token.
-                current.Append('\\', pendingBackslashes / 2);
-                if (pendingBackslashes % 2 == 0)
-                {
-                    inQuotes = !inQuotes;
-                }
-                else
-                {
-                    current.Append('"');
-                }
-
-                pendingBackslashes = 0;
-                hasToken = true;
-                continue;
+                        pendingBackslashes = 0;
+                        hasToken = true;
+                        continue;
+                    }
             }
 
             // Backslashes not followed by a '"' are all literal.

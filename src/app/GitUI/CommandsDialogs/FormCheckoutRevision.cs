@@ -30,7 +30,7 @@ public partial class FormCheckoutRevision : GitExtensionsDialog
     {
         try
         {
-            var selectedObjectId = commitPickerSmallControl1.SelectedObjectId;
+            ObjectId selectedObjectId = commitPickerSmallControl1.SelectedObjectId;
 
             if (selectedObjectId.IsZero)
             {
@@ -39,11 +39,11 @@ public partial class FormCheckoutRevision : GitExtensionsDialog
                 return;
             }
 
-            var checkedOutObjectId = Module.GetCurrentCheckout();
+            ObjectId checkedOutObjectId = Module.GetCurrentCheckout();
 
             DebugHelpers.Assert(!checkedOutObjectId.IsZero, "checkedOutObjectId is not zero");
 
-            var success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforeCheckout, this);
+            bool success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforeCheckout, this);
             if (!success)
             {
                 return;

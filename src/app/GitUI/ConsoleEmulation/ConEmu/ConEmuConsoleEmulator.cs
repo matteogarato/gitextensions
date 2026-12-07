@@ -9,22 +9,22 @@ internal sealed class ConEmuConsoleEmulator(IShellProvider shellProvider) : ICon
 
     private static readonly Font _defaultFont = new("Consolas", 12);
 
-    string IConsoleEmulator.Name
+    public string Name
     {
         get => "conemu";
     }
 
-    string IConsoleEmulator.DisplayName
+    public string DisplayName
     {
         get => "ConEmu";
     }
 
-    bool IConsoleEmulator.IsSupportedInCurrentEnvironment
+    public bool IsSupportedInCurrentEnvironment
     {
         get => OperatingSystem.IsWindows();
     }
 
-    IReadOnlyCollection<string> IConsoleEmulator.AvailableThemes { get; } =
+    public IReadOnlyCollection<string> AvailableThemes { get; } =
     [
         "<Default Windows scheme>",
         "<Base16>",
@@ -54,12 +54,12 @@ internal sealed class ConEmuConsoleEmulator(IShellProvider shellProvider) : ICon
         "<Zenburn>"
     ];
 
-    string? IConsoleEmulator.DefaultTheme
+    public string? DefaultTheme
     {
         get => null;
     }
 
-    IConsoleCommandRunner IConsoleEmulator.CreateCommandRunner(ConsoleEmulatorSettings settings)
+    public IConsoleCommandRunner CreateCommandRunner(ConsoleEmulatorSettings settings)
     {
         return new ConEmuConsoleCommandRunner(settings with
         {
@@ -67,7 +67,7 @@ internal sealed class ConEmuConsoleEmulator(IShellProvider shellProvider) : ICon
         });
     }
 
-    IConsoleShellRunner IConsoleEmulator.CreateShellRunner(ConsoleEmulatorSettings settings)
+    public IConsoleShellRunner CreateShellRunner(ConsoleEmulatorSettings settings)
     {
         return new ConEmuConsoleShellRunner(shellProvider,
             settings with { Theme = ResolveTheme(settings.Theme), Font = settings.Font ?? _defaultFont });

@@ -18,7 +18,7 @@ public sealed class SplitterManager(SettingsSource settings)
 
     public void RestoreSplitters()
     {
-        foreach (var splitter in _splitters)
+        foreach (SplitterData splitter in _splitters)
         {
             splitter.RestoreFromSettings(settings);
         }
@@ -26,7 +26,7 @@ public sealed class SplitterManager(SettingsSource settings)
 
     public void SaveSplitters()
     {
-        foreach (var splitter in _splitters)
+        foreach (SplitterData splitter in _splitters)
         {
             splitter.SaveToSettings(settings);
         }
@@ -79,16 +79,16 @@ public sealed class SplitterManager(SettingsSource settings)
             splitter.BeginInit();
             splitter.SuspendLayout();
 
-            var prevDpi = settings.GetInt(DpiSettingsKey) ?? DpiUtil.DpiX;
-            var prevSizeSetting = settings.GetInt(SizeSettingsKey);
-            var prevSize = prevSizeSetting ?? 0;
-            var prevDistanceSetting = settings.GetInt(DistanceSettingsKey);
-            var prevDistance = prevDistanceSetting ?? 0;
+            int prevDpi = settings.GetInt(DpiSettingsKey) ?? DpiUtil.DpiX;
+            int? prevSizeSetting = settings.GetInt(SizeSettingsKey);
+            int prevSize = prevSizeSetting ?? 0;
+            int? prevDistanceSetting = settings.GetInt(DistanceSettingsKey);
+            int prevDistance = prevDistanceSetting ?? 0;
 
             if (prevSize > 0 && prevDistance > 0)
             {
-                var fixedPanel = splitter.FixedPanel;
-                var splitterWidth = splitter.SplitterWidth;
+                FixedPanel fixedPanel = splitter.FixedPanel;
+                int splitterWidth = splitter.SplitterWidth;
                 if (SplitterSize == prevSize && dpi == prevDpi)
                 {
                     SetSplitterDistance(fixedPanel == FixedPanel.Panel2 ? prevDistance + splitterWidth : prevDistance);
@@ -107,7 +107,7 @@ public sealed class SplitterManager(SettingsSource settings)
                             SetSplitterDistance(DpiUtil.Scale(prevDistance, prevDpi));
                             break;
                         case FixedPanel.Panel2:
-                            var panel2PrevSize =
+                            int panel2PrevSize =
                                 DpiUtil.Scale(prevSize, prevDpi) - DpiUtil.Scale(prevDistance, prevDpi);
                             const int paddingOffset = 2; // Refer to FormCommit.ctor+WorkaroundPaddingIncreaseBug
                             SetSplitterDistance(SplitterSize - panel2PrevSize - paddingOffset + splitterWidth);
@@ -142,7 +142,7 @@ public sealed class SplitterManager(SettingsSource settings)
         {
             try
             {
-                var intDistance = Convert.ToInt32(distance);
+                int intDistance = Convert.ToInt32(distance);
 
                 if (IsValidSplitterDistance(intDistance))
                 {

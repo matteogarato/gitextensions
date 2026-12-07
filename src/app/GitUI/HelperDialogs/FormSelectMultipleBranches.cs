@@ -23,13 +23,13 @@ public partial class FormSelectMultipleBranches : GitExtensionsForm
         }
 
         Branches.DisplayMember = nameof(IGitRef.Name);
-        Branches.Items.AddRange(branchesToSelect.ToArray());
+        Branches.Items.AddRange([.. branchesToSelect]);
     }
 
     public void SelectBranch(string name)
     {
-        var index = 0;
-        foreach (var item in Branches.Items)
+        int index = 0;
+        foreach (object item in Branches.Items)
         {
             if (item is IGitRef branch && branch.Name == name)
             {

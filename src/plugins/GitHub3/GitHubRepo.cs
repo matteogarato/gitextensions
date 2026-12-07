@@ -17,37 +17,37 @@ public class GitHubRepo(Repository repo) : IHostedRepository
         get => _repo.Name;
     }
 
-    string IHostedRepository.Description
+    public string Description
     {
         get => _repo.Description;
     }
 
-    bool IHostedRepository.IsAFork
+    public bool IsAFork
     {
         get => _repo.Fork;
     }
 
-    bool IHostedRepository.IsMine
+    public bool IsMine
     {
         get => Owner == GitHubLoginInfo.Username;
     }
 
-    bool IHostedRepository.IsPrivate
+    public bool IsPrivate
     {
         get => _repo.Private;
     }
 
-    int IHostedRepository.Forks
+    public int Forks
     {
         get => _repo.Forks;
     }
 
-    string IHostedRepository.Homepage
+    public string Homepage
     {
         get => _repo.Homepage;
     }
 
-    string? IHostedRepository.ParentUrl
+    public string? ParentUrl
     {
         get
         {
@@ -70,7 +70,7 @@ public class GitHubRepo(Repository repo) : IHostedRepository
         }
     }
 
-    string? IHostedRepository.ParentOwner
+    public string? ParentOwner
     {
         get
         {
@@ -93,12 +93,12 @@ public class GitHubRepo(Repository repo) : IHostedRepository
         }
     }
 
-    string IHostedRepository.CloneUrl
+    public string CloneUrl
     {
         get => CloneProtocol == GitProtocol.Ssh ? _repo.SshUrl : _repo.CloneUrl;
     }
 
-    IReadOnlyList<IHostedBranch> IHostedRepository.GetBranches()
+    public IReadOnlyList<IHostedBranch> GetBranches()
     {
         return _repo.GetBranches()
             .Select(branch => new GitHubBranch(branch))
@@ -106,19 +106,19 @@ public class GitHubRepo(Repository repo) : IHostedRepository
             .ToList();
     }
 
-    string IHostedRepository.GetDefaultBranch()
+    public string GetDefaultBranch()
     {
         return _repo.GetDefaultBranch();
     }
 
-    IHostedRepository IHostedRepository.Fork()
+    public IHostedRepository Fork()
     {
         return new GitHubRepo(_repo.CreateFork());
     }
 
-    IReadOnlyList<IPullRequestInformation> IHostedRepository.GetPullRequests()
+    public IReadOnlyList<IPullRequestInformation> GetPullRequests()
     {
-        var pullRequests = _repo?.GetPullRequests();
+        IReadOnlyList<PullRequest>? pullRequests = _repo?.GetPullRequests();
 
         if (pullRequests is not null)
         {
@@ -130,9 +130,9 @@ public class GitHubRepo(Repository repo) : IHostedRepository
         return [];
     }
 
-    int IHostedRepository.CreatePullRequest(string myBranch, string remoteBranch, string title, string body)
+    public int CreatePullRequest(string myBranch, string remoteBranch, string title, string body)
     {
-        var pullRequest =
+        PullRequest? pullRequest =
             _repo.CreatePullRequest(GitHubLoginInfo.Username + ":" + myBranch, remoteBranch, title, body);
 
         if (pullRequest?.Number is not > 0)
@@ -145,7 +145,7 @@ public class GitHubRepo(Repository repo) : IHostedRepository
 
     public GitProtocol CloneProtocol { get; set; } = GitProtocol.Ssh;
 
-    IReadOnlyList<GitProtocol> IHostedRepository.SupportedCloneProtocols { get; set; } =
+    public IReadOnlyList<GitProtocol> SupportedCloneProtocols { get; set; } =
         new[] { GitProtocol.Ssh, GitProtocol.Https };
 
     public override string ToString()

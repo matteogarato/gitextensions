@@ -21,7 +21,7 @@ public class ExternalLinksManagerIntegrationTests : IDisposable
     {
         _testHelper = new GitModuleTestHelper();
 
-        var content = EmbeddedResourceLoader.Load(Assembly.GetExecutingAssembly(),
+        string content = EmbeddedResourceLoader.Load(Assembly.GetExecutingAssembly(),
             $"{GetType().Namespace}.MockData.level1_repogit_GitExtensions.settings.xml");
         _level1 = _testHelper.CreateRepoFile(".git", "GitExtensions.settings", content);
         content = EmbeddedResourceLoader.Load(Assembly.GetExecutingAssembly(),
@@ -40,7 +40,7 @@ public class ExternalLinksManagerIntegrationTests : IDisposable
         _externalLinksStorage = new ExternalLinksStorage();
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _userRoaming.SettingsCache.Dispose();
         _repoDistributed.SettingsCache.Dispose();
@@ -63,7 +63,7 @@ public class ExternalLinksManagerIntegrationTests : IDisposable
         ExternalLinkDefinition definition = new() { Name = "test", SearchPattern = "pattern" };
         manager.Add(definition);
 
-        var effectiveSettings = manager.GetEffectiveSettings();
+        IReadOnlyList<ExternalLinkDefinition> effectiveSettings = manager.GetEffectiveSettings();
 
         // 2 comes from the user roaming settings
         // 3 come from the distributed
@@ -89,7 +89,7 @@ public class ExternalLinksManagerIntegrationTests : IDisposable
         ExternalLinkDefinition definition = new() { Name = "test", SearchPattern = "pattern" };
         manager.Add(definition);
 
-        var effectiveSettings = manager.GetEffectiveSettings();
+        IReadOnlyList<ExternalLinkDefinition> effectiveSettings = manager.GetEffectiveSettings();
 
         // 1 comes from the local
         // 3 come from the distributed
@@ -117,7 +117,7 @@ public class ExternalLinksManagerIntegrationTests : IDisposable
         ExternalLinkDefinition definition = new() { Name = "Stash", SearchPattern = "pattern" };
         manager.Add(definition);
 
-        var effectiveSettings = manager.GetEffectiveSettings();
+        IReadOnlyList<ExternalLinkDefinition> effectiveSettings = manager.GetEffectiveSettings();
 
         // 1 comes from the user roaming settings
         // 4 come from the distributed
@@ -138,7 +138,7 @@ public class ExternalLinksManagerIntegrationTests : IDisposable
 
         ExternalLinksManager manager = new(_repoLocal);
 
-        var effective = manager.GetEffectiveSettings();
+        IReadOnlyList<ExternalLinkDefinition> effective = manager.GetEffectiveSettings();
 
         // 1 comes from the user roaming settings
         // 3 come from the distributed
@@ -149,7 +149,7 @@ public class ExternalLinksManagerIntegrationTests : IDisposable
 
         manager.Save();
 
-        var effectiveSettings = manager.GetEffectiveSettings();
+        IReadOnlyList<ExternalLinkDefinition> effectiveSettings = manager.GetEffectiveSettings();
 
         // 0 comes from the user roaming settings
         // 3 come from the distributed

@@ -20,9 +20,11 @@ public partial class FileViewer : GitExtensionsControl
 {
     private static readonly Regex _hunkHeader = new(
         @"^@@ -[0-9]+(?:,[0-9]+)? \+[0-9]+(?:,[0-9]+)? @@", RegexOptions.NonBacktracking);
-    private Bitmap? _image;
+
     private int? _contextLines;
     private int[] _hunks = [];
+
+    private Bitmap? _image;
 
     public FileViewer()
     {
@@ -32,8 +34,8 @@ public partial class FileViewer : GitExtensionsControl
         TextEditor.TextArea.SelectionChanged += (_, _) => SelectionChanged?.Invoke(this, EventArgs.Empty);
         TextEditor.TextArea.Caret.PositionChanged += (_, _) => UpdateHunkButtons();
         btnFind.Click += (_, _) => OpenSearch();
-        btnPreviousHunk.Click += (_, _) => NavigateHunk(forward: false);
-        btnNextHunk.Click += (_, _) => NavigateHunk(forward: true);
+        btnPreviousHunk.Click += (_, _) => NavigateHunk(false);
+        btnNextHunk.Click += (_, _) => NavigateHunk(true);
         btnCopyPatch.Click += (_, _) => ThreadHelper.FileAndForget(CopyPatchAsync);
 
         InitializeComplete();
@@ -56,10 +58,8 @@ public partial class FileViewer : GitExtensionsControl
         };
         cbxDiffWhitespace.ItemsSource = new[]
         {
-            TranslatedStrings.DiffWhitespaceNone,
-            TranslatedStrings.DiffWhitespaceEndOfLine,
-            TranslatedStrings.DiffWhitespaceChanges,
-            TranslatedStrings.DiffWhitespaceAll
+            TranslatedStrings.DiffWhitespaceNone, TranslatedStrings.DiffWhitespaceEndOfLine,
+            TranslatedStrings.DiffWhitespaceChanges, TranslatedStrings.DiffWhitespaceAll
         };
         cbxDiffWhitespace.SelectedIndex = 0;
         cbxDiffWhitespace.SelectionChanged += (_, _) => DiffOptionsChanged?.Invoke(this, EventArgs.Empty);
@@ -90,13 +90,6 @@ public partial class FileViewer : GitExtensionsControl
         get => TextEditor.TextArea.Selection.Length;
     }
 
-    /// <summary>
-    ///     Occurs when the selected text changes.
-    /// </summary>
-    public event EventHandler? SelectionChanged;
-
-    internal event EventHandler? DiffOptionsChanged;
-
     internal string ExtraDiffArguments
     {
         get
@@ -115,6 +108,13 @@ public partial class FileViewer : GitExtensionsControl
             return string.Join(" ", new[] { whitespace, context }.Where(argument => argument.Length > 0));
         }
     }
+
+    /// <summary>
+    ///     Occurs when the selected text changes.
+    /// </summary>
+    public event EventHandler? SelectionChanged;
+
+    internal event EventHandler? DiffOptionsChanged;
 
     internal void SetDiffOptionsEnabled(bool enabled)
     {
@@ -162,10 +162,14 @@ public partial class FileViewer : GitExtensionsControl
                                  || TextEditor.Document.Text.StartsWith("diff --cc ", StringComparison.Ordinal)
                                  || TextEditor.Document.Text.StartsWith("diff --combined ", StringComparison.Ordinal);
         lblCopyPatchError.IsVisible = false;
-        _hunks = TextEditor.Document.Lines
-            .Where(line => line.Length >= 4 && TextEditor.Document.GetCharAt(line.Offset) == '@'
-                           && _hunkHeader.IsMatch(TextEditor.Document.GetText(line.Offset, line.Length)))
-            .Select(line => line.Offset).ToArray();
+        _hunks =
+        [
+            .. TextEditor.Document.Lines
+                .Where(line => line.Length >= 4 && TextEditor.Document.GetCharAt(line.Offset) == '@'
+                                                && _hunkHeader.IsMatch(
+                                                    TextEditor.Document.GetText(line.Offset, line.Length)))
+                .Select(line => line.Offset)
+        ];
         TextEditor.Select(0, 0);
         TextEditor.ScrollToHome();
         UpdateHunkButtons();
@@ -187,7 +191,7 @@ public partial class FileViewer : GitExtensionsControl
 
     private async Task CopyPatchAsync()
     {
-        var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
+        IClipboard? clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
         if (clipboard is null)
         {
             lblCopyPatchError.Text = TranslatedStrings.AboutClipboardUnavailable;
@@ -228,7 +232,7 @@ public partial class FileViewer : GitExtensionsControl
     private void OpenSearch()
     {
         SearchPanel panel = TextEditor.SearchPanel
-            ?? throw new InvalidOperationException("The file viewer search panel was not initialized.");
+                            ?? throw new InvalidOperationException("The file viewer search panel was not initialized.");
         panel.IsReplaceMode = false;
         panel.Open();
         if (!TextEditor.TextArea.Selection.IsEmpty && !TextEditor.TextArea.Selection.IsMultiline)
@@ -251,8 +255,8 @@ public partial class FileViewer : GitExtensionsControl
 
         protected override void ColorizeLine(DocumentLine line)
         {
-            var text = CurrentContext.Document.GetText(line.Offset, Math.Min(line.Length, 4));
-            var brush = text switch
+            string text = CurrentContext.Document.GetText(line.Offset, Math.Min(line.Length, 4));
+            IBrush? brush = text switch
             {
                 _ when text.StartsWith("+++") || text.StartsWith("---") => _sectionBrush,
                 _ when text.StartsWith("@@") => _sectionBrush,

@@ -18,7 +18,7 @@ public sealed class MultiCacheCleaner : IAvatarCacheCleaner
     }
 
     /// <inheritdoc />
-    event EventHandler? IAvatarCacheCleaner.CacheCleared
+    public event EventHandler? CacheCleared
     {
         add => CacheCleared += value;
         remove => CacheCleared -= value;
@@ -27,7 +27,7 @@ public sealed class MultiCacheCleaner : IAvatarCacheCleaner
     /// <inheritdoc />
     public async Task ClearCacheAsync()
     {
-        foreach (var cacheCleaner in _inner)
+        foreach (IAvatarCacheCleaner cacheCleaner in _inner)
         {
             await cacheCleaner.ClearCacheAsync();
         }

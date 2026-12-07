@@ -4,7 +4,6 @@ using System.Text;
 using System.Text.RegularExpressions;
 using GitCommands.Settings;
 using GitExtensions.Extensibility;
-using GitExtUtils;
 
 namespace GitCommands.Git;
 
@@ -84,18 +83,18 @@ public partial class AheadBehindDataProvider(Func<IExecutable> getGitExecutable)
             $"--format=\"{_refFormat}\"", "refs/heads/" + branchName
         };
 
-        var result = GetGitExecutable()
+        ExecutionResult result = GetGitExecutable()
             .Execute(aheadBehindGitCommand, outputEncoding: encoding, throwOnErrorExit: false);
         if (!result.ExitedSuccessfully || string.IsNullOrEmpty(result.StandardOutput))
         {
             return null;
         }
 
-        var matches = AheadBehindRegex.Matches(result.StandardOutput);
+        MatchCollection matches = AheadBehindRegex.Matches(result.StandardOutput);
         Dictionary<string, AheadBehindData> aheadBehindForBranchesData = [];
         foreach (Match match in matches)
         {
-            var branch = match.Groups["branch"].Value;
+            string branch = match.Groups["branch"].Value;
 
             // Use 'remote_p' (the value of '%(push)') if all of the following conditions are met:
             // 1. The value exists
@@ -105,8 +104,8 @@ public partial class AheadBehindDataProvider(Func<IExecutable> getGitExecutable)
             // The third condition specifically ensures we do not use the value of '%(push)' in cases where the
             // value was provided by a push refspec defined for the remote, but the local branch is not already
             // tracking some remote branch.
-            var remoteRef = match.Groups["remote_p"].Success && !match.Groups["remote_p"].ValueSpan.IsEmpty &&
-                            !match.Groups["gone_p"].Success
+            string remoteRef = match.Groups["remote_p"].Success && !match.Groups["remote_p"].ValueSpan.IsEmpty &&
+                               !match.Groups["gone_p"].Success
                 ? match.Groups["remote_p"].Value
                 : match.Groups["remote_u"].Value;
             if (string.IsNullOrEmpty(branch) || string.IsNullOrEmpty(remoteRef))

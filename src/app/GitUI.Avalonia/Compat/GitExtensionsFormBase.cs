@@ -11,8 +11,6 @@ namespace GitUI.Compat;
 // synchronous ShowDialog, AcceptButton, OnRuntimeLoad). Hotkeys and theming arrive later.
 public class GitExtensionsFormBase : Window, ITranslate, IWin32Window
 {
-    private Button? _acceptButton;
-    private DialogResult _dialogResult = DialogResult.None;
     private bool _isShownModally;
     private bool _runtimeLoadRaised;
 
@@ -29,33 +27,27 @@ public class GitExtensionsFormBase : Window, ITranslate, IWin32Window
     /// </summary>
     public DialogResult DialogResult
     {
-        get => _dialogResult;
+        get;
         set
         {
-            _dialogResult = value;
+            field = value;
             if (value is not DialogResult.None && _isShownModally)
             {
                 Close();
             }
         }
-    }
+    } = DialogResult.None;
 
     /// <summary>The button activated by Enter; mapped to Avalonia's <see cref="Button.IsDefault" />.</summary>
     public Button? AcceptButton
     {
-        get => _acceptButton;
+        get;
         set
         {
-            if (_acceptButton is not null)
-            {
-                _acceptButton.IsDefault = false;
-            }
+            field?.IsDefault = false;
 
-            _acceptButton = value;
-            if (value is not null)
-            {
-                value.IsDefault = true;
-            }
+            field = value;
+            value?.IsDefault = true;
         }
     }
 
@@ -70,7 +62,7 @@ public class GitExtensionsFormBase : Window, ITranslate, IWin32Window
         }
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         GC.SuppressFinalize(this);
     }
@@ -87,7 +79,7 @@ public class GitExtensionsFormBase : Window, ITranslate, IWin32Window
         AvaloniaTranslationUtils.TranslateItemsFromFields(GetType().Name, this, translation);
     }
 
-    nint IWin32Window.Handle
+    public nint Handle
     {
         get => TryGetPlatformHandle()?.Handle ?? 0;
     }
@@ -98,9 +90,9 @@ public class GitExtensionsFormBase : Window, ITranslate, IWin32Window
     /// </summary>
     public DialogResult ShowDialog(IWin32Window? owner = null)
     {
-        var ownerWindow = owner as Window
-                          ?? (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)
-                          ?.MainWindow;
+        Window? ownerWindow = owner as Window
+                              ?? (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)
+                              ?.MainWindow;
 
         _isShownModally = true;
         try

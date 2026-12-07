@@ -10,7 +10,7 @@ public static class TranslationSerializer
     {
         XmlWriterSettings xmlWriterSettings = new() { Indent = true };
         XmlSerializer serializer = new(typeof(TranslationFile));
-        using var xmlWriter = XmlWriter.Create(path, xmlWriterSettings);
+        using XmlWriter xmlWriter = XmlWriter.Create(path, xmlWriterSettings);
         serializer.Serialize(xmlWriter, translation);
     }
 

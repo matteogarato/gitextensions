@@ -4,12 +4,10 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
-using Avalonia.Input.Raw;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitUI.CommandsDialogs;
 using GitUI.UserControls;
 using Microsoft.VisualStudio.Threading;
@@ -22,11 +20,11 @@ public sealed class RevisionTreeWorkflowTests
     [Fact]
     public void Sort_should_list_directories_first_and_strip_the_directory_prefix()
     {
-        var file = Item("src/b.cs", GitObjectType.Blob);
-        var folder = Item("src/z", GitObjectType.Tree);
-        var other = Item("src/A.cs", GitObjectType.Blob);
+        IObjectGitItem file = Item("src/b.cs", GitObjectType.Blob);
+        IObjectGitItem folder = Item("src/z", GitObjectType.Tree);
+        IObjectGitItem other = Item("src/A.cs", GitObjectType.Blob);
 
-        var entries = RevisionTreeWorkflow.Sort([file, folder, other], "src");
+        IReadOnlyList<RevisionTreeEntry> entries = RevisionTreeWorkflow.Sort([file, folder, other], "src");
 
         entries.Select(entry => entry.DisplayName).Should().Equal("z", "A.cs", "b.cs");
         entries[0].Path.Should().Be("src/z");
@@ -90,8 +88,8 @@ public sealed class RevisionTreeWorkflowTests
         {
             window.Show();
             panel.Show(module, revision);
-            var list = ((DockPanel)panel.Content!).Children.OfType<ListBox>().Single();
-            var search = ((DockPanel)panel.Content!).Children.OfType<TextBox>().Single();
+            ListBox list = ((DockPanel)panel.Content!).Children.OfType<ListBox>().Single();
+            TextBox search = ((DockPanel)panel.Content!).Children.OfType<TextBox>().Single();
             for (int i = 0; i < 500 && list.Items.Count != 2; i++)
             {
                 await Task.Delay(10);
@@ -110,7 +108,7 @@ public sealed class RevisionTreeWorkflowTests
             Dispatcher.UIThread.RunJobs();
             panel.SelectedFile.Should().BeNull();
             selectionChanges.Should().Be(1);
-            var menu = list.ContextMenu ?? throw new InvalidOperationException("Tree menu was not created.");
+            ContextMenu menu = list.ContextMenu ?? throw new InvalidOperationException("Tree menu was not created.");
             ((IEnumerable<MenuItem>)menu.ItemsSource!).Should().OnlyContain(action => !action.IsEnabled);
             list.Items.OfType<RevisionTreeEntry>().Select(entry => entry.Path).Should().Equal("beta.txt");
             search.Text = "not found";
@@ -151,8 +149,8 @@ public sealed class RevisionTreeWorkflowTests
             window.Show();
             panel.Show(module, revision);
             DockPanel root = (DockPanel)panel.Content!;
-            var list = root.Children.OfType<ListBox>().Single();
-            var search = root.Children.OfType<TextBox>().Single();
+            ListBox list = root.Children.OfType<ListBox>().Single();
+            TextBox search = root.Children.OfType<TextBox>().Single();
             for (int i = 0; i < 500 && list.Items.Count != 2; i++)
             {
                 await Task.Delay(10);
@@ -163,7 +161,9 @@ public sealed class RevisionTreeWorkflowTests
             Dispatcher.UIThread.RunJobs();
             list.SelectedItem = list.Items.OfType<RevisionTreeEntry>().Single();
             list.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
-            for (int i = 0; i < 500 && !list.Items.OfType<RevisionTreeEntry>().Any(entry => entry.Path == "src/inside.txt"); i++)
+            for (int i = 0;
+                 i < 500 && !list.Items.OfType<RevisionTreeEntry>().Any(entry => entry.Path == "src/inside.txt");
+                 i++)
             {
                 await Task.Delay(10);
             }
@@ -195,9 +195,10 @@ public sealed class RevisionTreeWorkflowTests
         try
         {
             window.Show();
-            var list = panel.GetVisualDescendants().OfType<ListBox>().Single(control => control.Name == "lstTreeEntries");
-            var menu = list.ContextMenu ?? throw new InvalidOperationException("Tree menu was not created.");
-            MenuItem[] actions = ((IEnumerable<MenuItem>)menu.ItemsSource!).ToArray();
+            ListBox list = panel.GetVisualDescendants().OfType<ListBox>()
+                .Single(control => control.Name == "lstTreeEntries");
+            ContextMenu menu = list.ContextMenu ?? throw new InvalidOperationException("Tree menu was not created.");
+            MenuItem[] actions = [.. (IEnumerable<MenuItem>)menu.ItemsSource!];
             int historyRequests = 0;
             int blameRequests = 0;
             List<string> copiedPaths = [];
@@ -225,13 +226,13 @@ public sealed class RevisionTreeWorkflowTests
             historyRequests.Should().Be(0);
             blameRequests.Should().Be(0);
             window.UpdateLayout();
-            var container = list.ContainerFromIndex(2) as ListBoxItem
-                            ?? throw new InvalidOperationException("File item was not created.");
+            ListBoxItem container = list.ContainerFromIndex(2) as ListBoxItem
+                                    ?? throw new InvalidOperationException("File item was not created.");
             Point position = container.TranslatePoint(
-                new Point(container.Bounds.Width / 2, container.Bounds.Height / 2), window)
-                ?? throw new InvalidOperationException("File item is not visible.");
-            window.MouseDown(position, MouseButton.Right, RawInputModifiers.None);
-            window.MouseUp(position, MouseButton.Right, RawInputModifiers.None);
+                                 new Point(container.Bounds.Width / 2, container.Bounds.Height / 2), window)
+                             ?? throw new InvalidOperationException("File item is not visible.");
+            window.MouseDown(position, MouseButton.Right);
+            window.MouseUp(position, MouseButton.Right);
             list.SelectedItem.Should().Be(file);
             actions.Should().OnlyContain(action => action.IsEnabled);
             actions[0].RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
@@ -253,7 +254,7 @@ public sealed class RevisionTreeWorkflowTests
 
     private static IObjectGitItem Item(string name, GitObjectType type)
     {
-        var item = Substitute.For<IObjectGitItem>();
+        IObjectGitItem item = Substitute.For<IObjectGitItem>();
         item.Name.Returns(name);
         item.ObjectType.Returns(type);
         return item;

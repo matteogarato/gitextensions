@@ -109,7 +109,7 @@ public static class ControlThreadingExtensions
                 // Get a copy of the CancellationToken before the source can be disposed. After the source is cancelled
                 // and disposed, the CancellationToken will continue to behave properly, but
                 // CancellationTokenSource.Token will start to throw an ObjectDisposedException.
-                var token = cts.Token;
+                CancellationToken token = cts.Token;
 
                 control.Disposed += delegate
                 {
@@ -164,7 +164,7 @@ public static class ControlThreadingExtensions
                 ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(_preCancelledToken), null);
         }
 
-        var disposedCancellationToken =
+        CancellationToken disposedCancellationToken =
             ToolStripItemDisposedCancellationFactory.Instance.GetOrCreateCancellationToken(control);
         CancellationTokenSource? cancellationTokenSource = null;
         if (cancellationToken.CanBeCanceled)
@@ -174,7 +174,7 @@ public static class ControlThreadingExtensions
             disposedCancellationToken = cancellationTokenSource.Token;
         }
 
-        var mainThreadAwaiter =
+        JoinableTaskFactory.MainThreadAwaitable mainThreadAwaiter =
             ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(disposedCancellationToken);
         return new ControlMainThreadAwaitable(mainThreadAwaiter, cancellationTokenSource);
     }
@@ -194,7 +194,7 @@ public static class ControlThreadingExtensions
                 ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(_preCancelledToken), null);
         }
 
-        var disposedCancellationToken =
+        CancellationToken disposedCancellationToken =
             ControlIsDisposedCancellationFactory.Instance.GetOrCreateCancellationToken(control);
         CancellationTokenSource? cancellationTokenSource = null;
         if (cancellationToken.CanBeCanceled)
@@ -204,7 +204,7 @@ public static class ControlThreadingExtensions
             disposedCancellationToken = cancellationTokenSource.Token;
         }
 
-        var mainThreadAwaiter =
+        JoinableTaskFactory.MainThreadAwaitable mainThreadAwaiter =
             ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(disposedCancellationToken);
         return new ControlMainThreadAwaitable(mainThreadAwaiter, cancellationTokenSource);
     }

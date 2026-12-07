@@ -4,7 +4,7 @@ namespace GitUI.CommandsDialogs.SettingsDialog.Pages;
 
 internal sealed class GitConfigSettingsPageController
 {
-    public string GetInitialDirectory(string path, string toolPreferredPath)
+    public static string GetInitialDirectory(string path, string toolPreferredPath)
     {
         return CalculateInitialDirectory(path) ??
                CalculateInitialDirectory(toolPreferredPath) ??
@@ -28,7 +28,7 @@ internal sealed class GitConfigSettingsPageController
 
         // Path.GetDirectoryName returns directory information for path, or null if path denotes a root directory or is null.
         // Returns Empty if path does not contain directory information.
-        var initialDirectory = Path.GetDirectoryName(suppliedPath) ?? suppliedPath;
+        string initialDirectory = Path.GetDirectoryName(suppliedPath) ?? suppliedPath;
         if (!string.IsNullOrWhiteSpace(initialDirectory) && Directory.Exists(initialDirectory))
         {
             return initialDirectory.EnsureTrailingPathSeparator();

@@ -21,7 +21,7 @@ public sealed class PatchOptionsWindow : OptionsWindow
 
         Button apply = new() { Content = TranslatedStrings.PatchApplyButton, IsDefault = true };
         apply.Click += (_, _) => Close(new PatchApplyOptions(_ignoreWhitespace.IsChecked == true,
-            _signOff.IsEnabled && _signOff.IsChecked == true));
+            _signOff is { IsEnabled: true, IsChecked: true }));
 
         SetOptionsContent(
             apply,

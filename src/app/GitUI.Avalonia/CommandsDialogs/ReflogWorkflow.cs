@@ -1,7 +1,5 @@
-using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 
 namespace GitUI.CommandsDialogs;
 
@@ -35,24 +33,24 @@ internal static class ReflogWorkflow
         ArgumentNullException.ThrowIfNull(output);
 
         List<ReflogEntry> entries = [];
-        foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+        foreach (string line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
         {
-            var record = line.AsSpan().TrimEnd('\r');
-            var shaEnd = record.IndexOf(' ');
+            ReadOnlySpan<char> record = line.AsSpan().TrimEnd('\r');
+            int shaEnd = record.IndexOf(' ');
             if (shaEnd <= 0)
             {
                 continue;
             }
 
-            var referenceEnd = record[(shaEnd + 1)..].IndexOf(": ");
-            if (referenceEnd < 0 || !ObjectId.TryParse(record[..shaEnd], out var sha))
+            int referenceEnd = record[(shaEnd + 1)..].IndexOf(": ");
+            if (referenceEnd < 0 || !ObjectId.TryParse(record[..shaEnd], out ObjectId sha))
             {
                 continue;
             }
 
             referenceEnd += shaEnd + 1;
-            var reference = record[(shaEnd + 1)..referenceEnd].ToString();
-            var action = record[(referenceEnd + 2)..].ToString();
+            string reference = record[(shaEnd + 1)..referenceEnd].ToString();
+            string action = record[(referenceEnd + 2)..].ToString();
             entries.Add(new ReflogEntry(sha, reference, action));
         }
 
@@ -62,7 +60,7 @@ internal static class ReflogWorkflow
     public static IReadOnlyList<ReflogEntry> Read(IGitModule module, string reference)
     {
         ArgumentNullException.ThrowIfNull(module);
-        var output = module.GitExecutable.GetOutput(BuildRead(reference));
+        string output = module.GitExecutable.GetOutput(BuildRead(reference));
         return Parse(output);
     }
 }

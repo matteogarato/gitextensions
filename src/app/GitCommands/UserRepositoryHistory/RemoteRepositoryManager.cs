@@ -39,9 +39,9 @@ public sealed class RemoteRepositoryManager(IRepositoryStorage repositoryStorage
         async Task<IList<Repository>> AddAsMostRecentRepositoryAsync(string path)
         {
             await TaskScheduler.Default;
-            var repositoryHistory = await LoadRecentHistoryAsync();
+            IList<Repository> repositoryHistory = await LoadRecentHistoryAsync();
 
-            var repository =
+            Repository? repository =
                 repositoryHistory.FirstOrDefault(r => r.Path.Equals(path, StringComparison.CurrentCultureIgnoreCase));
             if (repository is not null)
             {
@@ -73,7 +73,7 @@ public sealed class RemoteRepositoryManager(IRepositoryStorage repositoryStorage
     {
         await TaskScheduler.Default;
 
-        var history = repositoryStorage.Load(_keyRemoteHistory);
+        IReadOnlyList<Repository>? history = repositoryStorage.Load(_keyRemoteHistory);
         return history is null ? [] : AdjustHistorySize(history, AppSettings.RemotesCacheLength).ToList();
     }
 
@@ -95,8 +95,8 @@ public sealed class RemoteRepositoryManager(IRepositoryStorage repositoryStorage
         }
 
         await TaskScheduler.Default;
-        var repositoryHistory = await LoadRecentHistoryAsync();
-        var repository = repositoryHistory.FirstOrDefault(r =>
+        IList<Repository> repositoryHistory = await LoadRecentHistoryAsync();
+        Repository? repository = repositoryHistory.FirstOrDefault(r =>
             r.Path.Equals(repositoryPath, StringComparison.CurrentCultureIgnoreCase));
         if (repository is null)
         {

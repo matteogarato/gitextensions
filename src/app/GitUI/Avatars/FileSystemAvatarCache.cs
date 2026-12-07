@@ -36,22 +36,22 @@ public sealed class FileSystemAvatarCache : IAvatarProvider, IAvatarCacheCleaner
     }
 
     /// <inheritdoc />
-    event EventHandler? IAvatarCacheCleaner.CacheCleared
+    public event EventHandler? CacheCleared
     {
         add => CacheCleared += value;
         remove => CacheCleared -= value;
     }
 
     /// <inheritdoc />
-    async Task IAvatarCacheCleaner.ClearCacheAsync()
+    public async Task ClearCacheAsync()
     {
-        var cachePath = AppSettings.AvatarImageCachePath;
+        string cachePath = AppSettings.AvatarImageCachePath;
 
         if (_fileSystem.Directory.Exists(cachePath))
         {
             try
             {
-                foreach (var file in _fileSystem.Directory.GetFiles(cachePath))
+                foreach (string file in _fileSystem.Directory.GetFiles(cachePath))
                 {
                     try
                     {
@@ -79,22 +79,22 @@ public sealed class FileSystemAvatarCache : IAvatarProvider, IAvatarCacheCleaner
         }
     }
 
-    bool IAvatarProvider.PerformsIo
+    public bool PerformsIo
     {
         get => true;
     }
 
     /// <inheritdoc />
-    async Task<Image?> IAvatarProvider.GetAvatarAsync(string email, string? name, int imageSize)
+    public async Task<Image?> GetAvatarAsync(string email, string? name, int imageSize)
     {
         if (!_inner.PerformsIo)
         {
             return await _inner.GetAvatarAsync(email, name, imageSize);
         }
 
-        var path = Path.Join(_cacheDir, $"{email}.{imageSize}px.png");
+        string path = Path.Join(_cacheDir, $"{email}.{imageSize}px.png");
 
-        var image = ReadImage();
+        Image? image = ReadImage();
 
         if (image is not null)
         {
@@ -144,7 +144,7 @@ public sealed class FileSystemAvatarCache : IAvatarProvider, IAvatarCacheCleaner
 
             bool HasExpired()
             {
-                var info = _fileSystem.FileInfo.New(path);
+                IFileInfo info = _fileSystem.FileInfo.New(path);
 
                 if (!info.Exists)
                 {

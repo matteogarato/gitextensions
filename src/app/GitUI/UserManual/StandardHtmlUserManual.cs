@@ -6,7 +6,7 @@ public class StandardHtmlUserManual(string folder, string anchorName) : IProvide
 {
     public string GetUrl()
     {
-        var subFolder = string.IsNullOrEmpty(folder) ? string.Empty : folder + ".html";
+        string subFolder = string.IsNullOrEmpty(folder) ? string.Empty : folder + ".html";
 
         return (AppSettings.DocumentationBaseUrl + subFolder).Combine("#", anchorName)!;
     }

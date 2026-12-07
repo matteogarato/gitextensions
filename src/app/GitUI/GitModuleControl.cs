@@ -1,7 +1,6 @@
 ﻿using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitUI.ScriptsEngine;
 using ResourceManager;
@@ -92,7 +91,7 @@ public class GitModuleControl : GitExtensionsControl, IGitModuleControl
     ///     Gets the <see cref="UiCommandsSource" />'s <see cref="GitUiCommands" /> reference.
     /// </summary>
     [Browsable(false)]
-    IGitUiCommands IGitModuleControl.UiCommands
+    public IGitUiCommands UiCommands
     {
         get => UiCommandsSource.UiCommands;
     }
@@ -156,14 +155,14 @@ public class GitModuleControl : GitExtensionsControl, IGitModuleControl
 
         bool ExecuteScriptCommand()
         {
-            var scriptsManager = UiCommands.GetRequiredService<IScriptsManager>();
-            var scriptInfo = scriptsManager.GetScript(command);
+            IScriptsManager scriptsManager = UiCommands.GetRequiredService<IScriptsManager>();
+            ScriptInfo? scriptInfo = scriptsManager.GetScript(command);
             if (scriptInfo is null)
             {
                 return false;
             }
 
-            var scriptsRunner = UiCommands.GetRequiredService<IScriptsRunner>();
+            IScriptsRunner scriptsRunner = UiCommands.GetRequiredService<IScriptsRunner>();
             _ = scriptsRunner.RunScript(scriptInfo, this, UiCommands, FindScriptOptionsProvider());
             return true;
         }
@@ -173,15 +172,13 @@ public class GitModuleControl : GitExtensionsControl, IGitModuleControl
     {
         for (Control? control = this; control is not null; control = control.Parent)
         {
-            if (control is GitModuleControl gitModuleControl && gitModuleControl.GetScriptOptionsProvider() is
-                    { } scriptOptionsProvider)
+            switch (control)
             {
-                return scriptOptionsProvider;
-            }
-
-            if (control is GitModuleForm gitModuleForm)
-            {
-                return gitModuleForm.GetScriptOptionsProvider();
+                case GitModuleControl gitModuleControl when gitModuleControl.GetScriptOptionsProvider() is
+                    { } scriptOptionsProvider:
+                    return scriptOptionsProvider;
+                case GitModuleForm gitModuleForm:
+                    return gitModuleForm.GetScriptOptionsProvider();
             }
         }
 

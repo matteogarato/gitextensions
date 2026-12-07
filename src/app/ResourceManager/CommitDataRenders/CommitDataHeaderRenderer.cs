@@ -49,9 +49,9 @@ public sealed partial class CommitDataHeaderRenderer(
 
     public string GetPlainText(string header)
     {
-        var children =
+        string children =
             $"({TranslatedStrings.GetChildren(1)})|({TranslatedStrings.GetChildren(2)})|({TranslatedStrings.GetChildren(10)})";
-        var parents =
+        string parents =
             $"({TranslatedStrings.GetParents(1)})|({TranslatedStrings.GetParents(2)})|({TranslatedStrings.GetParents(10)})";
         header = SpacesRegex.Replace(header, " ");
         header = RemoveAgoRegex.Replace(header, "$1$2");
@@ -76,12 +76,12 @@ public sealed partial class CommitDataHeaderRenderer(
     {
         ArgumentNullException.ThrowIfNull(commitData);
 
-        var isArtificial = commitData.ObjectId.IsArtificial;
-        var authorIsCommitter =
+        bool isArtificial = commitData.ObjectId.IsArtificial;
+        bool authorIsCommitter =
             string.Equals(commitData.Author, commitData.Committer, StringComparison.CurrentCulture);
-        var datesEqual = commitData.AuthorDate.EqualsExact(commitData.CommitDate);
-        var padding = headerRendererStyleProvider.GetMaxWidth();
-        var authorEmail = GetEmail(commitData.Author);
+        bool datesEqual = commitData.AuthorDate.EqualsExact(commitData.CommitDate);
+        int padding = headerRendererStyleProvider.GetMaxWidth();
+        string authorEmail = GetEmail(commitData.Author);
 
         Validates.NotNull(linkFactory);
 
@@ -98,7 +98,7 @@ public sealed partial class CommitDataHeaderRenderer(
 
         if (!authorIsCommitter)
         {
-            var committerEmail = GetEmail(commitData.Committer);
+            string committerEmail = GetEmail(commitData.Committer);
             header.AppendLine(labelFormatter.FormatLabel(TranslatedStrings.Committer, padding) +
                               linkFactory.CreateLink(commitData.Committer, "mailto:" + committerEmail));
         }
@@ -123,7 +123,7 @@ public sealed partial class CommitDataHeaderRenderer(
                 RenderObjectIds(commitData.ChildIds, showRevisionsAsLinks));
         }
 
-        var parentIds = commitData.ParentIds;
+        IReadOnlyList<ObjectId>? parentIds = commitData.ParentIds;
         if (parentIds?.Count > 0)
         {
             header.AppendLine(labelFormatter.FormatLabel(TranslatedStrings.GetParents(parentIds.Count), padding) +
@@ -143,10 +143,10 @@ public sealed partial class CommitDataHeaderRenderer(
     {
         ArgumentNullException.ThrowIfNull(commitData);
 
-        var authorIsCommitter =
+        bool authorIsCommitter =
             string.Equals(commitData.Author, commitData.Committer, StringComparison.CurrentCulture);
-        var datesEqual = commitData.AuthorDate.EqualsExact(commitData.CommitDate);
-        var padding = headerRendererStyleProvider.GetMaxWidth();
+        bool datesEqual = commitData.AuthorDate.EqualsExact(commitData.CommitDate);
+        int padding = headerRendererStyleProvider.GetMaxWidth();
 
         StringBuilder header = new();
         header.AppendLine(labelFormatter.FormatLabel(TranslatedStrings.Author, padding) + commitData.Author);
@@ -176,7 +176,7 @@ public sealed partial class CommitDataHeaderRenderer(
             return "";
         }
 
-        var ind = author.IndexOf('<');
+        int ind = author.IndexOf('<');
         if (ind == -1)
         {
             return "";

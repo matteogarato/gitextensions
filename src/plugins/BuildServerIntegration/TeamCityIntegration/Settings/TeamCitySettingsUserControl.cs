@@ -42,13 +42,13 @@ public partial class TeamCitySettingsUserControl : GitExtensionsControl, IBuildS
     [GeneratedRegex(@"(\?|\&)(?<buildtypeid>[^=]+)\=(?<buildtype>[^&]+)", RegexOptions.ExplicitCapture)]
     private static partial Regex TeamcityBuildUrl { get; }
 
-    void IBuildServerSettingsUserControl.Initialize(string defaultProjectName, IEnumerable<string?> remotes)
+    public void Initialize(string defaultProjectName, IEnumerable<string?> remotes)
     {
         _defaultProjectName = defaultProjectName;
         SetChooseBuildButtonState();
     }
 
-    void IBuildServerSettingsUserControl.LoadSettings(SettingsSource buildServerConfig)
+    public void LoadSettings(SettingsSource buildServerConfig)
     {
         TeamCityServerUrl.Text = buildServerConfig.GetString("BuildServerUrl", null);
         TeamCityProjectName.Text = buildServerConfig.GetString("ProjectName", _defaultProjectName);
@@ -64,7 +64,7 @@ public partial class TeamCitySettingsUserControl : GitExtensionsControl, IBuildS
         }
     }
 
-    void IBuildServerSettingsUserControl.SaveSettings(SettingsSource buildServerConfig)
+    public void SaveSettings(SettingsSource buildServerConfig)
     {
         if (!BuildServerSettingsHelper.IsRegexValid(TeamCityBuildIdFilter.Text))
         {
@@ -96,7 +96,7 @@ public partial class TeamCitySettingsUserControl : GitExtensionsControl, IBuildS
         {
             TeamCityBuildChooser teamCityBuildChooser =
                 new(TeamCityServerUrl.Text, TeamCityProjectName.Text, TeamCityBuildIdFilter.Text);
-            var result = teamCityBuildChooser.ShowDialog(this);
+            DialogResult result = teamCityBuildChooser.ShowDialog(this);
 
             if (result == DialogResult.OK)
             {
@@ -126,18 +126,18 @@ public partial class TeamCitySettingsUserControl : GitExtensionsControl, IBuildS
         if (Clipboard.ContainsText() && Clipboard.GetText().Contains("buildTypeId="))
         {
             Uri buildUri = new(Clipboard.GetText());
-            var teamCityServerUrl = buildUri.Scheme + "://" + buildUri.Authority;
+            string teamCityServerUrl = buildUri.Scheme + "://" + buildUri.Authority;
             TeamCityServerUrl.Text = teamCityServerUrl;
             _teamCityAdapter.InitializeHttpClient(teamCityServerUrl);
 
-            var paramResults = TeamcityBuildUrl.Matches(buildUri.Query);
+            MatchCollection paramResults = TeamcityBuildUrl.Matches(buildUri.Query);
             foreach (Match paramResult in paramResults)
             {
                 if (paramResult.Success)
                 {
                     if (paramResult.Groups["buildtypeid"].ValueSpan is "buildTypeId")
                     {
-                        var buildType = _teamCityAdapter.GetBuildType(paramResult.Groups["buildtype"].Value);
+                        Build buildType = _teamCityAdapter.GetBuildType(paramResult.Groups["buildtype"].Value);
                         TeamCityProjectName.Text = buildType.ParentProject;
                         TeamCityBuildIdFilter.Text = buildType.Id;
                         return;

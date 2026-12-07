@@ -8,7 +8,7 @@ namespace GitUI.Compat;
 // so the existing language files apply unchanged.
 public class TranslatedControl : UserControl, ITranslate
 {
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         GC.SuppressFinalize(this);
     }

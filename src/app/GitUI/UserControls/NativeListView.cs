@@ -1,6 +1,4 @@
-﻿using static GitUI.Interops.NativeMethods;
-
-namespace GitUI.UserControls;
+﻿namespace GitUI.UserControls;
 
 public class NativeListView : ListView
 {
@@ -30,7 +28,7 @@ public class NativeListView : ListView
 
     protected override void WndProc(ref Message m)
     {
-        var message = m;
+        Message message = m;
         switch (m.Msg)
         {
             default:

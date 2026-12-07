@@ -23,7 +23,7 @@ internal class MenuItemsGenerator<TNode> : IMenuItemsGenerator<TNode>
 
     public MenuItemsStrings Strings { get; } = new();
 
-    bool IMenuItemsGenerator<TNode>.TryGetMenuItem(MenuItemKey key, [NotNullWhen(true)] out ToolStripItem? item)
+    public bool TryGetMenuItem(MenuItemKey key, [NotNullWhen(true)] out ToolStripItem? item)
     {
         return _itemsIndex.Value.TryGetValue(key, out item);
     }
@@ -88,7 +88,7 @@ internal class MenuItemsGenerator<TNode> : IMenuItemsGenerator<TNode>
     {
         if (Implements<ICanRename>())
         {
-            var item = _menuItemFactory.CreateMenuItem<ToolStripMenuItem, TNode>(
+            ToolStripMenuItem item = _menuItemFactory.CreateMenuItem<ToolStripMenuItem, TNode>(
                 node => ((ICanRename)node).Rename(), Strings.Rename, GetTooltip(MenuItemKey.Rename), Images.Renamed);
             yield return item.WithKey(MenuItemKey.Rename);
         }
@@ -98,7 +98,7 @@ internal class MenuItemsGenerator<TNode> : IMenuItemsGenerator<TNode>
     {
         if (Implements<ICanDelete>())
         {
-            var item = _menuItemFactory.CreateMenuItem<ToolStripMenuItem, TNode>(
+            ToolStripMenuItem item = _menuItemFactory.CreateMenuItem<ToolStripMenuItem, TNode>(
                 node => ((ICanDelete)node).Delete(), Strings.Delete, GetTooltip(MenuItemKey.Delete),
                 Images.BranchDelete);
             yield return item.WithKey(MenuItemKey.Delete);
@@ -122,7 +122,7 @@ internal class MenuItemsGenerator<TNode> : IMenuItemsGenerator<TNode>
         return _items.Value.GetEnumerator();
     }
 
-    IEnumerator IEnumerable.GetEnumerator()
+    public IEnumerator GetEnumerator()
     {
         return GetEnumerator();
     }

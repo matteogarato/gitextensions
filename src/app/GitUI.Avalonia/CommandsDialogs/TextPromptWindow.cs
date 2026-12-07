@@ -72,7 +72,7 @@ public sealed class TextPromptWindow : Window
             return;
         }
 
-        var caretIndex = _input.CaretIndex;
+        int caretIndex = _input.CaretIndex;
         _input.Text = _normaliseOnLostFocus(_input.Text ?? string.Empty);
         _input.CaretIndex = Math.Min(caretIndex, _input.Text.Length);
     }

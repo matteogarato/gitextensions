@@ -48,7 +48,7 @@ public class RepositoryXmlSerialiserTests
   <CategoryType>Repositories</CategoryType>
 </RepositoryHistory>";
 
-        var repositories = _repositoryXmlSerialiser.Deserialize(settingHistoryValue);
+        IReadOnlyList<Repository>? repositories = _repositoryXmlSerialiser.Deserialize(settingHistoryValue);
 
         await Verify(repositories);
     }
@@ -84,7 +84,7 @@ public class RepositoryXmlSerialiserTests
   <CategoryType>Repositories</CategoryType>
 </RepositoryHistory>";
 
-        var repositories = _repositoryXmlSerialiser.Deserialize(settingHistoryValue);
+        IReadOnlyList<Repository>? repositories = _repositoryXmlSerialiser.Deserialize(settingHistoryValue);
 
         await Verify(repositories);
     }
@@ -108,7 +108,7 @@ public class RepositoryXmlSerialiserTests
             }
         ];
 
-        var xml = _repositoryXmlSerialiser.Serialize(history);
+        string? xml = _repositoryXmlSerialiser.Serialize(history);
         await VerifyXml(xml);
     }
 }

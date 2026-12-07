@@ -12,7 +12,6 @@ using GitCommands.Settings;
 using GitCommands.Utils;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
 using GitUI.CommandsDialogs;
@@ -47,7 +46,6 @@ public partial class FileViewer : GitModuleControl
 
     private readonly TaskDialogPage _noTranslateResetSelectedLinesConfirmationDialog;
     private Func<Task>? _deferShowFunc;
-    private Encoding? _encoding;
     private FileStatusItem? _viewItem;
 
     private ViewMode _viewMode;
@@ -116,7 +114,7 @@ public partial class FileViewer : GitModuleControl
 
         showNonPrintChars.AdaptImageLightness();
         showNonprintableCharactersToolStripMenuItem.Image = showNonPrintChars.Image;
-        var showNonPrintingChars =
+        bool showNonPrintingChars =
             AppSettings.ShowNonPrintingChars.GetValue(reload: !AppSettings.RememberShowNonPrintingCharsPreference);
         showNonPrintChars.Checked = showNonPrintingChars;
         showNonprintableCharactersToolStripMenuItem.Checked = showNonPrintingChars;
@@ -252,16 +250,16 @@ public partial class FileViewer : GitModuleControl
     [NotNull]
     public Encoding? Encoding
     {
-        get => _encoding ??= Module.FilesEncoding;
+        get => field ??= Module.FilesEncoding;
         set
         {
-            _encoding = value;
+            field = value;
 
             this.InvokeAndForget(() =>
             {
-                if (_encoding is not null)
+                if (field is not null)
                 {
-                    encodingToolStripComboBox.Text = _encoding.EncodingName;
+                    encodingToolStripComboBox.Text = field.EncodingName;
                 }
                 else
                 {
@@ -303,7 +301,7 @@ public partial class FileViewer : GitModuleControl
             lock (_difftasticCmdCacheLock)
             {
                 // GetEffectiveSettings() checks Windows only, this need to be checked for each instance
-                if (_difftasticCmdCache.TryGetValue(Module.WorkingDir, out var isEnabled))
+                if (_difftasticCmdCache.TryGetValue(Module.WorkingDir, out Lazy<bool>? isEnabled))
                 {
                     return isEnabled;
                 }
@@ -507,7 +505,7 @@ public partial class FileViewer : GitModuleControl
         // DFT_BACKGROUND="dark" applies bold-bold colors, "light" corresponds better with Git colors
         SetEnvironmentVariable("DFT_BACKGROUND", "light");
         SetEnvironmentVariable("DFT_SYNTAX_HIGHLIGHT", ShowSyntaxHighlightingInDiff ? "on" : "off");
-        var contextLines = ShowEntireFile ? 9000 : NumberOfContextLines;
+        int contextLines = ShowEntireFile ? 9000 : NumberOfContextLines;
         SetEnvironmentVariable("DFT_CONTEXT", contextLines.ToString());
 
         // Reasonable similar to IgnoreWhitespaceKind.Eol
@@ -516,7 +514,7 @@ public partial class FileViewer : GitModuleControl
         // Guess a reasonable even column number from viewer width, so scrollbar is (barely) activated.
         // At least 2*(2+linenoLength) of the width is used for difftastic lineno.
         // DFT_WIDTH is also used when parsing in GE, must be in environment.
-        var width = Math.Max(88, Math.Min(200, DpiUtil.Scale(internalFileViewer.Width) / 7)) / 2 * 2;
+        int width = Math.Max(88, Math.Min(200, DpiUtil.Scale(internalFileViewer.Width) / 7)) / 2 * 2;
         SetEnvironmentVariable("DFT_WIDTH", width.ToString());
 
         // Also export to WSL environment.
@@ -535,7 +533,7 @@ public partial class FileViewer : GitModuleControl
 
     public ArgumentString GetExtraGrepArguments()
     {
-        var numberOfContextLines = ShowEntireFile ? 100_000 : NumberOfContextLines;
+        int numberOfContextLines = ShowEntireFile ? 100_000 : NumberOfContextLines;
         return new ArgumentBuilder { "-h", $"--context={numberOfContextLines}", { TreatAllFilesAsText, "--text" } };
     }
 
@@ -692,8 +690,8 @@ public partial class FileViewer : GitModuleControl
 
                 // Check for binary file. Using gitattributes could be misleading for a changed file,
                 // but not much else can be done
-                var isBinary = (checkGitAttributes && FileHelper.IsBinaryFileName(Module, fileName))
-                               || FileHelper.IsBinaryFileAccordingToContent(text);
+                bool isBinary = (checkGitAttributes && FileHelper.IsBinaryFileName(Module, fileName))
+                                || FileHelper.IsBinaryFileAccordingToContent(text);
 
                 if (isBinary)
                 {
@@ -709,7 +707,7 @@ public partial class FileViewer : GitModuleControl
                 else
                 {
                     // If the file seem to be a diff, color with escape sequences if they exist
-                    var useGitColoring = _viewMode.IsDiffView() && text.Contains('\u001b');
+                    bool useGitColoring = _viewMode.IsDiffView() && text.Contains('\u001b');
                     internalFileViewer.SetText(text, openWithDifftool, _viewMode, useGitColoring, fileName);
 
                     if (line is not null)
@@ -725,11 +723,11 @@ public partial class FileViewer : GitModuleControl
 
     private void DisplayAsHexDump(string fileNameFormat, string filename, string data, Action? openWithDifftool)
     {
-        var summary = new StringBuilder()
+        StringBuilder summary = new StringBuilder()
             .AppendLine(string.Format(fileNameFormat, filename))
             .AppendLine();
 
-        var mb = data.Length / (1024d * 1024);
+        double mb = data.Length / (1024d * 1024);
         if (mb >= 0.1)
         {
             summary.Append($"{mb:N1}").Append(' ').Append(_fileSizeInMb.Text).Append(" / ");
@@ -738,7 +736,7 @@ public partial class FileViewer : GitModuleControl
         summary.Append($"{data.Length:N0}").Append(' ').Append(_bytes.Text).AppendLine(":")
             .AppendLine();
 
-        var hexData = ToHexDump(data, summary);
+        string hexData = ToHexDump(data, summary);
 
         internalFileViewer.SetText(hexData, openWithDifftool);
     }
@@ -780,7 +778,7 @@ public partial class FileViewer : GitModuleControl
         // set fields possibly not set from git-diff (etc); treeGuid and IsSubmodule.
         // (git-status does not report submodule, IsSubmodule is not set if not TreeId is)
         // treeId (blobId) is only recalculated if required.
-        var blobId = GetUpdateTreeId(file, objectId, cancellationToken);
+        ObjectId blobId = GetUpdateTreeId(file, objectId, cancellationToken);
 
         return blobId.IsZero
             ? ViewFileAsync(file.Name, file.IsSubmodule, item, line, openWithDifftool, cancellationToken)
@@ -799,9 +797,9 @@ public partial class FileViewer : GitModuleControl
         {
             // If the file blob seem to be a diff file, get also escape sequences, that possibly are stored in the diff
             // _viewMode is not set yet, similar check there
-            var stripAnsiEscapeCodes = string.IsNullOrEmpty(file.Name)
-                                       || (!file.Name.EndsWith(".diff", StringComparison.OrdinalIgnoreCase)
-                                           && !file.Name.EndsWith(".patch", StringComparison.OrdinalIgnoreCase));
+            bool stripAnsiEscapeCodes = string.IsNullOrEmpty(file.Name)
+                                        || (!file.Name.EndsWith(".diff", StringComparison.OrdinalIgnoreCase)
+                                            && !file.Name.EndsWith(".patch", StringComparison.OrdinalIgnoreCase));
             FilePreamble = [];
             return Module.GetFileText(blobId, Encoding, stripAnsiEscapeCodes) ?? "";
         }
@@ -810,7 +808,7 @@ public partial class FileViewer : GitModuleControl
         {
             try
             {
-                using var stream = await Module.GetFileStreamAsync(blobId.ToString(), cancellationToken);
+                using MemoryStream? stream = await Module.GetFileStreamAsync(blobId.ToString(), cancellationToken);
                 if (stream is not null)
                 {
                     return CreateImage(file.Name, stream);
@@ -841,7 +839,7 @@ public partial class FileViewer : GitModuleControl
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var fullPath = _fullPathResolver.Resolve(fileName);
+        string? fullPath = _fullPathResolver.Resolve(fileName);
         Validates.NotNull(fullPath);
         DebugHelpers.Assert(Path.IsPathFullyQualified(fullPath), "Path must be resolved and fully qualified");
 
@@ -884,7 +882,7 @@ public partial class FileViewer : GitModuleControl
         {
             try
             {
-                using var stream = File.OpenRead(fullPath);
+                using FileStream stream = File.OpenRead(fullPath);
                 return CreateImage(fileName, stream);
             }
             catch
@@ -895,9 +893,9 @@ public partial class FileViewer : GitModuleControl
 
         string GetFileText()
         {
-            using var stream = File.Open(fullPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            using var reader = FileReader.OpenStream(stream, Encoding);
-            var content = reader.ReadToEnd();
+            using FileStream stream = File.Open(fullPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using StreamReader reader = FileReader.OpenStream(stream, Encoding);
+            string content = reader.ReadToEnd();
             FilePreamble = reader.CurrentEncoding.GetPreamble();
             return content;
         }
@@ -943,7 +941,7 @@ public partial class FileViewer : GitModuleControl
             _async.Dispose();
             components?.Dispose();
 
-            if (TryGetUiCommandsDirect(out var uiCommands))
+            if (TryGetUiCommandsDirect(out IGitUiCommands? uiCommands))
             {
                 uiCommands.PostSettings -= UICommands_PostSettings;
             }
@@ -989,7 +987,7 @@ public partial class FileViewer : GitModuleControl
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 ResetView(viewMode, fileName, item, text);
-                var positionSet =
+                bool positionSet =
                     internalFileViewer.SetText(text, openWithDifftool, _viewMode, useGitColoring, fileName);
                 if (line is not null)
                 {
@@ -1007,16 +1005,13 @@ public partial class FileViewer : GitModuleControl
 
     private StagedStatus ViewItemStagedStatus()
     {
-        var stagedStatus = _viewItem?.Item?.Staged ?? StagedStatus.Unknown;
+        StagedStatus stagedStatus = _viewItem?.Item?.Staged ?? StagedStatus.Unknown;
         if (stagedStatus == StagedStatus.Unknown)
         {
             stagedStatus = GitModule.GetStagedStatus(_viewItem?.FirstRevision?.ObjectId ?? default,
                 _viewItem?.SecondRevision?.ObjectId ?? default,
                 _viewItem?.SecondRevision?.FirstParentId ?? default);
-            if (_viewItem?.Item is not null)
-            {
-                _viewItem.Item.Staged = stagedStatus;
-            }
+            _viewItem?.Item?.Staged = stagedStatus;
         }
 
         return stagedStatus;
@@ -1026,31 +1021,31 @@ public partial class FileViewer : GitModuleControl
     {
         // stage and reset has different implementation depending on the viewItem
         // For the user it looks the same and they expect the same menu item (and hotkey)
-        var isIndex = ViewItemStagedStatus() == StagedStatus.Index;
+        bool isIndex = ViewItemStagedStatus() == StagedStatus.Index;
         stageSelectedLinesToolStripMenuItem.Visible = SupportLinePatching && !isIndex;
         unstageSelectedLinesToolStripMenuItem.Visible = SupportLinePatching && isIndex;
         resetSelectedLinesToolStripMenuItem.Visible = SupportLinePatching;
 
         // RangeDiff patch is undefined, could be new/old commit or to parents
-        var isCopyPatch = viewMode.IsNormalDiffView() &&
-                          AppSettings.DiffDisplayAppearance.Value == DiffDisplayAppearance.Patch;
+        bool isCopyPatch = viewMode.IsNormalDiffView() &&
+                           AppSettings.DiffDisplayAppearance.Value == DiffDisplayAppearance.Patch;
         copyPatchToolStripMenuItem.Visible = isCopyPatch;
         copyNewVersionToolStripMenuItem.Visible = isCopyPatch;
         copyOldVersionToolStripMenuItem.Visible = isCopyPatch;
 
-        var diffCanBeModified = viewMode.IsDiffView() && viewMode is not (ViewMode.FixedDiff or ViewMode.Difftastic);
+        bool diffCanBeModified = viewMode.IsDiffView() && viewMode is not (ViewMode.FixedDiff or ViewMode.Difftastic);
         ignoreWhitespaceAtEolToolStripMenuItem.Visible = diffCanBeModified || viewMode is ViewMode.Difftastic;
         ignoreWhitespaceChangesToolStripMenuItem.Visible = diffCanBeModified;
         ignoreAllWhitespaceChangesToolStripMenuItem.Visible = diffCanBeModified;
 
-        var isPartialTextView = viewMode.IsPartialTextView();
-        var isPartialFlexibleView = isPartialTextView && viewMode is not ViewMode.FixedDiff;
+        bool isPartialTextView = viewMode.IsPartialTextView();
+        bool isPartialFlexibleView = isPartialTextView && viewMode is not ViewMode.FixedDiff;
         increaseNumberOfLinesToolStripMenuItem.Visible = isPartialFlexibleView;
         decreaseNumberOfLinesToolStripMenuItem.Visible = isPartialFlexibleView;
         showEntireFileToolStripMenuItem.Visible = isPartialFlexibleView;
         showSyntaxHighlightingToolStripMenuItem.Visible = isPartialFlexibleView;
 
-        var isDiffAppearanceVisible = viewMode is ViewMode.Diff or ViewMode.Difftastic;
+        bool isDiffAppearanceVisible = viewMode is ViewMode.Diff or ViewMode.Difftastic;
         diffAppearanceToolStripMenuItem.Visible = isDiffAppearanceVisible;
 
         showGitWordColoringToolStripMenuItem.Enabled = isDiffAppearanceVisible;
@@ -1066,7 +1061,7 @@ public partial class FileViewer : GitModuleControl
         treatAllFilesAsTextToolStripMenuItem.Visible = isPartialTextView;
 
         // toolbar
-        var hasNextPreviousButton = isPartialTextView;
+        bool hasNextPreviousButton = isPartialTextView;
         nextChangeButton.Visible = hasNextPreviousButton;
         previousChangeButton.Visible = hasNextPreviousButton;
         toolStripSeparator3.Visible = hasNextPreviousButton;
@@ -1099,7 +1094,7 @@ public partial class FileViewer : GitModuleControl
 
             ThreadHelper.FileAndForget(async () =>
             {
-                var enabled = IsDifftasticEnabled.Value;
+                bool enabled = IsDifftasticEnabled.Value;
 
                 await this.SwitchToMainThreadAsync();
                 showDifftasticToolStripMenuItem.Enabled = enabled;
@@ -1317,7 +1312,7 @@ public partial class FileViewer : GitModuleControl
                     if (image is null)
                     {
                         ResetView(ViewMode.Text, fileName, item);
-                        var text = getFileText();
+                        string text = getFileText();
                         DisplayAsHexDump(_cannotViewImage.Text, fileName, text, openWithDifftool);
                         return;
                     }
@@ -1335,7 +1330,7 @@ public partial class FileViewer : GitModuleControl
                     }
 
                     ResetView(ViewMode.Image, fileName, item);
-                    var size = DpiUtil.Scale(image.Size);
+                    Size size = DpiUtil.Scale(image.Size);
                     if (size.Height > PictureBox.Size.Height || size.Width > PictureBox.Size.Width)
                     {
                         PictureBox.SizeMode = PictureBoxSizeMode.Zoom;
@@ -1366,12 +1361,12 @@ public partial class FileViewer : GitModuleControl
         // Do not freeze GE when selecting large binary files
         // Show only the header of the binary file to indicate contents and files incorrectly handled
         // Use a dedicated editor to view the complete file
-        var limit = Math.Min(text.Length, columnWidth * columnCount * 256);
-        var i = 0;
+        int limit = Math.Min(text.Length, columnWidth * columnCount * 256);
+        int i = 0;
 
         while (i < limit)
         {
-            var baseIndex = i;
+            int baseIndex = i;
 
             if (i != 0)
             {
@@ -1382,7 +1377,7 @@ public partial class FileViewer : GitModuleControl
             str.Append($"{baseIndex:X4}   ");
 
             // BYTES
-            for (var columnIndex = 0; columnIndex < columnCount; columnIndex++)
+            for (int columnIndex = 0; columnIndex < columnCount; columnIndex++)
             {
                 // space between columns
                 if (columnIndex != 0)
@@ -1390,7 +1385,7 @@ public partial class FileViewer : GitModuleControl
                     str.Append("  ");
                 }
 
-                for (var j = 0; j < columnWidth; j++)
+                for (int j = 0; j < columnWidth; j++)
                 {
                     if (j != 0)
                     {
@@ -1408,7 +1403,7 @@ public partial class FileViewer : GitModuleControl
 
             // ASCII
             i = baseIndex;
-            for (var columnIndex = 0; columnIndex < columnCount; columnIndex++)
+            for (int columnIndex = 0; columnIndex < columnCount; columnIndex++)
             {
                 // space between columns
                 if (columnIndex != 0)
@@ -1416,11 +1411,11 @@ public partial class FileViewer : GitModuleControl
                     str.Append(' ');
                 }
 
-                for (var j = 0; j < columnWidth; j++)
+                for (int j = 0; j < columnWidth; j++)
                 {
                     if (i < text.Length)
                     {
-                        var c = text[i];
+                        char c = text[i];
                         str.Append(char.IsControl(c) ? '.' : c);
                     }
                     else
@@ -1470,7 +1465,7 @@ public partial class FileViewer : GitModuleControl
             e.OldCommands.PostSettings -= UICommands_PostSettings;
         }
 
-        var commandSource = sender as IGitUiCommandsSource;
+        IGitUiCommandsSource? commandSource = sender as IGitUiCommandsSource;
         if (commandSource?.UiCommands is not null)
         {
             commandSource.UiCommands.PostSettings += UICommands_PostSettings;
@@ -1598,8 +1593,8 @@ public partial class FileViewer : GitModuleControl
 
     private void PictureBox_MouseWheel(object? sender, MouseEventArgs e)
     {
-        var isScrollingTowardTop = e.Delta > 0;
-        var isScrollingTowardBottom = e.Delta < 0;
+        bool isScrollingTowardTop = e.Delta > 0;
+        bool isScrollingTowardBottom = e.Delta < 0;
 
         if (isScrollingTowardTop)
         {
@@ -1692,7 +1687,7 @@ public partial class FileViewer : GitModuleControl
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        using var enumerator =
+        using IEnumerator<IObjectGitItem> enumerator =
             Module.GetTree(commitId, true, file.Name, cancellationToken).GetEnumerator();
         if (!enumerator.MoveNext())
         {
@@ -1700,7 +1695,7 @@ public partial class FileViewer : GitModuleControl
             return default;
         }
 
-        var gitItem = enumerator.Current;
+        IObjectGitItem gitItem = enumerator._current;
         if (enumerator.MoveNext())
         {
             // more than one item found
@@ -1783,7 +1778,7 @@ public partial class FileViewer : GitModuleControl
         {
             Validates.NotNull(FilePreamble);
 
-            var itemBlobId = GetUpdateTreeId(_viewItem.Item, _viewItem.SecondRevision.ObjectId);
+            ObjectId itemBlobId = GetUpdateTreeId(_viewItem.Item, _viewItem.SecondRevision.ObjectId);
             patch = PatchManager.GetSelectedLinesAsNewPatch(
                 Module,
                 _viewItem.Item.Name,
@@ -1839,12 +1834,12 @@ public partial class FileViewer : GitModuleControl
         }
 
         byte[]? patch;
-        var currentItemStaged = _viewItem.SecondRevision.ObjectId == ObjectId.IndexId;
+        bool currentItemStaged = _viewItem.SecondRevision.ObjectId == ObjectId.IndexId;
         if (_viewItem.Item.IsNew)
         {
             Validates.NotNull(FilePreamble);
 
-            var itemBlobId = GetUpdateTreeId(_viewItem.Item, _viewItem.SecondRevision.ObjectId);
+            ObjectId itemBlobId = GetUpdateTreeId(_viewItem.Item, _viewItem.SecondRevision.ObjectId);
             patch = PatchManager.GetSelectedLinesAsNewPatch(
                 Module,
                 _viewItem.Item.Name,
@@ -1903,8 +1898,8 @@ public partial class FileViewer : GitModuleControl
         DebugHelpers.Assert(_viewItem.SecondRevision.ObjectId != ObjectId.WorkTreeId,
             "ApplySelectedLines() not supported for worktree");
 
-        var selectionStart = allFile ? 0 : GetSelectionPosition();
-        var selectionLength = allFile ? GetText().Length : GetSelectionLength();
+        int selectionStart = allFile ? 0 : GetSelectionPosition();
+        int selectionLength = allFile ? GetText().Length : GetSelectionLength();
         if (allFile && selectionLength == 0)
         {
             return;
@@ -1916,7 +1911,7 @@ public partial class FileViewer : GitModuleControl
         {
             Validates.NotNull(FilePreamble);
 
-            var itemBlobId =
+            ObjectId itemBlobId =
                 reverse ? GetUpdateTreeId(_viewItem.Item, _viewItem.SecondRevision.ObjectId) : default;
             patch = PatchManager.GetSelectedLinesAsNewPatch(
                 Module,
@@ -1963,9 +1958,9 @@ public partial class FileViewer : GitModuleControl
     private void ProcessApplyOutput(GitArgumentBuilder args, byte[] patch, bool patchUpdateDiff = false)
     {
         // TODO Cleanup the handling and separate AllOutput to StandardOutput/StandardError
-        var result = Module.GitExecutable.Execute(args, inputWriter => inputWriter.BaseStream.Write(patch),
+        ExecutionResult result = Module.GitExecutable.Execute(args, inputWriter => inputWriter.BaseStream.Write(patch),
             throwOnErrorExit: false);
-        var output = result.AllOutput.Trim();
+        string output = result.AllOutput.Trim();
         if (OperatingSystem.IsWindows())
         {
             // remove file mode warnings
@@ -2005,7 +2000,7 @@ public partial class FileViewer : GitModuleControl
     /// <param name="e">event args.</param>
     private void CopyToolStripMenuItemClick(object sender, EventArgs e)
     {
-        var code = internalFileViewer.GetSelectedText();
+        string code = internalFileViewer.GetSelectedText();
 
         if (string.IsNullOrEmpty(code))
         {
@@ -2014,9 +2009,9 @@ public partial class FileViewer : GitModuleControl
 
         if (_viewMode.IsDiffView() && _viewMode != ViewMode.Difftastic)
         {
-            var pos = internalFileViewer.GetSelectionPosition();
-            var fileText = internalFileViewer.GetText();
-            var hpos = fileText.IndexOf("\n@@");
+            int pos = internalFileViewer.GetSelectionPosition();
+            string fileText = internalFileViewer.GetText();
+            int hpos = fileText.IndexOf("\n@@");
 
             // if header is selected then don't remove diff extra chars
             // for range-diff, copy all info (hpos will never match)
@@ -2041,9 +2036,9 @@ public partial class FileViewer : GitModuleControl
 
         string RemovePrefix(string line)
         {
-            var specials = internalFileViewer.GetFullDiffPrefixes();
+            string[] specials = internalFileViewer.GetFullDiffPrefixes();
 
-            foreach (var special in specials.Where(line.StartsWith))
+            foreach (string special in specials.Where(line.StartsWith))
             {
                 return line[special.Length..];
             }
@@ -2059,7 +2054,7 @@ public partial class FileViewer : GitModuleControl
     /// <param name="e">event args.</param>
     private void CopyPatchToolStripMenuItemClick(object sender, EventArgs e)
     {
-        var selectedText = internalFileViewer.GetSelectedText();
+        string selectedText = internalFileViewer.GetSelectedText();
 
         if (!string.IsNullOrEmpty(selectedText))
         {
@@ -2067,7 +2062,7 @@ public partial class FileViewer : GitModuleControl
             return;
         }
 
-        var text = internalFileViewer.GetText();
+        string text = internalFileViewer.GetText();
 
         if (!string.IsNullOrEmpty(text))
         {
@@ -2257,7 +2252,7 @@ public partial class FileViewer : GitModuleControl
             FileStatusItem f = new(new GitRevision(ObjectId.Random()),
                 new GitRevision(ObjectId.Random()),
                 new GitItemStatus(fileName ?? ""));
-            var fileViewer = viewer;
+            FileViewer fileViewer = viewer;
             ThreadHelper.JoinableTaskFactory.Run(() => fileViewer.ViewPatchAsync(f, text, null, openWithDifftool));
         }
     }
@@ -2292,7 +2287,7 @@ public partial class FileViewer : GitModuleControl
 
     protected override bool ExecuteCommand(int cmd)
     {
-        var command = (Command)cmd;
+        Command command = (Command)cmd;
 
         switch (command)
         {
@@ -2337,7 +2332,7 @@ public partial class FileViewer : GitModuleControl
 
         static bool PerformClickIfAvailable(ToolStripItem item)
         {
-            if (item.Enabled && item.Available)
+            if (item is { Enabled: true, Available: true })
             {
                 item.PerformClick();
                 return true;

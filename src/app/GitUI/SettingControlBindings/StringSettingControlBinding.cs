@@ -34,7 +34,7 @@ internal class StringSettingControlBinding(StringSetting setting, TextBox? custo
             control.PlaceholderText = string.Format(PlaceholderText, EmptyStringValue);
         }
 
-        var settingVal = settings.SettingLevel == SettingLevel.Effective
+        string? settingVal = settings.SettingLevel == SettingLevel.Effective
             ? Setting.ValueOrDefault(settings)
             : Setting[settings];
 
@@ -52,7 +52,7 @@ internal class StringSettingControlBinding(StringSetting setting, TextBox? custo
     public override void SaveSetting(SettingsSource settings, TextBox control)
     {
         // Trim value because the XML serializer will trim it on load anyway.
-        var controlValue = control.Text.Trim();
+        string? controlValue = control.Text.Trim();
         control.Text = controlValue;
         if (controlValue.Length == 0)
         {

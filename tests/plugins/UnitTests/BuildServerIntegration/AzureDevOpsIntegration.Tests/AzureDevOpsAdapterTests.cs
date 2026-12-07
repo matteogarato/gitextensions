@@ -18,7 +18,7 @@ public class AzureDevOpsAdapterTests
         Build myBuild = new() { SourceVersion = "ACommitHash" };
         IList<Build> runningBuilds = [myBuild];
 
-        var filteredRunningBuilds = _sut.FilterRunningBuilds(runningBuilds);
+        IEnumerable<Build> filteredRunningBuilds = AzureDevOpsAdapter.TestAccessor.FilterRunningBuilds(runningBuilds);
 
         filteredRunningBuilds.Should().ContainSingle().And.Contain(myBuild);
     }
@@ -30,7 +30,7 @@ public class AzureDevOpsAdapterTests
         Build buildOnAnotherCommit = new() { SourceVersion = "another_commit_Hash" };
         IList<Build> runningBuilds = [buildOnOneCommit, buildOnAnotherCommit];
 
-        var filteredRunningBuilds = _sut.FilterRunningBuilds(runningBuilds);
+        IEnumerable<Build> filteredRunningBuilds = AzureDevOpsAdapter.TestAccessor.FilterRunningBuilds(runningBuilds);
 
         filteredRunningBuilds.Should().ContainInOrder(buildOnOneCommit, buildOnAnotherCommit);
     }
@@ -49,7 +49,7 @@ public class AzureDevOpsAdapterTests
             firstBuildStartedOnACommit, buildAlsoStartedOnSameCommitButAfter, buildAlsoStartedOnSameCommitButAfterAlso
         ];
 
-        var filteredRunningBuilds = _sut.FilterRunningBuilds(runningBuilds);
+        IEnumerable<Build> filteredRunningBuilds = AzureDevOpsAdapter.TestAccessor.FilterRunningBuilds(runningBuilds);
 
         filteredRunningBuilds.Should().ContainSingle().And.ContainInOrder(firstBuildStartedOnACommit);
     }
@@ -65,7 +65,7 @@ public class AzureDevOpsAdapterTests
             firstBuildStartedOnACommit, buildAlsoStartedOnSameCommitButAfter, buildAlsoStartedOnSameCommitButAfterAlso
         ];
 
-        var filteredRunningBuilds = _sut.FilterRunningBuilds(runningBuilds);
+        IEnumerable<Build> filteredRunningBuilds = AzureDevOpsAdapter.TestAccessor.FilterRunningBuilds(runningBuilds);
 
         filteredRunningBuilds.Should().ContainSingle();
     }
@@ -78,7 +78,7 @@ public class AzureDevOpsAdapterTests
         Build anotherNotStartedBuildOnACommit = new() { SourceVersion = "a_commit_Hash" };
         IList<Build> runningBuilds = [notStartedBuildOnACommit, startedBuild, anotherNotStartedBuildOnACommit];
 
-        var filteredRunningBuilds = _sut.FilterRunningBuilds(runningBuilds);
+        IEnumerable<Build> filteredRunningBuilds = AzureDevOpsAdapter.TestAccessor.FilterRunningBuilds(runningBuilds);
 
         filteredRunningBuilds.Should().ContainSingle().And.ContainInOrder(startedBuild);
     }

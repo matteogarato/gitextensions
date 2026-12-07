@@ -20,19 +20,19 @@ public partial class JenkinsSettingsUserControl : GitExtensionsControl, IBuildSe
         Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top;
     }
 
-    void IBuildServerSettingsUserControl.Initialize(string defaultProjectName, IEnumerable<string?> remotes)
+    public void Initialize(string defaultProjectName, IEnumerable<string?> remotes)
     {
         _defaultProjectName = defaultProjectName;
     }
 
-    void IBuildServerSettingsUserControl.LoadSettings(SettingsSource buildServerConfig)
+    public void LoadSettings(SettingsSource buildServerConfig)
     {
         JenkinsServerUrl.Text = buildServerConfig.GetString("BuildServerUrl", null);
         JenkinsProjectName.Text = buildServerConfig.GetString("ProjectName", _defaultProjectName);
         IgnoreBuildBranch.Text = buildServerConfig.GetString("IgnoreBuildBranch", null);
     }
 
-    void IBuildServerSettingsUserControl.SaveSettings(SettingsSource buildServerConfig)
+    public void SaveSettings(SettingsSource buildServerConfig)
     {
         buildServerConfig.SetString("BuildServerUrl", JenkinsServerUrl.Text.NullIfEmpty());
         buildServerConfig.SetString("ProjectName", JenkinsProjectName.Text.NullIfEmpty());

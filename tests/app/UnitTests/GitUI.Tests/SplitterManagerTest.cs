@@ -23,7 +23,7 @@ public class SplitterManagerTest
         const int splitterDistance = 30;
         {
             SplitterManager splitManager = new(_settings);
-            var splitter = CreateVerticalSplitContainer();
+            SplitContainer splitter = CreateVerticalSplitContainer();
             splitter.Width = splitterWidth;
             splitter.SplitterDistance = splitterDistance;
             splitManager.AddSplitter(splitter, splitterName);
@@ -33,7 +33,7 @@ public class SplitterManagerTest
         {
             // act
             SplitterManager splitManager = new(_settings);
-            var splitter = CreateVerticalSplitContainer();
+            SplitContainer splitter = CreateVerticalSplitContainer();
             splitManager.AddSplitter(splitter, splitterName);
             splitter.Width = 2 * splitterWidth;
             splitManager.RestoreSplitters();
@@ -54,7 +54,7 @@ public class SplitterManagerTest
         const int splitterDistance = 70;
         {
             SplitterManager splitManager = new(_settings);
-            var splitter = CreateVerticalSplitContainer();
+            SplitContainer splitter = CreateVerticalSplitContainer();
             splitter.Width = splitterWidth;
             splitter.SplitterDistance = splitterDistance;
             splitManager.AddSplitter(splitter, splitterName);
@@ -64,7 +64,7 @@ public class SplitterManagerTest
         {
             // act
             SplitterManager splitManager = new(_settings);
-            var splitter = CreateVerticalSplitContainer();
+            SplitContainer splitter = CreateVerticalSplitContainer();
             splitManager.AddSplitter(splitter, splitterName);
             splitter.Width = splitterWidth + deltaWidth;
             splitter.FixedPanel = FixedPanel.Panel1;
@@ -86,7 +86,7 @@ public class SplitterManagerTest
         const int splitterDistance = 130;
         {
             SplitterManager splitManager = new(_settings);
-            var splitter = CreateVerticalSplitContainer();
+            SplitContainer splitter = CreateVerticalSplitContainer();
             splitter.Width = splitterWidth;
             splitter.SplitterDistance = splitterDistance;
             splitManager.AddSplitter(splitter, splitterName);
@@ -96,9 +96,9 @@ public class SplitterManagerTest
         {
             // act
             SplitterManager splitManager = new(_settings);
-            var splitter = CreateVerticalSplitContainer();
+            SplitContainer splitter = CreateVerticalSplitContainer();
             splitManager.AddSplitter(splitter, splitterName);
-            var splitterNewWidth = splitterWidth + deltaWidth;
+            int splitterNewWidth = splitterWidth + deltaWidth;
             splitter.Width = splitterNewWidth;
             splitter.FixedPanel = FixedPanel.Panel2;
             splitManager.RestoreSplitters();
@@ -121,7 +121,7 @@ public class SplitterManagerTest
         const int splitterDistance = 120;
         {
             SplitterManager splitManager = new(_settings);
-            var splitter = CreateVerticalSplitContainer();
+            SplitContainer splitter = CreateVerticalSplitContainer();
             splitter.Width = splitterWidth;
             splitter.SplitterDistance = splitterDistance;
             splitManager.AddSplitter(splitter, splitterName);
@@ -131,7 +131,7 @@ public class SplitterManagerTest
         {
             // act
             SplitterManager splitManager = new(_settings);
-            var splitter = CreateVerticalSplitContainer();
+            SplitContainer splitter = CreateVerticalSplitContainer();
             splitManager.AddSplitter(splitter, splitterName);
             const int deltaWidth = -20;
             const int splitterNewWidth = splitterWidth + deltaWidth;
@@ -171,7 +171,7 @@ public class SplitterManagerTest
         const int splitterDistance = 120;
         {
             SplitterManager splitManager = new(_settings);
-            var splitter = CreateVerticalSplitContainer();
+            SplitContainer splitter = CreateVerticalSplitContainer();
             splitter.Width = splitterWidth;
             splitter.SplitterDistance = splitterDistance;
             splitManager.AddSplitter(splitter, splitterName);
@@ -181,7 +181,7 @@ public class SplitterManagerTest
         {
             // act
             SplitterManager splitManager = new(_settings);
-            var splitter = CreateVerticalSplitContainer();
+            SplitContainer splitter = CreateVerticalSplitContainer();
             splitManager.AddSplitter(splitter, splitterName);
             const int splitterNewWidth = 180;
             splitter.Width = splitterNewWidth;
@@ -213,7 +213,7 @@ public class SplitterManagerTest
         const string splitterName = "splitterName";
         const int defaultDistance = 75;
         SplitterManager splitManager = new(_settings);
-        var splitContainer = CreateVerticalSplitContainer();
+        SplitContainer splitContainer = CreateVerticalSplitContainer();
         splitManager.AddSplitter(splitContainer, splitterName, defaultDistance);
 
         splitContainer.Panel1MinSize = 5;
@@ -226,7 +226,7 @@ public class SplitterManagerTest
         splitContainer.SplitterDistance.Should().Be(defaultDistance);
 
         // Verify that settings were not previously stored
-        var splitterData = splitManager.GetTestAccessor().Splitters[0];
+        SplitterManager.SplitterData splitterData = splitManager.GetTestAccessor().Splitters[0];
         _settings.GetInt(splitterData.SizeSettingsKey).Should().BeNull();
         _settings.GetInt(splitterData.DistanceSettingsKey).Should().BeNull();
     }
@@ -238,7 +238,7 @@ public class SplitterManagerTest
         const string splitterName = "splitterName";
         const int defaultDistance = 10;
         SplitterManager splitManager = new(_settings);
-        var splitContainer = CreateVerticalSplitContainer();
+        SplitContainer splitContainer = CreateVerticalSplitContainer();
         splitManager.AddSplitter(splitContainer, splitterName, defaultDistance);
 
         splitContainer.Panel1MinSize = 30;
@@ -251,7 +251,7 @@ public class SplitterManagerTest
         splitContainer.SplitterDistance.Should().Be(_designTimeSplitterDistance);
 
         // Verify that settings were not previously stored
-        var splitterData = splitManager.GetTestAccessor().Splitters[0];
+        SplitterManager.SplitterData splitterData = splitManager.GetTestAccessor().Splitters[0];
         _settings.GetInt(splitterData.SizeSettingsKey).Should().BeNull();
         _settings.GetInt(splitterData.DistanceSettingsKey).Should().BeNull();
     }
@@ -263,13 +263,13 @@ public class SplitterManagerTest
         const string splitterName = "splitterName";
         const int defaultDistance = 50;
         SplitterManager splitManager = new(_settings);
-        var splitContainer = CreateVerticalSplitContainer();
+        SplitContainer splitContainer = CreateVerticalSplitContainer();
         splitManager.AddSplitter(splitContainer, splitterName, defaultDistance);
 
         splitContainer.Panel1MinSize = 5;
         splitContainer.Panel2MinSize = 5;
 
-        var splitterData = splitManager.GetTestAccessor().Splitters[0];
+        SplitterManager.SplitterData splitterData = splitManager.GetTestAccessor().Splitters[0];
         _settings.SetInt(splitterData.SizeSettingsKey, 0);
         _settings.SetInt(splitterData.DistanceSettingsKey, 0);
 

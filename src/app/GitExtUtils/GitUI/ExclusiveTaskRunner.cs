@@ -30,8 +30,8 @@ public class ExclusiveTaskRunner(TaskManager taskManager) : IDisposable
     {
         lock (_cancellationTokenSequenceLock)
         {
-            var cancellationToken = _cancellationTokenSequence.Next();
-            var previousTask = _runningTask;
+            CancellationToken cancellationToken = _cancellationTokenSequence.Next();
+            JoinableTask? previousTask = _runningTask;
             _runningTask = taskManager.JoinableTaskFactory.RunAsync(async () =>
             {
                 // Absolutely await the completion or the cancellation of the previous run, i.e. without cancellation

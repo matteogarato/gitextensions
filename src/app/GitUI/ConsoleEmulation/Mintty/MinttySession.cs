@@ -1,6 +1,6 @@
 ﻿using System.Diagnostics;
-using GitCommands.Logging;
 using Windows.Win32.Foundation;
+using GitCommands.Logging;
 
 namespace GitUI.ConsoleEmulation.Mintty;
 
@@ -50,7 +50,7 @@ internal sealed class MinttySession : IDisposable
     public static (MinttySession Session, MinttyConsoleRuntime.CommandLaunchParams LaunchParams) StartCommandSession(
         MinttyStartInfo startInfo)
     {
-        var launchParams = MinttyConsoleRuntime.CreateLaunchParams(startInfo);
+        MinttyConsoleRuntime.CommandLaunchParams launchParams = MinttyConsoleRuntime.CreateLaunchParams(startInfo);
 
         MinttySession session = new()
         {

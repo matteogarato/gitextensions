@@ -15,9 +15,9 @@ partial class GitModuleTests
 
         using (_executable.StageOutput($"remote add \"{name}\" \"{path.ToPosixPath()}\"", output))
         {
-            using var gitVersion = _executable.StageOutput("--version", "git version 2.46.0");
-            using var configListEffective = _executable.StageOutput("config list --includes --null", "");
-            using var configListLocal = _executable.StageOutput("config list --local --includes --null", "");
+            using IDisposable gitVersion = _executable.StageOutput("--version", "git version 2.46.0");
+            using IDisposable configListEffective = _executable.StageOutput("config list --includes --null", "");
+            using IDisposable configListLocal = _executable.StageOutput("config list --local --includes --null", "");
             GitVersion.ResetVersion();
 
             _gitModule.AddRemote(name, path).Should().Be(output);
@@ -36,10 +36,10 @@ partial class GitModuleTests
         const string remoteName = "foo";
         const string output = "bar";
 
-        using var remoteRemove = _executable.StageOutput($"remote rm \"{remoteName}\"", output);
-        using var gitVersion = _executable.StageOutput("--version", "git version 2.46.0");
-        using var configListEffective = _executable.StageOutput("config list --includes --null", "");
-        using var configListLocal = _executable.StageOutput("config list --local --includes --null", "");
+        using IDisposable remoteRemove = _executable.StageOutput($"remote rm \"{remoteName}\"", output);
+        using IDisposable gitVersion = _executable.StageOutput("--version", "git version 2.46.0");
+        using IDisposable configListEffective = _executable.StageOutput("config list --includes --null", "");
+        using IDisposable configListLocal = _executable.StageOutput("config list --local --includes --null", "");
         GitVersion.ResetVersion();
 
         _gitModule.RemoveRemote(remoteName).Should().Be(output);
@@ -55,10 +55,10 @@ partial class GitModuleTests
         const string newName = "far";
         const string output = "bar";
 
-        using var remoteRename = _executable.StageOutput($"remote rename \"{oldName}\" \"{newName}\"", output);
-        using var gitVersion = _executable.StageOutput("--version", "git version 2.46.0");
-        using var configListEffective = _executable.StageOutput("config list --includes --null", "");
-        using var configListLocal = _executable.StageOutput("config list --local --includes --null", "");
+        using IDisposable remoteRename = _executable.StageOutput($"remote rename \"{oldName}\" \"{newName}\"", output);
+        using IDisposable gitVersion = _executable.StageOutput("--version", "git version 2.46.0");
+        using IDisposable configListEffective = _executable.StageOutput("config list --includes --null", "");
+        using IDisposable configListLocal = _executable.StageOutput("config list --local --includes --null", "");
         GitVersion.ResetVersion();
 
         _gitModule.RenameRemote(oldName, newName).Should().Be(output);
@@ -111,7 +111,7 @@ partial class GitModuleTests
 
         using (_executable.StageOutput("remote -v", string.Join("\n", lines)))
         {
-            var remotes = await _gitModule.GetRemotesAsync();
+            IReadOnlyList<GitExtensions.Extensibility.Git.Remote> remotes = await _gitModule.GetRemotesAsync();
 
             remotes.Count.Should().Be(7);
 
@@ -160,7 +160,7 @@ partial class GitModuleTests
 
         using (_executable.StageOutput("remote", string.Join("\n", lines)))
         {
-            var remotes = _gitModule.GetRemoteNames();
+            IReadOnlyList<string> remotes = _gitModule.GetRemoteNames();
 
             remotes.Should().Equal(lines);
         }
@@ -178,28 +178,28 @@ partial class GitModuleTests
         // Mock IGitModule.GetRemoteNames() call
         using (_executable.StageOutput("remote", remotes))
         {
-            using var gitVersion = _executable.StageOutput("--version", "git version 2.46.0");
-            using var configListEffective = _executable.StageOutput("config list --includes --null", settings1);
-            using var configListLocal =
+            using IDisposable gitVersion = _executable.StageOutput("--version", "git version 2.46.0");
+            using IDisposable configListEffective = _executable.StageOutput("config list --includes --null", settings1);
+            using IDisposable configListLocal =
                 _executable.StageOutput("config list --local --includes --null", settings1);
             GitVersion.ResetVersion();
 
-            var colors = _gitModule.GetRemoteColors();
+            FrozenDictionary<string, Color> colors = _gitModule.GetRemoteColors();
 
             colors.Count.Should().Be(1);
             colors[fork].Should().Be(Color.FromArgb(204, 204, 204));
 
             // "Color" another remote
-            using var configListEffective2 =
+            using IDisposable configListEffective2 =
                 _executable.StageOutput("config list --includes --null", settings2);
-            using var configListLocal2 =
+            using IDisposable configListLocal2 =
                 _executable.StageOutput("config list --local --includes --null", settings2);
             _gitModule.InvalidateGitSettings();
             _gitModule.GetEffectiveSetting("reload now");
             _gitModule.GetSettings("reload local settings, too");
 
             // Call again to check if cached colors are returned
-            var colors1 = _gitModule.GetRemoteColors();
+            FrozenDictionary<string, Color> colors1 = _gitModule.GetRemoteColors();
 
             colors1.Count.Should().Be(1);
             colors1[fork].Should().Be(Color.FromArgb(204, 204, 204));
@@ -218,28 +218,28 @@ partial class GitModuleTests
         // Mock IGitModule.GetRemoteNames() call
         using (_executable.StageOutput("remote", remotes))
         {
-            using var gitVersion = _executable.StageOutput("--version", "git version 2.46.0");
-            using var configListEffective = _executable.StageOutput("config list --includes --null", settings1);
-            using var configListLocal =
+            using IDisposable gitVersion = _executable.StageOutput("--version", "git version 2.46.0");
+            using IDisposable configListEffective = _executable.StageOutput("config list --includes --null", settings1);
+            using IDisposable configListLocal =
                 _executable.StageOutput("config list --local --includes --null", settings1);
             GitVersion.ResetVersion();
 
-            var colors = _gitModule.GetRemoteColors();
+            FrozenDictionary<string, Color> colors = _gitModule.GetRemoteColors();
 
             colors.Count.Should().Be(1);
             colors[fork].Should().Be(Color.FromArgb(204, 204, 204));
 
             // "Color" another remote
-            using var configListEffective2 =
+            using IDisposable configListEffective2 =
                 _executable.StageOutput("config list --includes --null", settings2);
-            using var configListLocal2 =
+            using IDisposable configListLocal2 =
                 _executable.StageOutput("config list --local --includes --null", settings2);
             _gitModule.InvalidateGitSettings();
             _gitModule.GetEffectiveSetting("reload now");
             _gitModule.GetSettings("reload local settings, too");
 
             // Call again to check if cached colors are returned
-            var colors1 = _gitModule.GetRemoteColors();
+            FrozenDictionary<string, Color> colors1 = _gitModule.GetRemoteColors();
 
             colors1.Count.Should().Be(1);
 
@@ -253,7 +253,7 @@ partial class GitModuleTests
         using (_executable.StageOutput("remote", remotes))
         {
             // Reload the colors
-            var colors2 = _gitModule.GetRemoteColors();
+            FrozenDictionary<string, Color> colors2 = _gitModule.GetRemoteColors();
 
             colors2.Count.Should().Be(2);
             colors2[fork].Should().Be(Color.FromArgb(204, 204, 204)); // "#cccccc"
@@ -272,13 +272,13 @@ partial class GitModuleTests
         // Mock IGitModule.GetRemoteNames() call
         using (_executable.StageOutput("remote", remotes))
         {
-            using var gitVersion = _executable.StageOutput("--version", "git version 2.46.0");
-            using var configListEffective = _executable.StageOutput("config list --includes --null", settings1);
-            using var configListLocal =
+            using IDisposable gitVersion = _executable.StageOutput("--version", "git version 2.46.0");
+            using IDisposable configListEffective = _executable.StageOutput("config list --includes --null", settings1);
+            using IDisposable configListLocal =
                 _executable.StageOutput("config list --local --includes --null", settings1);
             GitVersion.ResetVersion();
 
-            var colors = _gitModule.GetRemoteColors();
+            FrozenDictionary<string, Color> colors = _gitModule.GetRemoteColors();
 
             colors.Count.Should().Be(1);
             _gitModule.GetTestAccessor().RemoteColors!.Count.Should().Be(1);

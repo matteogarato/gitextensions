@@ -14,13 +14,13 @@ internal static class TranslationHelpers
             // Set language to neutral to get neutral translations
             AppSettings.CurrentTranslation = "";
 
-            var translatableTypes = TranslationUtil.GetTranslatableTypes();
-            foreach ((var key, var types) in translatableTypes)
+            Dictionary<string, List<Type>> translatableTypes = TranslationUtil.GetTranslatableTypes();
+            foreach ((string key, List<Type> types) in translatableTypes)
             {
                 TranslationFile translation = new();
                 try
                 {
-                    foreach (var type in types)
+                    foreach (Type type in types)
                     {
                         try
                         {
@@ -60,9 +60,9 @@ internal static class TranslationHelpers
         IDictionary<string, TranslationFile> translations)
     {
         Dictionary<string, List<TranslationItemWithCategory>> items = [];
-        foreach ((var key, var file) in translations)
+        foreach ((string key, TranslationFile file) in translations)
         {
-            var list = from item in file.TranslationCategories
+            IEnumerable<TranslationItemWithCategory> list = from item in file.TranslationCategories
                 from translationItem in item.Body.TranslationItems
                 select new TranslationItemWithCategory(item.Name, translationItem);
             items.Add(key, [.. list]);
@@ -73,7 +73,7 @@ internal static class TranslationHelpers
 
     private static List<T> Find<T>(this IDictionary<string, List<T>> dictionary, string key)
     {
-        if (!dictionary.TryGetValue(key, out var list))
+        if (!dictionary.TryGetValue(key, out List<T>? list))
         {
             list = [];
             dictionary.Add(key, list);
@@ -88,16 +88,16 @@ internal static class TranslationHelpers
     {
         Dictionary<string, List<TranslationItemWithCategory>> translateItems = [];
 
-        var oldTranslationItems = GetItemsDictionary(translation);
+        IDictionary<string, List<TranslationItemWithCategory>> oldTranslationItems = GetItemsDictionary(translation);
 
-        foreach ((var key, var items) in neutralItems)
+        foreach ((string key, List<TranslationItemWithCategory> items) in neutralItems)
         {
-            var oldItems = oldTranslationItems.Find(key);
-            var transItems = translateItems.Find(key);
+            List<TranslationItemWithCategory> oldItems = oldTranslationItems.Find(key);
+            List<TranslationItemWithCategory> transItems = translateItems.Find(key);
             Dictionary<string, string> dict = [];
-            foreach (var item in items)
+            foreach (TranslationItemWithCategory item in items)
             {
-                var curItem = oldItems.Find(oldItem =>
+                TranslationItemWithCategory? curItem = oldItems.Find(oldItem =>
                     oldItem.Category?.TrimStart('_') == item.Category?.TrimStart('_') &&
                     oldItem.Name?.TrimStart('_') == item.Name?.TrimStart('_') &&
                     oldItem.Property == item.Property);
@@ -113,7 +113,7 @@ internal static class TranslationHelpers
                 curItem.Category = item.Category;
                 curItem.Name = item.Name;
 
-                var source = curItem.NeutralValue ?? item.NeutralValue;
+                string? source = curItem.NeutralValue ?? item.NeutralValue;
                 if (!string.IsNullOrEmpty(curItem.TranslatedValue) && source is not null)
                 {
                     dict.TryAdd(source, curItem.TranslatedValue);
@@ -129,7 +129,7 @@ internal static class TranslationHelpers
                 transItems.Add(curItem);
             }
 
-            foreach (var item in oldItems)
+            foreach (TranslationItemWithCategory item in oldItems)
             {
                 // Obsolete should be added only to dictionary
                 if (!string.IsNullOrEmpty(item.TranslatedValue) &&
@@ -140,13 +140,13 @@ internal static class TranslationHelpers
             }
 
             // update untranslated items
-            var untranslatedItems =
+            IEnumerable<TranslationItemWithCategory> untranslatedItems =
                 from transItem in transItems
                 where string.IsNullOrEmpty(transItem.TranslatedValue) && transItem.NeutralValue is not null &&
                       dict.ContainsKey(transItem.NeutralValue)
                 select transItem;
 
-            foreach (var untranslatedItem in untranslatedItems)
+            foreach (TranslationItemWithCategory untranslatedItem in untranslatedItems)
             {
                 untranslatedItem.TranslatedValue = dict[untranslatedItem.NeutralValue!];
             }
@@ -158,14 +158,14 @@ internal static class TranslationHelpers
     public static void SaveTranslation(string? targetLanguageCode,
         IDictionary<string, List<TranslationItemWithCategory>> items, string filename)
     {
-        var ext = Path.GetExtension(filename);
+        string ext = Path.GetExtension(filename);
 
-        foreach ((var key, var translateItems) in items)
+        foreach ((string key, List<TranslationItemWithCategory> translateItems) in items)
         {
             TranslationFile foreignTranslation = new("en", targetLanguageCode);
-            foreach (var translateItem in translateItems)
+            foreach (TranslationItemWithCategory translateItem in translateItems)
             {
-                var item = translateItem.GetTranslationItem();
+                TranslationItem item = translateItem.GetTranslationItem();
 
                 TranslationItem ti = new(item.Name, item.Property, item.Source, item.Value);
                 ti.Value ??= string.Empty;
@@ -173,7 +173,7 @@ internal static class TranslationHelpers
                     .Body.AddTranslationItem(ti);
             }
 
-            var newFileName = Path.ChangeExtension(filename, key + ext);
+            string newFileName = Path.ChangeExtension(filename, key + ext);
             TranslationSerializer.Serialize(foreignTranslation, newFileName);
         }
     }

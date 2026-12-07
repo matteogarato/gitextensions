@@ -5,7 +5,6 @@ using GitCommands.Settings;
 using GitCommands.Submodules;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitUI.CommandsDialogs;
 using Microsoft.VisualStudio.Threading;
@@ -64,15 +63,15 @@ internal sealed class SubmoduleTree : Tree
             if (_currentNodes is not null)
             {
                 // Structure is up-to-date, update status
-                var infos =
+                Dictionary<string, SubmoduleInfo> infos =
                     e.Info.AllSubmodules.ToDictionary(info => info.Path, info => info);
                 Validates.NotNull(e.Info.TopProject);
                 infos[e.Info.TopProject.Path] = e.Info.TopProject;
                 List<SubmoduleNode> nodes = [.. _currentNodes.DepthEnumerator<SubmoduleNode>()];
 
-                foreach (var node in nodes)
+                foreach (SubmoduleNode node in nodes)
                 {
-                    if (infos.TryGetValue(node.Info.Path, out var info))
+                    if (infos.TryGetValue(node.Info.Path, out SubmoduleInfo? info))
                     {
                         node.Info = info;
                         infos.Remove(node.Info.Path);
@@ -101,7 +100,7 @@ internal sealed class SubmoduleTree : Tree
             {
                 // Load the nodes in the tree
                 // Module.GetRefs() is not used for submodules
-                var joinableTask = ReloadNodesDetached((_, token) =>
+                JoinableTask joinableTask = ReloadNodesDetached((_, token) =>
                     {
                         cts = CancellationTokenSource.CreateLinkedTokenSource(e.Token, token);
                         loadNodesTask = LoadNodesAsync(e.Info, cts.Token);
@@ -118,7 +117,7 @@ internal sealed class SubmoduleTree : Tree
 
             if (_currentNodes is not null)
             {
-                var token = cts?.Token ?? e.Token;
+                CancellationToken token = cts?.Token ?? e.Token;
                 try
                 {
                     await LoadNodeDetailsAsync(_currentNodes, token).ConfigureAwaitRunInline();
@@ -198,7 +197,7 @@ internal sealed class SubmoduleTree : Tree
     {
         Validates.NotNull(result.TopProject);
 
-        var threadModule = (GitModule?)result.Module;
+        GitModule? threadModule = (GitModule?)result.Module;
 
         Validates.NotNull(threadModule);
 
@@ -218,7 +217,7 @@ internal sealed class SubmoduleTree : Tree
         List<string> modulePaths = [.. result.AllSubmodules.Select(info => info.Path)];
 
         // Add current and parent module paths
-        var parentModule = threadModule;
+        IGitModule? parentModule = threadModule;
 
         while (parentModule is not null)
         {
@@ -229,9 +228,9 @@ internal sealed class SubmoduleTree : Tree
         // Sort descending so we find the nearest outer folder first
         modulePaths = [.. modulePaths.OrderByDescending(path => path)];
 
-        foreach (var submoduleInfo in result.AllSubmodules)
+        foreach (SubmoduleInfo submoduleInfo in result.AllSubmodules)
         {
-            var superPath = GetSubmoduleSuperPath(submoduleInfo.Path);
+            string? superPath = GetSubmoduleSuperPath(submoduleInfo.Path);
 
             if (!Directory.Exists(superPath))
             {
@@ -239,9 +238,9 @@ internal sealed class SubmoduleTree : Tree
                 continue;
             }
 
-            var localPath = Path.GetDirectoryName(submoduleInfo.Path[superPath.Length..]).ToPosixPath();
+            string? localPath = Path.GetDirectoryName(submoduleInfo.Path[superPath.Length..]).ToPosixPath();
 
-            var isCurrent = submoduleInfo.Bold;
+            bool isCurrent = submoduleInfo.Bold;
 
             nodes.Add(new SubmoduleNode(this,
                 submoduleInfo,
@@ -296,25 +295,25 @@ internal sealed class SubmoduleTree : Tree
         // Input 'nodes' is an array of SubmoduleNodes for all the submodules; now we need to create SubmoduleFolderNodes
         // and insert everything into a tree.
 
-        var topModule = threadModule.GetTopModule();
+        IGitModule topModule = threadModule.GetTopModule();
 
         // Build a mapping of top-module-relative path to node
         Dictionary<string, Node> pathToNodes = [];
 
         // Add existing SubmoduleNodes
-        foreach (var node in submoduleNodes)
+        foreach (SubmoduleNode node in submoduleNodes)
         {
             pathToNodes[GetNodeRelativePath(topModule, node)] = node;
         }
 
         // Create and add missing SubmoduleFolderNodes
-        foreach (var node in submoduleNodes)
+        foreach (SubmoduleNode node in submoduleNodes)
         {
-            var parts = GetNodeRelativePath(topModule, node).Split(Delimiters.ForwardSlash);
+            string[] parts = GetNodeRelativePath(topModule, node).Split(Delimiters.ForwardSlash);
 
-            for (var i = 0; i < parts.Length - 1; ++i)
+            for (int i = 0; i < parts.Length - 1; ++i)
             {
-                var path = string.Join("/", parts.Take(i + 1));
+                string path = string.Join("/", parts.Take(i + 1));
 
                 if (!pathToNodes.ContainsKey(path))
                 {
@@ -335,15 +334,15 @@ internal sealed class SubmoduleTree : Tree
 
         // Now build the tree
         HashSet<Node> nodesInTree = [];
-        foreach (var node in submoduleNodes)
+        foreach (SubmoduleNode node in submoduleNodes)
         {
             Node parentNode = topModuleNode;
-            var parts = GetNodeRelativePath(topModule, node).Split(Delimiters.ForwardSlash);
+            string[] parts = GetNodeRelativePath(topModule, node).Split(Delimiters.ForwardSlash);
 
-            for (var i = 0; i < parts.Length; ++i)
+            for (int i = 0; i < parts.Length; ++i)
             {
-                var path = string.Join("/", parts.Take(i + 1));
-                var nodeToAdd = pathToNodes[path];
+                string path = string.Join("/", parts.Take(i + 1));
+                Node nodeToAdd = pathToNodes[path];
 
                 // If node is not already in the tree, add it
                 if (!nodesInTree.Contains(nodeToAdd))
@@ -366,7 +365,7 @@ internal sealed class SubmoduleTree : Tree
 
         static void CompactSingleChildFolderChains(Nodes nodes)
         {
-            foreach (var node in nodes)
+            foreach (Node node in nodes)
             {
                 if (node is SubmoduleFolderNode folderNode)
                 {
@@ -383,12 +382,12 @@ internal sealed class SubmoduleTree : Tree
         UiCommands.StartUpdateSubmoduleDialog(owner, node.LocalPath, node.SuperPath);
     }
 
-    public void OpenSubmodule(SubmoduleNode node)
+    public static void OpenSubmodule(SubmoduleNode node)
     {
         node.Open();
     }
 
-    public void OpenSubmoduleInGitExtensions(SubmoduleNode node)
+    public static void OpenSubmoduleInGitExtensions(SubmoduleNode node)
     {
         node.LaunchGitExtensions();
     }
@@ -405,7 +404,7 @@ internal sealed class SubmoduleTree : Tree
 
     public void ResetSubmodule(IWin32Window owner, SubmoduleNode node)
     {
-        var resetType = FormResetChanges.ShowResetDialog(owner, true, true);
+        FormResetChanges.ActionEnum resetType = FormResetChanges.ShowResetDialog(owner, true, true);
 
         if (resetType == FormResetChanges.ActionEnum.Cancel)
         {
@@ -418,13 +417,13 @@ internal sealed class SubmoduleTree : Tree
 
     public void StashSubmodule(IWin32Window owner, SubmoduleNode node)
     {
-        var uiCmds = UiCommands.WithWorkingDirectory(node.Info.Path);
+        IGitUiCommands uiCmds = UiCommands.WithWorkingDirectory(node.Info.Path);
         uiCmds.StashSave(owner, AppSettings.IncludeUntrackedFilesInManualStash);
     }
 
     public void CommitSubmodule(IWin32Window owner, SubmoduleNode node)
     {
-        var submodulCommands = UiCommands.WithWorkingDirectory(node.Info.Path.EnsureTrailingPathSeparator());
+        IGitUiCommands submodulCommands = UiCommands.WithWorkingDirectory(node.Info.Path.EnsureTrailingPathSeparator());
         submodulCommands.StartCommitDialog(owner);
     }
 }

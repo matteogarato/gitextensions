@@ -18,7 +18,7 @@ public sealed class HotSwapAvatarProvider : IAvatarProvider
     /// </summary>
     public IAvatarProvider? Provider { get; set; }
 
-    bool IAvatarProvider.PerformsIo
+    public bool PerformsIo
     {
         get => Provider?.PerformsIo ?? false;
     }

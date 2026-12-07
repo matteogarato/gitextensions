@@ -2,8 +2,9 @@
 using GitExtUtils.GitUI.Theming;
 using GitUI.Editor.Diff;
 using GitUI.Theming;
-using ICSharpCode.TextEditor;
 using ICSharpCode.TextEditor.Document;
+using ICSharpCode.TextEditor.Document.MarkerStrategy;
+using ICSharpCode.TextEditor.Gui;
 
 namespace GitUITests.Editor.Diff;
 
@@ -107,17 +108,17 @@ public class DiffHighlightServiceTests
     {
         using TextEditorControl textEditor = new();
         DiffViewerLineNumberControl diffViewerLineNumber = new(textEditor.ActiveTextAreaControl.TextArea);
-        var testDataDir = Path.Combine(AppContext.BaseDirectory, "Editor", "Diff");
-        var text = File.ReadAllText(Path.Combine(testDataDir, "gaps.diff"));
+        string testDataDir = Path.Combine(AppContext.BaseDirectory, "Editor", "Diff");
+        string text = File.ReadAllText(Path.Combine(testDataDir, "gaps.diff"));
 
         // ensure that the test doesn't fail if the local Git configuration has core.autocrlf enabled
         text = text.Replace("\r\n", "\n");
 
         _ = new PatchHighlightService(ref text, true, diffViewerLineNumber);
-        var result = diffViewerLineNumber.GetTestAccessor().Result;
+        DiffLinesInfo result = diffViewerLineNumber.GetTestAccessor().Result;
         DiffLineInfo[] diffLines = [.. result.DiffLines.Values.OrderBy(l => l.LineNumInDiff)];
 
-        var index = 0;
+        int index = 0;
         List<(IReadOnlyList<ISegment> removed, IReadOnlyList<ISegment> added)> sections = [];
         while (index < diffLines.Length)
         {
@@ -144,21 +145,21 @@ public class DiffHighlightServiceTests
 
     private static TextMarker CreateAnchorMarker(int offset, bool isAdded)
     {
-        var color = (isAdded ? AppColor.AnsiTerminalRedForeBold : AppColor.AnsiTerminalGreenForeBold).GetThemeColor();
+        Color color = (isAdded ? AppColor.AnsiTerminalRedForeBold : AppColor.AnsiTerminalGreenForeBold).GetThemeColor();
         return new TextMarker(offset, 0, TextMarkerType.InterChar, color);
     }
 
     private static TextMarker CreateDimmedMarker(int offset, int length, bool isAdded)
     {
-        var color = (isAdded ? AppColor.AnsiTerminalGreenBackNormal : AppColor.AnsiTerminalRedBackNormal)
+        Color color = (isAdded ? AppColor.AnsiTerminalGreenBackNormal : AppColor.AnsiTerminalRedBackNormal)
             .GetThemeColor();
-        var dimmedColor = color.DimColor().DimColor();
+        Color dimmedColor = color.DimColor().DimColor();
         return new TextMarker(offset, length, TextMarkerType.SolidBlock, dimmedColor, dimmedColor.GetTextColor());
     }
 
     private sealed class MarkerComparer : IComparer<TextMarker>
     {
-        int IComparer<TextMarker>.Compare(TextMarker? left, TextMarker? right)
+        public int Compare(TextMarker? left, TextMarker? right)
         {
             return left!.Offset < right!.Offset ? -1
                 : left.Offset > right.Offset ? 1

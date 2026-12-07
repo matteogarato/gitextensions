@@ -100,7 +100,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
 
     public IRevisionGraphRow? GetSegmentsForRow(int row)
     {
-        var localOrderedNodesCache = BuildOrderedNodesCache(row);
+        ImmutableArray<RevisionGraphRevision> localOrderedNodesCache = BuildOrderedNodesCache(row);
         if (IsRowCacheDirty(localOrderedNodesCache) || row < 0 || row >= _orderedRowCache.Count)
         {
             return null;
@@ -148,7 +148,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
     /// <returns>Index for the last row in the row cache with 'straightened' lanes.</returns>
     public int GetCachedCount()
     {
-        var cachedCount = _orderedRowCache.Count;
+        int cachedCount = _orderedRowCache.Count;
         if (cachedCount == 0 || IsRowCacheDirty(BuildOrderedNodesCache(int.MaxValue)))
         {
             return 0;
@@ -199,18 +199,18 @@ public class RevisionGraph : IRevisionGraphRowProvider
         // ...
         // last look-ahead row for lane straightening       <-- GetCachedCount() + 2 * _straightenDiagonalsLookAhead + 2 * _straightenLanesLookAhead
         //
-        var lookAhead = StraightenLookAhead;
+        int lookAhead = StraightenLookAhead;
         currentRowIndex += lookAhead;
         lastToCacheRowIndex += lookAhead;
 
         if (_loadingCompleted)
         {
-            var maxRowIndex = Count - 1;
+            int maxRowIndex = Count - 1;
             currentRowIndex = Math.Min(currentRowIndex, maxRowIndex);
             lastToCacheRowIndex = Math.Min(lastToCacheRowIndex, maxRowIndex);
         }
 
-        var orderedNodesCache = BuildOrderedNodesCache(currentRowIndex);
+        ImmutableArray<RevisionGraphRevision> orderedNodesCache = BuildOrderedNodesCache(currentRowIndex);
         BuildOrderedRowCache(orderedNodesCache, lastToCacheRowIndex, cancellationToken);
     }
 
@@ -226,7 +226,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
 
     public bool TryGetRowIndex(ObjectId objectId, out int index)
     {
-        if (!TryGetNode(objectId, out var revision))
+        if (!TryGetNode(objectId, out RevisionGraphRevision? revision))
         {
             index = 0;
             return false;
@@ -249,7 +249,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
     public RevisionGraphRevision? GetNodeForRow(int row)
     {
         // Use a local variable, because the cached list can be reset
-        var localOrderedNodesCache = BuildOrderedNodesCache(row);
+        ImmutableArray<RevisionGraphRevision> localOrderedNodesCache = BuildOrderedNodesCache(row);
         if (row < 0 || row >= localOrderedNodesCache.Length)
         {
             return null;
@@ -261,13 +261,13 @@ public class RevisionGraph : IRevisionGraphRowProvider
     public void HighlightBranch(ObjectId id)
     {
         // Clear current highlighting
-        foreach (var revision in _revisionByObjectId.Values)
+        foreach (RevisionGraphRevision revision in _revisionByObjectId.Values)
         {
             revision.IsRelative = false;
         }
 
         // Highlight revision
-        if (TryGetNode(id, out var revisionGraphRevision))
+        if (TryGetNode(id, out RevisionGraphRevision? revisionGraphRevision))
         {
             revisionGraphRevision.MakeRelative();
         }
@@ -285,7 +285,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
         // The commits will be sorted by the score (not continuous numbering, there may be gaps).
         // This revision will be ordered after existing, 1+_maxScore is a preliminary score.
         if (_incompleteRevisionByObjectId.TryGetValue(revision.ObjectId,
-                out var revisionGraphRevision))
+                out RevisionGraphRevision? revisionGraphRevision))
         {
             // This revision was added as a parent, but is now found in the log.
             // Increase the score for this revision to keep the order intact.
@@ -307,10 +307,10 @@ public class RevisionGraph : IRevisionGraphRowProvider
         // Build the parent/child structure. The parent revisions need to added here.
         if (revision.ParentIds is not null)
         {
-            foreach (var parentObjectId in revision.ParentIds)
+            foreach (ObjectId parentObjectId in revision.ParentIds)
             {
                 if (_incompleteRevisionByObjectId.TryGetValue(parentObjectId,
-                        out var parentRevisionGraphRevision))
+                        out RevisionGraphRevision? parentRevisionGraphRevision))
                 {
                     // Node seen as parent but not in grid (revisionGraphRevision is likely a separate branch).
                     // Set a new preliminary score (checked in AddParents), will be updated when seen in grid.
@@ -362,18 +362,18 @@ public class RevisionGraph : IRevisionGraphRowProvider
             "Index revision was unexpectedly already added to the RevisionGraph.");
 
         // Where to insert the revision, negative is before existing in the graph.
-        var insertScore = int.MinValue;
+        int insertScore = int.MinValue;
 
         // Find the first parent that is already in the graph.
-        foreach (var parentId in parents)
+        foreach (ObjectId parentId in parents)
         {
-            if (TryGetNode(parentId, out var parentRev))
+            if (TryGetNode(parentId, out RevisionGraphRevision? parentRev))
             {
                 // Insert before this ancestor
                 const int insertRange = 2;
-                var limitScore = parentRev.Score;
+                int limitScore = parentRev.Score;
                 insertScore = limitScore - insertRange;
-                foreach (var graphRevision in _revisionByObjectId.Values)
+                foreach (RevisionGraphRevision graphRevision in _revisionByObjectId.Values)
                 {
                     if (graphRevision.Score < limitScore)
                     {
@@ -429,7 +429,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
         // is not in the same index in the orderedNodesCache, the order has been changed. Only then rebuilding is
         // required. If the order is changed after this revision, we do not care since it wasn't processed yet.
         // But when filtering revisions, this can mismatch. So check the first revision in addition.
-        var indexToCompare = _orderedRowCache.Count - 1;
+        int indexToCompare = _orderedRowCache.Count - 1;
         return _orderedRowCache[indexToCompare].Revision != orderedNodesCache[indexToCompare]
                || _orderedRowCache[0].Revision != orderedNodesCache[0];
     }
@@ -437,11 +437,11 @@ public class RevisionGraph : IRevisionGraphRowProvider
     private void BuildOrderedRowCache(ImmutableArray<RevisionGraphRevision> orderedNodesCache, int lastToCacheRowIndex,
         CancellationToken cancellationToken)
     {
-        var orderSegments = Config.ReduceGraphCrossings;
+        bool orderSegments = Config.ReduceGraphCrossings;
 
-        var orderedNodesCount = orderedNodesCache.Length;
-        var lastOrderedNodeIndex = orderedNodesCount - 1;
-        var loadingCompleted = _loadingCompleted;
+        int orderedNodesCount = orderedNodesCache.Length;
+        int lastOrderedNodeIndex = orderedNodesCount - 1;
+        bool loadingCompleted = _loadingCompleted;
         _orderedRowCache.Capacity = orderedNodesCount;
         if (IsRowCacheDirty(orderedNodesCache))
         {
@@ -449,7 +449,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
             _orderedRowCache.Clear();
         }
 
-        var maxLastToCacheRowIndex =
+        int maxLastToCacheRowIndex =
             lastOrderedNodeIndex - (loadingCompleted || !orderSegments ? 0 : _orderSegmentsLookAhead);
         if (lastToCacheRowIndex > maxLastToCacheRowIndex)
         {
@@ -457,17 +457,17 @@ public class RevisionGraph : IRevisionGraphRowProvider
             loadingCompleted = false;
         }
 
-        var startIndex = _orderedRowCache.Count;
+        int startIndex = _orderedRowCache.Count;
         if (startIndex > lastToCacheRowIndex)
         {
             return;
         }
 
-        for (var nextIndex = startIndex; nextIndex <= lastToCacheRowIndex; ++nextIndex)
+        for (int nextIndex = startIndex; nextIndex <= lastToCacheRowIndex; ++nextIndex)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var revision = orderedNodesCache[nextIndex];
-            var revisionStartSegments = revision.GetStartSegments();
+            RevisionGraphRevision revision = orderedNodesCache[nextIndex];
+            RevisionGraphSegment[] revisionStartSegments = revision.GetStartSegments();
             if (orderSegments)
             {
                 revisionStartSegments = Order(revisionStartSegments, orderedNodesCache, nextIndex);
@@ -482,10 +482,10 @@ public class RevisionGraph : IRevisionGraphRowProvider
                 segments = [.. revisionStartSegments];
 
                 RevisionGraphSegment? prevSegment = null;
-                var revisionSegmentsCount = revisionStartSegments.Length;
-                for (var i = 0; i < revisionSegmentsCount; i++)
+                int revisionSegmentsCount = revisionStartSegments.Length;
+                for (int i = 0; i < revisionSegmentsCount; i++)
                 {
-                    var startSegment = revisionStartSegments[i];
+                    RevisionGraphSegment startSegment = revisionStartSegments[i];
                     startSegment.LaneInfo = new LaneInfo(startSegment, prevSegment);
                     prevSegment = startSegment;
                 }
@@ -493,21 +493,21 @@ public class RevisionGraph : IRevisionGraphRowProvider
             else
             {
                 // Copy lanes from last row
-                var previousRevisionGraphRow = _orderedRowCache[nextIndex - 1];
+                RevisionGraphRow previousRevisionGraphRow = _orderedRowCache[nextIndex - 1];
 
                 // Create segments list with the correct capacity
                 segments = new List<RevisionGraphSegment>(previousRevisionGraphRow.Segments.Count +
                                                           revisionStartSegments.Length);
 
-                var startSegmentsAdded = false;
+                bool startSegmentsAdded = false;
 
                 // Loop through all segments that do not end in the previous row
-                var prevRevisionSegmentCount = previousRevisionGraphRow.Segments.Count;
-                for (var prevRevisionSegmentIndex = 0;
+                int prevRevisionSegmentCount = previousRevisionGraphRow.Segments.Count;
+                for (int prevRevisionSegmentIndex = 0;
                      prevRevisionSegmentIndex < prevRevisionSegmentCount;
                      ++prevRevisionSegmentIndex)
                 {
-                    var segment = previousRevisionGraphRow.Segments[prevRevisionSegmentIndex];
+                    RevisionGraphSegment segment = previousRevisionGraphRow.Segments[prevRevisionSegmentIndex];
                     if (segment.Parent == previousRevisionGraphRow.Revision)
                     {
                         continue;
@@ -519,16 +519,16 @@ public class RevisionGraph : IRevisionGraphRowProvider
                     // Copy all new segments that start from this node (revision) to this lane.
                     if (revision == segment.Parent)
                     {
-                        var prevSegment = segment;
-                        var nextSegment = GetNextSegment();
+                        RevisionGraphSegment prevSegment = segment;
+                        RevisionGraphSegment? nextSegment = GetNextSegment();
 
                         RevisionGraphSegment? GetNextSegment()
                         {
-                            for (var nextSegmentIndex = prevRevisionSegmentIndex + 1;
+                            for (int nextSegmentIndex = prevRevisionSegmentIndex + 1;
                                  nextSegmentIndex < prevRevisionSegmentCount;
                                  ++nextSegmentIndex)
                             {
-                                var nextSegment = previousRevisionGraphRow.Segments[nextSegmentIndex];
+                                RevisionGraphSegment nextSegment = previousRevisionGraphRow.Segments[nextSegmentIndex];
                                 if (nextSegment.Parent != previousRevisionGraphRow.Revision &&
                                     nextSegment.Parent != revision)
                                 {
@@ -545,10 +545,10 @@ public class RevisionGraph : IRevisionGraphRowProvider
                             segments.AddRange(revisionStartSegments);
                         }
 
-                        var startSegmentsCount = revisionStartSegments.Length;
-                        for (var startSegmentIndex = 0; startSegmentIndex < startSegmentsCount; ++startSegmentIndex)
+                        int startSegmentsCount = revisionStartSegments.Length;
+                        for (int startSegmentIndex = 0; startSegmentIndex < startSegmentsCount; ++startSegmentIndex)
                         {
-                            var startSegment = revisionStartSegments[startSegmentIndex];
+                            RevisionGraphSegment startSegment = revisionStartSegments[startSegmentIndex];
                             if (startSegment == revisionStartSegments[0])
                             {
                                 if (startSegment.LaneInfo is null ||
@@ -572,15 +572,15 @@ public class RevisionGraph : IRevisionGraphRowProvider
                 // The startsegments do not connect to any previous row. This means that this is a new branch.
                 if (!startSegmentsAdded)
                 {
-                    var prevSegment = segments.LastOrDefault();
+                    RevisionGraphSegment? prevSegment = segments.LastOrDefault();
 
                     // Add new segments started by this revision to the end
                     segments.AddRange(revisionStartSegments);
 
-                    var revisionStartSegmentsCount = revisionStartSegments.Length;
-                    for (var i = 0; i < revisionStartSegmentsCount; i++)
+                    int revisionStartSegmentsCount = revisionStartSegments.Length;
+                    for (int i = 0; i < revisionStartSegmentsCount; i++)
                     {
-                        var startSegment = revisionStartSegments[i];
+                        RevisionGraphSegment startSegment = revisionStartSegments[i];
                         startSegment.LaneInfo = new LaneInfo(startSegment, prevSegment);
                         prevSegment = startSegment;
                     }
@@ -594,18 +594,18 @@ public class RevisionGraph : IRevisionGraphRowProvider
         // So the straightening algorithm can presume that a previous and a next row do exist.
         // Straighten only lines for which the full look-ahead is loaded.
         loadingCompleted = loadingCompleted && lastToCacheRowIndex == lastOrderedNodeIndex;
-        var straightenLanesStartIndex = Math.Max(1, startIndex - _straightenLanesLookAhead);
-        var straightenLanesLastIndex =
+        int straightenLanesStartIndex = Math.Max(1, startIndex - _straightenLanesLookAhead);
+        int straightenLanesLastIndex =
             loadingCompleted ? lastToCacheRowIndex - 1 : lastToCacheRowIndex - _straightenLanesLookAhead;
         StraightenLanes(straightenLanesStartIndex, straightenLanesLastIndex, lastToCacheRowIndex, _orderedRowCache,
             Config.StraightenGraphSegmentsLimit);
 
-        var straightenDiagonalsLookAhead = StraightenDiagonalsLookAhead;
+        int straightenDiagonalsLookAhead = StraightenDiagonalsLookAhead;
         if (straightenDiagonalsLookAhead > 0)
         {
-            var straightenDiagonalsStartIndex =
+            int straightenDiagonalsStartIndex =
                 Math.Max(1, startIndex - _straightenLanesLookAhead - straightenDiagonalsLookAhead);
-            var straightenDiagonalsLastIndex = loadingCompleted
+            int straightenDiagonalsLastIndex = loadingCompleted
                 ? lastToCacheRowIndex - 1
                 : lastToCacheRowIndex - _straightenLanesLookAhead - straightenDiagonalsLookAhead;
             StraightenDiagonals(straightenDiagonalsStartIndex, straightenDiagonalsLastIndex, lastToCacheRowIndex,
@@ -618,11 +618,11 @@ public class RevisionGraph : IRevisionGraphRowProvider
             ImmutableArray<RevisionGraphRevision> orderedNodesCache, int nextIndex)
         {
             // Define local function GetRowIndex with precalculated limit here
-            var endIndex = Math.Min(nextIndex + _orderSegmentsLookAhead, orderedNodesCache.Length);
+            int endIndex = Math.Min(nextIndex + _orderSegmentsLookAhead, orderedNodesCache.Length);
 
             int GetRowIndex(RevisionGraphRevision revision)
             {
-                for (var index = nextIndex + 1; index < endIndex; ++index)
+                for (int index = nextIndex + 1; index < endIndex; ++index)
                 {
                     if (orderedNodesCache[index] == revision)
                     {
@@ -637,8 +637,8 @@ public class RevisionGraph : IRevisionGraphRowProvider
             [
                 .. segments.OrderBy(s => s, (a, b) =>
                 {
-                    var rowA = GetRowIndex(a.Parent);
-                    var rowB = GetRowIndex(b.Parent);
+                    int rowA = GetRowIndex(a.Parent);
+                    int rowB = GetRowIndex(b.Parent);
 
                     // Prefer the one which is the ancestor of the other
                     if (rowA != int.MaxValue && rowB != int.MaxValue)
@@ -658,7 +658,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
 
                     int Score(RevisionGraphSegment segment, int row)
                     {
-                        var grandParentCount = segment.Parent.ParentCount;
+                        int grandParentCount = segment.Parent.ParentCount;
                         return grandParentCount == 0 ? row // initial revision
                             : grandParentCount >= 2 ? -2_000_000_000 + row // merged into
                             : !segment.Parent.Children.Pop().IsEmpty ? -1_000_000_000 + row // branched from
@@ -672,7 +672,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
                             return true;
                         }
 
-                        foreach (var parent in child.Parents)
+                        foreach (RevisionGraphRevision parent in child.Parents)
                         {
                             if (GetRowIndex(parent) < stopRow && IsAncestorOf(ancestor, parent, stopRow))
                             {
@@ -711,49 +711,49 @@ public class RevisionGraph : IRevisionGraphRowProvider
             //
             // also if the distance is > 1 but only if the other distance is exactly 1
 
-            var goBackLimit = 1;
-            for (var currentIndex = startIndex; currentIndex <= lastStraightenIndex;)
+            int goBackLimit = 1;
+            for (int currentIndex = startIndex; currentIndex <= lastStraightenIndex;)
             {
                 goBackLimit = Math.Max(goBackLimit, currentIndex - _straightenLanesLookAhead);
 
-                var currentRow = localOrderedRowCache[currentIndex];
+                RevisionGraphRow currentRow = localOrderedRowCache[currentIndex];
                 if (currentRow.Segments.Count > straightenGraphSegmentsLimit)
                 {
                     ++currentIndex;
                     continue;
                 }
 
-                var moved = false;
-                var previousRow = localOrderedRowCache[currentIndex - 1];
-                foreach (var revisionGraphSegment in currentRow.Segments.Take(MaxLanes))
+                bool moved = false;
+                RevisionGraphRow previousRow = localOrderedRowCache[currentIndex - 1];
+                foreach (RevisionGraphSegment revisionGraphSegment in currentRow.Segments.Take(MaxLanes))
                 {
-                    var currentRowLane = currentRow.GetLaneForSegment(revisionGraphSegment);
+                    Lane currentRowLane = currentRow.GetLaneForSegment(revisionGraphSegment);
                     if (currentRowLane.Sharing != LaneSharing.ExclusiveOrPrimary)
                     {
                         continue; // with next revisionGraphSegment
                     }
 
-                    var currentLane = currentRowLane.Index;
-                    var previousLane = previousRow.GetLaneForSegment(revisionGraphSegment).Index;
+                    int currentLane = currentRowLane.Index;
+                    int previousLane = previousRow.GetLaneForSegment(revisionGraphSegment).Index;
                     if (previousLane <= currentLane)
                     {
                         continue; // with next revisionGraphSegment
                     }
 
-                    var straightenedCurrentLane = currentLane + 1;
-                    var lookAheadLane = currentLane;
-                    var segmentOrAncestor = currentRow.FirstParentOrSelf(revisionGraphSegment);
-                    for (var lookAheadIndex = currentIndex + 1;
+                    int straightenedCurrentLane = currentLane + 1;
+                    int lookAheadLane = currentLane;
+                    RevisionGraphSegment segmentOrAncestor = currentRow.FirstParentOrSelf(revisionGraphSegment);
+                    for (int lookAheadIndex = currentIndex + 1;
                          lookAheadLane == currentLane && lookAheadIndex <=
                          Math.Min(currentIndex + _straightenLanesLookAhead, lastLookAheadIndex);
                          ++lookAheadIndex)
                     {
-                        var lookAheadRow = localOrderedRowCache[lookAheadIndex];
+                        RevisionGraphRow lookAheadRow = localOrderedRowCache[lookAheadIndex];
                         lookAheadLane = lookAheadRow.GetLaneForSegment(segmentOrAncestor).Index;
                         if (lookAheadLane == straightenedCurrentLane || (lookAheadLane > straightenedCurrentLane &&
                                                                          previousLane == straightenedCurrentLane))
                         {
-                            for (var moveIndex = currentIndex; moveIndex < lookAheadIndex; ++moveIndex)
+                            for (int moveIndex = currentIndex; moveIndex < lookAheadIndex; ++moveIndex)
                             {
                                 localOrderedRowCache[moveIndex].MoveLanesRight(currentLane);
                             }
@@ -782,11 +782,11 @@ public class RevisionGraph : IRevisionGraphRowProvider
             int straightenGraphSegmentsLimit)
         {
             List<MoveLaneBy> moveLaneBy = new(straightenDiagonalsLookAhead);
-            var goBackLimit = 1;
-            for (var currentIndex = startIndex; currentIndex <= lastStraightenIndex;)
+            int goBackLimit = 1;
+            for (int currentIndex = startIndex; currentIndex <= lastStraightenIndex;)
             {
                 goBackLimit = Math.Max(goBackLimit, currentIndex - straightenDiagonalsLookAhead);
-                var currentLastLookAheadIndex =
+                int currentLastLookAheadIndex =
                     Math.Min(currentIndex + straightenDiagonalsLookAhead, lastLookAheadIndex);
 
                 IRevisionGraphRow currentRow = localOrderedRowCache[currentIndex];
@@ -796,18 +796,18 @@ public class RevisionGraph : IRevisionGraphRowProvider
                     continue;
                 }
 
-                var moved = false;
+                bool moved = false;
                 IRevisionGraphRow previousRow = localOrderedRowCache[currentIndex - 1];
-                foreach (var revisionGraphSegment in currentRow.Segments.Take(MaxLanes))
+                foreach (RevisionGraphSegment revisionGraphSegment in currentRow.Segments.Take(MaxLanes))
                 {
-                    var currentRowLane = currentRow.GetLaneForSegment(revisionGraphSegment);
+                    Lane currentRowLane = currentRow.GetLaneForSegment(revisionGraphSegment);
                     if (currentRowLane.Sharing != LaneSharing.ExclusiveOrPrimary)
                     {
                         continue; // with next revisionGraphSegment
                     }
 
-                    var currentLane = currentRowLane.Index;
-                    var previousLane = previousRow.GetLaneForSegment(revisionGraphSegment).Index;
+                    int currentLane = currentRowLane.Index;
+                    int previousLane = previousRow.GetLaneForSegment(revisionGraphSegment).Index;
 
                     // Unfold one-lane shift to diagonal (cannot be done together with TurnMultiLaneCrossingIntoDiagonal(diagonalDelta: -1))
                     // Try to detect this:
@@ -829,13 +829,13 @@ public class RevisionGraph : IRevisionGraphRowProvider
                     // * <------ end lane
                     if (currentLane == previousLane - 1 && currentIndex + 2 <= currentLastLookAheadIndex)
                     {
-                        var segmentOrAncestor = currentRow.FirstParentOrSelf(revisionGraphSegment);
+                        RevisionGraphSegment segmentOrAncestor = currentRow.FirstParentOrSelf(revisionGraphSegment);
                         IRevisionGraphRow nextRow = localOrderedRowCache[currentIndex + 1];
-                        var nextLane = nextRow.GetLaneForSegment(segmentOrAncestor).Index;
+                        int nextLane = nextRow.GetLaneForSegment(segmentOrAncestor).Index;
                         if (nextLane == currentLane)
                         {
                             segmentOrAncestor = nextRow.FirstParentOrSelf(segmentOrAncestor);
-                            var endLane = localOrderedRowCache[currentIndex + 2].GetLaneForSegment(segmentOrAncestor)
+                            int endLane = localOrderedRowCache[currentIndex + 2].GetLaneForSegment(segmentOrAncestor)
                                 .Index;
                             if (endLane >= 0 && endLane == nextLane - 1 && !IsPrevLaneDiagonal())
                             {
@@ -868,18 +868,18 @@ public class RevisionGraph : IRevisionGraphRowProvider
                     // | *   | <-- current lane
                     // |,---´
                     // | <-------- next lane
-                    var deltaPrev = previousLane - currentLane;
+                    int deltaPrev = previousLane - currentLane;
                     if (previousLane >= 0 && Math.Abs(deltaPrev) >= 1)
                     {
-                        var segmentOrAncestor = currentRow.FirstParentOrSelf(revisionGraphSegment);
+                        RevisionGraphSegment segmentOrAncestor = currentRow.FirstParentOrSelf(revisionGraphSegment);
                         IRevisionGraphRow nextRow = localOrderedRowCache[currentIndex + 1];
-                        var nextLane = nextRow.GetLaneForSegment(segmentOrAncestor).Index;
-                        var deltaNext = currentLane - nextLane;
+                        int nextLane = nextRow.GetLaneForSegment(segmentOrAncestor).Index;
+                        int deltaNext = currentLane - nextLane;
                         if (nextLane >= 0 && Math.Sign(deltaNext) == Math.Sign(deltaPrev) &&
                             Math.Abs(deltaNext + deltaPrev) >= 3 && !IsPrevLaneDiagonal(Math.Sign(deltaPrev)) &&
                             !IsNextLaneDiagonal())
                         {
-                            var moveBy = deltaNext < 0 ? -deltaNext : deltaPrev;
+                            int moveBy = deltaNext < 0 ? -deltaNext : deltaPrev;
                             currentRow.MoveLanesRight(currentLane, moveBy);
                             currentLane += moveBy;
                             moved = true;
@@ -894,7 +894,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
                             }
 
                             segmentOrAncestor = nextRow.FirstParentOrSelf(segmentOrAncestor);
-                            var nextNextLane = localOrderedRowCache[currentIndex + 2]
+                            int nextNextLane = localOrderedRowCache[currentIndex + 2]
                                 .GetLaneForSegment(segmentOrAncestor).Index;
                             return nextNextLane >= 0 && nextNextLane == nextLane - Math.Sign(deltaNext);
                         }
@@ -909,7 +909,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
                             return false;
                         }
 
-                        var prevPrevLane = localOrderedRowCache[currentIndex - 2]
+                        int prevPrevLane = localOrderedRowCache[currentIndex - 2]
                             .GetLaneForSegment(revisionGraphSegment).Index;
                         return prevPrevLane >= 0 && prevPrevLane == previousLane + diagonalDelta;
                     }
@@ -945,57 +945,55 @@ public class RevisionGraph : IRevisionGraphRowProvider
                     bool TurnMultiLaneCrossingIntoDiagonal(int diagonalDelta)
                     {
                         moveLaneBy.Clear();
-                        var segmentOrAncestor = revisionGraphSegment;
-                        var diagonalLane = previousLane >= 0 ? previousLane : currentLane;
-                        for (var lookAheadIndex = currentIndex;
+                        RevisionGraphSegment segmentOrAncestor = revisionGraphSegment;
+                        int diagonalLane = previousLane >= 0 ? previousLane : currentLane;
+                        for (int lookAheadIndex = currentIndex;
                              lookAheadIndex <= currentLastLookAheadIndex;
                              ++lookAheadIndex)
                         {
                             diagonalLane += diagonalDelta;
                             IRevisionGraphRow endRow = localOrderedRowCache[lookAheadIndex];
-                            var endLane = endRow.GetLaneForSegment(segmentOrAncestor);
-                            var moveBy = diagonalLane - endLane.Index;
-                            var lastChance = endLane.Sharing == LaneSharing.DifferentStart;
+                            Lane endLane = endRow.GetLaneForSegment(segmentOrAncestor);
+                            int moveBy = diagonalLane - endLane.Index;
+                            bool lastChance = endLane.Sharing == LaneSharing.DifferentStart;
                             if (moveBy < 0 || endLane.Index < 0 ||
                                 !(endLane.Sharing == LaneSharing.ExclusiveOrPrimary || lastChance))
                             {
                                 return false;
                             }
 
-                            // Unfold one-lane shift to diagonal, too
-                            // Try to detect this:
-                            // * <------ previous lane
-                            // |\
-                            // * | <---- current lane
-                            // | |
-                            // * | <---- move lane
-                            // |\ \
-                            // * | | <-- keep lane
-                            // | | |
-                            // * | | <-- end lane
-                            //
-                            // And change it into this:
-                            // * <------ previous lane
-                            // |\
-                            // * \ <---- current lane
-                            // |  \
-                            // *   | <-- move lane
-                            // |\  |
-                            // * | | <-- keep lane with moveBy == 1
-                            // | | |
-                            // * | | <-- end lane with moveBy >= 2
-                            if (moveBy >= 2 && moveLaneBy.Count == 2 && lookAheadIndex == currentIndex + 3 &&
-                                moveLaneBy[1].By == 1)
+                            switch (moveBy)
                             {
-                                MoveLanes(moveLaneBy.Take(1));
-                                return true;
-                            }
-
-                            // Diagonal ends
-                            if (moveBy == 0 && moveLaneBy.Count > 0)
-                            {
-                                MoveLanes(moveLaneBy);
-                                return true;
+                                // Unfold one-lane shift to diagonal, too
+                                // Try to detect this:
+                                // * <------ previous lane
+                                // |\
+                                // * | <---- current lane
+                                // | |
+                                // * | <---- move lane
+                                // |\ \
+                                // * | | <-- keep lane
+                                // | | |
+                                // * | | <-- end lane
+                                //
+                                // And change it into this:
+                                // * <------ previous lane
+                                // |\
+                                // * \ <---- current lane
+                                // |  \
+                                // *   | <-- move lane
+                                // |\  |
+                                // * | | <-- keep lane with moveBy == 1
+                                // | | |
+                                // * | | <-- end lane with moveBy >= 2
+                                case >= 2 when moveLaneBy.Count == 2 && lookAheadIndex == currentIndex + 3 &&
+                                               moveLaneBy[1].By == 1:
+                                    MoveLanes(moveLaneBy.Take(1));
+                                    return true;
+                                // Diagonal ends
+                                case 0 when moveLaneBy.Count > 0:
+                                    MoveLanes(moveLaneBy);
+                                    return true;
                             }
 
                             if (lastChance)
@@ -1015,7 +1013,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
 
                         static void MoveLanes(IEnumerable<MoveLaneBy> moveLaneBy)
                         {
-                            foreach ((var row, var lane, var by) in moveLaneBy)
+                            foreach ((IRevisionGraphRow row, int lane, int by) in moveLaneBy)
                             {
                                 row.MoveLanesRight(lane, by);
                             }
@@ -1075,7 +1073,7 @@ public class RevisionGraph : IRevisionGraphRowProvider
     {
         if (!_orderedNodesCacheInvalid)
         {
-            var localOrderedNodesCache = _orderedNodesCache;
+            ImmutableArray<RevisionGraphRevision> localOrderedNodesCache = _orderedNodesCache;
             if (localOrderedNodesCache.Length > 0 && minScore <= localOrderedNodesCache[^1].Score)
             {
                 _orderedNodesCacheInvalid = true;
@@ -1106,13 +1104,13 @@ public class RevisionGraph : IRevisionGraphRowProvider
         /// <returns><see langword="true" /> if scores for the revisions are validated; otherwise <see langword="false" />.</returns>
         public bool ValidateTopoOrder()
         {
-            var nodeIndex = -1;
-            foreach (var node in revisionGraph._revisionByObjectId.Values)
+            int nodeIndex = -1;
+            foreach (RevisionGraphRevision node in revisionGraph._revisionByObjectId.Values)
             {
                 ++nodeIndex;
 
-                var parentIndex = -1;
-                foreach (var parent in node.Parents)
+                int parentIndex = -1;
+                foreach (RevisionGraphRevision parent in node.Parents)
                 {
                     ++parentIndex;
                     if (parent.Score <= node.Score)
@@ -1123,8 +1121,8 @@ public class RevisionGraph : IRevisionGraphRowProvider
                     }
                 }
 
-                var childIndex = -1;
-                foreach (var child in node.Children)
+                int childIndex = -1;
+                foreach (RevisionGraphRevision child in node.Children)
                 {
                     ++childIndex;
                     if (node.Score <= child.Score)

@@ -22,7 +22,7 @@ public sealed class RunCommandTests : IDisposable, IClassFixture<RunCommandTests
         InitializeTest();
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         DisposeTest();
     }
@@ -31,7 +31,7 @@ public sealed class RunCommandTests : IDisposable, IClassFixture<RunCommandTests
     {
         _referenceRepository = new ReferenceRepository();
 
-        var cmdPath = (Environment.GetEnvironmentVariable("COMSPEC") ?? "C:/WINDOWS/system32/cmd.exe").ToPosixPath()
+        string cmdPath = (Environment.GetEnvironmentVariable("COMSPEC") ?? "C:/WINDOWS/system32/cmd.exe").ToPosixPath()
             .QuoteNe();
         _referenceRepository.Module.GitExecutable.RunCommand($"config --local difftool.cmd.path {cmdPath}").Should()
             .BeTrue();
@@ -115,9 +115,9 @@ public sealed class RunCommandTests : IDisposable, IClassFixture<RunCommandTests
     [WinFormsFact]
     public void RunCommandBasedOnArgument_branch()
     {
-        var branchName = _referenceRepository.Module.GetCurrentBranchName();
+        string branchName = _referenceRepository.Module.GetCurrentBranchName();
 
-        var newBranchName = $"{branchName}-subbranch";
+        string newBranchName = $"{branchName}-subbranch";
 
         _referenceRepository.CheckoutBranch(branchName);
         RunCommandBasedOnArgument<FormCreateBranch>(["ge.exe", "branch"], runTest: form =>
@@ -130,9 +130,9 @@ public sealed class RunCommandTests : IDisposable, IClassFixture<RunCommandTests
     [WinFormsFact]
     public void RunCommandBasedOnArgument_browse()
     {
-        var selected = ObjectId.Random();
-        var first = ObjectId.Random();
-        var otherIgnored = ObjectId.Random();
+        ObjectId selected = ObjectId.Random();
+        ObjectId first = ObjectId.Random();
+        ObjectId otherIgnored = ObjectId.Random();
         RunCommandBasedOnArgument<FormBrowse>(["ge.exe", "browse", $"-commit={selected},{first},,{otherIgnored}"]);
     }
 
@@ -211,7 +211,7 @@ public sealed class RunCommandTests : IDisposable, IClassFixture<RunCommandTests
         bool commit,
         bool filter)
     {
-        var expectedTab = command.Contains("blame") ? "Blame" : "Diff";
+        string expectedTab = command.Contains("blame") ? "Blame" : "Diff";
 
         List<string> args = ["ge.exe", command, "filename"];
         if (commit)
@@ -249,7 +249,7 @@ public sealed class RunCommandTests : IDisposable, IClassFixture<RunCommandTests
             (false, true, true),
             (true, true, false)
         ];
-        (var commitValid, var filter, var filterValid) = invalidVariants[invalidVariant];
+        (bool commitValid, bool filter, bool filterValid) = invalidVariants[invalidVariant];
 
         List<string> args =
             ["ge.exe", command, "filename", commitValid ? _referenceRepository.CommitHash! : "no-commit"];
@@ -373,7 +373,7 @@ public sealed class RunCommandTests : IDisposable, IClassFixture<RunCommandTests
             while (true)
             {
                 await UiTest.WaitForIdleAsync();
-                var formPull = Application.OpenForms.OfType<FormPull>().FirstOrDefault();
+                FormPull? formPull = Application.OpenForms.OfType<FormPull>().FirstOrDefault();
                 if (formPull is not null)
                 {
                     formPull.Close();
@@ -384,7 +384,7 @@ public sealed class RunCommandTests : IDisposable, IClassFixture<RunCommandTests
             while (true)
             {
                 await UiTest.WaitForIdleAsync();
-                var formPush = Application.OpenForms.OfType<FormPush>().FirstOrDefault();
+                FormPush? formPush = Application.OpenForms.OfType<FormPush>().FirstOrDefault();
                 if (formPush is not null)
                 {
                     formPush.Close();

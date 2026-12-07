@@ -1,4 +1,3 @@
-using GitCommands.Git;
 using GitCommands.Git.Extensions;
 using GitCommands.Git.Tag;
 using GitExtensions.Extensibility;
@@ -25,7 +24,7 @@ public static class TagWorkflow
     /// </summary>
     public static bool CanCreateTag(ObjectId objectId)
     {
-        return !objectId.IsZero && !objectId.IsArtificial;
+        return objectId is { IsZero: false, IsArtificial: false };
     }
 
     /// <summary>
@@ -43,7 +42,7 @@ public static class TagWorkflow
     /// <param name="configuration">The options selected for tag creation.</param>
     public static string? ValidateCreate(IGitModule module, TagConfiguration configuration)
     {
-        var name = configuration.Name.Trim();
+        string name = configuration.Name.Trim();
         if (string.IsNullOrWhiteSpace(name))
         {
             return TranslatedStrings.EnterTagNameError;

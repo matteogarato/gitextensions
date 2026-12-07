@@ -28,7 +28,7 @@ public class GitExtensionsForm : GitExtensionsFormBase
     /// </param>
     protected GitExtensionsForm(bool enablePositionRestore)
     {
-        var needsPositionSave = enablePositionRestore;
+        bool needsPositionSave = enablePositionRestore;
         _needsPositionRestore = enablePositionRestore;
 
         FormClosing += GitExtensionsFormFormClosing;
@@ -92,7 +92,7 @@ public class GitExtensionsForm : GitExtensionsFormBase
             return;
         }
 
-        var position = _windowPositionManager.LoadPosition(this);
+        WindowPosition? position = _windowPositionManager.LoadPosition(this);
         if (position is null)
         {
             return;
@@ -100,7 +100,7 @@ public class GitExtensionsForm : GitExtensionsFormBase
 
         _needsPositionRestore = false;
 
-        var workingAreas = _getScreensWorkingArea();
+        IReadOnlyList<Rectangle> workingAreas = _getScreensWorkingArea();
         if (!workingAreas.Any(screen => screen.IntersectsWith(position.Rect)))
         {
             if (position.State == FormWindowState.Maximized)
@@ -113,18 +113,17 @@ public class GitExtensionsForm : GitExtensionsFormBase
 
         SuspendLayout();
 
-        var windowCentred = StartPosition == FormStartPosition.CenterParent;
+        bool windowCentred = StartPosition == FormStartPosition.CenterParent;
         StartPosition = FormStartPosition.Manual;
 
-        if (FormBorderStyle == FormBorderStyle.Sizable ||
-            FormBorderStyle == FormBorderStyle.SizableToolWindow)
+        if (FormBorderStyle is FormBorderStyle.Sizable or FormBorderStyle.SizableToolWindow)
         {
             Size = DpiUtil.Scale(position.Rect.Size, position.DeviceDpi);
         }
 
         if (Owner is null || !windowCentred)
         {
-            var calculatedLocation = DpiUtil.Scale(position.Rect.Location, position.DeviceDpi);
+            Point calculatedLocation = DpiUtil.Scale(position.Rect.Location, position.DeviceDpi);
 
             DesktopLocation =
                 WindowPositionManager.FitWindowOnScreen(new Rectangle(calculatedLocation, Size), workingAreas);

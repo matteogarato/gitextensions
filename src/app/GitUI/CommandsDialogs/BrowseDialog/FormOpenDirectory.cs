@@ -26,7 +26,7 @@ public partial class FormOpenDirectory : GitExtensionsForm
         InitializeComponent();
         InitializeComplete();
 
-        var repositoryHistory =
+        IList<Repository> repositoryHistory =
             ThreadHelper.JoinableTaskFactory.Run(RepositoryHistoryManager.Locals.LoadRecentHistoryAsync);
         _NO_TRANSLATE_Directory.DataSource = GetDirectories(currentModule, repositoryHistory);
         _NO_TRANSLATE_Directory.ResizeDropDownWidth();
@@ -73,7 +73,7 @@ public partial class FormOpenDirectory : GitExtensionsForm
                 directories.Add(AppSettings.RecentWorkingDir.EnsureTrailingPathSeparator());
             }
 
-            var homeDir = EnvironmentConfiguration.GetHomeDir();
+            string homeDir = EnvironmentConfiguration.GetHomeDir();
             if (!string.IsNullOrWhiteSpace(homeDir))
             {
                 directories.Add(homeDir.EnsureTrailingPathSeparator());
@@ -117,7 +117,7 @@ public partial class FormOpenDirectory : GitExtensionsForm
 
     private void folderBrowserButton_Click(object sender, EventArgs e)
     {
-        var userSelectedPath = OsShellUtil.PickFolder(this, _NO_TRANSLATE_Directory.Text);
+        string? userSelectedPath = OsShellUtil.PickFolder(this, _NO_TRANSLATE_Directory.Text);
         if (!string.IsNullOrEmpty(userSelectedPath))
         {
             _NO_TRANSLATE_Directory.Text = userSelectedPath;
@@ -135,7 +135,7 @@ public partial class FormOpenDirectory : GitExtensionsForm
                 return;
             }
 
-            var parentPath = currentDirectory.Parent.FullName.TrimEnd('\\');
+            string parentPath = currentDirectory.Parent.FullName.TrimEnd('\\');
             _NO_TRANSLATE_Directory.Text = parentPath;
             _NO_TRANSLATE_Directory.Focus();
             _NO_TRANSLATE_Directory.Select(_NO_TRANSLATE_Directory.Text.Length, 0);
@@ -152,7 +152,7 @@ public partial class FormOpenDirectory : GitExtensionsForm
         try
         {
             DirectoryInfo currentDirectory = new(_NO_TRANSLATE_Directory.Text);
-            folderGoUpButton.Enabled = currentDirectory.Exists && currentDirectory.Parent is not null;
+            folderGoUpButton.Enabled = currentDirectory is { Exists: true, Parent: not null };
         }
         catch
         {

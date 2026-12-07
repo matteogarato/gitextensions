@@ -89,9 +89,9 @@ public partial class FormRevertCommit : GitExtensionsDialog
 
             if (_isMerge)
             {
-                var parents = Module.GetParentRevisions(Revision.ObjectId);
+                IReadOnlyList<GitRevision> parents = Module.GetParentRevisions(Revision.ObjectId);
 
-                for (var i = 0; i < parents.Count; i++)
+                for (int i = 0; i < parents.Count; i++)
                 {
                     lvParentsList.Items.Add(new ListViewItem((i + 1).ToString())
                     {
@@ -103,7 +103,7 @@ public partial class FormRevertCommit : GitExtensionsDialog
                 }
 
                 lvParentsList.TopItem!.Selected = true;
-                var size = MinimumSize;
+                Size size = MinimumSize;
                 size.Height += DpiUtil.Scale(_parentsListItemHeight * parents.Count);
                 Size = size;
                 MinimumSize = size;
@@ -117,7 +117,7 @@ public partial class FormRevertCommit : GitExtensionsDialog
 
     private void Revert_Click(object sender, EventArgs e)
     {
-        var parentIndex = 0;
+        int parentIndex = 0;
         if (_isMerge)
         {
             if (lvParentsList.SelectedItems.Count != 1)
@@ -135,7 +135,7 @@ public partial class FormRevertCommit : GitExtensionsDialog
         var existingCommitMessage =
             ThreadHelper.JoinableTaskFactory.Run(() => commitMessageManager.GetMergeOrCommitMessageAsync());
 
-        var command = Commands.Revert(Revision.ObjectId, AutoCommit.Checked, parentIndex);
+        ArgumentString command = Commands.Revert(Revision.ObjectId, AutoCommit.Checked, parentIndex);
 
         // Don't verify whether the command is successful.
         // If it fails, likely there is a conflict that needs to be resolved.
@@ -149,8 +149,8 @@ public partial class FormRevertCommit : GitExtensionsDialog
                 {
                     await TaskScheduler.Default;
 
-                    var message = await commitMessageManager.GetMergeOrCommitMessageAsync();
-                    var newCommitMessageContent = $"{existingCommitMessage}\n\n{message}";
+                    string message = await commitMessageManager.GetMergeOrCommitMessageAsync();
+                    string newCommitMessageContent = $"{existingCommitMessage}\n\n{message}";
                     await commitMessageManager.WriteCommitMessageToFileAsync(newCommitMessageContent,
                         CommitMessageType.Merge,
                         usingCommitTemplate: false, ensureCommitMessageSecondLineEmpty: false);

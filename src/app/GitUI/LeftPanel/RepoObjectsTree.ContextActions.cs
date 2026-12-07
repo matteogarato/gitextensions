@@ -3,7 +3,6 @@ using System.Diagnostics.CodeAnalysis;
 using GitCommands.Git;
 using GitCommands.Settings;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI.Theming;
 using GitUI.CommandsDialogs;
 using GitUI.LeftPanel.ContextMenu;
@@ -35,9 +34,7 @@ partial class RepoObjectsTree : IMenuItemFactory
 
     /// <inheritdoc />
     public TMenuItem CreateMenuItem<TMenuItem, TNode>(Action<TNode> onClick, TranslationString text,
-        TranslationString toolTip, Bitmap? icon = null)
-        where TMenuItem : ToolStripItem, new()
-        where TNode : class, INode
+        TranslationString toolTip, Bitmap? icon = null) where TMenuItem : ToolStripItem, new() where TNode : class, INode
     {
         TMenuItem result = new() { Image = icon, Text = text.Text, ToolTipText = toolTip.Text };
         RegisterClick(result, onClick);
@@ -46,7 +43,7 @@ partial class RepoObjectsTree : IMenuItemFactory
 
     private static void EnableMenuItems(bool enabled, params ToolStripItem[] items)
     {
-        foreach (var item in items)
+        foreach (ToolStripItem item in items)
         {
             item.Enable(enabled);
         }
@@ -55,7 +52,7 @@ partial class RepoObjectsTree : IMenuItemFactory
     private static void EnableMenuItems<TNode>(MenuItemsGenerator<TNode> generator,
         Func<ToolStripItemWithKey, bool> isEnabled) where TNode : class, INode
     {
-        foreach (var item in generator)
+        foreach (ToolStripItemWithKey item in generator)
         {
             item.Item.Enable(isEnabled(item));
         }
@@ -73,8 +70,8 @@ partial class RepoObjectsTree : IMenuItemFactory
 
     private void EnableMoveTreeUpDownContexMenu(bool hasSingleSelection, NodeBase? selectedNode)
     {
-        var isSingleTreeSelected = hasSingleSelection && selectedNode is Tree;
-        var treeNode = (selectedNode as Tree)?.TreeViewNode;
+        bool isSingleTreeSelected = hasSingleSelection && selectedNode is Tree;
+        TreeNode? treeNode = (selectedNode as Tree)?.TreeViewNode;
         mnubtnMoveUp.Visible = mnubtnMoveDown.Visible = isSingleTreeSelected;
         mnubtnMoveUp.Enabled = isSingleTreeSelected && treeNode?.PrevNode is not null;
         mnubtnMoveDown.Enabled = isSingleTreeSelected && treeNode?.NextNode is not null;
@@ -82,7 +79,7 @@ partial class RepoObjectsTree : IMenuItemFactory
 
     private void EnableRemoteBranchContextMenu(bool hasSingleSelection, NodeBase? selectedNode)
     {
-        var isSingleRemoteBranchSelected = hasSingleSelection && selectedNode is RemoteBranchNode;
+        bool isSingleRemoteBranchSelected = hasSingleSelection && selectedNode is RemoteBranchNode;
         EnableMenuItems(_remoteBranchMenuItems, _ => isSingleRemoteBranchSelected);
 
         EnableMenuItems(isSingleRemoteBranchSelected, mnubtnFetchOneBranch, mnubtnPullFromRemoteBranch,
@@ -91,8 +88,8 @@ partial class RepoObjectsTree : IMenuItemFactory
 
     private void EnableRemoteRepoContextMenu(bool hasSingleSelection, NodeBase? selectedNode)
     {
-        var isSingleRemoteRepoSelected = hasSingleSelection && selectedNode is RemoteRepoNode;
-        var remoteRepo = selectedNode as RemoteRepoNode;
+        bool isSingleRemoteRepoSelected = hasSingleSelection && selectedNode is RemoteRepoNode;
+        RemoteRepoNode? remoteRepo = selectedNode as RemoteRepoNode;
         mnubtnManageRemotes.Enable(isSingleRemoteRepoSelected);
         EnableMenuItems(isSingleRemoteRepoSelected && remoteRepo?.Enabled is true, mnubtnFetchAllBranchesFromARemote,
             mnubtnDisableRemote, mnuBtnPruneAllBranchesFromARemote);
@@ -103,22 +100,22 @@ partial class RepoObjectsTree : IMenuItemFactory
 
     private void EnableSortContextMenu(bool hasSingleSelection, NodeBase? selectedNode)
     {
-        var isSingleRefSelected = hasSingleSelection && selectedNode is IGitRefActions;
+        bool isSingleRefSelected = hasSingleSelection && selectedNode is IGitRefActions;
         _sortByContextMenuItem.Enable(isSingleRefSelected);
 
         // If refs are sorted by git (GitRefsSortBy = Default) don't show sort order options
-        var showSortOrder = AppSettings.RefsSortBy != GitRefsSortBy.Default;
+        bool showSortOrder = AppSettings.RefsSortBy != GitRefsSortBy.Default;
         _sortOrderContextMenuItem.Enable(isSingleRefSelected && showSortOrder);
     }
 
     private void EnableWorktreeContextMenu(bool hasSingleSelection, NodeBase? selectedNode)
     {
-        var isSingleWorktreeSelected = hasSingleSelection && selectedNode is WorktreeNode;
-        var worktreeNode = selectedNode as WorktreeNode;
-        var canActOnWorktree =
+        bool isSingleWorktreeSelected = hasSingleSelection && selectedNode is WorktreeNode;
+        WorktreeNode? worktreeNode = selectedNode as WorktreeNode;
+        bool canActOnWorktree =
             isSingleWorktreeSelected && worktreeNode is { IsCurrent: false, Worktree.IsDeleted: false };
-        var worktreePathExists = isSingleWorktreeSelected && worktreeNode is not null &&
-                                 Directory.Exists(worktreeNode.Worktree.Path);
+        bool worktreePathExists = isSingleWorktreeSelected && worktreeNode is not null &&
+                                  Directory.Exists(worktreeNode.Worktree.Path);
 
         // Always show menu items for any worktree node, but disable for current/deleted
         mnubtnOpenWorktree.Enable(isSingleWorktreeSelected);
@@ -132,17 +129,17 @@ partial class RepoObjectsTree : IMenuItemFactory
 
     private void EnableStashContextMenu(bool hasSingleSelection, NodeBase? selectedNode)
     {
-        var isSingleStashSelected = hasSingleSelection && selectedNode is StashNode;
-        var isBareRepository = Module.IsBareRepository();
+        bool isSingleStashSelected = hasSingleSelection && selectedNode is StashNode;
+        bool isBareRepository = Module.IsBareRepository();
         EnableMenuItems(isSingleStashSelected && !isBareRepository, mnubtnOpenStash, mnubtnApplyStash, mnubtnPopStash,
             mnubtnDropStash);
     }
 
     private void EnableSubmoduleContextMenu(bool hasSingleSelection, NodeBase? selectedNode)
     {
-        var isSingleSubmoduleSelected = hasSingleSelection && selectedNode is SubmoduleNode;
-        var submoduleNode = selectedNode as SubmoduleNode;
-        var isBareRepository = Module.IsBareRepository();
+        bool isSingleSubmoduleSelected = hasSingleSelection && selectedNode is SubmoduleNode;
+        SubmoduleNode? submoduleNode = selectedNode as SubmoduleNode;
+        bool isBareRepository = Module.IsBareRepository();
         mnubtnOpenSubmodule.Enable(isSingleSubmoduleSelected && submoduleNode?.IsCurrent is false);
         EnableMenuItems(isSingleSubmoduleSelected, mnubtnOpenGESubmodule, mnubtnUpdateSubmodule);
         EnableMenuItems(isSingleSubmoduleSelected && !isBareRepository && submoduleNode?.IsCurrent is true,
@@ -175,7 +172,7 @@ partial class RepoObjectsTree : IMenuItemFactory
 
         RegisterClick(filterForSelectedRefsMenuItem, () =>
         {
-            var refPaths = GetSelectedNodes().OfType<IGitRefActions>().Select(b => b.FullPath);
+            IEnumerable<string> refPaths = GetSelectedNodes().OfType<IGitRefActions>().Select(b => b.FullPath);
             _filterRevisionGridBySpaceSeparatedRefs(refPaths.Join(" "));
         });
 
@@ -208,8 +205,8 @@ partial class RepoObjectsTree : IMenuItemFactory
         RegisterClick<RemoteRepoNode>(mnubtnDisableRemote, remote => remote.Disable());
 
         // SubmoduleNode
-        RegisterClick<SubmoduleNode>(mnubtnOpenSubmodule, node => _submoduleTree.OpenSubmodule(node));
-        RegisterClick<SubmoduleNode>(mnubtnOpenGESubmodule, node => _submoduleTree.OpenSubmoduleInGitExtensions(node));
+        RegisterClick<SubmoduleNode>(mnubtnOpenSubmodule, node => SubmoduleTree.OpenSubmodule(node));
+        RegisterClick<SubmoduleNode>(mnubtnOpenGESubmodule, node => SubmoduleTree.OpenSubmoduleInGitExtensions(node));
         RegisterClick<SubmoduleNode>(mnubtnManageSubmodules, _ => _submoduleTree.ManageSubmodules(this));
         RegisterClick<SubmoduleNode>(mnubtnSynchronizeSubmodules, _ => _submoduleTree.SynchronizeSubmodules(this));
         RegisterClick<SubmoduleNode>(mnubtnUpdateSubmodule, node => _submoduleTree.UpdateSubmodule(this, node));
@@ -277,19 +274,19 @@ partial class RepoObjectsTree : IMenuItemFactory
         }
 
         NodeBase[] selectedNodes = [.. GetSelectedNodes()];
-        var hasSingleSelection = selectedNodes.Length == 1;
-        var selectedNode = treeMain.SelectedNode?.Tag as NodeBase;
+        bool hasSingleSelection = selectedNodes.Length == 1;
+        NodeBase? selectedNode = treeMain.SelectedNode?.Tag as NodeBase;
 
         copyContextMenuItem.Enable(hasSingleSelection && selectedNode is BaseBranchLeafNode or StashNode &&
                                    selectedNode.Visible);
         filterForSelectedRefsMenuItem.Enable(selectedNodes.OfType<IGitRefActions>()
             .Any()); // enable if selection contains refs
 
-        var selectedLocalBranch = selectedNode as LocalBranchNode;
+        LocalBranchNode? selectedLocalBranch = selectedNode as LocalBranchNode;
 
-        foreach (var item in _localBranchMenuItems)
+        foreach (ToolStripItemWithKey item in _localBranchMenuItems)
         {
-            var visible = hasSingleSelection && selectedLocalBranch != null;
+            bool visible = hasSingleSelection && selectedLocalBranch != null;
             item.Item.Visible = visible; // only display for single-selected branch
 
             /* Enabled items must also be visible; cancellation of menu opening below relies on it.

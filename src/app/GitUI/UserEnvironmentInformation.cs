@@ -5,7 +5,6 @@ using System.Text.RegularExpressions;
 using GitCommands.Git;
 using GitCommands.Settings;
 using GitExtensions.Extensibility;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 
 namespace GitUI;
@@ -46,7 +45,7 @@ public static partial class UserEnvironmentInformation
             gitVer = null;
         }
 
-        var gitVersionInfo =
+        string gitVersionInfo =
             GetGitVersionInfo(gitVer, GitVersion.LastSupportedVersion, GitVersion.LastRecommendedVersion);
 
         // Build and open FormAbout design to make sure info still looks good if you change this code.
@@ -123,7 +122,7 @@ public static partial class UserEnvironmentInformation
         {
             try
             {
-                var suffixPos = version.IndexOf('-');
+                int suffixPos = version.IndexOf('-');
                 if (suffixPos > 0)
                 {
                     version = version[..suffixPos];
@@ -147,8 +146,8 @@ public static partial class UserEnvironmentInformation
         sb.AppendLine("```");
         try
         {
-            var desktopAppMatches = GetDotnetDesktopRuntimeMatches(GetDotnetDesktopRuntimeEntries());
-            var desktopAppLines = string.Join(Environment.NewLine, desktopAppMatches);
+            IEnumerable<Match> desktopAppMatches = GetDotnetDesktopRuntimeMatches(GetDotnetDesktopRuntimeEntries());
+            string desktopAppLines = string.Join(Environment.NewLine, desktopAppMatches);
             desktopAppLines = LineStartRegex.Replace(desktopAppLines, "    ");
             sb.AppendLine($"{desktopAppLines}");
         }

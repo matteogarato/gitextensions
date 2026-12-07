@@ -1,7 +1,6 @@
 ﻿using System.ComponentModel;
 using System.Reflection;
 using GitExtUtils.GitUI;
-using GitUI.Interops;
 
 namespace GitUI.UserControls;
 
@@ -16,7 +15,7 @@ public class ToolStripEx : ToolStrip, IToolStripEx
     {
         Renderer = new ToolStripExSystemRenderer();
 
-        var propGrip = GetType().GetProperty("Grip", BindingFlags.Instance | BindingFlags.NonPublic);
+        PropertyInfo? propGrip = GetType().GetProperty("Grip", BindingFlags.Instance | BindingFlags.NonPublic);
         _gripButton = (propGrip!.GetValue(this) as ToolStripButton)!;
     }
 

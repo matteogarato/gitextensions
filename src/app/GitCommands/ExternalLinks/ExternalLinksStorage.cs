@@ -27,7 +27,7 @@ public sealed class ExternalLinksStorage : IExternalLinksStorage
     /// </summary>
     public IReadOnlyList<ExternalLinkDefinition>? Load(DistributedSettings settings)
     {
-        var xml = settings.GetString(_settingName, null);
+        string? xml = settings.GetString(_settingName, null);
         return LoadFromXmlString(xml);
     }
 
@@ -45,7 +45,7 @@ public sealed class ExternalLinksStorage : IExternalLinksStorage
             }
             else
             {
-                foreach (var definition in definitions)
+                foreach (ExternalLinkDefinition definition in definitions)
                 {
                     definition.RemoveEmptyFormats();
                 }
@@ -56,7 +56,7 @@ public sealed class ExternalLinksStorage : IExternalLinksStorage
 
                 XmlWriterSettings xmlWriterSettings = new() { Indent = true };
                 using StringWriter sw = new();
-                using var xmlWriter = XmlWriter.Create(sw, xmlWriterSettings);
+                using XmlWriter xmlWriter = XmlWriter.Create(sw, xmlWriterSettings);
 
                 serializer.Serialize(xmlWriter, definitions.OrderBy(x => x.Name).ToList(), ns);
                 xml = sw.ToString();

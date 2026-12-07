@@ -47,8 +47,6 @@ public static partial class AppSettings
 
     private static Mutex? _globalMutex;
 
-    private static string? _currentTranslation;
-
     private static readonly Dictionary<string, string> _languageCodes =
         new(StringComparer.InvariantCultureIgnoreCase)
         {
@@ -72,8 +70,6 @@ public static partial class AppSettings
         };
 
     public static readonly Dictionary<string, Encoding> AvailableEncodings = [];
-
-    private static RegistryKey? _versionIndependentRegKey;
 
     private static bool? _isDesignMode;
 
@@ -100,7 +96,7 @@ public static partial class AppSettings
                 return GetGitExtensionsDirectory();
             }
 
-            var path = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            string path = Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 ApplicationId);
             if (!Directory.Exists(path))
             {
@@ -110,7 +106,7 @@ public static partial class AppSettings
             return path;
         });
 
-        var newFile = CreateEmptySettingsFileIfMissing();
+        bool newFile = CreateEmptySettingsFileIfMissing();
 
         SettingsContainer =
             new DistributedSettings(null, GitExtSettingsCache.FromCache(SettingsFilePath), SettingLevel.Unknown);
@@ -129,7 +125,7 @@ public static partial class AppSettings
         {
             try
             {
-                var dir = Path.GetDirectoryName(SettingsFilePath);
+                string? dir = Path.GetDirectoryName(SettingsFilePath);
                 if (!Directory.Exists(dir) || File.Exists(SettingsFilePath))
                 {
                     return false;
@@ -184,9 +180,10 @@ public static partial class AppSettings
     /// </summary>
     public static string DocumentationBaseUrl
     {
-        get => _documentationBaseUrl ??
-               throw new InvalidOperationException(
-                   $"Call {nameof(SetDocumentationBaseUrl)} first to set the documentation base URL.");
+        get =>
+            _documentationBaseUrl ??
+            throw new InvalidOperationException(
+                $"Call {nameof(SetDocumentationBaseUrl)} first to set the documentation base URL.");
     }
 
     public static bool? TelemetryEnabled
@@ -206,7 +203,7 @@ public static partial class AppSettings
         // when persisted "" is treated as null, so use "+" instead
         get
         {
-            var value = GetString("AutoNormaliseSymbol", "_");
+            string value = GetString("AutoNormaliseSymbol", "_");
             return value == "+" ? "" : value;
         }
         set
@@ -462,10 +459,11 @@ public static partial class AppSettings
 
     public static CommitInfoPosition CommitInfoPosition
     {
-        get => ((ISettingsValueGetter)_detailedSettingsPath).GetValue<CommitInfoPosition>("CommitInfoPosition") ?? (
-            _detailedSettingsPath.GetBool("ShowRevisionInfoNextToRevisionGrid") == true // legacy setting
-                ? CommitInfoPosition.RightwardFromList
-                : CommitInfoPosition.BelowList);
+        get =>
+            ((ISettingsValueGetter)_detailedSettingsPath).GetValue<CommitInfoPosition>("CommitInfoPosition") ?? (
+                _detailedSettingsPath.GetBool("ShowRevisionInfoNextToRevisionGrid") == true // legacy setting
+                    ? CommitInfoPosition.RightwardFromList
+                    : CommitInfoPosition.BelowList);
         set => _detailedSettingsPath.SetEnum("CommitInfoPosition", value);
     }
 
@@ -509,9 +507,10 @@ public static partial class AppSettings
 
     public static bool CommitInfoShowContainedInBranches
     {
-        get => CommitInfoShowContainedInBranchesLocal ||
-               CommitInfoShowContainedInBranchesRemote ||
-               CommitInfoShowContainedInBranchesRemoteIfNoLocal;
+        get =>
+            CommitInfoShowContainedInBranchesLocal ||
+            CommitInfoShowContainedInBranchesRemote ||
+            CommitInfoShowContainedInBranchesRemoteIfNoLocal;
     }
 
     public static bool CommitInfoShowContainedInBranchesLocal
@@ -570,15 +569,15 @@ public static partial class AppSettings
 
     public static string? CurrentTranslation
     {
-        get => _currentTranslation ?? Translation;
-        set => _currentTranslation = value;
+        get => field ?? Translation;
+        set;
     }
 
     public static string CurrentLanguageCode
     {
         get
         {
-            if (CurrentTranslation is not null && _languageCodes.TryGetValue(CurrentTranslation, out var code))
+            if (CurrentTranslation is not null && _languageCodes.TryGetValue(CurrentTranslation, out string? code))
             {
                 return code;
             }
@@ -1031,7 +1030,9 @@ public static partial class AppSettings
 
     public static string[] RevisionFilterDropdowns
     {
-        get => GetString("RevisionFilterDropdowns", string.Empty).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        get =>
+            GetString("RevisionFilterDropdowns", string.Empty)
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries);
         set => SetString("RevisionFilterDropdowns", string.Join("\n", value ?? []));
     }
 
@@ -1066,7 +1067,7 @@ public static partial class AppSettings
         get => GetString(nameof(LinuxToolsDir), null) ?? GetString("gitbindir", "");
         set
         {
-            var linuxToolsDir = value.EnsureTrailingPathSeparator();
+            string linuxToolsDir = value.EnsureTrailingPathSeparator();
             SetString(nameof(LinuxToolsDir), linuxToolsDir);
         }
     }
@@ -1125,8 +1126,9 @@ public static partial class AppSettings
 
     public static string Plink
     {
-        get => GetString("plink",
-            Environment.GetEnvironmentVariable("GITEXT_PLINK") ?? ReadStringRegValue("plink", ""));
+        get =>
+            GetString("plink",
+                Environment.GetEnvironmentVariable("GITEXT_PLINK") ?? ReadStringRegValue("plink", ""));
         set
         {
             if (value != Environment.GetEnvironmentVariable("GITEXT_PLINK"))
@@ -1138,8 +1140,9 @@ public static partial class AppSettings
 
     public static string Puttygen
     {
-        get => GetString("puttygen",
-            Environment.GetEnvironmentVariable("GITEXT_PUTTYGEN") ?? ReadStringRegValue("puttygen", ""));
+        get =>
+            GetString("puttygen",
+                Environment.GetEnvironmentVariable("GITEXT_PUTTYGEN") ?? ReadStringRegValue("puttygen", ""));
         set
         {
             if (value != Environment.GetEnvironmentVariable("GITEXT_PUTTYGEN"))
@@ -1152,8 +1155,9 @@ public static partial class AppSettings
     /// <summary>Gets the path to Pageant (SSH auth agent).</summary>
     public static string Pageant
     {
-        get => GetString("pageant",
-            Environment.GetEnvironmentVariable("GITEXT_PAGEANT") ?? ReadStringRegValue("pageant", ""));
+        get =>
+            GetString("pageant",
+                Environment.GetEnvironmentVariable("GITEXT_PAGEANT") ?? ReadStringRegValue("pageant", ""));
         set
         {
             if (value != Environment.GetEnvironmentVariable("GITEXT_PAGEANT"))
@@ -1196,8 +1200,9 @@ public static partial class AppSettings
 
     public static string[] ThemeVariations
     {
-        get => GetString("uithemevariations", string.Empty)
-            .Split(Delimiters.Comma, StringSplitOptions.RemoveEmptyEntries);
+        get =>
+            GetString("uithemevariations", string.Empty)
+                .Split(Delimiters.Comma, StringSplitOptions.RemoveEmptyEntries);
         set => SetString("uithemevariations", string.Join(",", value ?? []));
     }
 
@@ -1509,14 +1514,14 @@ public static partial class AppSettings
     {
         get
         {
-            if (_versionIndependentRegKey is null)
+            if (field is null)
             {
-                _versionIndependentRegKey = Registry.CurrentUser.CreateSubKey("Software\\GitExtensions",
+                field = Registry.CurrentUser.CreateSubKey("Software\\GitExtensions",
                     RegistryKeyPermissionCheck.ReadWriteSubTree);
-                Validates.NotNull(_versionIndependentRegKey);
+                Validates.NotNull(field);
             }
 
-            return _versionIndependentRegKey;
+            return field;
         }
     }
 
@@ -1670,7 +1675,9 @@ public static partial class AppSettings
 
     public static IEnumerable<string> CustomGenericRemoteNames
     {
-        get => GetString("CustomGenericRemoteNames", string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries);
+        get =>
+            GetString("CustomGenericRemoteNames", string.Empty)
+                .Split(',', StringSplitOptions.RemoveEmptyEntries);
     }
 
     public static bool LogCaptureCallStacks
@@ -1708,7 +1715,7 @@ public static partial class AppSettings
         {
             if (_isDesignMode is null)
             {
-                var processName = Path.GetFileNameWithoutExtension(Environment.ProcessPath ?? string.Empty);
+                string processName = Path.GetFileNameWithoutExtension(Environment.ProcessPath ?? string.Empty);
                 _isDesignMode = processName.Contains("devenv", StringComparison.OrdinalIgnoreCase) ||
                                 processName.Contains("designtoolsserver", StringComparison.OrdinalIgnoreCase);
             }
@@ -1726,12 +1733,12 @@ public static partial class AppSettings
             throw new InvalidOperationException("Documentation base URL can only be set once");
         }
 
-        var docVersion = "en/main/";
+        string docVersion = "en/main/";
         const string defaultDevelopmentVersion = "33.33";
         if (!string.IsNullOrWhiteSpace(version) && !version.StartsWith(defaultDevelopmentVersion))
         {
             // We expect version to be something starting with "X.Y" (ignore patch versions)
-            var match = VersionRegex.Match(version);
+            Match match = VersionRegex.Match(version);
             if (match.Success)
             {
                 docVersion = $"en/release-{match.Groups["major"]}.{match.Groups["minor"]}/";
@@ -1745,7 +1752,7 @@ public static partial class AppSettings
     {
         SettingsContainer.LockedAction(() =>
         {
-            var oldSc = SettingsContainer;
+            DistributedSettings oldSc = SettingsContainer;
             try
             {
                 SettingsContainer = settingsContainer;
@@ -1768,7 +1775,7 @@ public static partial class AppSettings
             return GetGitExtensionsDirectory();
         }
 
-        var dir = ReadStringRegValue("InstallDir", string.Empty);
+        string dir = ReadStringRegValue("InstallDir", string.Empty);
         if (string.IsNullOrEmpty(dir))
         {
             return GetGitExtensionsDirectory();
@@ -1780,16 +1787,16 @@ public static partial class AppSettings
     public static string? GetResourceDir()
     {
 #if DEBUG
-        var gitExtDir = GetGitExtensionsDirectory()!.TrimEnd('\\').TrimEnd('/');
+        string gitExtDir = GetGitExtensionsDirectory()!.TrimEnd('\\').TrimEnd('/');
         const string debugPath = @"GitExtensions\bin\Debug";
-        var len = debugPath.Length;
+        int len = debugPath.Length;
         if (gitExtDir.Length > len)
         {
-            var path = gitExtDir[^len..];
+            string path = gitExtDir[^len..];
 
             if (debugPath.ToPosixPath() == path.ToPosixPath())
             {
-                var projectPath = gitExtDir[..^len];
+                string projectPath = gitExtDir[..^len];
                 return Path.Join(projectPath, "Bin");
             }
         }
@@ -1856,7 +1863,7 @@ public static partial class AppSettings
 #if DEBUG
         if (!IsDesignMode)
         {
-            var isExpectedExe =
+            bool isExpectedExe =
 
                 // The app's entry point is GitExtensions.exe
                 _applicationExecutablePath.EndsWith("GitExtensions.exe", StringComparison.InvariantCultureIgnoreCase) ||
@@ -1893,16 +1900,16 @@ public static partial class AppSettings
     [SupportedOSPlatform("windows")]
     private static IEnumerable<(string name, string? value)> GetSettingsFromRegistry()
     {
-        var oldSettings = VersionIndependentRegKey.OpenSubKey("GitExtensions");
+        RegistryKey? oldSettings = VersionIndependentRegKey.OpenSubKey("GitExtensions");
 
         if (oldSettings is null)
         {
             yield break;
         }
 
-        foreach (var name in oldSettings.GetValueNames())
+        foreach (string name in oldSettings.GetValueNames())
         {
-            var value = oldSettings.GetValue(name, null);
+            object? value = oldSettings.GetValue(name, null);
 
             if (value is not null)
             {
@@ -1940,7 +1947,7 @@ public static partial class AppSettings
             }
         }
 
-        var availableEncodings = GetString("AvailableEncodings", "");
+        string availableEncodings = GetString("AvailableEncodings", "");
         if (string.IsNullOrWhiteSpace(availableEncodings))
         {
             // Default encoding set
@@ -2007,7 +2014,7 @@ public static partial class AppSettings
 
     private static void SaveEncodings()
     {
-        var availableEncodings = AvailableEncodings.Values.Select(e => e.WebName).Join(";");
+        string availableEncodings = AvailableEncodings.Values.Select(e => e.WebName).Join(";");
         availableEncodings = availableEncodings.Replace(Encoding.Default.WebName, "Default");
         SetString("AvailableEncodings", availableEncodings);
     }
@@ -2019,19 +2026,19 @@ public static partial class AppSettings
 
     internal struct TestAccessor
     {
-        public readonly string ApplicationExecutablePath
+        public static string ApplicationExecutablePath
         {
             get => _applicationExecutablePath;
             set => _applicationExecutablePath = value;
         }
 
-        public readonly Lazy<string?> ApplicationDataPath
+        public static Lazy<string?> ApplicationDataPath
         {
             get => AppSettings.ApplicationDataPath;
             set => AppSettings.ApplicationDataPath = value;
         }
 
-        public readonly void ResetDocumentationBaseUrl()
+        public static void ResetDocumentationBaseUrl()
         {
             _documentationBaseUrl = null;
         }
@@ -2047,7 +2054,7 @@ public static partial class AppSettings
             return GetBool(key, defaultValue);
         }
 
-        var obj = VersionIndependentRegKey.GetValue(key);
+        object? obj = VersionIndependentRegKey.GetValue(key);
         if (obj is not string)
         {
             obj = null;
@@ -2156,8 +2163,9 @@ public static partial class AppSettings
     // or #AARRGGBB code
     public static string AvatarAuthorInitialsPalette
     {
-        get => GetString("Appearance.AvatarAuthorInitialsPalette",
-            "SlateGray,RoyalBlue,Purple,OrangeRed,Teal,OliveDrab");
+        get =>
+            GetString("Appearance.AvatarAuthorInitialsPalette",
+                "SlateGray,RoyalBlue,Purple,OrangeRed,Teal,OliveDrab");
         set => SetString("Appearance.AvatarAuthorInitialsPalette", value);
     }
 
@@ -2180,7 +2188,7 @@ public static partial class AppSettings
     private static TEnum GetEnumViaString<TEnum>(string settingName, TEnum defaultValue)
         where TEnum : struct
     {
-        var settingStringValue = GetString(settingName, defaultValue.ToString());
+        string? settingStringValue = GetString(settingName, defaultValue.ToString());
 
         if (Enum.TryParse(settingStringValue, out TEnum settingEnumValue))
         {
@@ -2195,14 +2203,14 @@ public static partial class AppSettings
         // Load settings as strings to support obsolete settings that are no longer
         // part of the enums AvatarProvider or AvatarFallbackType.
 
-        var provider = GetString("Appearance.AvatarProvider", "Default");
+        string provider = GetString("Appearance.AvatarProvider", "Default");
 
         // if the provider turns out to be the obsolete "author initials" we can skip loading
         // the fallback image, because it will be overwritten anyways, so loading it is postponed.
         string fallbackImage;
 
-        var providerChanged = false;
-        var fallbackImageChanged = false;
+        bool providerChanged = false;
+        bool fallbackImageChanged = false;
 
         if (provider == "AuthorInitials")
         {
@@ -2249,11 +2257,11 @@ public static partial class AppSettings
 
     private static void MigrateSshSettings()
     {
-        var ssh = SshPath;
+        string ssh = SshPath;
         if (!string.IsNullOrEmpty(ssh))
         {
             // OpenSSH uses empty path, compatibility with path set in 3.4
-            var path = new SshPathLocator().GetSshFromGitDir(LinuxToolsDir);
+            string? path = new SshPathLocator().GetSshFromGitDir(LinuxToolsDir);
             if (path == ssh)
             {
                 SshPath = "";
@@ -2270,7 +2278,7 @@ public static partial class AppSettings
     private static void MigrateEditorSettings()
     {
         // Only run this once
-        var isMigrated = IsEditorSettingsMigrated.Value;
+        bool isMigrated = IsEditorSettingsMigrated.Value;
         IsEditorSettingsMigrated.Value = true;
         if (isMigrated)
         {
@@ -2280,7 +2288,7 @@ public static partial class AppSettings
         EnvironmentConfiguration.SetEnvironmentVariables();
         IPersistentConfigValueStore globalSettings =
             new GitConfigSettings(new Executable(GitCommand), GitSettingLevel.Global);
-        var path = globalSettings.GetValue("core.editor");
+        string? path = globalSettings.GetValue("core.editor");
         if (path?.Contains("Program Files (x86)/GitExtensions", StringComparison.CurrentCultureIgnoreCase) is not true)
         {
             return;

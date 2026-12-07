@@ -13,7 +13,7 @@ public sealed class Icon : IDisposable
     /// </summary>
     public object? PlatformIcon { get; set; }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         if (PlatformIcon is IDisposable disposable)
         {

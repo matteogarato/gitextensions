@@ -1,7 +1,5 @@
 ﻿using System.Text;
 using GitCommands;
-using GitCommands.Git;
-using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 
@@ -9,98 +7,91 @@ namespace GitUI.UserControls.RevisionGrid;
 
 public record FilterInfo
 {
-    private string _author = string.Empty;
-    private string _branchFilter = string.Empty;
-    private int _commitsLimit = -1;
-    private string _committer = string.Empty;
-    private string _content = string.Empty;
-    private DateTime _dateFrom;
-    private DateTime _dateTo;
-    private string _message = string.Empty;
-    private string _pathFilter = string.Empty;
-
     /// <summary>
     ///     Gets whether all properties will unconditionally return the underlying data.
     ///     Otherwise return values will depend on the respective filter, e.g. "get => ByXyz ? Xyz : default".
     /// </summary>
-    public bool IsRaw { get; init; } = false;
+    public bool IsRaw { get; set; } = false;
 
     public bool ByDateFrom { get; set; }
 
     public DateTime DateFrom
     {
-        get => GetValue(ByDateFrom, _dateFrom, DateTime.MinValue);
-        set => _dateFrom = value;
+        get => GetValue(ByDateFrom, field, DateTime.MinValue);
+        set;
     }
 
     public bool ByDateTo { get; set; }
 
     public DateTime DateTo
     {
-        get => GetValue(ByDateTo, _dateTo, DateTime.MinValue);
-        set => _dateTo = value;
+        get => GetValue(ByDateTo, field, DateTime.MinValue);
+        set;
     }
 
     public bool ByAuthor { get; set; }
 
     public string Author
     {
-        get => GetValue(ByAuthor, _author, string.Empty);
-        set => _author = value ?? string.Empty;
-    }
+        get => GetValue(ByAuthor, field, string.Empty);
+        set => field = value ?? string.Empty;
+    } = string.Empty;
 
     public bool ByCommitter { get; set; }
 
     public string Committer
     {
-        get => GetValue(ByCommitter, _committer, string.Empty);
-        set => _committer = value ?? string.Empty;
-    }
+        get => GetValue(ByCommitter, field, string.Empty);
+        set => field = value ?? string.Empty;
+    } = string.Empty;
 
     public bool ByMessage { get; set; }
 
     public string Message
     {
-        get => GetValue(ByMessage, _message, string.Empty);
-        set => _message = value ?? string.Empty;
-    }
+        get => GetValue(ByMessage, field, string.Empty);
+        set => field = value ?? string.Empty;
+    } = string.Empty;
 
     public bool ByDiffContent { get; set; }
 
     public string DiffContent
     {
-        get => GetValue(ByDiffContent, _content, string.Empty);
-        set => _content = value ?? string.Empty;
-    }
+        get => GetValue(ByDiffContent, field, string.Empty);
+        set => field = value ?? string.Empty;
+    } = string.Empty;
 
     public bool IgnoreCase { get; set; } = true;
 
-    public bool HasCommitsLimit { get => CommitsLimit > 0; }
+    public bool HasCommitsLimit
+    {
+        get => CommitsLimit > 0;
+    }
 
     public bool ByCommitsLimit { get; set; } = false;
 
-    public int CommitsLimitDefault
+    public static int CommitsLimitDefault
     {
         get => AppSettings.MaxRevisionGraphCommits;
     }
 
     public int CommitsLimit
     {
-        get => ByCommitsLimit && _commitsLimit >= 0 ? _commitsLimit : CommitsLimitDefault;
-        set => _commitsLimit = value;
-    }
+        get => ByCommitsLimit && field >= 0 ? field : CommitsLimitDefault;
+        set;
+    } = -1;
 
     public bool ByPathFilter { get; set; }
 
     public string PathFilter
     {
-        get => GetValue(ByPathFilter, _pathFilter, string.Empty);
-        set => _pathFilter = value ?? string.Empty;
-    }
+        get => GetValue(ByPathFilter, field, string.Empty);
+        set => field = value ?? string.Empty;
+    } = string.Empty;
 
     // Controls if BranchFilter is valid or not
     // An empty filter must still be handled as all branches
-    public bool ByBranchFilter
+    public static bool ByBranchFilter
     {
         get => AppSettings.BranchFilterEnabled;
         set => AppSettings.BranchFilterEnabled.Value = value;
@@ -108,9 +99,9 @@ public record FilterInfo
 
     public string BranchFilter
     {
-        get => GetValue(ByBranchFilter, _branchFilter, string.Empty);
-        set => _branchFilter = value ?? string.Empty;
-    }
+        get => GetValue(ByBranchFilter, field, string.Empty);
+        set => field = value ?? string.Empty;
+    } = string.Empty;
 
     public bool IsShowAllBranchesChecked
     {
@@ -128,43 +119,43 @@ public record FilterInfo
         get => ByBranchFilter && !ShowCurrentBranchOnly;
     }
 
-    public bool ShowCurrentBranchOnly
+    public static bool ShowCurrentBranchOnly
     {
         get => AppSettings.ShowCurrentBranchOnly;
         set => AppSettings.ShowCurrentBranchOnly.Value = value;
     }
 
-    public bool ShowOnlyFirstParent
+    public static bool ShowOnlyFirstParent
     {
         get => AppSettings.ShowOnlyFirstParent;
         set => AppSettings.ShowOnlyFirstParent = value;
     }
 
-    public bool ShowReflogReferences
+    public static bool ShowReflogReferences
     {
         get => AppSettings.ShowReflogReferences;
         set => AppSettings.ShowReflogReferences.Value = value;
     }
 
-    public bool ShowSimplifyByDecoration
+    public static bool ShowSimplifyByDecoration
     {
         get => AppSettings.ShowSimplifyByDecoration;
         set => AppSettings.ShowSimplifyByDecoration = value;
     }
 
-    public bool HideMergeCommits
+    public static bool HideMergeCommits
     {
         get => AppSettings.HideMergeCommits;
         set => AppSettings.HideMergeCommits = value;
     }
 
-    public bool ShowFullHistory
+    public static bool ShowFullHistory
     {
         get => AppSettings.FullHistoryInFileHistory;
         set => AppSettings.FullHistoryInFileHistory = value;
     }
 
-    public bool ShowSimplifyMerges
+    public static bool ShowSimplifyMerges
     {
         get => AppSettings.SimplifyMergesInFileHistory;
         set => AppSettings.SimplifyMergesInFileHistory = value;
@@ -177,11 +168,12 @@ public record FilterInfo
     /// </summary>
     public bool HasFilter
     {
-        get => HasRevisionFilter
-               || ByDateFrom
-               || ByDateTo
-               || ShowOnlyFirstParent
-               || !string.IsNullOrWhiteSpace(BranchFilter);
+        get =>
+            HasRevisionFilter
+            || ByDateFrom
+            || ByDateTo
+            || ShowOnlyFirstParent
+            || !string.IsNullOrWhiteSpace(BranchFilter);
     }
 
     /// <summary>
@@ -189,13 +181,14 @@ public record FilterInfo
     /// </summary>
     public bool HasRevisionFilter
     {
-        get => ByAuthor
-               || ByCommitter
-               || ByMessage
-               || ByDiffContent
-               || !string.IsNullOrWhiteSpace(PathFilter)
-               || HideMergeCommits
-               || ShowSimplifyByDecoration;
+        get =>
+            ByAuthor
+            || ByCommitter
+            || ByMessage
+            || ByDiffContent
+            || !string.IsNullOrWhiteSpace(PathFilter)
+            || HideMergeCommits
+            || ShowSimplifyByDecoration;
     }
 
     /// <summary>
@@ -209,7 +202,7 @@ public record FilterInfo
         // Set filtered branches if there is a filter, handled as all branches otherwise
         ShowCurrentBranchOnly = false;
 
-        var newFilter = filter?.Trim() ?? string.Empty;
+        string newFilter = filter?.Trim() ?? string.Empty;
         ByBranchFilter = !string.IsNullOrWhiteSpace(newFilter);
         BranchFilter = newFilter;
     }
@@ -247,10 +240,10 @@ public record FilterInfo
             DebugHelpers.Fail("Not supported");
         }
 
-        var searchParametersChanged = filter.FilterByAuthor != ByAuthor
-                                      || filter.FilterByCommitter != ByCommitter
-                                      || filter.FilterByCommit != ByMessage
-                                      || filter.FilterByDiffContent != ByDiffContent;
+        bool searchParametersChanged = filter.FilterByAuthor != ByAuthor
+                                       || filter.FilterByCommitter != ByCommitter
+                                       || filter.FilterByCommit != ByMessage
+                                       || filter.FilterByDiffContent != ByDiffContent;
 
         if (filter.FilterByAuthor)
         {
@@ -492,10 +485,10 @@ public record FilterInfo
 
             // Split at whitespace (char[])null is default) but with split options.
             // Ignore quouting, Git revisions do not allow spaces.
-            foreach (var branch in BranchFilter.Split((char[]?)null,
+            foreach (string branch in BranchFilter.Split((char[]?)null,
                          StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
             {
-                var wildcardBranchFilter = branch.IndexOfAny(Delimiters.WildcardBranchSearchValues) >= 0;
+                bool wildcardBranchFilter = branch.IndexOfAny(Delimiters.WildcardBranchSearchValues) >= 0;
                 filter.Add(wildcardBranchFilter && !branch.StartsWith("--") && !branch.Contains("..")
                     ? $"--branches={branch}"
                     : branch);

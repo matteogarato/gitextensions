@@ -1,6 +1,4 @@
-﻿using GitExtUtils;
-
-namespace GitUI.Avatars;
+﻿namespace GitUI.Avatars;
 
 /// <summary>
 ///     Caches most-recently-used images.
@@ -18,14 +16,14 @@ public sealed class AvatarMemoryCache(IAvatarProvider inner, int capacity = 30) 
     private readonly Lock _requestedLock = new();
 
     /// <inheritdoc />
-    event EventHandler? IAvatarCacheCleaner.CacheCleared
+    public event EventHandler? CacheCleared
     {
         add => CacheCleared += value;
         remove => CacheCleared -= value;
     }
 
     /// <inheritdoc />
-    Task IAvatarCacheCleaner.ClearCacheAsync()
+    public Task ClearCacheAsync()
     {
         lock (_cacheLock)
         {
@@ -45,18 +43,18 @@ public sealed class AvatarMemoryCache(IAvatarProvider inner, int capacity = 30) 
         return Task.CompletedTask;
     }
 
-    bool IAvatarProvider.PerformsIo
+    public bool PerformsIo
     {
         get => false;
     }
 
     /// <inheritdoc />
-    async Task<Image?> IAvatarProvider.GetAvatarAsync(string email, string? name, int imageSize)
+    public async Task<Image?> GetAvatarAsync(string email, string? name, int imageSize)
     {
-        var key = (email, imageSize);
+        (string email, int imageSize) key = (email, imageSize);
         lock (_cacheLock)
         {
-            if (_cache.TryGetValue(key, out var cachedImage))
+            if (_cache.TryGetValue(key, out Image? cachedImage))
             {
                 return cachedImage;
             }
@@ -66,11 +64,11 @@ public sealed class AvatarMemoryCache(IAvatarProvider inner, int capacity = 30) 
         // => Wait that the first finish and result is added to the cache.
         if (IsRequestInProgress(key))
         {
-            for (var i = 0; i < 10_000; i++)
+            for (int i = 0; i < 10_000; i++)
             {
                 lock (_cacheLock)
                 {
-                    if (_cache.TryGetValue(key, out var cachedImage))
+                    if (_cache.TryGetValue(key, out Image? cachedImage))
                     {
                         return cachedImage;
                     }
@@ -94,7 +92,7 @@ public sealed class AvatarMemoryCache(IAvatarProvider inner, int capacity = 30) 
                 _requested.Add(key);
             }
 
-            var image = await _inner.GetAvatarAsync(email, name, imageSize);
+            Image? image = await _inner.GetAvatarAsync(email, name, imageSize);
 
             if (image is not null)
             {

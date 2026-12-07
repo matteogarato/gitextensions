@@ -28,23 +28,23 @@ public sealed class AsyncStreamReader : IDisposable
     /// </summary>
     public AsyncStreamReader(IStreamReader streamReader, Action<string> notify)
     {
-        var cancellationToken = _cancellationTokenSource.Token;
+        CancellationToken cancellationToken = _cancellationTokenSource.Token;
         _taskManager.FileAndForget(async () =>
         {
             // Read single chars because ReadAsync blocks until a line end is received
             // Wait for start of new output without timeout, but read consecutive chars with timeout in order to display prompts having no line end
-            var buffer = new char[1];
+            char[] buffer = new char[1];
             Memory<char> bufferMemory = new(buffer);
 
-            var received = "";
+            string received = "";
             while (true)
             {
                 try
                 {
                     CancellationTokenSource? readTimeoutCancellationTokenSource = null;
-                    var readCancellation =
+                    CancellationToken readCancellation =
                         GetReadCancellation(received.Length > 0, ref readTimeoutCancellationTokenSource);
-                    var length = await streamReader.ReadAsync(bufferMemory, readCancellation);
+                    int length = await streamReader.ReadAsync(bufferMemory, readCancellation);
                     readTimeoutCancellationTokenSource?.Dispose();
 
                     if (length == 0)
@@ -64,7 +64,7 @@ public sealed class AsyncStreamReader : IDisposable
 
                     received += buffer[0];
 
-                    var lastLineEnd = received.LastIndexOf(Delimiters.LineFeed) + 1;
+                    int lastLineEnd = received.LastIndexOf(Delimiters.LineFeed) + 1;
                     if (lastLineEnd == 0)
                     {
                         lastLineEnd = received.LastIndexOf(Delimiters.CarriageReturn) + 1;

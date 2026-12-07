@@ -81,19 +81,19 @@ public sealed class RevisionGraphRevision(ObjectId objectId, int guessScore)
             return Score;
         }
 
-        var traversalCount = 0;
-        var maxScore = Score;
+        int traversalCount = 0;
+        int maxScore = Score;
 
         Stack<RevisionGraphRevision> stack = new(_initialParentStackCapacity);
         stack.Push(this);
         while (stack.Count > 0)
         {
-            var revision = stack.Pop();
+            RevisionGraphRevision revision = stack.Pop();
 
             RevisionGraphRevision? previous = null;
-            foreach (var segment in revision._startSegments)
+            foreach (RevisionGraphSegment segment in revision._startSegments)
             {
-                var parent = segment.Parent;
+                RevisionGraphRevision parent = segment.Parent;
                 if (parent.Score > revision.Score)
                 {
                     continue;
@@ -167,13 +167,13 @@ public sealed class RevisionGraphRevision(ObjectId objectId, int guessScore)
 
         while (stack.Count > 0)
         {
-            var revision = stack.Pop();
+            RevisionGraphRevision revision = stack.Pop();
 
             revision.IsRelative = true;
 
-            foreach (var segment in revision._startSegments)
+            foreach (RevisionGraphSegment segment in revision._startSegments)
             {
-                var parent = segment.Parent;
+                RevisionGraphRevision parent = segment.Parent;
                 if (parent.IsRelative)
                 {
                     continue;

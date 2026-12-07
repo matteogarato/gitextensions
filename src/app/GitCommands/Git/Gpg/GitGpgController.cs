@@ -1,6 +1,5 @@
 ﻿using System.Text.RegularExpressions;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitRevision = GitExtensions.Extensibility.Git.GitRevision;
 
 namespace GitCommands.Git.Gpg;
@@ -83,13 +82,13 @@ public partial class GitGpgController : IGitGpgController
     {
         ArgumentNullException.ThrowIfNull(revision);
 
-        var module = GetModule();
+        IGitModule module = GetModule();
 
         return await Task.Run(() =>
         {
             CommitStatus cmtStatus;
             GitArgumentBuilder args = new("log") { "--pretty=\"format:%G?\"", "-1", revision.Guid };
-            var gpg = module.GitExecutable.GetOutput(args);
+            string gpg = module.GitExecutable.GetOutput(args);
 
 #pragma warning disable SA1025 // Code should not contain multiple whitespace in a row
             switch (gpg)
@@ -130,7 +129,7 @@ public partial class GitGpgController : IGitGpgController
         ArgumentNullException.ThrowIfNull(revision);
 
         /* No Tag present, exit */
-        List<IGitRef> usefulTagRefs = [.. revision.Refs.Where(x => x.IsTag && x.IsDereference)];
+        List<IGitRef> usefulTagRefs = [.. revision.Refs.Where(x => x is { IsTag: true, IsDereference: true })];
 
         if (usefulTagRefs.Count == 0)
         {
@@ -146,7 +145,7 @@ public partial class GitGpgController : IGitGpgController
             }
 
             /* Raw message to be checked */
-            var rawGpgMessage = GetTagVerificationMessage(usefulTagRefs[0]);
+            string? rawGpgMessage = GetTagVerificationMessage(usefulTagRefs[0]);
 
             /* Look for icon to be shown */
             if (GoodSignatureTagRegex.IsMatch(rawGpgMessage!) && ValidSignatureTagRegex.IsMatch(rawGpgMessage!))
@@ -180,7 +179,7 @@ public partial class GitGpgController : IGitGpgController
     {
         ArgumentNullException.ThrowIfNull(revision);
 
-        var module = GetModule();
+        IGitModule module = GetModule();
         GitArgumentBuilder args = new("log") { "--pretty=\"format:%GG\"", "-1", revision.Guid };
         return module.GitExecutable.GetOutput(args);
     }
@@ -193,13 +192,13 @@ public partial class GitGpgController : IGitGpgController
     {
         ArgumentNullException.ThrowIfNull(revision);
 
-        List<IGitRef> usefulTagRefs = [.. revision.Refs.Where(x => x.IsTag && x.IsDereference)];
+        List<IGitRef> usefulTagRefs = [.. revision.Refs.Where(x => x is { IsTag: true, IsDereference: true })];
         return EvaluateTagVerifyMessage(usefulTagRefs);
     }
 
     private string? GetTagVerificationMessage(IGitRef tagRef, bool raw = true)
     {
-        var tagName = tagRef.LocalName;
+        string tagName = tagRef.LocalName;
         if (string.IsNullOrWhiteSpace(tagName))
         {
             return null;
@@ -213,21 +212,19 @@ public partial class GitGpgController : IGitGpgController
 
     private string? EvaluateTagVerifyMessage(IReadOnlyList<IGitRef> usefulTagRefs)
     {
-        if (usefulTagRefs.Count == 0)
+        switch (usefulTagRefs.Count)
         {
-            return "";
-        }
-
-        if (usefulTagRefs.Count == 1)
-        {
-            return GetTagVerificationMessage(usefulTagRefs[0], false);
+            case 0:
+                return "";
+            case 1:
+                return GetTagVerificationMessage(usefulTagRefs[0], false);
         }
 
         /* When _usefulTagRefs.Count > 1 */
-        var tagVerifyMessage = "";
+        string tagVerifyMessage = "";
 
         /* Only to populate TagVerifyMessage */
-        foreach (var tagRef in usefulTagRefs)
+        foreach (IGitRef tagRef in usefulTagRefs)
         {
             /* String printed in dialog box */
             tagVerifyMessage =

@@ -33,7 +33,7 @@ public sealed class InteractiveRebaseWindow : Window
         {
             if (!_updating && _list.SelectedItem is not null && _action.SelectedItem is RebaseTodoAction action)
             {
-                var entry = _entries[_list.SelectedIndex];
+                RebaseTodoEntry entry = _entries[_list.SelectedIndex];
                 entry.Action = action;
                 Refresh(entry);
             }
@@ -86,14 +86,14 @@ public sealed class InteractiveRebaseWindow : Window
 
     private void Move(int delta)
     {
-        var index = _list.SelectedIndex;
-        var target = index + delta;
+        int index = _list.SelectedIndex;
+        int target = index + delta;
         if (index < 0 || target < 0 || target >= _entries.Count)
         {
             return;
         }
 
-        var entry = _entries[index];
+        RebaseTodoEntry entry = _entries[index];
         _entries.RemoveAt(index);
         _entries.Insert(target, entry);
         Refresh(entry);
@@ -101,7 +101,7 @@ public sealed class InteractiveRebaseWindow : Window
 
     private void Accept()
     {
-        var error = InteractiveRebaseWorkflow.Validate(_entries);
+        string? error = InteractiveRebaseWorkflow.Validate(_entries);
         if (error is not null)
         {
             _error.Text = error;

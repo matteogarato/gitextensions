@@ -1,17 +1,15 @@
 ﻿using System.Runtime.InteropServices;
 
-using static GitUI.Interops.NativeMethods;
-
 namespace GitUI.Theming;
 
 internal sealed class SystemBrushesCache : IDisposable
 {
     private readonly Dictionary<int, HandleRef> _cache = [];
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         GC.SuppressFinalize(this);
-        foreach (var key in _cache.Keys)
+        foreach (int key in _cache.Keys)
         {
             DeleteObject(_cache[key].Handle);
         }
@@ -21,7 +19,7 @@ internal sealed class SystemBrushesCache : IDisposable
 
     public IntPtr GetBrush(int colorref)
     {
-        if (!_cache.TryGetValue(colorref, out var handle))
+        if (!_cache.TryGetValue(colorref, out HandleRef handle))
         {
             var hbrush = CreateSolidBrush(colorref);
             handle = new HandleRef(this, hbrush);

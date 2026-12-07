@@ -23,20 +23,19 @@ public sealed partial class FormContributors : GitExtensionsForm
             SuspendLayout();
             Controls.Clear();
 
-            var tabControl = GetNewTabControl();
+            TabControl tabControl = GetNewTabControl();
 
             string[] tabCaptions = [_developers.Text, _translators.Text, _designers.Text];
-            var textBoxes = new TextBox[tabCaptions.Length];
-            var tabPages = new TabPage[tabCaptions.Length];
-            for (var i = 0; i < tabCaptions.Length; i++)
+            TextBox[] textBoxes = new TextBox[tabCaptions.Length];
+            TabPage[] tabPages = new TabPage[tabCaptions.Length];
+            for (int i = 0; i < tabCaptions.Length; i++)
             {
                 textBoxes[i] = GetNewTextBox();
                 tabPages[i] = GetNewTabPage(textBoxes[i], tabCaptions[i]);
             }
 
-            textBoxes[0].Text = string.Format("{0}:\r\n{1}\r\n\r\n{2}:\r\n{3}",
-                _team.Text, NewlineRegex.Replace(Resources.Team, " "),
-                _contributors.Text, NewlineRegex.Replace(Resources.Coders, " "));
+            textBoxes[0].Text =
+                $"{_team.Text}:\r\n{NewlineRegex.Replace(Resources.Team, " ")}\r\n\r\n{_contributors.Text}:\r\n{NewlineRegex.Replace(Resources.Coders, " ")}";
             textBoxes[1].Text = NewlineRegex.Replace(Resources.Translators, " ");
             textBoxes[2].Text = NewlineRegex.Replace(Resources.Designers, " ");
 

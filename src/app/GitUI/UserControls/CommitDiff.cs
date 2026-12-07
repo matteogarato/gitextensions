@@ -46,14 +46,14 @@ public partial class CommitDiff : GitModuleControl
         // We cannot use the GitRevision from revision grid. When a filtered commit list
         // is shown (file history/normal filter) the parent guids are not the 'real' parents,
         // but the parents in the filtered list.
-        var revision = Module.GetRevision(objectId);
+        GitRevision? revision = Module.GetRevision(objectId);
 
         if (revision is not null)
         {
             DiffFiles.SetDiffs(new[] { revision });
             if (fileToSelect is not null)
             {
-                var itemToSelect = DiffFiles.AllItems.FirstOrDefault(i => i.Item.Name == fileToSelect);
+                FileStatusItem? itemToSelect = DiffFiles.AllItems.FirstOrDefault(i => i.Item.Name == fileToSelect);
                 if (itemToSelect is not null)
                 {
                     DiffFiles.SelectedGitItem = itemToSelect.Item;

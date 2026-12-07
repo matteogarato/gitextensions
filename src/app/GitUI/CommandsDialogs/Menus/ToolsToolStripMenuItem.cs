@@ -1,6 +1,5 @@
 ﻿using GitCommands.Git;
 using GitCommands.Settings;
-using GitExtUtils;
 using GitUI.CommandsDialogs.BrowseDialog;
 using GitUI.Infrastructure;
 using GitUI.Shells;
@@ -75,8 +74,8 @@ internal partial class ToolsToolStripMenuItem : ToolStripMenuItemEx
 
     private void OnShowSettingsClick(object sender, EventArgs e)
     {
-        var translation = AppSettings.Translation;
-        var commitInfoPosition = AppSettings.CommitInfoPosition;
+        string translation = AppSettings.Translation;
+        CommitInfoPosition commitInfoPosition = AppSettings.CommitInfoPosition;
 
         UiCommands.StartSettingsDialog(OwnerForm);
 

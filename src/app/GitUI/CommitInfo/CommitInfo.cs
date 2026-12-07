@@ -10,7 +10,6 @@ using GitCommands.Remotes;
 using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
 using GitUI.CommandsDialogs;
@@ -85,7 +84,7 @@ public partial class CommitInfo : GitModuleControl
             new GitRevisionExternalLinksParser(_effectiveLinkDefinitionsProvider, _externalLinkRevisionParser);
         _gitDescribeProvider = new GitDescribeProvider(() => Module);
 
-        var messageBackground = SystemColors.Window.MakeDarkerBy(0.04);
+        Color messageBackground = SystemColors.Window.MakeDarkerBy(0.04);
         pnlCommitMessage.BackColor = messageBackground;
         rtbxCommitMessage.BackColor = messageBackground;
 
@@ -208,7 +207,7 @@ public partial class CommitInfo : GitModuleControl
     {
         try
         {
-            var linkUri = ((RichTextBox)sender).GetLink(e.LinkStart);
+            string? linkUri = ((RichTextBox)sender).GetLink(e.LinkStart);
             Validates.NotNull(_linkFactory);
             _linkFactory?.ExecuteLink(linkUri,
                 commandEventArgs => CommandClickedEvent?.Invoke(sender, commandEventArgs), ShowAll);
@@ -221,7 +220,7 @@ public partial class CommitInfo : GitModuleControl
 
     public void SetRevisionWithChildren(GitRevision? revision, IReadOnlyList<ObjectId>? children)
     {
-        var cancellationToken = _asyncLoadCancellation.Next();
+        CancellationToken cancellationToken = _asyncLoadCancellation.Next();
 
         _revision = revision;
         _children = children;
@@ -264,15 +263,15 @@ public partial class CommitInfo : GitModuleControl
             @"--sort=""-taggerdate""", @"--format=""%(refname)""", "refs/tags/"
         };
 
-        var tree = Module.GitExecutable.GetOutput(args);
-        var warningPos = tree.IndexOf("warning:");
+        string tree = Module.GitExecutable.GetOutput(args);
+        int warningPos = tree.IndexOf("warning:");
         if (warningPos >= 0)
         {
             throw new RefsWarningException(tree[warningPos..].LazySplit('\n', StringSplitOptions.RemoveEmptyEntries)
                 .First());
         }
 
-        var i = 0;
+        int i = 0;
         Dictionary<string, int> dict = [];
         foreach (var entry in tree.LazySplit('\n'))
         {
@@ -289,7 +288,7 @@ public partial class CommitInfo : GitModuleControl
     {
         try
         {
-            var tagsOrderDict = GetSortedTags();
+            IDictionary<string, int> tagsOrderDict = GetSortedTags();
 
             await this.SwitchToMainThreadAsync();
             _tagsOrderDict = tagsOrderDict;
@@ -356,7 +355,7 @@ public partial class CommitInfo : GitModuleControl
                 return string.Empty;
             }
 
-            var data = _commitDataManager.CreateFromRevision(_revision, _children);
+            CommitData data = _commitDataManager.CreateFromRevision(_revision, _children);
             return _commitDataBodyRenderer?.Render(data, false) ?? string.Empty;
         }
 
@@ -370,18 +369,18 @@ public partial class CommitInfo : GitModuleControl
                 _commitDataManager.UpdateBodyAndNotes(_revision);
             }
 
-            var data = _commitDataManager.CreateFromRevision(_revision, _children);
+            CommitData data = _commitDataManager.CreateFromRevision(_revision, _children);
 
             cancellationToken.ThrowIfCancellationRequested();
 
-            var commitDataBodyRenderer = _commitDataBodyRenderer;
+            ICommitDataBodyRenderer? commitDataBodyRenderer = _commitDataBodyRenderer;
             if (commitDataBodyRenderer is null)
             {
                 // Cancel the update if the commands source has been unset
                 return;
             }
 
-            var commitMessage = commitDataBodyRenderer.Render(data, CommandClickedEvent is not null);
+            string commitMessage = commitDataBodyRenderer.Render(data, CommandClickedEvent is not null);
 
             await this.SwitchToMainThreadAsync(cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
@@ -390,7 +389,7 @@ public partial class CommitInfo : GitModuleControl
 
         void StartAsyncDataLoad(DistributedSettings settings, CancellationToken cancellationToken)
         {
-            var initialRevision = _revision;
+            GitRevision initialRevision = _revision;
 
             ThreadHelper.FileAndForget(async () =>
             {
@@ -438,14 +437,14 @@ public partial class CommitInfo : GitModuleControl
                 await TaskScheduler.Default;
                 cancellationToken.ThrowIfCancellationRequested();
 
-                var linkFactory = _linkFactory;
+                ILinkFactory? linkFactory = _linkFactory;
                 if (linkFactory is null)
                 {
                     // Cancel the update if the commands source has been unset
                     return;
                 }
 
-                var linksInfo = GetLinksForRevision(settings);
+                string linksInfo = GetLinksForRevision(settings);
 
                 // Most commits do not have link; do not switch to main thread if nothing is changed
                 if (_linksInfo == linksInfo)
@@ -460,9 +459,9 @@ public partial class CommitInfo : GitModuleControl
 
                 string GetLinksForRevision(DistributedSettings settings)
                 {
-                    var links = _gitRevisionExternalLinksParser.Parse(revision, settings);
+                    IEnumerable<ExternalLink> links = _gitRevisionExternalLinksParser.Parse(revision, settings);
                     cancellationToken.ThrowIfCancellationRequested();
-                    var result = string.Join(", ",
+                    string result = string.Join(", ",
                         links.Distinct().Select(link => linkFactory.CreateLink(link.Caption, link.Uri)));
 
                     if (string.IsNullOrEmpty(result))
@@ -478,7 +477,7 @@ public partial class CommitInfo : GitModuleControl
             {
                 await TaskScheduler.Default;
 
-                var annotatedTagsMessages = GetAnnotatedTagsMessages();
+                IDictionary<string, string>? annotatedTagsMessages = GetAnnotatedTagsMessages();
 
                 await this.SwitchToMainThreadAsync(cancellationToken);
                 _annotatedTagsMessages = annotatedTagsMessages;
@@ -494,7 +493,7 @@ public partial class CommitInfo : GitModuleControl
 
                     Dictionary<string, string> result = [];
 
-                    foreach (var gitRef in refs)
+                    foreach (IGitRef gitRef in refs)
                     {
                         #region Note on annotated tags
 
@@ -525,7 +524,7 @@ public partial class CommitInfo : GitModuleControl
 
                         if (gitRef is { IsTag: true, IsDereference: true })
                         {
-                            var content =
+                            string? content =
                                 WebUtility.HtmlEncode(Module.GetTagMessage(gitRef.LocalName, cancellationToken));
                             if (content is not null)
                             {
@@ -553,12 +552,12 @@ public partial class CommitInfo : GitModuleControl
                 await TaskScheduler.Default;
 
                 // Include local branches if explicitly requested or when needed to decide whether to show remotes
-                var getLocal = AppSettings.CommitInfoShowContainedInBranchesLocal ||
-                               AppSettings.CommitInfoShowContainedInBranchesRemoteIfNoLocal;
+                bool getLocal = AppSettings.CommitInfoShowContainedInBranchesLocal ||
+                                AppSettings.CommitInfoShowContainedInBranchesRemoteIfNoLocal;
 
                 // Include remote branches if requested
-                var getRemote = AppSettings.CommitInfoShowContainedInBranchesRemote ||
-                                AppSettings.CommitInfoShowContainedInBranchesRemoteIfNoLocal;
+                bool getRemote = AppSettings.CommitInfoShowContainedInBranchesRemote ||
+                                 AppSettings.CommitInfoShowContainedInBranchesRemoteIfNoLocal;
                 string[] branches =
                     [.. Module.GetAllBranchesWhichContainGivenCommit(objectId, getLocal, getRemote, cancellationToken)];
 
@@ -570,14 +569,14 @@ public partial class CommitInfo : GitModuleControl
             {
                 await TaskScheduler.Default;
 
-                var linkFactory = _linkFactory;
+                ILinkFactory? linkFactory = _linkFactory;
                 if (linkFactory is null)
                 {
                     // Cancel the update if the commands source has been unset
                     return;
                 }
 
-                var info = GetDescribeInfoForRevision();
+                string info = GetDescribeInfoForRevision();
 
                 await this.SwitchToMainThreadAsync(cancellationToken);
                 _gitDescribeInfo = info;
@@ -586,12 +585,12 @@ public partial class CommitInfo : GitModuleControl
 
                 string GetDescribeInfoForRevision()
                 {
-                    (var precedingTag, var commitCount) = _gitDescribeProvider.Get(commitId, cancellationToken);
+                    (string precedingTag, string commitCount) = _gitDescribeProvider.Get(commitId, cancellationToken);
 
                     StringBuilder gitDescribeInfo = new();
                     if (!string.IsNullOrEmpty(precedingTag))
                     {
-                        var tagString = ShowBranchesAsLinks
+                        string tagString = ShowBranchesAsLinks
                             ? linkFactory.CreateTagLink(precedingTag)
                             : WebUtility.HtmlEncode(precedingTag);
                         gitDescribeInfo.Append(WebUtility.HtmlEncode(_derivesFromTag.Text)).Append(' ')
@@ -615,7 +614,7 @@ public partial class CommitInfo : GitModuleControl
 
     private void UpdateRevisionInfo()
     {
-        var refsFormatter = _refsFormatter;
+        RefsFormatter? refsFormatter = _refsFormatter;
         if (refsFormatter is null)
         {
             // Cancel the update if the commands source has been unset
@@ -656,7 +655,7 @@ public partial class CommitInfo : GitModuleControl
             _branchInfo = refsFormatter.FormatBranches(_branches, ShowBranchesAsLinks, !_showAllBranches);
         }
 
-        var body = string.Join(Environment.NewLine + Environment.NewLine,
+        string body = string.Join(Environment.NewLine + Environment.NewLine,
             new[] { _annotatedTagsInfo, _linksInfo, _branchInfo, _tagInfo, _gitDescribeInfo }
                 .Where(_ => !string.IsNullOrEmpty(_)));
 
@@ -669,9 +668,9 @@ public partial class CommitInfo : GitModuleControl
         {
             StringBuilder result = new();
 
-            foreach (var tag in tagNames)
+            foreach (string tag in tagNames)
             {
-                if (annotatedTagsMessages.TryGetValue(tag, out var annotatedContents))
+                if (annotatedTagsMessages.TryGetValue(tag, out string? annotatedContents))
                 {
                     result.Append("<u>").Append(tag).Append("</u>: ").Append(annotatedContents).AppendLine();
                 }
@@ -689,8 +688,8 @@ public partial class CommitInfo : GitModuleControl
             return;
         }
 
-        var charIndex = rtb.GetCharIndexFromPosition(rtb.PointToClient(MousePosition));
-        var link = rtb.GetLink(charIndex);
+        int charIndex = rtb.GetCharIndexFromPosition(rtb.PointToClient(MousePosition));
+        string? link = rtb.GetLink(charIndex);
         copyLinkToolStripMenuItem.Visible = link is not null;
         copyLinkToolStripMenuItem.Text = string.Format(_copyLink.Text, link);
         copyLinkToolStripMenuItem.Tag = link;
@@ -721,7 +720,7 @@ public partial class CommitInfo : GitModuleControl
 
     private void copyCommitInfoToolStripMenuItem_Click(object sender, EventArgs e)
     {
-        var commitInfo =
+        string commitInfo =
             $"{commitInfoHeader.GetPlainText()}{Environment.NewLine}{Environment.NewLine}{rtbxCommitMessage.GetPlainText()}";
         ClipboardUtil.TrySetText(commitInfo);
     }
@@ -760,13 +759,14 @@ public partial class CommitInfo : GitModuleControl
 
     private void _RevisionHeader_MouseDown(object sender, MouseEventArgs e)
     {
-        if (e.Button == MouseButtons.XButton1)
+        switch (e.Button)
         {
-            DoCommandClick("navigatebackward");
-        }
-        else if (e.Button == MouseButtons.XButton2)
-        {
-            DoCommandClick("navigateforward");
+            case MouseButtons.XButton1:
+                DoCommandClick("navigatebackward");
+                break;
+            case MouseButtons.XButton2:
+                DoCommandClick("navigateforward");
+                break;
         }
 
         void DoCommandClick(string command)
@@ -810,21 +810,21 @@ public partial class CommitInfo : GitModuleControl
         ];
 
         // leave 1st row SizeType = AutoWidth to let CommitInfoHeader.AutoSize be correctly applied
-        for (var i = 1; i < tableLayout.RowStyles.Count; i++)
+        for (int i = 1; i < tableLayout.RowStyles.Count; i++)
         {
             tableLayout.RowStyles[i].SizeType = SizeType.Absolute;
             tableLayout.RowStyles[i].Height = heights[i];
         }
 
-        var height = heights.Sum();
+        int height = heights.Sum();
 
-        var clientWidth = Width;
+        int clientWidth = Width;
         if (height > Height)
         {
             clientWidth -= SystemInformation.VerticalScrollBarWidth;
         }
 
-        var width = Math.Max(clientWidth, commitInfoHeader.Width + commitInfoHeader.Margin.Horizontal);
+        int width = Math.Max(clientWidth, commitInfoHeader.Width + commitInfoHeader.Margin.Horizontal);
 
         tableLayout.ColumnStyles[0].SizeType = SizeType.Absolute;
         tableLayout.ColumnStyles[0].Width = width;
@@ -881,7 +881,7 @@ public partial class CommitInfo : GitModuleControl
         {
             _currentBranch = currentBranch;
             _isDetachedHead = DetachedHeadParser.IsDetachedHead(currentBranch);
-            var branchRegexes = AppSettings.PrioritizedBranchNames.Split(';',
+            string[] branchRegexes = AppSettings.PrioritizedBranchNames.Split(';',
                 StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             string[] localBranchRegexes = [.. branchRegexes.Select(regex => $"^({regex})$")];
             string[] remoteBranchRegexes =
@@ -893,7 +893,7 @@ public partial class CommitInfo : GitModuleControl
                     .Select(regex => $"^{_remoteBranchPrefix}({regex})/")
             ];
 
-            foreach (var branch in branches)
+            foreach (string branch in branches)
             {
                 _orderByBranch[branch] = GetBranchOrder(branch);
             }
@@ -904,7 +904,7 @@ public partial class CommitInfo : GitModuleControl
             // Add max possible order value to next "level" to sort properly with the order for each regex.
             int GetBranchOrder(string branch)
             {
-                var order = 0;
+                int order = 0;
                 if (_isDetachedHead ? DetachedHeadParser.IsDetachedHead(branch) : branch == _currentBranch)
                 {
                     return order;
@@ -915,7 +915,7 @@ public partial class CommitInfo : GitModuleControl
 
                 if (IsLocalBranch())
                 {
-                    if (!TryGetOrder(branch, localBranchRegexes, out var localBranchOrder))
+                    if (!TryGetOrder(branch, localBranchRegexes, out int localBranchOrder))
                     {
                         // Non prioritized local branches added after prioritized remote branches
                         // localBranchOrder==localBranchRegexes.Length, an extra priority level
@@ -931,7 +931,7 @@ public partial class CommitInfo : GitModuleControl
                 // Remote branches after local prioritized branches
                 order += localBranchRegexes.Length;
 
-                if (!TryGetOrder(branch, remoteBranchRegexes, out var remoteBranchOrder))
+                if (!TryGetOrder(branch, remoteBranchRegexes, out int remoteBranchOrder))
                 {
                     // after non priority local branches (that are inserted after remote prioritzed branches)
                     const int localNonprioritizedBranchesLength = 1;
@@ -964,8 +964,8 @@ public partial class CommitInfo : GitModuleControl
                 // set order to regexes.Length at no match
                 bool TryGetOrder(string branch, string[] regexes, out int order)
                 {
-                    var currentOrder = 0;
-                    foreach (var regex in regexes)
+                    int currentOrder = 0;
+                    foreach (string regex in regexes)
                     {
                         if (Regex.IsMatch(branch, regex, RegexOptions.ExplicitCapture))
                         {
@@ -982,13 +982,13 @@ public partial class CommitInfo : GitModuleControl
 
                 int GetOrder(string branch, string[] regexes)
                 {
-                    TryGetOrder(branch, regexes, out var order);
+                    TryGetOrder(branch, regexes, out int order);
                     return order;
                 }
             }
         }
 
-        int IComparer<string>.Compare(string? a, string? b)
+        public int Compare(string? a, string? b)
         {
             if (b is null)
             {
@@ -1000,8 +1000,8 @@ public partial class CommitInfo : GitModuleControl
                 return 1;
             }
 
-            var priorityA = _orderByBranch[a];
-            var priorityB = _orderByBranch[b];
+            int priorityA = _orderByBranch[a];
+            int priorityB = _orderByBranch[b];
             return priorityA == priorityB ? StringComparer.Ordinal.Compare(a, b) : priorityA - priorityB;
         }
     }
@@ -1009,7 +1009,7 @@ public partial class CommitInfo : GitModuleControl
     private sealed class TagsComparer(IDictionary<string, int> orderDict, string prefix = "refs/tags/")
         : IComparer<string>
     {
-        int IComparer<string>.Compare(string? a, string? b)
+        public int Compare(string? a, string? b)
         {
             return b is null ? -1 : a is null ? 1 : IndexOf(a) - IndexOf(b);
 
@@ -1024,7 +1024,7 @@ public partial class CommitInfo : GitModuleControl
                     s = prefix + s;
                 }
 
-                if (orderDict.TryGetValue(s, out var index))
+                if (orderDict.TryGetValue(s, out int index))
                 {
                     return index;
                 }

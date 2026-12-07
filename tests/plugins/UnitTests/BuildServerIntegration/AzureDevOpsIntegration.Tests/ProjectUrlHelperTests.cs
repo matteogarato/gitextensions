@@ -26,7 +26,7 @@ public class ProjectUrlHelperTests
     public void TryDetectProjectFromRemoteUrl_should_succeed_with_expected_url_from_valid_remote(string? remoteUrl,
         string expectedProjectUrl)
     {
-        var (success, projectUrl) = ProjectUrlHelper.TryDetectProjectFromRemoteUrl(remoteUrl);
+        (bool success, string? projectUrl) = ProjectUrlHelper.TryDetectProjectFromRemoteUrl(remoteUrl);
         success.Should().Be(true);
         projectUrl.Should().BeEquivalentTo(expectedProjectUrl);
     }
@@ -44,7 +44,7 @@ public class ProjectUrlHelperTests
         @"[TestCase(""http://somehost:8080/tfs/DefaultCollection/MyProject/_git/SecondaryRepo"", ""http://somehost:8080/tfs/DefaultCollection/MyProject"")]")]
     public void TryDetectProjectFromRemoteUrl_should_fail_with_invalid_remote(string? remoteUrl)
     {
-        var (success, projectUrl) = ProjectUrlHelper.TryDetectProjectFromRemoteUrl(remoteUrl);
+        (bool success, string? projectUrl) = ProjectUrlHelper.TryDetectProjectFromRemoteUrl(remoteUrl);
         success.Should().Be(false);
         projectUrl.Should().BeNullOrEmpty();
     }
@@ -61,7 +61,7 @@ public class ProjectUrlHelperTests
     public void TryGetTokenManagementUrlFromProject_should_succeed_with_expected_url_from_valid_projecturl(
         string? projectUrl, string expectedTokenManagementUrl)
     {
-        var (success, tokenManagementUrl) = ProjectUrlHelper.TryGetTokenManagementUrlFromProject(projectUrl);
+        (bool success, string? tokenManagementUrl) = ProjectUrlHelper.TryGetTokenManagementUrlFromProject(projectUrl);
         success.Should().Be(true);
         tokenManagementUrl.Should().BeEquivalentTo(expectedTokenManagementUrl);
     }
@@ -80,7 +80,7 @@ public class ProjectUrlHelperTests
     public void TryGetTokenManagementUrlFromProject_should_fail_with_url_that_does_not_look_like_a_project_url(
         string? projectUrl)
     {
-        var (success, tokenManagementUrl) = ProjectUrlHelper.TryGetTokenManagementUrlFromProject(projectUrl);
+        (bool success, string? tokenManagementUrl) = ProjectUrlHelper.TryGetTokenManagementUrlFromProject(projectUrl);
         success.Should().Be(false);
         tokenManagementUrl.Should().BeNullOrEmpty();
     }
@@ -101,7 +101,7 @@ public class ProjectUrlHelperTests
     public void TryParseBuildUrl_should_succeed_with_expected_build_info_from_valid_buildurl(string? buildUrl,
         string expectedProjectUrl, int expectedBuildId)
     {
-        var (success, projectUrl, buildId) = ProjectUrlHelper.TryParseBuildUrl(buildUrl);
+        (bool success, string? projectUrl, int buildId) = ProjectUrlHelper.TryParseBuildUrl(buildUrl);
         success.Should().Be(true);
         projectUrl.Should().BeEquivalentTo(expectedProjectUrl);
         buildId.Should().Be(expectedBuildId);
@@ -116,7 +116,7 @@ public class ProjectUrlHelperTests
         @"[TestCase(""https://somehost:8080/tfs/DefaultCollection/MyProject/_build/index?buildId=42&view=summary"", ""https://somehost:8080/tfs/DefaultCollection/MyProject"", 42)]")]
     public void TryParseBuildUrl_should_fail_with_invalid_buildurl(string? buildUrl)
     {
-        var (success, projectUrl, buildId) = ProjectUrlHelper.TryParseBuildUrl(buildUrl);
+        (bool success, string? projectUrl, int buildId) = ProjectUrlHelper.TryParseBuildUrl(buildUrl);
         success.Should().Be(false);
         projectUrl.Should().BeNullOrEmpty();
         buildId.Should().BeLessThan(0);

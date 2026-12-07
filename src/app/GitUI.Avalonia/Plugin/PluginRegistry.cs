@@ -32,11 +32,11 @@ internal static class PluginRegistry
             throw new InvalidOperationException("Managed extensibility must be initialized before loading plugins.");
         }
 
-        foreach (var export in ManagedExtensibility.GetExports<IRepositoryCommandPlugin>())
+        foreach (Lazy<IRepositoryCommandPlugin> export in ManagedExtensibility.GetExports<IRepositoryCommandPlugin>())
         {
             try
             {
-                var plugin = export.Value;
+                IRepositoryCommandPlugin plugin = export.Value;
                 Validate(plugin);
                 if (_repositoryCommandPlugins.Any(existing => existing.Id == plugin.Id))
                 {
@@ -105,12 +105,12 @@ internal static class PluginRegistry
             throw new InvalidOperationException("Managed extensibility must be initialized before loading plugins.");
         }
 
-        foreach (var export in ManagedExtensibility.GetExports<IGitPlugin>())
+        foreach (Lazy<IGitPlugin> export in ManagedExtensibility.GetExports<IGitPlugin>())
         {
             try
             {
-                var plugin = export.Value;
-                var pluginName = plugin.Description ?? plugin.Name ?? plugin.Id.ToString();
+                IGitPlugin plugin = export.Value;
+                string pluginName = plugin.Description ?? plugin.Name ?? plugin.Id.ToString();
                 plugin.SettingsContainer = new GitPluginSettingsContainer(plugin.Id, pluginName);
 
                 lock (Plugins)
@@ -134,7 +134,7 @@ internal static class PluginRegistry
     {
         lock (Plugins)
         {
-            foreach (var plugin in Plugins)
+            foreach (IGitPlugin plugin in Plugins)
             {
                 if (!_registeredPlugins.Add(plugin))
                 {
@@ -158,7 +158,7 @@ internal static class PluginRegistry
     {
         lock (Plugins)
         {
-            foreach (var plugin in Plugins.Where(_registeredPlugins.Contains).ToArray())
+            foreach (IGitPlugin plugin in Plugins.Where(_registeredPlugins.Contains).ToArray())
             {
                 try
                 {

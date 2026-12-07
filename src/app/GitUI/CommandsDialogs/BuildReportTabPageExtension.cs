@@ -55,8 +55,8 @@ public class BuildReportTabPageExtension
 
         try
         {
-            var buildResultPageEnabled = revision is not null && IsBuildResultPageEnabled();
-            var buildInfoIsAvailable = !string.IsNullOrEmpty(revision?.BuildStatus?.Url);
+            bool buildResultPageEnabled = revision is not null && IsBuildResultPageEnabled();
+            bool buildInfoIsAvailable = !string.IsNullOrEmpty(revision?.BuildStatus?.Url);
 
             if (buildResultPageEnabled && buildInfoIsAvailable)
             {
@@ -72,7 +72,7 @@ public class BuildReportTabPageExtension
 
                 SetTabPageContent(revision);
 
-                var isFavIconMissing = _buildReportTabPage.ImageIndex < 0;
+                bool isFavIconMissing = _buildReportTabPage.ImageIndex < 0;
 
                 if (isFavIconMissing || _tabControl.SelectedTab == _buildReportTabPage)
                 {
@@ -181,21 +181,21 @@ public class BuildReportTabPageExtension
 
         _buildReportWebBrowser.Navigated -= BuildReportWebBrowserOnNavigated;
 
-        var favIconUrl = DetermineFavIconUrl(_buildReportWebBrowser.Document!);
+        string? favIconUrl = DetermineFavIconUrl(_buildReportWebBrowser.Document!);
 
         if (favIconUrl is not null)
         {
             ThreadHelper.FileAndForget(async () =>
             {
-                using var imageStream = await DownloadRemoteImageFileAsync(favIconUrl);
+                using Stream? imageStream = await DownloadRemoteImageFileAsync(favIconUrl);
                 if (imageStream is not null)
                 {
                     await _tabControl.SwitchToMainThreadAsync();
 
-                    var favIconImage = Image.FromStream(imageStream)
+                    Image favIconImage = Image.FromStream(imageStream)
                         .GetThumbnailImage(16, 16, null, IntPtr.Zero);
-                    var imageCollection = _tabControl.ImageList!.Images;
-                    var imageIndex = _buildReportTabPage.ImageIndex;
+                    ImageList.ImageCollection imageCollection = _tabControl.ImageList!.Images;
+                    int imageIndex = _buildReportTabPage.ImageIndex;
 
                     if (imageIndex < 0)
                     {
@@ -225,9 +225,9 @@ public class BuildReportTabPageExtension
 
     private static string? DetermineFavIconUrl(HtmlDocument htmlDocument)
     {
-        var links = htmlDocument.GetElementsByTagName("link");
+        HtmlElementCollection links = htmlDocument.GetElementsByTagName("link");
 #pragma warning disable CA1862 // Use the 'StringComparison' method overloads to perform case-insensitive string comparisons
-        var favIconLink =
+        HtmlElement? favIconLink =
             links.Cast<HtmlElement>()
                 .SingleOrDefault(x => x.GetAttribute("rel").ToLowerInvariant() == "shortcut icon");
 #pragma warning restore CA1862 // Use the 'StringComparison' method overloads to perform case-insensitive string comparisons
@@ -237,7 +237,7 @@ public class BuildReportTabPageExtension
             return null;
         }
 
-        var href = favIconLink.GetAttribute("href");
+        string href = favIconLink.GetAttribute("href");
 
         if (htmlDocument.Url.PathAndQuery == "/")
         {
@@ -252,19 +252,17 @@ public class BuildReportTabPageExtension
     private static async Task<Stream?> DownloadRemoteImageFileAsync(string uri)
     {
 #pragma warning disable SYSLIB0014 // 'WebRequest.Create(string)' is obsolete
-        var request = (HttpWebRequest)WebRequest.Create(uri);
+        HttpWebRequest request = (HttpWebRequest)WebRequest.Create(uri);
 #pragma warning restore SYSLIB0014 // 'WebRequest.Create(string)' is obsolete
 
-        var response = await GetWebResponseAsync(request).ConfigureAwait(false);
+        HttpWebResponse response = await GetWebResponseAsync(request).ConfigureAwait(false);
 
         // Check that the remote file was found. The ContentType
         // check is performed since a request for a non-existent
         // image file might be redirected to a 404-page, which would
         // yield the StatusCode "OK", even though the image was not
         // found.
-        if ((response.StatusCode == HttpStatusCode.OK ||
-             response.StatusCode == HttpStatusCode.Moved ||
-             response.StatusCode == HttpStatusCode.Redirect) &&
+        if (response.StatusCode is HttpStatusCode.OK or HttpStatusCode.Moved or HttpStatusCode.Redirect &&
             response.ContentType.StartsWith("image", StringComparison.OrdinalIgnoreCase))
         {
             // if the remote file was found, download it

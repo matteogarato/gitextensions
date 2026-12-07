@@ -3,7 +3,7 @@ using GitUI.UserControls.RevisionGrid.Graph;
 using NSubstitute;
 using Xunit.Sdk;
 
-namespace GitUI.AvaloniaTests;
+namespace GitUITests.UserControls.RevisionGrid.Graph;
 
 public class LaneNodeLocatorTests
 {
@@ -20,7 +20,7 @@ public class LaneNodeLocatorTests
         RevisionGraphSegment firstSegment = null!, RevisionGraphRevision child = null!)
     {
         RevisionGraphRevision node = new(ObjectId.WorkTreeId, 0);
-        var revisionGraphRow = Substitute.For<IRevisionGraphRow>();
+        IRevisionGraphRow revisionGraphRow = Substitute.For<IRevisionGraphRow>();
 
         List<RevisionGraphSegment> segments = [];
         if (firstSegment is not null)
@@ -80,7 +80,7 @@ public class LaneNodeLocatorTests
     {
         const int row = 100;
         const int lane = 0;
-        var node = SetupLaneRow(row, lane, 0, lane);
+        RevisionGraphRevision node = SetupLaneRow(row, lane, 0, lane);
 
         // row.GetCurrentRevisionLane() == lane
         _laneNodeLocator.FindPrevNode(row, lane).Should().Be((node, true, null));
@@ -115,7 +115,7 @@ public class LaneNodeLocatorTests
     {
         const int row = 100;
         const int lane = 3;
-        var laneNode = SetupLaneRow(row, lane, lane + 1);
+        RevisionGraphRevision laneNode = SetupLaneRow(row, lane, lane + 1);
 
         // innermost "return"
         _laneNodeLocator.FindPrevNode(row, lane).Should().Be((laneNode, false, null));
@@ -127,7 +127,7 @@ public class LaneNodeLocatorTests
         const int row = 100;
         const int lane = 3;
         RevisionGraphRevision childNode = new(ObjectId.WorkTreeId, 0);
-        var laneNode = SetupLaneRow(row, lane, lane + 1, child: childNode);
+        RevisionGraphRevision laneNode = SetupLaneRow(row, lane, lane + 1, child: childNode);
 
         // innermost "return"
         _laneNodeLocator.FindPrevNode(row, lane).Should().Be((laneNode, false, childNode));
@@ -141,7 +141,7 @@ public class LaneNodeLocatorTests
         RevisionGraphRevision parentNode = new(ObjectId.IndexId, 0);
         RevisionGraphRevision childNode = new(ObjectId.WorkTreeId, 0);
         RevisionGraphSegment segment = new(parentNode, childNode);
-        var laneNode = SetupLaneRow(row, lane, lane + 1, firstSegment: segment);
+        RevisionGraphRevision laneNode = SetupLaneRow(row, lane, lane + 1, firstSegment: segment);
 
 #if !DEBUG
         // innermost "return" in RELEASE build
@@ -155,9 +155,8 @@ public class LaneNodeLocatorTests
         }
         catch (Exception x)
         {
-            x.Message.Should().Be(string.Format("All segments for a lane should have the same parent.\n"
-                                                + "Not fulfilled for rowIndex {0} lane {1} with {2} segments.",
-                row, lane, 2));
+            x.Message.Should().Be("All segments for a lane should have the same parent.\n" +
+                                  $"Not fulfilled for rowIndex {row} lane {lane} with {2} segments.");
         }
 #endif
     }

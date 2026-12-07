@@ -87,7 +87,7 @@ partial class ScriptsSettingsPage
             if (IconFilePath is not null)
             {
                 ScriptInfo scriptInfo = this;
-                var icon = scriptInfo.GetIcon();
+                Bitmap? icon = scriptInfo.GetIcon();
                 if (icon is not null && !images.Images.ContainsKey(IconFilePath))
                 {
                     images.Images.Add(IconFilePath, icon.AdaptLightness());

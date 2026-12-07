@@ -10,12 +10,12 @@ public class TableLayoutPanelExtensionsTests : IDisposable
 
     public TableLayoutPanelExtensionsTests()
     {
-        var testCulture = CultureInfo.GetCultureInfo("en-US");
+        CultureInfo testCulture = CultureInfo.GetCultureInfo("en-US");
         CultureInfo.CurrentCulture = testCulture;
         CultureInfo.CurrentUICulture = testCulture;
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         CultureInfo.CurrentCulture = _previousCulture;
         CultureInfo.CurrentUICulture = _previousUiCulture;

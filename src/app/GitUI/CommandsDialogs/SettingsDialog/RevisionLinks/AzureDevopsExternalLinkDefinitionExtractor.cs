@@ -38,7 +38,7 @@ public sealed class AzureDevopsExternalLinkDefinitionExtractor : ExternalLinkDef
         accountName ??= "ACCOUNT_NAME";
         repoName ??= "REPO_NAME";
 
-        var azureDevopsUrl = $"https://dev.azure.com/{accountName}";
+        string azureDevopsUrl = $"https://dev.azure.com/{accountName}";
         ExternalLinkDefinition definition = new()
         {
             Name = string.Format(CodeLink.Text, ServiceName),

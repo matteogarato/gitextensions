@@ -27,7 +27,7 @@ public partial class CommitPickerSmallControl : GitModuleControl
     /// </summary>
     public void SetSelectedCommitHash(string? commitHash)
     {
-        var oldCommitHash = SelectedObjectId;
+        ObjectId oldCommitHash = SelectedObjectId;
 
         SelectedObjectId = Module.RevParse(commitHash!);
 
@@ -42,7 +42,7 @@ public partial class CommitPickerSmallControl : GitModuleControl
             SelectedObjectIdChanged?.Invoke(this, EventArgs.Empty);
         }
 
-        var isArtificialCommitForEmptyRepo = commitHash == "HEAD";
+        bool isArtificialCommitForEmptyRepo = commitHash == "HEAD";
 
         lbCommits.Text = "";
 
@@ -52,19 +52,19 @@ public partial class CommitPickerSmallControl : GitModuleControl
         }
         else
         {
-            var selectedObjectId = SelectedObjectId;
+            ObjectId selectedObjectId = SelectedObjectId;
             textBoxCommitHash.Text = selectedObjectId.ToShortString();
             ThreadHelper.FileAndForget(async () =>
             {
-                var currentCheckout = Module.GetCurrentCheckout();
+                ObjectId currentCheckout = Module.GetCurrentCheckout();
 
                 if (currentCheckout.IsZero)
                 {
                     return;
                 }
 
-                var toRef = selectedObjectId.IsArtificial ? "HEAD" : selectedObjectId.ToString();
-                var text = Module.GetCommitCountString(currentCheckout, toRef);
+                string toRef = selectedObjectId.IsArtificial ? "HEAD" : selectedObjectId.ToString();
+                string text = Module.GetCommitCountString(currentCheckout, toRef);
 
                 await this.SwitchToMainThreadAsync();
 

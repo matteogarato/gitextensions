@@ -63,9 +63,9 @@ public class CustomDiffMergeToolCache
                 await TaskScheduler.Default;
                 cancellationToken.ThrowIfCancellationRequested();
 
-                var toolKey = _isDiff ? SettingKeyString.DiffToolKey : SettingKeyString.MergeToolKey;
-                var defaultTool = module.GetEffectiveSetting(toolKey);
-                var output = module.GetCustomDiffMergeTools(_isDiff, cancellationToken);
+                string toolKey = _isDiff ? SettingKeyString.DiffToolKey : SettingKeyString.MergeToolKey;
+                string defaultTool = module.GetEffectiveSetting(toolKey);
+                string output = module.GetCustomDiffMergeTools(_isDiff, cancellationToken);
                 _tools = ParseCustomDiffMergeTool(output, defaultTool);
             }
         }
@@ -143,7 +143,7 @@ public class CustomDiffMergeToolCache
     {
         private readonly CustomDiffMergeToolCache _cache = cache;
 
-        public IEnumerable<string> ParseCustomDiffMergeTool(string output, string defaultTool)
+        public static IEnumerable<string> ParseCustomDiffMergeTool(string output, string defaultTool)
         {
             return CustomDiffMergeToolCache.ParseCustomDiffMergeTool(output, defaultTool);
         }

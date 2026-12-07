@@ -6,7 +6,6 @@ using System.Reflection;
 using System.Resources;
 using GitCommands.Settings;
 using GitExtensions.Extensibility;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitUI.ScriptsEngine;
 using ResourceManager;
@@ -124,7 +123,7 @@ Diff selection:
         }
 
         tableLayoutPanel1.Dock = DockStyle.Fill;
-        var margin = propertyGrid1.Margin.Left;
+        int margin = propertyGrid1.Margin.Left;
         propertyGrid1.Margin = new Padding(margin, margin, panelButtons.Width, margin);
 
         propertyGrid1.SelectedGridItemChanged += (_, e) =>
@@ -165,7 +164,7 @@ Diff selection:
             return;
         }
 
-        var containsAnyImageWithoutPath = _embeddedIcons.Images.Keys.Cast<string>()
+        bool containsAnyImageWithoutPath = _embeddedIcons.Images.Keys.Cast<string>()
             .Any(name => !name.ContainsAny(Delimiters.PathSeparatorsSearchValues));
         if (!containsAnyImageWithoutPath)
         {
@@ -174,9 +173,9 @@ Diff selection:
             // dummy request; for some strange reason the ResourceSets are not loaded until after the first object request... bug?
             rm.GetObject("dummy");
 
-            using var resourceSet = rm.GetResourceSet(CultureInfo.CurrentUICulture, true, true);
+            using ResourceSet? resourceSet = rm.GetResourceSet(CultureInfo.CurrentUICulture, true, true);
             Validates.NotNull(resourceSet);
-            foreach (var icon in resourceSet.Cast<DictionaryEntry>().OrderBy(icon => icon.Key))
+            foreach (DictionaryEntry icon in resourceSet.Cast<DictionaryEntry>().OrderBy(icon => icon.Key))
             {
                 if (icon.Value is Bitmap bitmap)
                 {
@@ -198,7 +197,7 @@ Diff selection:
     {
         _scripts.Clear();
 
-        foreach (var script in _scriptsManager.GetScripts())
+        foreach (ScriptInfo script in _scriptsManager.GetScripts())
         {
             ScriptInfoProxy scriptProxy = script;
             scriptProxy.SetImages(_embeddedIcons);
@@ -217,10 +216,10 @@ Diff selection:
     {
         // TODO: this is an abomination, the whole script persistence must be scorched and rewritten
 
-        var scripts = _scriptsManager.GetScripts();
+        BindingList<ScriptInfo> scripts = _scriptsManager.GetScripts();
         scripts.Clear();
 
-        foreach (var proxy in _scripts)
+        foreach (ScriptInfoProxy proxy in _scripts)
         {
             scripts.Add(proxy);
         }
@@ -246,16 +245,16 @@ Diff selection:
             }
 
             // script.Icon must match in case because assembly resources are case-sensitive
-            var imageKeys = _embeddedIcons.Images.Keys.Cast<string>().ToFrozenSet();
+            FrozenSet<string> imageKeys = _embeddedIcons.Images.Keys.Cast<string>().ToFrozenSet();
 
-            foreach (var script in scripts)
+            foreach (ScriptInfoProxy script in scripts)
             {
                 if (script.Icon is not null && !imageKeys.Contains(script.Icon))
                 {
                     script.Icon = null;
                 }
 
-                var color = !script.Enabled ? SystemColors.GrayText : SystemColors.WindowText;
+                Color color = !script.Enabled ? SystemColors.GrayText : SystemColors.WindowText;
 
                 ListViewItem lvitem = new(script.Name)
                 {
@@ -279,7 +278,7 @@ Diff selection:
 
             if (selectedScript is not null)
             {
-                var lvi = lvScripts.Items.Cast<ListViewItem>().FirstOrDefault(x => x.Tag == selectedScript);
+                ListViewItem? lvi = lvScripts.Items.Cast<ListViewItem>().FirstOrDefault(x => x.Tag == selectedScript);
                 if (lvi is not null)
                 {
                     lvi.Selected = true;
@@ -311,7 +310,7 @@ Diff selection:
 
     private void btnAdd_Click(object sender, EventArgs e)
     {
-        var script = _scripts.AddNew();
+        ScriptInfoProxy script = _scripts.AddNew();
         script.HotkeyCommandIdentifier =
             Math.Max(ScriptsManager.MinimumUserScriptId, _scripts.Max(s => s.HotkeyCommandIdentifier)) + 1;
         script.Name = "<New Script>";
@@ -357,9 +356,9 @@ Diff selection:
             return;
         }
 
-        var script = SelectedScript;
+        ScriptInfoProxy script = SelectedScript;
 
-        var index = _scripts.IndexOf(script);
+        int index = _scripts.IndexOf(script);
         _scripts.Remove(script);
         _scripts.Insert(Math.Min(index + 1, _scripts.Count), script);
 
@@ -373,9 +372,9 @@ Diff selection:
             return;
         }
 
-        var script = SelectedScript;
+        ScriptInfoProxy script = SelectedScript;
 
-        var index = _scripts.IndexOf(script);
+        int index = _scripts.IndexOf(script);
         _scripts.Remove(script);
         _scripts.Insert(Math.Max(index - 1, 0), script);
 
@@ -413,7 +412,7 @@ Diff selection:
             propertyGrid1.SelectedObject = script;
         }
 
-        var index = _scripts.IndexOf(script);
+        int index = _scripts.IndexOf(script);
         btnMoveUp.Enabled = index > 0;
         btnMoveDown.Enabled = index < _scripts.Count - 1;
     }
@@ -428,7 +427,7 @@ Diff selection:
     {
         const string widthSetTag = "width_set";
 
-        var tag = propertyGrid1.GetTag<string?>();
+        string? tag = propertyGrid1.GetTag<string?>();
         if (tag != widthSetTag)
         {
             propertyGrid1.SetLabelColumnWidth(DpiUtil.Scale(240));

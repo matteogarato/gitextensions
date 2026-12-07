@@ -2,7 +2,6 @@
 using System.Diagnostics.CodeAnalysis;
 using GitCommands.Git;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitUI.Infrastructure.Telemetry;
 using GitUI.ScriptsEngine;
 using ResourceManager;
@@ -57,15 +56,17 @@ public class GitModuleForm : GitExtensionsForm, IGitUiCommandsSource, IGitModule
 
     public IHotkeySettingsLoader HotkeySettingsReader
     {
-        get => _hotkeySettingsLoader ??
-               throw new InvalidOperationException($"{GetType().FullName} was constructed incorrectly.");
+        get =>
+            _hotkeySettingsLoader ??
+            throw new InvalidOperationException($"{GetType().FullName} was constructed incorrectly.");
         private set => _hotkeySettingsLoader = value;
     }
 
     public IScriptsRunner ScriptsRunner
     {
-        get => _scriptsRunner ??
-               throw new InvalidOperationException($"{GetType().FullName} was constructed incorrectly.");
+        get =>
+            _scriptsRunner ??
+            throw new InvalidOperationException($"{GetType().FullName} was constructed incorrectly.");
         private set => _scriptsRunner = value;
     }
 
@@ -74,7 +75,6 @@ public class GitModuleForm : GitExtensionsForm, IGitUiCommandsSource, IGitModule
     public IGitUiCommands UiCommands
     {
         get =>
-
             // If this exception is seen, it might be because the parameterless constructor was called.
             // That constructor is only for use by the VS designer, and translation unit tests.
             // Using it at run time is an error.
@@ -87,7 +87,7 @@ public class GitModuleForm : GitExtensionsForm, IGitUiCommandsSource, IGitModule
         {
             ArgumentNullException.ThrowIfNull(value);
 
-            var oldCommands = _uiCommands;
+            IGitUiCommands? oldCommands = _uiCommands;
             _uiCommands = value;
 
             _hotkeySettingsLoader = _uiCommands.GetRequiredService<IHotkeySettingsLoader>();
@@ -108,13 +108,13 @@ public class GitModuleForm : GitExtensionsForm, IGitUiCommandsSource, IGitModule
 
     /// <inheritdoc />
     [Browsable(false)]
-    IGitUiCommands IGitModuleForm.UiCommands
+    public IGitUiCommands UiCommands
     {
         get => UiCommands;
     }
 
     /// <inheritdoc />
-    event EventHandler<GitUiCommandsChangedEventArgs>? IGitUiCommandsSource.UiCommandsChanged
+    public event EventHandler<GitUiCommandsChangedEventArgs>? UiCommandsChanged
     {
         add => UiCommandsChanged += value;
         remove => UiCommandsChanged -= value;
@@ -122,7 +122,7 @@ public class GitModuleForm : GitExtensionsForm, IGitUiCommandsSource, IGitModule
 
     /// <inheritdoc />
     [Browsable(false)]
-    IGitUiCommands IGitUiCommandsSource.UiCommands
+    public IGitUiCommands UiCommands
     {
         get => UiCommands;
     }
@@ -142,8 +142,8 @@ public class GitModuleForm : GitExtensionsForm, IGitUiCommandsSource, IGitModule
 
         bool ExecuteScriptCommand()
         {
-            var scriptsManager = UiCommands.GetRequiredService<IScriptsManager>();
-            var scriptInfo = scriptsManager.GetScript(command);
+            IScriptsManager scriptsManager = UiCommands.GetRequiredService<IScriptsManager>();
+            ScriptInfo? scriptInfo = scriptsManager.GetScript(command);
             if (scriptInfo is null)
             {
                 return false;

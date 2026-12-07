@@ -20,17 +20,17 @@ public interface ISettingsPageHost
 
 public class SettingsPageHostMock(CheckSettingsLogic checkSettingsLogic) : ISettingsPageHost
 {
-    void ISettingsPageHost.GotoPage(SettingsPageReference settingsPageReference)
+    public void GotoPage(SettingsPageReference settingsPageReference)
     {
     }
 
-    void ISettingsPageHost.SaveAll()
+    public void SaveAll()
     {
     }
 
-    void ISettingsPageHost.LoadAll()
+    public void LoadAll()
     {
     }
 
-    CheckSettingsLogic ISettingsPageHost.CheckSettingsLogic { get; } = checkSettingsLogic;
+    public CheckSettingsLogic CheckSettingsLogic { get; } = checkSettingsLogic;
 }

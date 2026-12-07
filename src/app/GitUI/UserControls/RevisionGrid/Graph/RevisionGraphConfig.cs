@@ -1,6 +1,4 @@
-﻿using GitCommands.Settings;
-
-namespace GitUI.UserControls.RevisionGrid.Graph;
+﻿namespace GitUI.UserControls.RevisionGrid.Graph;
 
 internal readonly struct RevisionGraphConfig()
 {

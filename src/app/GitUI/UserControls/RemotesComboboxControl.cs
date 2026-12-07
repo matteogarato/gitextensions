@@ -4,8 +4,6 @@ namespace GitUI.UserControls;
 
 public partial class RemotesComboboxControl : GitModuleControl
 {
-    private bool _allowMultiselect;
-
     public RemotesComboboxControl()
     {
         InitializeComponent();
@@ -21,12 +19,12 @@ public partial class RemotesComboboxControl : GitModuleControl
 
     public bool AllowMultiselect
     {
-        get => _allowMultiselect;
+        get;
         set
         {
-            _allowMultiselect = value;
-            buttonSelectMultipleRemotes.Visible = _allowMultiselect;
-            if (_allowMultiselect)
+            field = value;
+            buttonSelectMultipleRemotes.Visible = field;
+            if (field)
             {
                 throw new NotImplementedException();
             }

@@ -74,7 +74,7 @@ public sealed class GitItemStatus
 
             field = value;
 
-            var pathEndIndex = GetPathEndIndex(Name);
+            int pathEndIndex = GetPathEndIndex(Name);
             Path = RelativePath.From(pathEndIndex >= 1 ? Name[..pathEndIndex] : "");
 
             return;
@@ -86,8 +86,8 @@ public sealed class GitItemStatus
                     return 0;
                 }
 
-                var lastIndex = name.Length - 1;
-                var startIndex = name[lastIndex] == '/' ? lastIndex - 1 : lastIndex;
+                int lastIndex = name.Length - 1;
+                int startIndex = name[lastIndex] == '/' ? lastIndex - 1 : lastIndex;
                 return name.LastIndexOf('/', startIndex);
             }
         }
@@ -311,7 +311,7 @@ public sealed class GitItemStatus
 
     public int CompareName(GitItemStatus other)
     {
-        var value = StringComparer.InvariantCulture.Compare(Name, other.Name);
+        int value = StringComparer.InvariantCulture.Compare(Name, other.Name);
 
         if (value == 0)
         {

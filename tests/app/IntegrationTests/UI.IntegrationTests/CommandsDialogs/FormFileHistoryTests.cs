@@ -20,7 +20,7 @@ public class FormFileHistoryTests : IDisposable
         AppSettings.UseBrowseForFileHistory.Value = false;
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         DisposeTest();
     }
@@ -37,11 +37,11 @@ public class FormFileHistoryTests : IDisposable
     [InlineData("Dir with spaces", "file with spaces.txt")]
     public void File_history_should_behave_as_expected(string fileRelativePath, string fileName)
     {
-        var revision1 = _referenceRepository.CreateCommitRelative(fileRelativePath, fileName,
+        string revision1 = _referenceRepository.CreateCommitRelative(fileRelativePath, fileName,
             $"Create '{fileName}' in directory '{fileRelativePath}'");
-        var revision2 = _referenceRepository.CreateCommitRelative(fileRelativePath, fileName,
+        string revision2 = _referenceRepository.CreateCommitRelative(fileRelativePath, fileName,
             $"Update '{fileName}' in directory '{fileRelativePath}'");
-        var revision3 = _referenceRepository.CreateCommitRelative(fileRelativePath, fileName,
+        string revision3 = _referenceRepository.CreateCommitRelative(fileRelativePath, fileName,
             $"Update '{fileName}' in directory '{fileRelativePath}' again");
 
         RunFormTest(
@@ -59,11 +59,11 @@ public class FormFileHistoryTests : IDisposable
     {
         const string text = "This text will appear in a file that shall be renamed";
 
-        var initialRevision =
+        string initialRevision =
             _referenceRepository.CreateCommitRelative(string.Empty, "a.txt", "Create 'a.txt'", text);
-        var renameRevision =
+        string renameRevision =
             _referenceRepository.RenameRepoFile(string.Empty, "a.txt", "b.txt", commitMessage: "Rename to 'b.txt'");
-        var anotherRenameRevision =
+        string anotherRenameRevision =
             _referenceRepository.RenameRepoFile(string.Empty, "b.txt", "c.txt", commitMessage: "Rename to 'c.txt'");
 
         AppSettings.FollowRenamesInFileHistory = true;

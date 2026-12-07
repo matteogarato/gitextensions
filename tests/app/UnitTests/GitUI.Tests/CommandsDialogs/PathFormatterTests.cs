@@ -19,7 +19,7 @@ public class PathFormatterTests : IDisposable
         _originalTruncatePathMethod = AppSettings.TruncatePathMethod;
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         AppSettings.TruncatePathMethod = _originalTruncatePathMethod;
         _graphics.Dispose();
@@ -64,7 +64,7 @@ public class PathFormatterTests : IDisposable
         const string oldName = "b";
         AppSettings.TruncatePathMethod = TruncatePathMethod.TrimStart;
         PathFormatter formatter = new(_graphics, _font);
-        var maxWidth = formatter.MeasureString(null, string.Empty, $" ({oldName})").Width;
+        int maxWidth = formatter.MeasureString(null, string.Empty, $" ({oldName})").Width;
 
         formatter.FormatTextForDrawing(maxWidth, string.Empty, oldName).Should()
             .Be((null, string.Empty, $" ({oldName})"));
@@ -78,7 +78,7 @@ public class PathFormatterTests : IDisposable
         AppSettings.TruncatePathMethod = TruncatePathMethod.TrimStart;
         PathFormatter formatter = new(_graphics, _font);
 
-        (var prefix, var text, var suffix) = formatter.FormatTextForDrawing(0, "path/file.ext", null);
+        (string? prefix, string? text, string? suffix) = formatter.FormatTextForDrawing(0, "path/file.ext", null);
 
         prefix.Should().BeNull();
         text.Should().Be("...");
@@ -95,9 +95,9 @@ public class PathFormatterTests : IDisposable
         const string oldName = "very_long_old_name.ext";
         AppSettings.TruncatePathMethod = TruncatePathMethod.TrimStart;
 
-        for (var step = 0; step <= oldName.Length; step++)
+        for (int step = 0; step <= oldName.Length; step++)
         {
-            (var prefix, var text, var suffix) =
+            (string? prefix, string? text, string? suffix) =
                 PathFormatter.TestAccessor.FormatString(name, oldName, step);
 
             // Name must stay fully intact while only the suffix is being consumed.
@@ -106,7 +106,7 @@ public class PathFormatterTests : IDisposable
         }
 
         // One step beyond the full oldName length: name must start shrinking.
-        (var prefixAfter, var textAfter, var suffixAfter) =
+        (string? prefixAfter, string? textAfter, string? suffixAfter) =
             PathFormatter.TestAccessor.FormatString(name, oldName, oldName.Length + 1);
 
         textAfter.Should().NotBe(name, "name must start shrinking once oldName is fully consumed");
@@ -122,9 +122,9 @@ public class PathFormatterTests : IDisposable
         const string oldName = "oldpath/oldfile.ext";
         AppSettings.TruncatePathMethod = TruncatePathMethod.TrimStart;
         PathFormatter formatter = new(_graphics, _font);
-        var maxWidth = formatter.MeasureString("path/", "file.ext", $" ({oldName})").Width;
+        int maxWidth = formatter.MeasureString("path/", "file.ext", $" ({oldName})").Width;
 
-        (var prefix, var text, var suffix) = formatter.FormatTextForDrawing(maxWidth, name, oldName);
+        (string? prefix, string? text, string? suffix) = formatter.FormatTextForDrawing(maxWidth, name, oldName);
 
         prefix.Should().Be("path/");
         text.Should().Be("file.ext");

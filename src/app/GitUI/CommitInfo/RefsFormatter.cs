@@ -30,7 +30,7 @@ public sealed class RefsFormatter(ILinkFactory linkFactory)
             return string.Empty;
         }
 
-        var (formattedBranches, truncated) = FilterAndFormatBranches(branches, showAsLinks, limit);
+        (IEnumerable<string> formattedBranches, bool truncated) = FilterAndFormatBranches(branches, showAsLinks, limit);
         return ToString(formattedBranches, TranslatedStrings.ContainedInBranches, TranslatedStrings.ContainedInNoBranch,
             "branches", truncated);
     }
@@ -42,8 +42,8 @@ public sealed class RefsFormatter(ILinkFactory linkFactory)
             return string.Empty;
         }
 
-        var truncate = limit && tags.Count > _maximumDisplayedLinesIfLimited;
-        var formattedTags = FormatTags(truncate ? tags.Take(_maximumDisplayedRefsIfLimited) : tags);
+        bool truncate = limit && tags.Count > _maximumDisplayedLinesIfLimited;
+        IEnumerable<string> formattedTags = FormatTags(truncate ? tags.Take(_maximumDisplayedRefsIfLimited) : tags);
         return ToString(formattedTags, TranslatedStrings.ContainedInTags, TranslatedStrings.ContainedInNoTag, "tags",
             truncate);
 
@@ -58,23 +58,23 @@ public sealed class RefsFormatter(ILinkFactory linkFactory)
         IEnumerable<string> branches, bool showAsLinks, bool limit)
     {
         List<string> formattedBranches = [];
-        var truncated = false;
+        bool truncated = false;
 
         const string remotesPrefix = "remotes/";
 
         // Include local branches if explicitly requested or when needed to decide whether to show remotes
-        var getLocal = AppSettings.CommitInfoShowContainedInBranchesLocal ||
-                       AppSettings.CommitInfoShowContainedInBranchesRemoteIfNoLocal;
+        bool getLocal = AppSettings.CommitInfoShowContainedInBranchesLocal ||
+                        AppSettings.CommitInfoShowContainedInBranchesRemoteIfNoLocal;
 
         // Include remote branches if requested
-        var getRemote = AppSettings.CommitInfoShowContainedInBranchesRemote ||
-                        AppSettings.CommitInfoShowContainedInBranchesRemoteIfNoLocal;
-        var allowLocal = AppSettings.CommitInfoShowContainedInBranchesLocal;
-        var allowRemote = getRemote;
+        bool getRemote = AppSettings.CommitInfoShowContainedInBranchesRemote ||
+                         AppSettings.CommitInfoShowContainedInBranchesRemoteIfNoLocal;
+        bool allowLocal = AppSettings.CommitInfoShowContainedInBranchesLocal;
+        bool allowRemote = getRemote;
 
-        foreach (var branch in branches)
+        foreach (string branch in branches)
         {
-            var noPrefixBranch = branch;
+            string noPrefixBranch = branch;
             bool branchIsLocal;
             if (getLocal && getRemote)
             {
@@ -96,7 +96,7 @@ public sealed class RefsFormatter(ILinkFactory linkFactory)
 
             if ((branchIsLocal && allowLocal) || (!branchIsLocal && allowRemote))
             {
-                var branchText = showAsLinks
+                string branchText = showAsLinks
                     ? _linkFactory.CreateBranchLink(noPrefixBranch)
                     : WebUtility.HtmlEncode(noPrefixBranch);
 
@@ -123,13 +123,13 @@ public sealed class RefsFormatter(ILinkFactory linkFactory)
     private string ToString(IEnumerable<string> formattedRefs, string prefix, string textIfEmpty, string refsType,
         bool truncated)
     {
-        var linksJoined = formattedRefs?.Join(Environment.NewLine);
+        string? linksJoined = formattedRefs?.Join(Environment.NewLine);
         if (string.IsNullOrEmpty(linksJoined))
         {
             return WebUtility.HtmlEncode(textIfEmpty);
         }
 
-        var sb = new StringBuilder()
+        StringBuilder sb = new StringBuilder()
             .AppendLine(WebUtility.HtmlEncode(prefix))
             .Append(linksJoined);
         if (truncated)

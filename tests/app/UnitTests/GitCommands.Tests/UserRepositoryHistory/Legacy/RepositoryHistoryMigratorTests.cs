@@ -20,14 +20,14 @@ public class RepositoryHistoryMigratorTests
     [Fact]
     public void MigrateAsync_should_throw_if_currentHistory_null()
     {
-        var f = async () => { await _historyMigrator.MigrateAsync(null!); };
+        Func<Task> f = async () => { await _historyMigrator.MigrateAsync(null!); };
         f.Should().ThrowAsync<ArgumentNullException>();
     }
 
     [Fact]
     public async Task MigrateSettings_should_migrate_old_categorised_settings()
     {
-        var xml = EmbeddedResourceLoader.Load(Assembly.GetExecutingAssembly(),
+        string xml = EmbeddedResourceLoader.Load(Assembly.GetExecutingAssembly(),
             $"{GetType().Namespace}.MockData.CategorisedRepositories02.xml");
         if (string.IsNullOrWhiteSpace(xml))
         {
@@ -36,7 +36,7 @@ public class RepositoryHistoryMigratorTests
 
         _repositoryStorage.Load().Returns(x => new RepositoryCategoryXmlSerialiser().Deserialize(xml));
 
-        (var currentHistory, var migrated) =
+        (IList<Current.Repository> currentHistory, bool migrated) =
             await _historyMigrator.MigrateAsync(new List<Current.Repository>());
 
         currentHistory.Should().HaveCount(8);

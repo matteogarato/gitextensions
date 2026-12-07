@@ -56,12 +56,12 @@ public sealed class AppSettingsTests
         }
 
         using TempFileCollection tempFiles = new();
-        var filePath = tempFiles.AddExtension(".settings");
+        string filePath = tempFiles.AddExtension(".settings");
         tempFiles.AddFile(filePath + ".backup", false);
 
         File.WriteAllText(filePath, _settingsFileContent);
 
-        using var cache = GitExtSettingsCache.Create(filePath);
+        using GitExtSettingsCache cache = GitExtSettingsCache.Create(filePath);
         DistributedSettings container = new(null, cache, SettingLevel.Unknown);
         object? storedValue = null;
 
@@ -91,12 +91,12 @@ public sealed class AppSettingsTests
         }
 
         using TempFileCollection tempFiles = new();
-        var filePath = tempFiles.AddExtension(".settings");
+        string filePath = tempFiles.AddExtension(".settings");
         tempFiles.AddFile(filePath + ".backup", false);
 
         File.WriteAllText(filePath, _settingsFileContent);
 
-        using var cache = GitExtSettingsCache.Create(filePath);
+        using GitExtSettingsCache cache = GitExtSettingsCache.Create(filePath);
         DistributedSettings container = new(null, cache, SettingLevel.Unknown);
         object? storedValue = null;
 
@@ -138,14 +138,14 @@ public sealed class AppSettingsTests
     public Task ISetting_properties_should_have_stable_storage_keys()
     {
         StringBuilder sb = new();
-        var properties = typeof(AppSettings)
+        IOrderedEnumerable<PropertyInfo> properties = typeof(AppSettings)
             .GetProperties(BindingFlags.Public | BindingFlags.Static)
             .Where(p => IsISettingType(p.PropertyType))
             .OrderBy(p => p.Name, StringComparer.Ordinal);
-        foreach (var property in properties)
+        foreach (PropertyInfo property in properties)
         {
-            var setting = property.GetValue(null)!;
-            var fullPath = (string)setting.GetType()
+            object setting = property.GetValue(null)!;
+            string fullPath = (string)setting.GetType()
                 .GetProperty(nameof(ISetting<int>.FullPath))!
                 .GetValue(setting)!;
             sb.AppendLine($"{property.Name} = {fullPath}");
@@ -168,14 +168,14 @@ public sealed class AppSettingsTests
 
     public static IEnumerable<object[]> TestCases()
     {
-        foreach ((var property, var defaultValue, var isNullable, var isISetting) in PropertyInfos())
+        foreach ((PropertyInfo property, object? defaultValue, bool isNullable, bool isISetting) in PropertyInfos())
         {
             if (isNullable)
             {
-                yield return new[] { property, null!, defaultValue!, isISetting };
+                yield return [property, null!, defaultValue!, isISetting];
             }
 
-            var propertyType = property.PropertyType;
+            Type? propertyType = property.PropertyType;
             if (isISetting)
             {
                 propertyType = propertyType.GetProperty(nameof(ISetting<>.Value))?.PropertyType;
@@ -184,12 +184,12 @@ public sealed class AppSettingsTests
             propertyType = Nullable.GetUnderlyingType(propertyType!) ?? propertyType;
             ArgumentNullException.ThrowIfNull(propertyType);
 
-            foreach (var value in Values())
+            foreach (object value in Values())
             {
-                var valueType = Nullable.GetUnderlyingType(value.GetType()) ?? value.GetType();
+                Type valueType = Nullable.GetUnderlyingType(value.GetType()) ?? value.GetType();
                 if (valueType == propertyType)
                 {
-                    yield return new[] { property, value, defaultValue!, isISetting };
+                    yield return [property, value, defaultValue!, isISetting];
                 }
             }
         }
@@ -197,7 +197,7 @@ public sealed class AppSettingsTests
         static IEnumerable<(PropertyInfo property, object? defaultValue, bool isNullable, bool isISetting)>
             PropertyInfos()
         {
-            var properties = typeof(AppSettings).GetProperties()
+            Dictionary<string, PropertyInfo> properties = typeof(AppSettings).GetProperties()
                 .ToDictionary(x => x.Name, x => x);
 
             const bool isISetting = true;
@@ -512,9 +512,9 @@ public sealed class AppSettingsTests
                 typeof(RevisionSortOrder)
             ];
 
-            foreach (var enumType in enumTypes)
+            foreach (Type enumType in enumTypes)
             {
-                foreach (var enumValue in Enum.GetValues(enumType))
+                foreach (object enumValue in Enum.GetValues(enumType))
                 {
                     yield return enumValue;
                 }

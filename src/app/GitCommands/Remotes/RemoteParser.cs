@@ -4,10 +4,10 @@ namespace GitCommands.Remotes;
 
 public abstract class RemoteParser
 {
-    protected Match? MatchRegExes(string remoteUrl, Regex[] regExs)
+    protected static Match? MatchRegExes(string remoteUrl, Regex[] regExs)
     {
         Match? m = null;
-        foreach (var regex in regExs)
+        foreach (Regex regex in regExs)
         {
             m = regex.Match(remoteUrl);
             if (m.Success)

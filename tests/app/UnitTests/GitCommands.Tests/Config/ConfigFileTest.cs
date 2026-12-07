@@ -13,17 +13,15 @@ namespace GitCommandsTests.Config;
 /// </summary>
 public class ConfigFileTest : IDisposable
 {
-    private GitModule _module = null!;
-
     private GitModule Module
     {
-        get => _module ??= new GitModule(new GitExecutorProvider(new GitDirectoryResolver()), GetTempFolder());
-    }
+        get => field ??= new GitModule(new GitExecutorProvider(new GitDirectoryResolver()), GetTempFolder());
+    } = null!;
 
     /// <summary>
     ///     Always delete the test config file after each test.
     /// </summary>
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         if (File.Exists(GetConfigFileName()))
         {
@@ -118,15 +116,15 @@ public class ConfigFileTest : IDisposable
         configFile.SetValue("branch.BranchName1.remote", "origin1");
         configFile.Save();
 
-        var expectedFileContent =
+        byte[] expectedFileContent =
             GitModule.SystemEncoding.GetBytes(
                 string.Format("[branch \"BranchName1\"]{0}\tremote = origin1{0}", Environment.NewLine));
 
         File.Exists(GetConfigFileName()).Should().BeTrue();
-        var fileContent = File.ReadAllBytes(GetConfigFileName());
+        byte[] fileContent = File.ReadAllBytes(GetConfigFileName());
 
         fileContent.Length.Should().Be(expectedFileContent.Length);
-        for (var index = 0; index < fileContent.Length; index++)
+        for (int index = 0; index < fileContent.Length; index++)
         {
             fileContent[index].Should().Be(expectedFileContent[index]);
         }
@@ -513,7 +511,7 @@ public class ConfigFileTest : IDisposable
         {
             ConfigFile configFile = new(GetConfigFileName());
 
-            var remote = "branch.BranchName1.remote";
+            string remote = "branch.BranchName1.remote";
             CheckValueIsEqual(configFile, remote, "origin1");
 
             remote = "branch.branchName1.remote";
@@ -549,15 +547,15 @@ public class ConfigFileTest : IDisposable
     public void TwoSections_ValueInTheLast()
     {
         // test for bug reported in https://github.com/gitextensions/gitextensions/pull/3151/commits/282c6c1df45024c3c997f1a79aa7aba5a96a1a68
-        var configFileContent = @"
+        string configFileContent = @"
 [status]
 [status]
       showUntrackedFiles = no
 ";
         ConfigFile cfg = new("");
         cfg.LoadFromString(configFileContent);
-        var actual = cfg.GetValue("status.showuntrackedfiles", string.Empty);
-        var expected = "no";
+        string actual = cfg.GetValue("status.showuntrackedfiles", string.Empty);
+        string expected = "no";
         actual.Should().Be(expected);
     }
 
@@ -565,15 +563,15 @@ public class ConfigFileTest : IDisposable
     public void TwoSections_ValueInTheFirst()
     {
         // test for bug reported in https://github.com/gitextensions/gitextensions/pull/3151/commits/282c6c1df45024c3c997f1a79aa7aba5a96a1a68
-        var configFileContent = @"
+        string configFileContent = @"
 [status]
       showUntrackedFiles = no
 [status]
 ";
         ConfigFile cfg = new("");
         cfg.LoadFromString(configFileContent);
-        var actual = cfg.GetValue("status.showuntrackedfiles", string.Empty);
-        var expected = "no";
+        string actual = cfg.GetValue("status.showuntrackedfiles", string.Empty);
+        string expected = "no";
         actual.Should().Be(expected);
     }
 
@@ -581,7 +579,7 @@ public class ConfigFileTest : IDisposable
     public void TwoSections_ValueInBoth()
     {
         // test for bug reported in https://github.com/gitextensions/gitextensions/pull/3151/commits/282c6c1df45024c3c997f1a79aa7aba5a96a1a68
-        var configFileContent = @"
+        string configFileContent = @"
 [status]
       showUntrackedFiles = yes
 [status]
@@ -589,8 +587,8 @@ public class ConfigFileTest : IDisposable
 ";
         ConfigFile cfg = new("");
         cfg.LoadFromString(configFileContent);
-        var actual = cfg.GetValue("status.showuntrackedfiles", string.Empty);
-        var expected = "no";
+        string actual = cfg.GetValue("status.showuntrackedfiles", string.Empty);
+        string expected = "no";
         actual.Should().Be(expected);
     }
 
@@ -598,7 +596,7 @@ public class ConfigFileTest : IDisposable
     public void TwoSections_ValueInBoth_GetValues()
     {
         // test for bug reported in https://github.com/gitextensions/gitextensions/pull/3151/commits/282c6c1df45024c3c997f1a79aa7aba5a96a1a68
-        var configFileContent = @"
+        string configFileContent = @"
 [status]
       showUntrackedFiles = yes
 [status]
@@ -622,8 +620,8 @@ public class ConfigFileTest : IDisposable
 
         ConfigFile cfg = new("");
         cfg.LoadFromString(content.ToString());
-        var actual = cfg.GetValue("branch.reporting_bad_behaviour.merge", string.Empty);
-        var expected = "refs/heads/[en]reporting_bad_behaviour";
+        string actual = cfg.GetValue("branch.reporting_bad_behaviour.merge", string.Empty);
+        string expected = "refs/heads/[en]reporting_bad_behaviour";
         actual.Should().Be(expected);
     }
 
@@ -638,8 +636,8 @@ public class ConfigFileTest : IDisposable
 
         ConfigFile cfg = new("");
         cfg.LoadFromString(content.ToString());
-        var actual = cfg.GetValue("branch.[en]reporting_bad_behaviour.merge", string.Empty);
-        var expected = "refs/heads/reporting_bad_behaviour";
+        string actual = cfg.GetValue("branch.[en]reporting_bad_behaviour.merge", string.Empty);
+        string expected = "refs/heads/reporting_bad_behaviour";
         actual.Should().Be(expected);
     }
 }

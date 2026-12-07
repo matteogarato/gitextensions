@@ -41,7 +41,7 @@ public abstract class FileSettingsCache : SettingsCache
 
         try
         {
-            var dir = Path.GetDirectoryName(SettingsFilePath);
+            string? dir = Path.GetDirectoryName(SettingsFilePath);
             if (Directory.Exists(dir))
             {
                 // Notifications may not fire
@@ -135,7 +135,7 @@ public abstract class FileSettingsCache : SettingsCache
                 return;
             }
 
-            var tmpFile = Path.GetTempFileName();
+            string tmpFile = Path.GetTempFileName();
             WriteSettings(tmpFile);
 
             if (File.Exists(SettingsFilePath))
@@ -144,7 +144,7 @@ public abstract class FileSettingsCache : SettingsCache
                 // the ones which were parsed before the error. Keep the unreadable file under its own
                 // name and leave the last backup which could be read alone, so that both remain
                 // available for recovery.
-                var copyName =
+                string copyName =
                     SettingsFilePath + (_lastReadFailed ? _unreadableFileExtension : _backupFileExtension);
                 try
                 {
@@ -159,7 +159,7 @@ public abstract class FileSettingsCache : SettingsCache
             try
             {
                 // ensure the directory structure exists
-                var parentFolder = Path.GetDirectoryName(SettingsFilePath);
+                string? parentFolder = Path.GetDirectoryName(SettingsFilePath);
                 if (!Directory.Exists(parentFolder))
                 {
                     Directory.CreateDirectory(parentFolder!);

@@ -34,14 +34,14 @@ public class GitGpgControllerTests
     [InlineData(CommitStatus.NoSignature, "N")]
     public async Task Validate_GetRevisionCommitSignatureStatusAsync(CommitStatus expected, string gitCmdReturn)
     {
-        var objectId = ObjectId.Random();
+        ObjectId objectId = ObjectId.Random();
 
         GitRevision revision = new(objectId);
         GitArgumentBuilder args = new("log") { "--pretty=\"format:%G?\"", "-1", revision.Guid };
 
-        using var _ = _executable.StageOutput(args.ToString(), gitCmdReturn);
+        using IDisposable _ = _executable.StageOutput(args.ToString(), gitCmdReturn);
 
-        var actual = await _gpgController.GetRevisionCommitSignatureStatusAsync(revision);
+        CommitStatus actual = await _gpgController.GetRevisionCommitSignatureStatusAsync(revision);
 
         actual.Should().Be(expected);
     }
@@ -65,9 +65,9 @@ public class GitGpgControllerTests
     [InlineData(TagStatus.Many, 2)]
     public async Task Validate_GetRevisionTagSignatureStatusAsync(TagStatus tagStatus, int numberOfTags)
     {
-        var objectId = ObjectId.Random();
+        ObjectId objectId = ObjectId.Random();
 
-        var gitRefCompleteName = "refs/tags/FirstTag^{}";
+        string gitRefCompleteName = "refs/tags/FirstTag^{}";
 
         GitRevision revision = new(objectId)
         {
@@ -76,7 +76,7 @@ public class GitGpgControllerTests
                 .ToList()
         };
 
-        var actual = await _gpgController.GetRevisionTagSignatureStatusAsync(revision);
+        TagStatus actual = await _gpgController.GetRevisionTagSignatureStatusAsync(revision);
 
         actual.Should().Be(tagStatus);
     }
@@ -87,16 +87,16 @@ public class GitGpgControllerTests
     [InlineData(TagStatus.NoPubKey, "NO_PUBKEY ...")]
     public async Task Validate_GetRevisionTagSignatureStatusAsync_one_tag(TagStatus tagStatus, string gitCmdReturn)
     {
-        var objectId = ObjectId.Random();
+        ObjectId objectId = ObjectId.Random();
 
         GitRef gitRef = new(_module, objectId, "refs/tags/FirstTag^{}");
 
         GitRevision revision = new(objectId) { Refs = new[] { gitRef } };
         GitArgumentBuilder args = new("verify-tag") { "--raw", gitRef.LocalName };
 
-        using var _ = _executable.StageOutput(args.ToString(), "", error: gitCmdReturn);
+        using IDisposable _ = _executable.StageOutput(args.ToString(), "", error: gitCmdReturn);
 
-        var actual = await _gpgController.GetRevisionTagSignatureStatusAsync(revision);
+        TagStatus actual = await _gpgController.GetRevisionTagSignatureStatusAsync(revision);
 
         actual.Should().Be(tagStatus);
     }
@@ -105,13 +105,13 @@ public class GitGpgControllerTests
     [InlineData("return string")]
     public void Validate_GetCommitVerificationMessage(string returnString)
     {
-        var objectId = ObjectId.Random();
+        ObjectId objectId = ObjectId.Random();
         GitRevision revision = new(objectId);
         GitArgumentBuilder args = new("log") { "--pretty=\"format:%GG\"", "-1", revision.Guid };
 
-        using var _ = _executable.StageOutput(args.ToString(), returnString);
+        using IDisposable _ = _executable.StageOutput(args.ToString(), returnString);
 
-        var actual = _gpgController.GetCommitVerificationMessage(revision);
+        string actual = _gpgController.GetCommitVerificationMessage(revision);
 
         actual.Should().Be(returnString);
     }
@@ -136,7 +136,7 @@ public class GitGpgControllerTests
     [InlineData(2, "FirstTag\r\nFirstTag\r\n\r\nSecondTag\r\nSecondTag\r\n\r\n")]
     public void Validate_GetTagVerifyMessage(int usefulTagRefNumber, string expected)
     {
-        var objectId = ObjectId.Random();
+        ObjectId objectId = ObjectId.Random();
         GitRevision revision = new(objectId);
 
         IDisposable? validate = null;
@@ -182,7 +182,7 @@ public class GitGpgControllerTests
                 }
         }
 
-        var actual = _gpgController.GetTagVerifyMessage(revision);
+        string? actual = _gpgController.GetTagVerifyMessage(revision);
 
         actual.Should().Be(expected);
 

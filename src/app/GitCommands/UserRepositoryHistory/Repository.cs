@@ -11,8 +11,6 @@ public class Repository
         None
     }
 
-    private string? _path;
-
     // required by XmlSerializer
     private Repository()
     {
@@ -31,8 +29,8 @@ public class Repository
 
     public string Path
     {
-        get => _path ?? string.Empty;
-        set => _path = value;
+        get => field ?? string.Empty;
+        set;
     }
 
     public string GetParentPath()

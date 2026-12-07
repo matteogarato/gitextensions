@@ -1,5 +1,4 @@
-﻿using GitExtUtils;
-using GitExtUtils.GitUI;
+﻿using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
 using GitUI.Hotkey;
 using ResourceManager.Hotkey;
@@ -8,8 +7,6 @@ namespace GitUI.CommandsDialogs.SettingsDialog.Pages;
 
 public class TextboxHotkey : TextBox
 {
-    private Keys _keyData;
-
     private IHotkeySettingsManager HotkeySettingsManager
     {
         get
@@ -27,25 +24,25 @@ public class TextboxHotkey : TextBox
     /// <summary>Gets or sets the KeyData.</summary>
     public Keys KeyData
     {
-        get => _keyData;
+        get;
         set
         {
-            if (_keyData == value)
+            if (field == value)
             {
                 return;
             }
 
-            _keyData = value;
+            field = value;
 
-            if (_keyData != Keys.None)
+            if (field != Keys.None)
             {
                 // TODO: do not change text color on already assigned keys, which occur only once
-                ForeColor = HotkeySettingsManager.IsUniqueKey(_keyData)
+                ForeColor = HotkeySettingsManager.IsUniqueKey(field)
                     ? Color.Red.AdaptForeColor(BackColor)
                     : SystemColors.WindowText;
             }
 
-            Text = _keyData.ToText();
+            Text = field.ToText();
         }
     }
 

@@ -35,7 +35,7 @@ public sealed class WatermarkComboBox : ComboBox
         get;
         set
         {
-            var val = value ?? string.Empty;
+            string val = value ?? string.Empty;
             if (field == val)
             {
                 return;
@@ -65,7 +65,7 @@ public sealed class WatermarkComboBox : ComboBox
         get => IsWatermarkVisible ? string.Empty : base.Text;
         set
         {
-            var val = value ?? string.Empty;
+            string val = value ?? string.Empty;
             if (IsWatermarkVisible && val == Watermark)
             {
                 return;
@@ -147,7 +147,7 @@ public sealed class WatermarkComboBox : ComboBox
     {
         base.OnFontChanged(e);
 
-        var currentFont = Font;
+        Font currentFont = Font;
         if (!IsWatermarkVisible && _isInitialized && !currentFont.Equals(_watermarkFont) &&
             !currentFont.Equals(_originalFont))
         {

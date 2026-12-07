@@ -71,7 +71,7 @@ public abstract class SettingsCache : IDisposable
     {
         LockedAction(() =>
         {
-            foreach (var (key, value) in keyValuePairs)
+            foreach ((string key, string? value) in keyValuePairs)
             {
                 if (value is not null)
                 {
@@ -113,7 +113,7 @@ public abstract class SettingsCache : IDisposable
     {
         return LockedAction(() =>
         {
-            var inMemValue = GetValue(name);
+            string? inMemValue = GetValue(name);
             return inMemValue is not null && !string.Equals(inMemValue, value);
         });
     }
@@ -123,7 +123,7 @@ public abstract class SettingsCache : IDisposable
         LockedAction(() =>
         {
             // will refresh EncodedNameMap if needed
-            var inMemValue = GetValue(name);
+            string? inMemValue = GetValue(name);
 
             if (string.Equals(inMemValue, value))
             {
@@ -154,7 +154,7 @@ public abstract class SettingsCache : IDisposable
 
         EnsureSettingsAreUpToDate();
 
-        if (_byNameMap.TryGetValue(name, out var o))
+        if (_byNameMap.TryGetValue(name, out string? o))
         {
             switch (o)
             {
@@ -166,7 +166,7 @@ public abstract class SettingsCache : IDisposable
             }
         }
 
-        var s = GetValue(name);
+        string? s = GetValue(name);
 
         if (s is null)
         {

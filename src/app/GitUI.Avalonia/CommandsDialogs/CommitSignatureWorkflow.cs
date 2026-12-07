@@ -1,4 +1,4 @@
-using GitCommands.Git;
+using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 
 namespace GitUI.CommandsDialogs;
@@ -19,12 +19,10 @@ internal static class CommitSignatureWorkflow
         // Keep status and verification details together, and do not treat a failed Git command as unsigned.
         GitArgumentBuilder arguments = new("log")
         {
-            "--no-show-signature",
-            "--format=\"%G?%n%GG\"",
-            "-1",
-            revision.ToString()
+            "--no-show-signature", "--format=\"%G?%n%GG\"", "-1", revision.ToString()
         };
-        var result = await module.GitExecutable.ExecuteAsync(arguments, cancellationToken: cancellationToken);
+        ExecutionResult result =
+            await module.GitExecutable.ExecuteAsync(arguments, cancellationToken: cancellationToken);
         return Parse(result.StandardOutput);
     }
 

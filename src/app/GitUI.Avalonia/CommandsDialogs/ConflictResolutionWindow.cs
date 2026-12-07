@@ -119,7 +119,7 @@ public sealed class ConflictResolutionWindow : Window
 
     private async Task OpenMergeToolAsync()
     {
-        var filename = SelectedFilename;
+        string? filename = SelectedFilename;
         if (filename is null)
         {
             return;
@@ -139,7 +139,7 @@ public sealed class ConflictResolutionWindow : Window
 
     private async Task StageSelectedAsync()
     {
-        var filename = SelectedFilename;
+        string? filename = SelectedFilename;
         if (filename is null)
         {
             return;
@@ -159,7 +159,7 @@ public sealed class ConflictResolutionWindow : Window
 
     private async Task ResolveWithSideAsync(ConflictSide side)
     {
-        var filename = SelectedFilename;
+        string? filename = SelectedFilename;
         if (filename is null)
         {
             return;
@@ -167,7 +167,7 @@ public sealed class ConflictResolutionWindow : Window
 
         try
         {
-            var error = await Task.Run(() => ConflictWorkflow.ResolveWithSide(_module, filename, side));
+            string? error = await Task.Run(() => ConflictWorkflow.ResolveWithSide(_module, filename, side));
             await RefreshConflictsAsync();
             if (error is not null)
             {
@@ -184,7 +184,7 @@ public sealed class ConflictResolutionWindow : Window
 
     private void UpdateActionState()
     {
-        var fileSelected = SelectedFilename is not null;
+        bool fileSelected = SelectedFilename is not null;
         _openMergeTool.IsEnabled = fileSelected;
         _stageSelected.IsEnabled = fileSelected;
         _useOurs.IsEnabled = fileSelected;

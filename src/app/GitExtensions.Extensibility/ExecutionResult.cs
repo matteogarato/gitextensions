@@ -50,7 +50,7 @@ public readonly struct ExecutionResult(
             return;
         }
 
-        var output = string.Concat(errorMessage, Environment.NewLine, StandardError, Environment.NewLine,
+        string output = string.Concat(errorMessage, Environment.NewLine, StandardError, Environment.NewLine,
             StandardOutput);
         throw new ExternalOperationException(Command, Arguments, WorkingDir, ExitCode, new Exception(output));
     }

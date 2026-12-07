@@ -10,7 +10,7 @@ internal static class RepositoryPluginCommandRunner
         ArgumentNullException.ThrowIfNull(uiCommands);
         ArgumentNullException.ThrowIfNull(command);
 
-        var module = uiCommands.Module;
+        IGitModule module = uiCommands.Module;
         if (!command.CanExecute(module))
         {
             return;

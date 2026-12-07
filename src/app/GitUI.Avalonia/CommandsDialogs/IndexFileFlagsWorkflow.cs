@@ -30,7 +30,7 @@ public static class IndexFileFlagsWorkflow
     /// <returns>Tracked, non-submodule items.</returns>
     public static IReadOnlyList<GitItemStatus> GetEligibleFiles(IReadOnlyList<GitItemStatus> items)
     {
-        return items.Where(item => item.IsTracked && !item.IsSubmodule).ToArray();
+        return items.Where(item => item is { IsTracked: true, IsSubmodule: false }).ToArray();
     }
 
     /// <summary>
@@ -61,14 +61,14 @@ public static class IndexFileFlagsWorkflow
     private static (bool Succeeded, string Output) ApplyAssumeUnchanged(IGitModule module,
         IReadOnlyList<GitItemStatus> items, bool enabled)
     {
-        bool succeeded = module.AssumeUnchangedFiles(items, enabled, out var output);
+        bool succeeded = module.AssumeUnchangedFiles(items, enabled, out string output);
         return (succeeded, output);
     }
 
     private static (bool Succeeded, string Output) ApplySkipWorktree(IGitModule module,
         IReadOnlyList<GitItemStatus> items, bool enabled)
     {
-        bool succeeded = module.SkipWorktreeFiles(items, enabled, out var output);
+        bool succeeded = module.SkipWorktreeFiles(items, enabled, out string output);
         return (succeeded, output);
     }
 }

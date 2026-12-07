@@ -11,7 +11,7 @@ public class ThemeFileReaderTests
 
         ThemeFileReader reader = new();
 
-        var tempPath = Path.GetTempFileName();
+        string tempPath = Path.GetTempFileName();
         try
         {
             File.WriteAllText(tempPath, mockThemeContent);
@@ -26,7 +26,7 @@ public class ThemeFileReaderTests
     [Fact]
     public void Should_throw_ThemeException_if_file_does_not_exist()
     {
-        var nonExistingFile = Path.Combine(AppContext.BaseDirectory, "non_existing_theme.css");
+        string nonExistingFile = Path.Combine(AppContext.BaseDirectory, "non_existing_theme.css");
 
         ThemeFileReader reader = new();
         reader.Invoking(_ => _.ReadThemeFile(nonExistingFile))

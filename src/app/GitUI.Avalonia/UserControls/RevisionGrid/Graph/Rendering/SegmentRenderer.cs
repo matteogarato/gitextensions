@@ -45,8 +45,8 @@ internal ref struct SegmentRenderer(in Context context)
     private static void DrawTo(in Point fromPoint, in Point toPoint, in bool fromPerpendicularly,
         in bool toPerpendicularly, in Context context)
     {
-        var g = context.DrawingContext;
-        var pen = context.Pen;
+        DrawingContext g = context.DrawingContext;
+        Pen pen = context.Pen;
 
         if (fromPoint.X == toPoint.X)
         {
@@ -58,9 +58,9 @@ internal ref struct SegmentRenderer(in Context context)
         PointF e0 = new(fromPoint.X, fromPoint.Y);
         PointF e1 = new(toPoint.X, toPoint.Y);
 
-        var height = toPoint.Y - fromPoint.Y;
-        var width = toPoint.X - fromPoint.X;
-        var singleLane = Math.Abs(width) <= context.CellSize.Width;
+        int height = toPoint.Y - fromPoint.Y;
+        int width = toPoint.X - fromPoint.X;
+        bool singleLane = Math.Abs(width) <= context.CellSize.Width;
         Size cellShift = new(Math.Sign(width) * context.CellSize.Width, context.CellSize.Height);
 
         if (!fromPerpendicularly && !toPerpendicularly && singleLane)
@@ -71,12 +71,12 @@ internal ref struct SegmentRenderer(in Context context)
         }
 
         // Control points for Bezier curve
-        var c0 = e0;
-        var c1 = e1;
+        PointF c0 = e0;
+        PointF c1 = e1;
 
         const float diagonalFractionCurve = 1f / 4f;
         const float perpendicularFraction = diagonalFractionCurve;
-        var perpendicularOffset = perpendicularFraction * cellShift.Height;
+        float perpendicularOffset = perpendicularFraction * cellShift.Height;
 
         if (fromPerpendicularly && toPerpendicularly)
         {
@@ -86,7 +86,7 @@ internal ref struct SegmentRenderer(in Context context)
                 c1.Y -= perpendicularOffset;
 
                 PointF mid = new(1f / 2f * (e0.X + e1.X), 1f / 2f * (e0.Y + e1.Y));
-                var shift = diagonalFractionCurve * cellShift;
+                SizeF shift = diagonalFractionCurve * cellShift;
                 DrawBezier(e0, c0, mid - shift, mid);
                 DrawBezier(e1, c1, mid + shift, mid);
                 return;
@@ -99,7 +99,7 @@ internal ref struct SegmentRenderer(in Context context)
             // Is the end of a diagonal
             if (singleLane)
             {
-                var diagonalFractionStraight = height < cellShift.Height ? 2f / 5f : 1f / 2f;
+                float diagonalFractionStraight = height < cellShift.Height ? 2f / 5f : 1f / 2f;
 
                 if (fromPerpendicularly)
                 {
@@ -122,7 +122,7 @@ internal ref struct SegmentRenderer(in Context context)
             // Is a multi-lane crossing
             else
             {
-                var diagonalFractionStraight = 1f / 6f;
+                float diagonalFractionStraight = 1f / 6f;
 
                 if (fromPerpendicularly)
                 {
@@ -151,7 +151,7 @@ internal ref struct SegmentRenderer(in Context context)
         void DrawBezier(in PointF e0, in PointF c0, in PointF c1, in PointF e1)
         {
             StreamGeometry geometry = new();
-            using (var geometryContext = geometry.Open())
+            using (StreamGeometryContext geometryContext = geometry.Open())
             {
                 geometryContext.BeginFigure(ToAvalonia(e0), false);
                 geometryContext.CubicBezierTo(ToAvalonia(c0), ToAvalonia(c1), ToAvalonia(e1));
@@ -168,8 +168,8 @@ internal ref struct SegmentRenderer(in Context context)
 
         void MoveDrawDiagonallyFrom(ref PointF start, out PointF bezierCenter, in float fractionOfCell)
         {
-            var shift = fractionOfCell * cellShift;
-            var end = start + shift;
+            SizeF shift = fractionOfCell * cellShift;
+            PointF end = start + shift;
             DrawLine(start, end);
 
             start = end;

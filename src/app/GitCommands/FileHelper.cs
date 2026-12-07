@@ -1,7 +1,6 @@
 ﻿using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 
 namespace GitCommands;
 
@@ -72,20 +71,20 @@ public static class FileHelper
             "--",
             fileName.Quote()
         };
-        var result = module.GitExecutable.Execute(cmd, throwOnErrorExit: false);
+        ExecutionResult result = module.GitExecutable.Execute(cmd, throwOnErrorExit: false);
         if (!result.ExitedSuccessfully)
         {
             return null;
         }
 
-        var lines = result.StandardOutput.Split(Delimiters.NullAndLineFeed);
+        string[] lines = result.StandardOutput.Split(Delimiters.NullAndLineFeed);
         Dictionary<string, string> attributes = [];
-        for (var i = 0; i < lines.Length - 2; i += 3)
+        for (int i = 0; i < lines.Length - 2; i += 3)
         {
             attributes[lines[i + 1].Trim()] = lines[i + 2].Trim();
         }
 
-        if (attributes.TryGetValue("diff", out var diff))
+        if (attributes.TryGetValue("diff", out string? diff))
         {
             if (diff == "unset")
             {
@@ -98,7 +97,7 @@ public static class FileHelper
             }
         }
 
-        if (attributes.TryGetValue("text", out var text))
+        if (attributes.TryGetValue("text", out string? text))
         {
             if (text != "unset" && text != "unspecified")
             {
@@ -106,7 +105,7 @@ public static class FileHelper
             }
         }
 
-        if (attributes.TryGetValue("crlf", out var crlf))
+        if (attributes.TryGetValue("crlf", out string? crlf))
         {
             if (crlf != "unset" && crlf != "unspecified")
             {
@@ -114,7 +113,7 @@ public static class FileHelper
             }
         }
 
-        if (attributes.TryGetValue("eol", out var eol))
+        if (attributes.TryGetValue("eol", out string? eol))
         {
             if (eol != "unset" && eol != "unspecified")
             {
@@ -142,8 +141,8 @@ public static class FileHelper
         // Check for binary file.
         if (content?.Length is > 0)
         {
-            var nullCount = 0;
-            foreach (var b in content)
+            int nullCount = 0;
+            foreach (byte b in content)
             {
                 if (b == 0 && ++nullCount > 5)
                 {
@@ -160,8 +159,8 @@ public static class FileHelper
         // Check for binary file.
         if (!string.IsNullOrEmpty(content))
         {
-            var nullCount = 0;
-            foreach (var c in content)
+            int nullCount = 0;
+            foreach (char c in content)
             {
                 if (c == '\0')
                 {

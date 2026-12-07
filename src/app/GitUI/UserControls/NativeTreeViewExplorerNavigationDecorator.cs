@@ -43,24 +43,31 @@ public class NativeTreeViewExplorerNavigationDecorator
 
     private void OnPreviewKeyDown(object? sender, PreviewKeyDownEventArgs e)
     {
-        if (e.KeyCode == Keys.Up || e.KeyCode == Keys.Down || e.KeyCode == Keys.Left || e.KeyCode == Keys.Right)
+        switch (e.KeyCode)
         {
-            _lastKeyNavigateTime = _getCurrentTime();
-        }
-        else if (e.KeyCode == Keys.Space || e.KeyCode == Keys.Enter)
-        {
-            // Force a reselection of the current node
-            _lastKeyNavigateTime = DateTime.MinValue;
-            var currNode = _treeView.SelectedNode;
-            _treeView.SelectedNode = null;
-            _treeView.SelectedNode = currNode;
+            case Keys.Up:
+            case Keys.Down:
+            case Keys.Left:
+            case Keys.Right:
+                _lastKeyNavigateTime = _getCurrentTime();
+                break;
+            case Keys.Space:
+            case Keys.Enter:
+                {
+                    // Force a reselection of the current node
+                    _lastKeyNavigateTime = DateTime.MinValue;
+                    TreeNode? currNode = _treeView.SelectedNode;
+                    _treeView.SelectedNode = null;
+                    _treeView.SelectedNode = currNode;
+                    break;
+                }
         }
     }
 
     private void OnAfterSelect(object? sender, TreeViewEventArgs e)
     {
         // If arrow key was used to navigate to this node, don't send OnSelected
-        var delta = (int)_getCurrentTime().Subtract(_lastKeyNavigateTime).TotalMilliseconds;
+        int delta = (int)_getCurrentTime().Subtract(_lastKeyNavigateTime).TotalMilliseconds;
         if (delta is >= 0 and < 500)
         {
             return;

@@ -5,10 +5,8 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using GitCommands;
-using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 
 namespace GitUI.CommandsDialogs;
 
@@ -91,7 +89,7 @@ public sealed class FileHistoryWindow : Window
         });
         _history.SelectionChanged += (_, _) =>
         {
-            var hadDetailsStatus = _detailsStatusActive;
+            bool hadDetailsStatus = _detailsStatusActive;
             _detailsSequence.Next();
             _detailsStatusActive = false;
             _details.Text = string.Empty;
@@ -139,7 +137,7 @@ public sealed class FileHistoryWindow : Window
 
     private async Task LoadHistoryAsync()
     {
-        var cancellationToken = _historySequence.Next();
+        CancellationToken cancellationToken = _historySequence.Next();
         _revisions.Clear();
         _history.ItemsSource = null;
         _details.Text = string.Empty;
@@ -194,14 +192,14 @@ public sealed class FileHistoryWindow : Window
 
     private async Task LoadBlameAsync(ObjectId revisionId, string? exactPath)
     {
-        var cancellationToken = _detailsSequence.Next();
+        CancellationToken cancellationToken = _detailsSequence.Next();
         _detailsStatusActive = true;
         _details.Text = string.Empty;
         _status.Text = TranslatedStrings.LoadingData;
 
         try
         {
-            var blame = await Task.Run(
+            GitBlame blame = await Task.Run(
                 () => exactPath is null
                     ? LoadBlameForRevision(revisionId, cancellationToken)
                     : LoadExactBlame(revisionId, exactPath, cancellationToken),
@@ -236,14 +234,14 @@ public sealed class FileHistoryWindow : Window
             return;
         }
 
-        var cancellationToken = _detailsSequence.Next();
+        CancellationToken cancellationToken = _detailsSequence.Next();
         _detailsStatusActive = true;
         _details.Text = string.Empty;
         _status.Text = TranslatedStrings.LoadingData;
 
         try
         {
-            (var patch, var errorMessage) = await Task.Run(
+            (Patch? patch, string? errorMessage) = await Task.Run(
                 () => LoadDiffForRevisionAsync(revision, cancellationToken),
                 cancellationToken);
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
@@ -275,21 +273,19 @@ public sealed class FileHistoryWindow : Window
     private async Task<(Patch? Patch, string? ErrorMessage)> LoadDiffForRevisionAsync(GitRevision revision,
         CancellationToken cancellationToken)
     {
-        var fileNamesByRevision =
+        Dictionary<ObjectId, string> fileNamesByRevision =
             _fileNamesByRevision ??= LoadFileNamesByRevision(cancellationToken);
-        if (!fileNamesByRevision.TryGetValue(revision.ObjectId, out var fileName))
+        if (!fileNamesByRevision.TryGetValue(revision.ObjectId, out string? fileName))
         {
             throw new FileNotFoundException(
                 $"Could not find '{_fileName}' at revision '{revision.ObjectId}'.",
                 _fileName);
         }
 
-        var parentId = revision.FirstParentId;
-        var oldFileName = parentId.IsZero
+        ObjectId parentId = revision.FirstParentId;
+        string? oldFileName = parentId.IsZero
             ? null
-            : fileNamesByRevision.TryGetValue(parentId, out var previousFileName)
-                ? previousFileName
-                : null;
+            : fileNamesByRevision.GetValueOrDefault(parentId);
 
         return await _module.GetSingleDiffAsync(
             parentId,
@@ -307,9 +303,9 @@ public sealed class FileHistoryWindow : Window
 
     private GitBlame LoadBlameForRevision(ObjectId revisionId, CancellationToken cancellationToken)
     {
-        var fileNamesByRevision =
+        Dictionary<ObjectId, string> fileNamesByRevision =
             _fileNamesByRevision ??= LoadFileNamesByRevision(cancellationToken);
-        if (!fileNamesByRevision.TryGetValue(revisionId, out var fileName))
+        if (!fileNamesByRevision.TryGetValue(revisionId, out string? fileName))
         {
             throw new FileNotFoundException(
                 $"Could not find '{_fileName}' at revision '{revisionId}'.",
@@ -349,7 +345,7 @@ public sealed class FileHistoryWindow : Window
             "--",
             _fileName.Quote()
         };
-        var result = _module.GitExecutable.Execute(
+        ExecutionResult result = _module.GitExecutable.Execute(
             arguments,
             outputEncoding: GitModule.LosslessEncoding,
             throwOnErrorExit: true,
@@ -357,12 +353,12 @@ public sealed class FileHistoryWindow : Window
 
         Dictionary<ObjectId, string> fileNamesByRevision = [];
         ObjectId currentObjectId = default;
-        var firstPathForRevision = false;
-        foreach (var token in result.StandardOutput.Split('\0'))
+        bool firstPathForRevision = false;
+        foreach (string token in result.StandardOutput.Split('\0'))
         {
             if (token.StartsWith(_revisionIdPrefix, StringComparison.Ordinal))
             {
-                currentObjectId = ObjectId.TryParse(token, _revisionIdPrefix.Length, out var parsedId)
+                currentObjectId = ObjectId.TryParse(token, _revisionIdPrefix.Length, out ObjectId parsedId)
                     ? parsedId
                     : default;
                 firstPathForRevision = true;
@@ -371,7 +367,7 @@ public sealed class FileHistoryWindow : Window
 
             if (!string.IsNullOrEmpty(token) && !currentObjectId.IsZero)
             {
-                var path = firstPathForRevision && token.StartsWith('\n')
+                string path = firstPathForRevision && token.StartsWith('\n')
                     ? token[1..]
                     : token;
                 path = GitModule.ReEncodeFileNameFromLossless(path) ?? string.Empty;
@@ -390,7 +386,7 @@ public sealed class FileHistoryWindow : Window
     private sealed class RevisionObserver(FileHistoryWindow owner, CancellationToken cancellationToken)
         : IObserver<IReadOnlyList<GitRevision>>
     {
-        void IObserver<IReadOnlyList<GitRevision>>.OnNext(IReadOnlyList<GitRevision> value)
+        public void OnNext(IReadOnlyList<GitRevision> value)
         {
             Dispatcher.UIThread.Post(() =>
             {
@@ -404,7 +400,7 @@ public sealed class FileHistoryWindow : Window
             });
         }
 
-        void IObserver<IReadOnlyList<GitRevision>>.OnCompleted()
+        public void OnCompleted()
         {
             Dispatcher.UIThread.Post(() =>
             {
@@ -417,11 +413,11 @@ public sealed class FileHistoryWindow : Window
                     ? TranslatedStrings.NoResultsFound
                     : TranslatedStrings.FileHistoryLoaded;
 
-                var selectedIndex = owner._initialRevision is { } initialRevision
+                int selectedIndex = owner._initialRevision is { } initialRevision
                     ? owner._revisions.FindIndex(revision => revision.ObjectId == initialRevision)
                     : -1;
-                bool hasExactBlameRevision = owner._showBlameWhenLoaded
-                    && owner._initialRevision is { IsArtificial: false, IsZero: false };
+                bool hasExactBlameRevision = owner is
+                    { _showBlameWhenLoaded: true, _initialRevision: { IsArtificial: false, IsZero: false } };
                 owner._history.SelectedIndex = selectedIndex >= 0
                     ? selectedIndex
                     : owner._revisions.Count > 0 && !hasExactBlameRevision
@@ -432,14 +428,14 @@ public sealed class FileHistoryWindow : Window
                 {
                     ThreadHelper.FileAndForget(() => owner.LoadBlameAsync(exactRevision, owner._fileName));
                 }
-                else if (owner._showBlameWhenLoaded && owner._history.SelectedItem is GitRevision)
+                else if (owner is { _showBlameWhenLoaded: true, _history.SelectedItem: GitRevision })
                 {
                     ThreadHelper.FileAndForget(owner.LoadSelectedBlameAsync);
                 }
             });
         }
 
-        void IObserver<IReadOnlyList<GitRevision>>.OnError(Exception error)
+        public void OnError(Exception error)
         {
             Dispatcher.UIThread.Post(() =>
             {

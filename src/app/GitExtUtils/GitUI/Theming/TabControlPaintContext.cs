@@ -82,7 +82,7 @@ internal sealed class TabControlPaintContext
             pageIndices = Enumerable.Range(0, _tabCount);
         }
 
-        foreach (var index in pageIndices)
+        foreach (int index in pageIndices)
         {
             RenderTabBackground(index);
             RenderTabImage(index);
@@ -92,9 +92,9 @@ internal sealed class TabControlPaintContext
 
     private void RenderTabBackground(int index)
     {
-        using var borderPen = CreateBorderPen();
-        var outerRect = GetOuterTabRect(index);
-        using (var backgroundBrush = CreateBackgroundBrusScope(index))
+        using Pen borderPen = CreateBorderPen();
+        Rectangle outerRect = GetOuterTabRect(index);
+        using (BrushScope backgroundBrush = CreateBackgroundBrusScope(index))
         {
             _graphics.FillRectangle(backgroundBrush.Brush, outerRect);
         }
@@ -118,20 +118,20 @@ internal sealed class TabControlPaintContext
 
     private void RenderTabImage(int index)
     {
-        var image = _tabImages[index];
+        Image? image = _tabImages[index];
         if (image is null)
         {
             return;
         }
 
-        var imgRect = GetTabImageRect(index);
+        Rectangle imgRect = GetTabImageRect(index);
         _graphics.DrawImage(image, imgRect);
     }
 
     private Rectangle GetTabImageRect(int index)
     {
-        var innerRect = _tabRects[index];
-        var imgHeight = _imageSize.Height;
+        Rectangle innerRect = _tabRects[index];
+        int imgHeight = _imageSize.Height;
         Rectangle imgRect = new(
             new Point(innerRect.X + _imagePadding,
                 innerRect.Y + ((innerRect.Height - imgHeight) / 2)),
@@ -147,13 +147,13 @@ internal sealed class TabControlPaintContext
 
     private static Image? GetTabImage(TabControl tabs, int index)
     {
-        var images = tabs.ImageList?.Images;
+        ImageList.ImageCollection? images = tabs.ImageList?.Images;
         if (images is null)
         {
             return null;
         }
 
-        var page = tabs.TabPages[index];
+        TabPage page = tabs.TabPages[index];
         if (!string.IsNullOrEmpty(page.ImageKey))
         {
             return images[page.ImageKey];
@@ -174,7 +174,7 @@ internal sealed class TabControlPaintContext
             return;
         }
 
-        var textRect = GetTabTextRect(index, hasImage);
+        Rectangle textRect = GetTabTextRect(index, hasImage);
 
         const TextFormatFlags format =
             TextFormatFlags.NoClipping |
@@ -182,7 +182,7 @@ internal sealed class TabControlPaintContext
             TextFormatFlags.VerticalCenter |
             TextFormatFlags.HorizontalCenter;
 
-        var textColor = _enabled
+        Color textColor = _enabled
             ? index == _selectedIndex
                 ? SystemColors.WindowText
                 : SystemColors.ControlText
@@ -193,11 +193,11 @@ internal sealed class TabControlPaintContext
 
     private Rectangle GetTabTextRect(int index, bool hasImage)
     {
-        var innerRect = _tabRects[index];
+        Rectangle innerRect = _tabRects[index];
         Rectangle textRect;
         if (hasImage)
         {
-            var deltaWidth = _imageSize.Width + _imagePadding;
+            int deltaWidth = _imageSize.Width + _imagePadding;
             textRect = new Rectangle(
                 innerRect.X + deltaWidth,
                 innerRect.Y,
@@ -219,7 +219,7 @@ internal sealed class TabControlPaintContext
 
     private Rectangle GetOuterTabRect(int index)
     {
-        var innerRect = _tabRects[index];
+        Rectangle innerRect = _tabRects[index];
 
         if (index == _selectedIndex)
         {
@@ -244,8 +244,8 @@ internal sealed class TabControlPaintContext
             return;
         }
 
-        var tabRect = _tabRects[_selectedIndex];
-        var pageRect = Rectangle.FromLTRB(0, tabRect.Bottom, _size.Width - 1,
+        Rectangle tabRect = _tabRects[_selectedIndex];
+        Rectangle pageRect = Rectangle.FromLTRB(0, tabRect.Bottom, _size.Width - 1,
             _size.Height - 1);
 
         if (!_clipRectangle.IntersectsWith(pageRect))
@@ -253,18 +253,18 @@ internal sealed class TabControlPaintContext
             return;
         }
 
-        using (var backgroundBrush = CreateBackgroundBrusScope(_selectedIndex))
+        using (BrushScope backgroundBrush = CreateBackgroundBrusScope(_selectedIndex))
         {
             _graphics.FillRectangle(backgroundBrush.Brush, pageRect);
         }
 
-        using var borderPen = CreateBorderPen();
+        using Pen borderPen = CreateBorderPen();
         _graphics.DrawRectangle(borderPen, pageRect);
     }
 
     private static Color GetParentBackColor(TabControl tabs)
     {
-        var parent = tabs.Parent;
+        Control? parent = tabs.Parent;
         while (parent is not null)
         {
             if (parent.BackColor != Color.Transparent)
@@ -285,7 +285,7 @@ internal sealed class TabControlPaintContext
             return BrushScope.ForSystemBrush(SystemBrushes.Window);
         }
 
-        var isHighlighted = _tabRects[index].Contains(_mouseCursor);
+        bool isHighlighted = _tabRects[index].Contains(_mouseCursor);
         return isHighlighted
             ? BrushScope.ForRegularBrush(
                 new SolidBrush(ColorHelper.Lerp(SystemColors.Control, SystemColors.HotTrack, 64f / 255f)))

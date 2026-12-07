@@ -1,6 +1,6 @@
 ﻿namespace GitUI.CommandsDialogs.BrowseDialog.DashboardControl;
 
-partial class Dashboard
+sealed partial class Dashboard
 {
     /// <summary> 
     /// Required designer variable.

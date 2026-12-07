@@ -138,26 +138,13 @@ public sealed class RevisionDiffProvider : IRevisionDiffProvider
     /// </summary>
     private static string ArtificialToDiffOptions(string? rev)
     {
-        switch (rev)
+        return rev switch
         {
-            case GitRevision.WorkTreeGuid:
-            case "":
-            case null:
-                return "";
-            case "^":
-            case GitRevision.WorkTreeGuid + "^":
-            case GitRevision.IndexGuid:
-                return _stagedOpt;
-            case "^^":
-            case GitRevision.WorkTreeGuid + "^^":
-            case GitRevision.IndexGuid + "^":
-                return "\"HEAD\"";
-            case "^^^":
-            case GitRevision.WorkTreeGuid + "^^^":
-            case GitRevision.IndexGuid + "^^":
-                return "HEAD^";
-            default:
-                return rev.QuoteNe();
-        }
+            GitRevision.WorkTreeGuid or "" or null => "",
+            "^" or GitRevision.WorkTreeGuid + "^" or GitRevision.IndexGuid => _stagedOpt,
+            "^^" or GitRevision.WorkTreeGuid + "^^" or GitRevision.IndexGuid + "^" => "\"HEAD\"",
+            "^^^" or GitRevision.WorkTreeGuid + "^^^" or GitRevision.IndexGuid + "^^" => "HEAD^",
+            _ => rev.QuoteNe()
+        };
     }
 }

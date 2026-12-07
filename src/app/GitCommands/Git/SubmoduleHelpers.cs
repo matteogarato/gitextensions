@@ -15,7 +15,8 @@ public static partial class SubmoduleHelpers
     public static async Task<GitSubmoduleStatus?> GetSubmoduleDiffChangesAsync(IGitModule module, string? fileName,
         string? oldFileName, ObjectId firstId, ObjectId secondId, CancellationToken cancellationToken)
     {
-        var (patch, errorMessage) = await module.GetSingleDiffAsync(firstId, secondId, fileName, oldFileName, "",
+        (Patch? patch, string? errorMessage) = await module.GetSingleDiffAsync(firstId, secondId, fileName, oldFileName,
+            "",
             GitModule.SystemEncoding, true, true, false, null!, cancellationToken).ConfigureAwait(false);
         return GetSubmoduleChanges(patch, errorMessage, module, fileName);
     }
@@ -23,7 +24,7 @@ public static partial class SubmoduleHelpers
     public static async Task<GitSubmoduleStatus?> GetSubmoduleCurrentChangesAsync(IGitModule module, string? fileName,
         string? oldFileName, bool staged, bool noLocks = false)
     {
-        var patch = await module.GetCurrentChangesAsync(fileName, oldFileName, staged, "", noLocks: noLocks)
+        Patch? patch = await module.GetCurrentChangesAsync(fileName, oldFileName, staged, "", noLocks: noLocks)
             .ConfigureAwait(false);
         return GetSubmoduleChanges(patch, "", module, fileName);
     }
@@ -44,7 +45,7 @@ public static partial class SubmoduleHelpers
             return null;
         }
 
-        var submodule = module.GetSubmodule(fileName);
+        IGitModule submodule = module.GetSubmodule(fileName);
         CommitDataManager commitDataManager = new(() => submodule);
         return ParseSubmoduleStatus(patch.Text, submodule, commitId => commitDataManager.GetCommitData(commitId));
     }
@@ -54,7 +55,7 @@ public static partial class SubmoduleHelpers
     {
         string? name = null;
         string? oldName = null;
-        var isDirty = false;
+        bool isDirty = false;
         ObjectId commitId = default;
         ObjectId oldCommitId = default;
         int? addedCommits = null;
@@ -62,11 +63,11 @@ public static partial class SubmoduleHelpers
 
         using (StringReader reader = new(text))
         {
-            var line = reader.ReadLine();
+            string? line = reader.ReadLine();
 
             if (line is not null)
             {
-                var match = DiffCommandRegex.Match(line);
+                Match match = DiffCommandRegex.Match(line);
                 if (match.Groups.Count > 1)
                 {
                     name = match.Groups["filenamea"].Value;
@@ -95,29 +96,30 @@ public static partial class SubmoduleHelpers
                     continue;
                 }
 
-                var c = line[0];
+                char c = line[0];
                 const string commitStr = "commit ";
                 ReadOnlySpan<char> hash = "";
-                var pos = line.IndexOf(commitStr);
+                int pos = line.IndexOf(commitStr);
                 if (pos >= 0)
                 {
                     hash = line.AsSpan(pos + commitStr.Length);
                 }
 
-                var endsWithDirty = hash.EndsWith("-dirty");
+                bool endsWithDirty = hash.EndsWith("-dirty");
                 if (endsWithDirty)
                 {
                     hash = hash[..^"-dirty".Length];
                 }
 
-                if (c == '-')
+                switch (c)
                 {
-                    oldCommitId = ObjectId.Parse(hash);
-                }
-                else if (c == '+')
-                {
-                    commitId = ObjectId.Parse(hash);
-                    isDirty = endsWithDirty;
+                    case '-':
+                        oldCommitId = ObjectId.Parse(hash);
+                        break;
+                    case '+':
+                        commitId = ObjectId.Parse(hash);
+                        isDirty = endsWithDirty;
+                        break;
                 }
 
                 // TODO: Support combined merge
@@ -181,14 +183,12 @@ public static partial class SubmoduleHelpers
             return SubmoduleStatus.Modified;
         }
 
-        if (submoduleStatus.AddedCommits > 0 && submoduleStatus.RemovedCommits == 0)
+        switch (submoduleStatus)
         {
-            return SubmoduleStatus.FastForward;
-        }
-
-        if (submoduleStatus.AddedCommits == 0 && submoduleStatus.RemovedCommits > 0)
-        {
-            return SubmoduleStatus.Rewind;
+            case { AddedCommits: > 0, RemovedCommits: 0 }:
+                return SubmoduleStatus.FastForward;
+            case { AddedCommits: 0, RemovedCommits: > 0 }:
+                return SubmoduleStatus.Rewind;
         }
 
         if (submoduleStatus.CommitData is null || submoduleStatus.OldCommitData is null)

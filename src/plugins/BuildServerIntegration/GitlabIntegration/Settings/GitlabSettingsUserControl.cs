@@ -25,22 +25,22 @@ public partial class GitlabSettingsUserControl : GitExtensionsControl, IBuildSer
         InitializeComplete();
     }
 
-    void IBuildServerSettingsUserControl.Initialize(string defaultProjectName, IEnumerable<string?> remotes)
+    public void Initialize(string defaultProjectName, IEnumerable<string?> remotes)
     {
         _remotes = remotes;
     }
 
-    void IBuildServerSettingsUserControl.LoadSettings(SettingsSource buildServerConfig)
+    public void LoadSettings(SettingsSource buildServerConfig)
     {
-        var host = buildServerConfig.GetValue("InstanceUrl");
-        var projectId = buildServerConfig.GetInt("ProjectId");
-        var apiToken = buildServerConfig.GetValue("ApiToken");
+        string? host = buildServerConfig.GetValue("InstanceUrl");
+        int? projectId = buildServerConfig.GetInt("ProjectId");
+        string? apiToken = buildServerConfig.GetValue("ApiToken");
 
-        foreach (var remote in _remotes)
+        foreach (string? remote in _remotes)
         {
             if (remote is not null
-                && _remoteParser.TryExtractGitlabDataFromRemoteUrl(remote, out var remoteHost, out var owner,
-                    out var repository))
+                && _remoteParser.TryExtractGitlabDataFromRemoteUrl(remote, out string? remoteHost, out string? owner,
+                    out string? repository))
             {
                 remoteHost = $"https://{remoteHost}";
                 if (string.IsNullOrWhiteSpace(host))
@@ -77,10 +77,10 @@ public partial class GitlabSettingsUserControl : GitExtensionsControl, IBuildSer
         }
     }
 
-    void IBuildServerSettingsUserControl.SaveSettings(SettingsSource buildServerConfig)
+    public void SaveSettings(SettingsSource buildServerConfig)
     {
         buildServerConfig.SetString("InstanceUrl", InstanceUrlTextBox.Text.NullIfEmpty());
-        if (int.TryParse(ProjectIdTextBox.Text, out var projectId))
+        if (int.TryParse(ProjectIdTextBox.Text, out int projectId))
         {
             buildServerConfig.SetInt("ProjectId", projectId);
         }
@@ -101,7 +101,7 @@ public partial class GitlabSettingsUserControl : GitExtensionsControl, IBuildSer
         try
         {
             GitlabApiClient apiClient = new(host, apiToken ?? string.Empty);
-            var project = await apiClient.GetProjectAsync(_repositoryNamespace, _repositoryName);
+            GitlabProject? project = await apiClient.GetProjectAsync(_repositoryNamespace, _repositoryName);
 
             if (project is not null)
             {
@@ -127,7 +127,7 @@ public partial class GitlabSettingsUserControl : GitExtensionsControl, IBuildSer
 
         ThreadHelper.FileAndForget(async () =>
         {
-            var projectId = await UpdateProjectIdAsync(InstanceUrlTextBox.Text, ApiTokenTextBox.Text);
+            int? projectId = await UpdateProjectIdAsync(InstanceUrlTextBox.Text, ApiTokenTextBox.Text);
             if (projectId is > 0)
             {
                 ProjectIdTextBox.Text = projectId.ToString();

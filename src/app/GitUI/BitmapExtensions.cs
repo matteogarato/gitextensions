@@ -6,11 +6,11 @@ public static class BitmapExtensions
     {
         ArgumentNullException.ThrowIfNull(bitmap);
 
-        var handle = IntPtr.Zero;
+        IntPtr handle = IntPtr.Zero;
         try
         {
             handle = bitmap.GetHicon();
-            var icon = Icon.FromHandle(handle);
+            Icon icon = Icon.FromHandle(handle);
 
             return (Icon)icon.Clone();
         }

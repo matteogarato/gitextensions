@@ -13,7 +13,7 @@ namespace GitUI.Compat;
 /// </summary>
 public sealed class AvaloniaTextMeasurer : ITextMeasurer
 {
-    Size ITextMeasurer.MeasureText(string? text, Font? font)
+    public Size MeasureText(string? text, Font? font)
     {
         if (string.IsNullOrEmpty(text))
         {
@@ -27,7 +27,7 @@ public sealed class AvaloniaTextMeasurer : ITextMeasurer
 
         // WinForms font sizes are points (1/72 inch); Avalonia takes device-independent pixels (1/96 inch).
         const double pixelsPerPoint = 96.0 / 72;
-        var fontSizePixels = (font?.Size ?? 9F) * pixelsPerPoint;
+        double fontSizePixels = (font?.Size ?? 9F) * pixelsPerPoint;
 
         FormattedText formatted = new(
             text,

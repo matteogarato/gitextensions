@@ -30,9 +30,9 @@ public readonly struct FormBusyScope : IDisposable
     /// <param name="cursor">The cursor to display; defaults to <see cref="Cursors.WaitCursor" />.</param>
     public static FormBusyScope Enter(Form form, Cursor? cursor = null)
     {
-        var wasEnabled = form.Enabled;
+        bool wasEnabled = form.Enabled;
         form.Enabled = false;
-        var waitCursor = WaitCursorScope.Enter(cursor);
+        WaitCursorScope waitCursor = WaitCursorScope.Enter(cursor);
         return new FormBusyScope(form, wasEnabled, waitCursor);
     }
 
@@ -50,7 +50,7 @@ public readonly struct FormBusyScope : IDisposable
     /// <summary>
     ///     Restores the cursor and re-enables <see cref="_form" /> if it has not been disposed.
     /// </summary>
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _waitCursor.Dispose();
 

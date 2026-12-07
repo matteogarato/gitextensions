@@ -29,13 +29,13 @@ internal sealed class WindowPositionManager : IWindowPositionManager
     /// </summary>
     /// <param name="form">The form to look the position for.</param>
     /// <returns>The form's persisted position; otherwise <see langword="null" />.</returns>
-    WindowPosition? IWindowPositionManager.LoadPosition(Form form)
+    public WindowPosition? LoadPosition(Form form)
     {
         try
         {
             _windowPositionList ??= WindowPositionList.Load();
 
-            var pos = _windowPositionList?.Get(form.GetType().Name);
+            WindowPosition? pos = _windowPositionList?.Get(form.GetType().Name);
             if (pos is not null && !pos.Rect.IsEmpty)
             {
                 return pos;
@@ -54,15 +54,15 @@ internal sealed class WindowPositionManager : IWindowPositionManager
     ///     as a side-effect.
     /// </summary>
     /// <param name="form">The form to save the position for.</param>
-    void IWindowPositionManager.SavePosition(Form form)
+    public void SavePosition(Form form)
     {
         try
         {
-            var rectangle = form.WindowState == FormWindowState.Normal
+            Rectangle rectangle = form.WindowState == FormWindowState.Normal
                 ? form.DesktopBounds
                 : form.RestoreBounds;
 
-            var formWindowState = form.WindowState == FormWindowState.Maximized
+            FormWindowState formWindowState = form.WindowState == FormWindowState.Maximized
                 ? FormWindowState.Maximized
                 : FormWindowState.Normal;
 
@@ -75,10 +75,10 @@ internal sealed class WindowPositionManager : IWindowPositionManager
                 }
             }
 
-            var name = form.GetType().Name;
+            string name = form.GetType().Name;
 
-            var windowPosition = _windowPositionList.Get(name);
-            var windowCentred = form.StartPosition == FormStartPosition.CenterParent;
+            WindowPosition? windowPosition = _windowPositionList.Get(name);
+            bool windowCentred = form.StartPosition == FormStartPosition.CenterParent;
 
             // Don't save location when we center modal form
             if (windowPosition is not null && form.Owner is not null && windowCentred)
@@ -108,9 +108,9 @@ internal sealed class WindowPositionManager : IWindowPositionManager
     /// <returns>A most likely visible location for the window.</returns>
     public static Point FitWindowOnScreen(Rectangle calculatedWindowBounds, IEnumerable<Rectangle> workingAreas)
     {
-        foreach (var screen in workingAreas)
+        foreach (Rectangle screen in workingAreas)
         {
-            var isDisplayed = IsDisplayedOn10Percent(screen, calculatedWindowBounds);
+            bool isDisplayed = IsDisplayedOn10Percent(screen, calculatedWindowBounds);
             if (isDisplayed)
             {
                 return calculatedWindowBounds.Location;
@@ -131,14 +131,14 @@ internal sealed class WindowPositionManager : IWindowPositionManager
         // However, check if the window is smaller than the minimum presence requirement.
         // If so, adjust the requirements to the size of the window.
         const float minimumScreenPresence = 0.1f; // 10%
-        var requiredHeight = Math.Min((int)(screen.Height * minimumScreenPresence), window.Height);
-        var requireWidth = Math.Min((int)(screen.Width * minimumScreenPresence), window.Width);
+        int requiredHeight = Math.Min((int)(screen.Height * minimumScreenPresence), window.Height);
+        int requireWidth = Math.Min((int)(screen.Width * minimumScreenPresence), window.Width);
 
         Point p;
         if (screen.Contains(window.Location))
         {
             p = new Point(window.Left + requireWidth, window.Top + requiredHeight);
-            var leftTop = screen.Contains(p);
+            bool leftTop = screen.Contains(p);
             if (leftTop)
             {
                 Debug.WriteLine($"{screen} contains {p} (L, T)");
@@ -149,7 +149,7 @@ internal sealed class WindowPositionManager : IWindowPositionManager
         if (screen.Contains(new Point(window.Left + (window.Width / 2), window.Top)))
         {
             p = new Point(window.Left + (window.Width / 2) - requireWidth, window.Top + requiredHeight);
-            var middleTop = screen.Contains(p);
+            bool middleTop = screen.Contains(p);
             if (middleTop)
             {
                 Debug.WriteLine($"{screen} contains {p} (W/2-, T)");
@@ -168,7 +168,7 @@ internal sealed class WindowPositionManager : IWindowPositionManager
         if (screen.Contains(new Point(window.Left, window.Top + (window.Height / 2))))
         {
             p = new Point(window.Left + requireWidth, window.Top + (window.Height / 2) - requiredHeight);
-            var middleTop = screen.Contains(p);
+            bool middleTop = screen.Contains(p);
             if (middleTop)
             {
                 Debug.WriteLine($"{screen} contains {p} (L, H/2-)");
@@ -187,7 +187,7 @@ internal sealed class WindowPositionManager : IWindowPositionManager
         if (screen.Contains(new Point(window.Right, window.Top)))
         {
             p = new Point(window.Right - requireWidth, window.Top + requiredHeight);
-            var rightTop = screen.Contains(p);
+            bool rightTop = screen.Contains(p);
             if (rightTop)
             {
                 Debug.WriteLine($"{screen} contains {p} (R, T)");

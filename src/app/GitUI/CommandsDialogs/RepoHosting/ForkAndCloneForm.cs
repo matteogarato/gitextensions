@@ -5,7 +5,6 @@ using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Plugins;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitUI.HelperDialogs;
 using ResourceManager;
@@ -79,12 +78,12 @@ public partial class ForkAndCloneForm : GitExtensionsForm
         }
         else
         {
-            var repositoryHistory =
+            IList<Repository> repositoryHistory =
                 ThreadHelper.JoinableTaskFactory.Run(RepositoryHistoryManager.Locals.LoadRecentHistoryAsync);
-            var lastRepo = repositoryHistory.Count > 0 ? repositoryHistory[0] : null;
+            Repository? lastRepo = repositoryHistory.Count > 0 ? repositoryHistory[0] : null;
             if (!string.IsNullOrEmpty(lastRepo?.Path))
             {
-                var p = lastRepo.Path.Trim('/', '\\');
+                string p = lastRepo.Path.Trim('/', '\\');
                 destinationTB.Text = Path.GetDirectoryName(p);
             }
         }
@@ -104,13 +103,13 @@ public partial class ForkAndCloneForm : GitExtensionsForm
         {
             try
             {
-                var repos = _gitHoster.GetMyRepos();
+                IReadOnlyList<IHostedRepository> repos = _gitHoster.GetMyRepos();
 
                 await this.SwitchToMainThreadAsync();
 
                 myReposLV.Items.Clear();
 
-                foreach (var repo in repos.OrderBy(r => r.Name))
+                foreach (IHostedRepository repo in repos.OrderBy(r => r.Name))
                 {
                     myReposLV.Items.Add(new ListViewItem
                     {
@@ -140,19 +139,19 @@ public partial class ForkAndCloneForm : GitExtensionsForm
 
     private static void ResizeColumnToFitContent(ColumnHeader column)
     {
-        var resizeStrategy = column.ListView!.Items.Count == 0 ? _resizeOnHeader : _resizeOnContent;
+        int resizeStrategy = column.ListView!.Items.Count == 0 ? _resizeOnHeader : _resizeOnContent;
         column.Width = resizeStrategy;
     }
 
     private void Clone(IHostedRepository repo)
     {
-        var targetDir = GetTargetDir();
+        string? targetDir = GetTargetDir();
         if (targetDir is null)
         {
             return;
         }
 
-        var cmd = Commands.Clone(repo.CloneUrl, targetDir, _commands.Module.GetPathForGitExecution,
+        ArgumentString cmd = Commands.Clone(repo.CloneUrl, targetDir, _commands.Module.GetPathForGitExecution,
             depth: GetDepth());
 
         FormRemoteProcess formRemoteProcess = new(_commands, cmd) { Remote = repo.CloneUrl };
@@ -168,7 +167,7 @@ public partial class ForkAndCloneForm : GitExtensionsForm
 
         if (addUpstreamRemoteAsCB.Text.Trim().Length > 0 && !string.IsNullOrEmpty(repo.ParentUrl))
         {
-            var error = module.AddRemote(addUpstreamRemoteAsCB.Text.Trim(), repo.ParentUrl);
+            string error = module.AddRemote(addUpstreamRemoteAsCB.Text.Trim(), repo.ParentUrl);
             if (!string.IsNullOrEmpty(error))
             {
                 MessageBoxes.Show(this, error, _strCouldNotAddRemote.Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -182,15 +181,15 @@ public partial class ForkAndCloneForm : GitExtensionsForm
 
     private void UpdateCloneInfo(bool updateCreateDirTb = true, bool updateProtocols = true)
     {
-        var repo = CurrentySelectedGitRepo;
+        IHostedRepository? repo = CurrentySelectedGitRepo;
 
         if (repo is not null)
         {
-            var multipleProtocols = repo.SupportedCloneProtocols.Any();
+            bool multipleProtocols = repo.SupportedCloneProtocols.Any();
 
             if (multipleProtocols && updateProtocols)
             {
-                var currentSelection =
+                GitProtocol currentSelection =
                     (GitProtocol)(ProtocolDropdownList.SelectedItem ?? repo.SupportedCloneProtocols[0]);
                 ProtocolDropdownList.DataSource = repo.SupportedCloneProtocols;
                 if (repo.SupportedCloneProtocols.Contains(currentSelection))
@@ -210,7 +209,7 @@ public partial class ForkAndCloneForm : GitExtensionsForm
                 addUpstreamRemoteAsCB.Items.Clear();
                 if (repo.ParentOwner is not null)
                 {
-                    var upstreamRemoteName = repo.ParentOwner ?? "";
+                    string upstreamRemoteName = repo.ParentOwner ?? "";
                     addUpstreamRemoteAsCB.Items.Add(upstreamRemoteName);
                     addUpstreamRemoteAsCB.Items.Add(_upstreamRemoteName);
                     if (addUpstreamRemoteAsCB.Text != _upstreamRemoteName)
@@ -236,7 +235,7 @@ public partial class ForkAndCloneForm : GitExtensionsForm
 
     private void SetCloneInfoText(IHostedRepository repo)
     {
-        var moreInfo = !string.IsNullOrEmpty(addUpstreamRemoteAsCB.Text)
+        string moreInfo = !string.IsNullOrEmpty(addUpstreamRemoteAsCB.Text)
             ? string.Format(_strWillBeAddedAsARemote.Text, addUpstreamRemoteAsCB.Text.Trim())
             : "";
 
@@ -259,7 +258,7 @@ public partial class ForkAndCloneForm : GitExtensionsForm
 
     private string? GetTargetDir()
     {
-        var targetDir = destinationTB.Text.Trim();
+        string targetDir = destinationTB.Text.Trim();
         if (targetDir.Length == 0)
         {
             MessageBoxes.Show(this, _strCloneFolderCanNotBeEmpty.Text, TranslatedStrings.Error, MessageBoxButtons.OK,
@@ -336,7 +335,7 @@ public partial class ForkAndCloneForm : GitExtensionsForm
 
     private void _searchBtn_Click(object sender, EventArgs e)
     {
-        var search = searchTB.Text;
+        string? search = searchTB.Text;
         if (search?.Trim().Length is not > 0)
         {
             return;
@@ -348,7 +347,7 @@ public partial class ForkAndCloneForm : GitExtensionsForm
         {
             try
             {
-                var repositories = _gitHoster.SearchForRepository(search);
+                IReadOnlyList<IHostedRepository> repositories = _gitHoster.SearchForRepository(search);
 
                 await this.SwitchToMainThreadAsync();
 
@@ -367,7 +366,7 @@ public partial class ForkAndCloneForm : GitExtensionsForm
 
     private void _getFromUserBtn_Click(object sender, EventArgs e)
     {
-        var search = searchTB.Text;
+        string? search = searchTB.Text;
         if (search?.Trim().Length is not > 0)
         {
             return;
@@ -379,7 +378,7 @@ public partial class ForkAndCloneForm : GitExtensionsForm
         {
             try
             {
-                var repositories = _gitHoster.GetRepositoriesOfUser(search.Trim());
+                IReadOnlyList<IHostedRepository> repositories = _gitHoster.GetRepositoriesOfUser(search.Trim());
 
                 await this.SwitchToMainThreadAsync();
 
@@ -418,7 +417,7 @@ public partial class ForkAndCloneForm : GitExtensionsForm
     {
         searchResultsLV.Items.Clear();
 
-        foreach (var repo in repos.OrderBy(r => r.Name))
+        foreach (IHostedRepository repo in repos.OrderBy(r => r.Name))
         {
             searchResultsLV.Items.Add(new ListViewItem
             {
@@ -448,7 +447,7 @@ public partial class ForkAndCloneForm : GitExtensionsForm
             return;
         }
 
-        var hostedRepo = searchResultsLV.SelectedItems[0].Tag as IHostedRepository;
+        IHostedRepository? hostedRepo = searchResultsLV.SelectedItems[0].Tag as IHostedRepository;
         try
         {
             hostedRepo?.Fork();
@@ -483,15 +482,15 @@ public partial class ForkAndCloneForm : GitExtensionsForm
         }
 
         forkBtn.Enabled = true;
-        var hostedRepo = (IHostedRepository)searchResultsLV.SelectedItems[0].Tag!;
+        IHostedRepository hostedRepo = (IHostedRepository)searchResultsLV.SelectedItems[0].Tag!;
         searchResultItemDescription.Text = hostedRepo.Description;
     }
 
     private void _browseForCloneToDirbtn_Click(object sender, EventArgs e)
     {
-        var initialDir = destinationTB.Text.Length > 0 ? destinationTB.Text : "C:\\";
+        string initialDir = destinationTB.Text.Length > 0 ? destinationTB.Text : "C:\\";
 
-        var userSelectedPath = OsShellUtil.PickFolder(this, initialDir);
+        string? userSelectedPath = OsShellUtil.PickFolder(this, initialDir);
 
         if (userSelectedPath is not null)
         {
@@ -502,7 +501,7 @@ public partial class ForkAndCloneForm : GitExtensionsForm
 
     private void _cloneBtn_Click(object sender, EventArgs e)
     {
-        var repo = CurrentySelectedGitRepo;
+        IHostedRepository? repo = CurrentySelectedGitRepo;
 
         if (repo is not null)
         {
@@ -517,7 +516,7 @@ public partial class ForkAndCloneForm : GitExtensionsForm
             return;
         }
 
-        var hp = CurrentySelectedGitRepo.Homepage;
+        string hp = CurrentySelectedGitRepo.Homepage;
         if (string.IsNullOrEmpty(hp) || (!hp.StartsWith("http://") && !hp.StartsWith("https://")))
         {
             MessageBoxes.Show(this, _strNoHomepageDefined.Text, TranslatedStrings.Error, MessageBoxButtons.OK,

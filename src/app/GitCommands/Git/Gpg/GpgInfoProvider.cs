@@ -35,13 +35,13 @@ public class GpgInfoProvider(IGitGpgController gitGpgController) : IGpgInfoProvi
 
         await TaskScheduler.Default;
         cancellationToken.ThrowIfCancellationRequested();
-        var getCommitSignature = _gitGpgController.GetRevisionCommitSignatureStatusAsync(revision);
-        var getTagSignature = _gitGpgController.GetRevisionTagSignatureStatusAsync(revision);
+        Task<CommitStatus> getCommitSignature = _gitGpgController.GetRevisionCommitSignatureStatusAsync(revision);
+        Task<TagStatus> getTagSignature = _gitGpgController.GetRevisionTagSignatureStatusAsync(revision);
         await Task.WhenAll(getCommitSignature, getTagSignature);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var commitStatus = getCommitSignature.CompletedResult();
-        var tagStatus = getTagSignature.CompletedResult();
+        CommitStatus commitStatus = getCommitSignature.CompletedResult();
+        TagStatus tagStatus = getTagSignature.CompletedResult();
 
         // Absence of Commit sign and Tag sign
         if (commitStatus == CommitStatus.NoSignature && tagStatus == TagStatus.NoTag)

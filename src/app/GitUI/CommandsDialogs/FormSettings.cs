@@ -57,17 +57,17 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
 
     public CheckSettingsLogic CheckSettingsLogic { get; }
 
-    void ISettingsPageHost.GotoPage(SettingsPageReference settingsPageReference)
+    public void GotoPage(SettingsPageReference settingsPageReference)
     {
         settingsTreeView.GotoPage(settingsPageReference);
     }
 
-    void ISettingsPageHost.LoadAll()
+    public void LoadAll()
     {
         LoadSettings();
     }
 
-    void ISettingsPageHost.SaveAll()
+    public void SaveAll()
     {
         Save();
     }
@@ -76,7 +76,7 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
     {
         try
         {
-            foreach (var settingsPage in SettingsPages)
+            foreach (ISettingsPage settingsPage in SettingsPages)
             {
                 settingsPage.LoadSettings();
             }
@@ -96,7 +96,7 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
     public static DialogResult ShowSettingsDialog(IGitUiCommands uiCommands, IWin32Window? owner,
         SettingsPageReference? initialPage = null)
     {
-        var result = DialogResult.None;
+        DialogResult result = DialogResult.None;
 
         using FormSettings form = new(uiCommands, initialPage);
         AppSettings.UsingContainer(form._commonLogic.DistributedSettingsSet.GlobalSettings, () =>
@@ -115,12 +115,12 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
 
         IServiceProvider serviceProvider = UiCommands;
 
-        var checklistSettingsPage =
+        ChecklistSettingsPage checklistSettingsPage =
             SettingsPageBase.Create<ChecklistSettingsPage>(this, serviceProvider);
 
         // Git Extensions settings
         settingsTreeView.AddSettingsPage(new GitExtensionsSettingsGroup(), null, Images.GitExtensionsLogo16);
-        var gitExtPageRef = GitExtensionsSettingsGroup.GetPageReference();
+        SettingsPageReference gitExtPageRef = GitExtensionsSettingsGroup.GetPageReference();
         settingsTreeView.AddSettingsPage(checklistSettingsPage, gitExtPageRef, null, true);
 
         settingsTreeView.AddSettingsPage(SettingsPageBase.Create<GeneralSettingsPage>(this, serviceProvider),
@@ -129,7 +129,7 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
         // >> Appearance
         settingsTreeView.AddSettingsPage(SettingsPageBase.Create<AppearanceSettingsPage>(this, serviceProvider),
             gitExtPageRef, Images.Appearance);
-        var appearanceSettingsPage = AppearanceSettingsPage.GetPageReference();
+        SettingsPageReference appearanceSettingsPage = AppearanceSettingsPage.GetPageReference();
         settingsTreeView.AddSettingsPage(SettingsPageBase.Create<SortingSettingsPage>(this, serviceProvider),
             appearanceSettingsPage, Images.SortBy);
         settingsTreeView.AddSettingsPage(SettingsPageBase.Create<ColorsSettingsPage>(this, serviceProvider),
@@ -158,14 +158,14 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
         // >> Advanced
         settingsTreeView.AddSettingsPage(SettingsPageBase.Create<AdvancedSettingsPage>(this, serviceProvider),
             gitExtPageRef, Images.AdvancedSettings);
-        var advancedPageRef = AdvancedSettingsPage.GetPageReference();
+        SettingsPageReference advancedPageRef = AdvancedSettingsPage.GetPageReference();
         settingsTreeView.AddSettingsPage(SettingsPageBase.Create<ConfirmationsSettingsPage>(this, serviceProvider),
             advancedPageRef, Images.BisectGood);
 
         // >> Detailed
         settingsTreeView.AddSettingsPage(SettingsPageBase.Create<DetailedSettingsPage>(this, serviceProvider),
             gitExtPageRef, Images.Settings);
-        var detailedSettingsPage = DetailedSettingsPage.GetPageReference();
+        SettingsPageReference detailedSettingsPage = DetailedSettingsPage.GetPageReference();
         settingsTreeView.AddSettingsPage(SettingsPageBase.Create<FormBrowseRepoSettingsPage>(this, serviceProvider),
             detailedSettingsPage, Images.BranchFolder);
         settingsTreeView.AddSettingsPage(SettingsPageBase.Create<CommitDialogSettingsPage>(this, serviceProvider),
@@ -175,13 +175,13 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
         settingsTreeView.AddSettingsPage(SettingsPageBase.Create<BlameViewerSettingsPage>(this, serviceProvider),
             detailedSettingsPage, Images.Blame);
 
-        var sshSettingsPage = SettingsPageBase.Create<SshSettingsPage>(this, serviceProvider);
+        SshSettingsPage sshSettingsPage = SettingsPageBase.Create<SshSettingsPage>(this, serviceProvider);
         settingsTreeView.AddSettingsPage(sshSettingsPage, gitExtPageRef, Images.Key);
         checklistSettingsPage.SshSettingsPage = sshSettingsPage;
 
         // Git settings
         settingsTreeView.AddSettingsPage(new GitSettingsGroup(), null, Images.GitLogo16);
-        var gitPageRef = GitSettingsGroup.GetPageReference();
+        SettingsPageReference gitPageRef = GitSettingsGroup.GetPageReference();
 
         settingsTreeView.AddSettingsPage(SettingsPageBase.Create<GitSettingsPage>(this, serviceProvider), gitPageRef,
             Images.FolderOpen);
@@ -194,19 +194,19 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
 
         // Plugins settings
         settingsTreeView.AddSettingsPage(new PluginsSettingsGroup(), null, Images.Plugin);
-        var pluginsPageRef = PluginsSettingsGroup.GetPageReference();
+        SettingsPageReference pluginsPageRef = PluginsSettingsGroup.GetPageReference();
         settingsTreeView.AddSettingsPage(SettingsPageBase.Create<PluginRootIntroductionPage>(this, serviceProvider),
             pluginsPageRef, null, true);
 
         lock (PluginRegistry.Plugins)
         {
-            var pluginEntries = PluginRegistry.Plugins
+            IOrderedEnumerable<(IGitPlugin Plugin, PluginSettingsPage Page)> pluginEntries = PluginRegistry.Plugins
                 .Where(p => p.HasSettings)
                 .Select(plugin => (Plugin: plugin,
                     Page: PluginSettingsPage.CreateSettingsPageFromPlugin(this, plugin, UiCommands)))
                 .OrderBy(entry => entry.Page.GetTitle(), StringComparer.CurrentCultureIgnoreCase);
 
-            foreach (var entry in pluginEntries)
+            foreach ((IGitPlugin Plugin, PluginSettingsPage Page) entry in pluginEntries)
             {
                 settingsTreeView.AddSettingsPage(entry.Page, pluginsPageRef, entry.Plugin.Icon as Bitmap);
             }
@@ -219,7 +219,7 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
     {
         panelCurrentSettingsPage.Controls.Clear();
 
-        var settingsPage = e.SettingsPage;
+        ISettingsPage settingsPage = e.SettingsPage;
 
         _lastSelectedSettingsPageType = settingsPage.GetType();
 
@@ -228,7 +228,7 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
             panelCurrentSettingsPage.Controls.Add(settingsPage.GuiControl);
             settingsPage.GuiControl.Dock = DockStyle.Fill;
 
-            var title = settingsPage.GetTitle();
+            string title = settingsPage.GetTitle();
             if (settingsPage is PluginSettingsPage)
             {
                 title = "Plugin: " + title;
@@ -242,7 +242,7 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
                 settingsPage.OnPageShown();
             }
 
-            var isInstantSavePage = settingsPage.IsInstantSavePage;
+            bool isInstantSavePage = settingsPage.IsInstantSavePage;
             labelInstantSaveNotice.Visible = isInstantSavePage;
             buttonOk.Enabled = true;
             buttonCancel.Enabled = true;
@@ -262,7 +262,7 @@ public sealed partial class FormSettings : GitModuleForm, ISettingsPageHost
     {
         try
         {
-            foreach (var settingsPage in SettingsPages)
+            foreach (ISettingsPage settingsPage in SettingsPages)
             {
                 settingsPage.SaveSettings();
             }

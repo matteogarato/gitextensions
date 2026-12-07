@@ -27,29 +27,29 @@ public class SerializableDictionary<TKey, TValue> : Dictionary<TKey, TValue>, IX
     {
         ArgumentNullException.ThrowIfNull(dictionary);
 
-        foreach (var pair in dictionary)
+        foreach (KeyValuePair<TKey, TValue> pair in dictionary)
         {
             Add(pair.Key, pair.Value);
         }
     }
 
-    XmlSchema? IXmlSerializable.GetSchema()
+    public XmlSchema? GetSchema()
     {
         return null;
     }
 
-    void IXmlSerializable.ReadXml(XmlReader reader)
+    public void ReadXml(XmlReader reader)
     {
         /*if (reader.IsEmptyElement)
         {
             return;
         }*/
-        var inner = reader.ReadSubtree();
+        XmlReader inner = reader.ReadSubtree();
 
-        var xElement = XElement.Load(inner);
+        XElement xElement = XElement.Load(inner);
         if (xElement.HasElements)
         {
-            foreach (var element in xElement.Elements())
+            foreach (XElement element in xElement.Elements())
             {
                 Add((TKey)Convert.ChangeType(element.Name.ToString(), typeof(TKey)),
                     (TValue)Convert.ChangeType(element.Value, typeof(TValue)));
@@ -61,9 +61,9 @@ public class SerializableDictionary<TKey, TValue> : Dictionary<TKey, TValue>, IX
         reader.ReadEndElement();
     }
 
-    void IXmlSerializable.WriteXml(XmlWriter writer)
+    public void WriteXml(XmlWriter writer)
     {
-        foreach (var key in Keys)
+        foreach (TKey key in Keys)
         {
             writer.WriteStartElement(key.ToString()!.Replace(" ", ""));
 

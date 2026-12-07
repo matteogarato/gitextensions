@@ -27,7 +27,7 @@ public class TranslationCategory : IComparable<TranslationCategory>
 
     [XmlElement(ElementName = "body")] public TranslationBody Body { get; set; } = new();
 
-    int IComparable<TranslationCategory>.CompareTo(TranslationCategory? other)
+    public int CompareTo(TranslationCategory? other)
     {
         return StringComparer.InvariantCulture.Compare(Name, other?.Name);
     }

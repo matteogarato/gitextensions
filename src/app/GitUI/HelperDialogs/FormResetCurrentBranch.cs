@@ -75,8 +75,8 @@ public partial class FormResetCurrentBranch : GitModuleForm
 
     private void Ok_Click(object sender, EventArgs e)
     {
-        var updateSubmodules = AppSettings.UpdateSubmodulesOnCheckout is true && Module.HasSubmodules() &&
-                               Revision.ObjectId != Module.GetCurrentCheckout();
+        bool updateSubmodules = AppSettings.UpdateSubmodulesOnCheckout is true && Module.HasSubmodules() &&
+                                Revision.ObjectId != Module.GetCurrentCheckout();
 
         if (Soft.Checked)
         {
@@ -93,8 +93,8 @@ public partial class FormResetCurrentBranch : GitModuleForm
             if (MessageBoxes.Show(this, _resetHardWarning.Text, _resetCaption.Text, MessageBoxButtons.YesNo,
                     MessageBoxIcon.Exclamation) == DialogResult.Yes)
             {
-                var currentCheckout = Module.GetCurrentCheckout();
-                var success = FormProcess.ShowDialog(this, UiCommands,
+                ObjectId currentCheckout = Module.GetCurrentCheckout();
+                bool success = FormProcess.ShowDialog(this, UiCommands,
                     Commands.Reset(ResetMode.Hard, Revision.Guid, quiet: false), Module.WorkingDir, null, true);
                 if (success)
                 {

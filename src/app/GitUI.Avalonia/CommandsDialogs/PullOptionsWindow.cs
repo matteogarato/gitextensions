@@ -82,7 +82,7 @@ public sealed class PullOptionsWindow : OptionsWindow
             return null;
         }
 
-        var mode = _fetchOnly.IsChecked == true ? PullMode.FetchOnly :
+        PullMode mode = _fetchOnly.IsChecked == true ? PullMode.FetchOnly :
             _rebase.IsChecked == true ? PullMode.Rebase : PullMode.Merge;
         return new PullOptions(
             remote,
@@ -96,7 +96,7 @@ public sealed class PullOptionsWindow : OptionsWindow
 
     private void UpdateActionState()
     {
-        var fetchOnly = _fetchOnly.IsChecked == true;
+        bool fetchOnly = _fetchOnly.IsChecked == true;
         _prune.IsEnabled = fetchOnly;
         _autoStash.IsEnabled = !fetchOnly;
     }

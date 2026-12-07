@@ -5,7 +5,6 @@ using GitCommands.Git.Extensions;
 using GitCommands.Logging;
 using GitCommands.Settings;
 using GitExtensions.Extensibility;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
 using GitUI.Theming;
@@ -61,18 +60,18 @@ public sealed class PlainTextConsoleCommandRunner : ContainerControl, IPlainText
         }
     }
 
-    Control IConsoleCommandRunner.Control
+    public Control Control
     {
         get => this;
     }
 
-    event EventHandler<ConsoleOutputEventArgs>? IConsoleCommandRunner.CommandOutputReceived
+    public event EventHandler<ConsoleOutputEventArgs>? CommandOutputReceived
     {
         add => CommandOutputReceived += value;
         remove => CommandOutputReceived -= value;
     }
 
-    event EventHandler<ConsoleProcessExitEventArgs>? IConsoleCommandRunner.CommandProcessExited
+    public event EventHandler<ConsoleProcessExitEventArgs>? CommandProcessExited
     {
         add => CommandProcessExited += value;
         remove => CommandProcessExited -= value;
@@ -83,7 +82,7 @@ public sealed class PlainTextConsoleCommandRunner : ContainerControl, IPlainText
         _outputThrottle?.Append(text);
     }
 
-    void IConsoleCommandRunner.WriteCommandProcessInput(string text)
+    public void WriteCommandProcessInput(string text)
     {
         Validates.NotNull(_input);
         _input.Write(text);
@@ -119,7 +118,7 @@ public sealed class PlainTextConsoleCommandRunner : ContainerControl, IPlainText
         CommandProcessExited?.Invoke(this, new ConsoleProcessExitEventArgs(-1));
     }
 
-    void IConsoleCommandRunner.ResetConsole()
+    public void ResetConsole()
     {
         KillCommandProcess();
         _outputThrottle?.Clear();
@@ -127,10 +126,10 @@ public sealed class PlainTextConsoleCommandRunner : ContainerControl, IPlainText
         _editbox.Visible = false;
     }
 
-    void IConsoleCommandRunner.StartCommand(string command, string arguments, string workDir,
+    public void StartCommand(string command, string arguments, string workDir,
         Dictionary<string, string> envVariables)
     {
-        var operation = CommandLog.LogProcessStart(command, arguments, workDir);
+        ProcessOperation operation = CommandLog.LogProcessStart(command, arguments, workDir);
 
         WriteOutputText($"{command.Quote()} {arguments}{Environment.NewLine}");
 
@@ -143,7 +142,7 @@ public sealed class PlainTextConsoleCommandRunner : ContainerControl, IPlainText
             _logProcessKilled = () => operation.LogProcessEnd(new Exception("Process killed"));
 
             // process used to execute external commands
-            var outputEncoding = GitModule.SystemEncoding;
+            Encoding outputEncoding = GitModule.SystemEncoding;
             ProcessStartInfo startInfo = new()
             {
                 UseShellExecute = false,
@@ -159,7 +158,7 @@ public sealed class PlainTextConsoleCommandRunner : ContainerControl, IPlainText
                 WorkingDirectory = workDir
             };
 
-            foreach ((var name, var value) in envVariables)
+            foreach ((string name, string value) in envVariables)
             {
                 startInfo.EnvironmentVariables.Add(name, value);
             }
@@ -206,7 +205,7 @@ public sealed class PlainTextConsoleCommandRunner : ContainerControl, IPlainText
                         operation.LogProcessEnd(ex);
                     }
 
-                    var exitCode = _process.ExitCode;
+                    int exitCode = _process.ExitCode;
 
                     using CancellationTokenSource eofTimeoutTokenSource = new(5000);
 
@@ -254,15 +253,15 @@ public sealed class PlainTextConsoleCommandRunner : ContainerControl, IPlainText
         {
             output = output.Replace("\r\n", "\n");
 
-            for (var startIndex = 0; startIndex < output.Length;)
+            for (int startIndex = 0; startIndex < output.Length;)
             {
-                var nextLineStart = output.IndexOfAny(Delimiters.LineFeedAndCarriageReturnSearchValues, startIndex) + 1;
+                int nextLineStart = output.IndexOfAny(Delimiters.LineFeedAndCarriageReturnSearchValues, startIndex) + 1;
                 if (nextLineStart == 0)
                 {
                     nextLineStart = output.Length;
                 }
 
-                var outputLine = output[startIndex..nextLineStart];
+                string outputLine = output[startIndex..nextLineStart];
                 CommandOutputReceived?.Invoke(this, new ConsoleOutputEventArgs(outputLine));
 
                 startIndex = nextLineStart;
@@ -355,7 +354,7 @@ public sealed class PlainTextConsoleCommandRunner : ContainerControl, IPlainText
             _timer.Interval = 100;
             _timer.Start();
 
-            var textToAdd = "";
+            string textToAdd = "";
             lock (_textToAddLock)
             {
                 if (_textToAdd.Length > 0)
@@ -385,7 +384,7 @@ public sealed class PlainTextConsoleCommandRunner : ContainerControl, IPlainText
     // Editbox-based output never terminates independently; event is required by the interface.
 #pragma warning disable CS0067
     private event EventHandler? ConsoleHostTerminated;
-    event EventHandler? IConsoleCommandRunner.ConsoleHostTerminated
+    public event EventHandler? ConsoleHostTerminated
     {
         add => ConsoleHostTerminated += value;
         remove => ConsoleHostTerminated -= value;

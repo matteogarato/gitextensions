@@ -12,10 +12,10 @@ partial class RepoObjectsTree
     private void FixInvalidTreeToPositionIndices()
     {
         // Sort by index, then force assign 0-based sequential indices
-        var treeToIndex = GetTreeToPositionIndex();
+        Dictionary<Tree, int> treeToIndex = GetTreeToPositionIndex();
 
-        var i = 0;
-        foreach (var kvp in treeToIndex.OrderBy(kvp => kvp.Value))
+        int i = 0;
+        foreach (KeyValuePair<Tree, int> kvp in treeToIndex.OrderBy(kvp => kvp.Value))
         {
             treeToIndex[kvp.Key] = i;
             ++i;
@@ -49,14 +49,14 @@ partial class RepoObjectsTree
 
     private void ReorderTreeNode(TreeNode node, bool up)
     {
-        var tree = (Tree?)node.Tag;
-        var treeToIndex = GetTreeToPositionIndex();
-        var indexToTree = treeToIndex.ToDictionary(kvp => kvp.Value, kvp => kvp.Key);
+        Tree? tree = (Tree?)node.Tag;
+        Dictionary<Tree, int> treeToIndex = GetTreeToPositionIndex();
+        Dictionary<int, Tree> indexToTree = treeToIndex.ToDictionary(kvp => kvp.Value, kvp => kvp.Key);
 
-        var currIndex = treeToIndex[tree!];
+        int currIndex = treeToIndex[tree!];
 
         // Find next visible tree to swap with, if any
-        var swapIndex = currIndex;
+        int swapIndex = currIndex;
         do
         {
             swapIndex = up ? swapIndex - 1 : swapIndex + 1;
@@ -66,10 +66,9 @@ partial class RepoObjectsTree
             {
                 return;
             }
-        }
-        while (!indexToTree[swapIndex].TreeViewNode.IsVisible);
+        } while (!indexToTree[swapIndex].TreeViewNode.IsVisible);
 
-        var swapWithTree = indexToTree[swapIndex];
+        Tree swapWithTree = indexToTree[swapIndex];
 
         // Swap indices
         treeToIndex[tree!] = treeToIndex[swapWithTree];

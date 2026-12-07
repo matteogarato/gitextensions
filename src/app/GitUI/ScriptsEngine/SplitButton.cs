@@ -78,13 +78,14 @@ public class SplitButton : Button
     {
         if (_showSplit)
         {
-            if (kevent.KeyCode.Equals(Keys.Down) && !_isSplitMenuVisible)
+            switch (kevent.KeyCode)
             {
-                ShowContextMenuStrip();
-            }
-            else if (kevent.KeyCode.Equals(Keys.Space) && kevent.Modifiers == Keys.None)
-            {
-                State = PushButtonState.Pressed;
+                case Keys.Down when !_isSplitMenuVisible:
+                    ShowContextMenuStrip();
+                    break;
+                case Keys.Space when kevent.Modifiers == Keys.None:
+                    State = PushButtonState.Pressed;
+                    break;
             }
         }
 
@@ -93,19 +94,26 @@ public class SplitButton : Button
 
     protected override void OnKeyUp(KeyEventArgs kevent)
     {
-        if (kevent.KeyCode.Equals(Keys.Space))
+        switch (kevent.KeyCode)
         {
-            if (MouseButtons == MouseButtons.None)
-            {
-                State = PushButtonState.Normal;
-            }
-        }
-        else if (kevent.KeyCode.Equals(Keys.Apps))
-        {
-            if (MouseButtons == MouseButtons.None && !_isSplitMenuVisible)
-            {
-                ShowContextMenuStrip();
-            }
+            case Keys.Space:
+                {
+                    if (MouseButtons == MouseButtons.None)
+                    {
+                        State = PushButtonState.Normal;
+                    }
+
+                    break;
+                }
+            case Keys.Apps:
+                {
+                    if (MouseButtons == MouseButtons.None && !_isSplitMenuVisible)
+                    {
+                        ShowContextMenuStrip();
+                    }
+
+                    break;
+                }
         }
 
         base.OnKeyUp(kevent);
@@ -212,14 +220,14 @@ public class SplitButton : Button
             return;
         }
 
-        var g = pevent.Graphics;
-        var bounds = ClientRectangle;
+        Graphics g = pevent.Graphics;
+        Rectangle bounds = ClientRectangle;
         pevent.Graphics.Clear(SystemColors.Window);
 
         // draw the button background as according to the current state.
         if (State != PushButtonState.Pressed && IsDefault && !Application.RenderWithVisualStyles)
         {
-            var backgroundBounds = bounds;
+            Rectangle backgroundBounds = bounds;
             backgroundBounds.Inflate(-1, -1);
 
             // button renderer doesn't draw the black frame when themes are off
@@ -229,15 +237,15 @@ public class SplitButton : Button
         // calculate the current dropdown rectangle.
         _dropDownRectangle = new Rectangle(bounds.Right - _splitSectionWidth, 0, _splitSectionWidth, bounds.Height);
 
-        var internalBorder = _borderSize;
+        int internalBorder = _borderSize;
         Rectangle focusRect =
             new(internalBorder - 1,
                 internalBorder - 1,
                 bounds.Width - _dropDownRectangle.Width - internalBorder,
                 bounds.Height - (internalBorder * 2) + 2);
 
-        var drawSplitLine = State is PushButtonState.Hot or PushButtonState.Pressed ||
-                            !Application.RenderWithVisualStyles;
+        bool drawSplitLine = State is PushButtonState.Hot or PushButtonState.Pressed ||
+                             !Application.RenderWithVisualStyles;
 
         if (RightToLeft == RightToLeft.Yes)
         {
@@ -282,7 +290,7 @@ public class SplitButton : Button
     {
         // Figure out where our text and image should go
 
-        CalculateButtonTextAndImageLayout(ref bounds, out var textRectangle, out var imageRectangle);
+        CalculateButtonTextAndImageLayout(ref bounds, out Rectangle textRectangle, out Rectangle imageRectangle);
 
         // draw the image
         if (Image is not null)
@@ -331,7 +339,7 @@ public class SplitButton : Button
 
         Point[] arrow = [new(middle.X - 2, middle.Y - 1), new(middle.X + 3, middle.Y - 1), new(middle.X, middle.Y + 2)];
 
-        var brush = Enabled
+        Brush brush = Enabled
             ? SystemBrushes.ControlText
             : SystemBrushes.ButtonShadow;
 
@@ -340,7 +348,7 @@ public class SplitButton : Button
 
     public override Size GetPreferredSize(Size proposedSize)
     {
-        var preferredSize = base.GetPreferredSize(proposedSize);
+        Size preferredSize = base.GetPreferredSize(proposedSize);
 
         // autosize correctly for splitbuttons
         if (_showSplit)
@@ -362,9 +370,9 @@ public class SplitButton : Button
 
     private Size CalculateButtonAutoSize()
     {
-        var retSize = Size.Empty;
-        var textSize = TextRenderer.MeasureText(Text, Font);
-        var imageSize = Image?.Size ?? Size.Empty;
+        Size retSize = Size.Empty;
+        Size textSize = TextRenderer.MeasureText(Text, Font);
+        Size imageSize = Image?.Size ?? Size.Empty;
 
         // Pad the text size
         if (Text.Length != 0)
@@ -549,8 +557,8 @@ public class SplitButton : Button
     private void CalculateButtonTextAndImageLayout(ref Rectangle contentRect, out Rectangle textRectangle,
         out Rectangle imageRectangle)
     {
-        var textSize = TextRenderer.MeasureText(Text, Font, contentRect.Size, _textFormatFlags);
-        var imageSize = Image?.Size ?? Size.Empty;
+        Size textSize = TextRenderer.MeasureText(Text, Font, contentRect.Size, _textFormatFlags);
+        Size imageSize = Image?.Size ?? Size.Empty;
 
         textRectangle = Rectangle.Empty;
         imageRectangle = Rectangle.Empty;
@@ -654,8 +662,8 @@ public class SplitButton : Button
     private void LayoutTextBeforeOrAfterImage(Rectangle totalArea, bool textFirst, Size textSize, Size imageSize,
         out Rectangle textRect, out Rectangle imageRect)
     {
-        var elementSpacing = 0; // Spacing between the Text and the Image
-        var totalWidth = textSize.Width + elementSpacing + imageSize.Width;
+        int elementSpacing = 0; // Spacing between the Text and the Image
+        int totalWidth = textSize.Width + elementSpacing + imageSize.Width;
 
         if (!textFirst)
         {
@@ -669,31 +677,30 @@ public class SplitButton : Button
             totalWidth = totalArea.Width;
         }
 
-        var excessWidth = totalArea.Width - totalWidth;
-        var offset = 0;
+        int excessWidth = totalArea.Width - totalWidth;
+        int offset = 0;
 
         Rectangle finalTextRect;
         Rectangle finalImageRect;
 
-        var horizontalTextAlignment = GetHorizontalAlignment(TextAlign);
-        var horizontalImageAlignment = GetHorizontalAlignment(ImageAlign);
+        HorizontalAlignment horizontalTextAlignment = GetHorizontalAlignment(TextAlign);
+        HorizontalAlignment horizontalImageAlignment = GetHorizontalAlignment(ImageAlign);
 
-        if (horizontalImageAlignment == HorizontalAlignment.Left)
+        switch (horizontalImageAlignment)
         {
-            offset = 0;
-        }
-        else if (horizontalImageAlignment == HorizontalAlignment.Right && horizontalTextAlignment == HorizontalAlignment.Right)
-        {
-            offset = excessWidth;
-        }
-        else if (horizontalImageAlignment == HorizontalAlignment.Center &&
-                 horizontalTextAlignment is HorizontalAlignment.Left or HorizontalAlignment.Center)
-        {
-            offset += excessWidth / 3;
-        }
-        else
-        {
-            offset += 2 * (excessWidth / 3);
+            case HorizontalAlignment.Left:
+                offset = 0;
+                break;
+            case HorizontalAlignment.Right when horizontalTextAlignment == HorizontalAlignment.Right:
+                offset = excessWidth;
+                break;
+            case HorizontalAlignment.Center when
+                horizontalTextAlignment is HorizontalAlignment.Left or HorizontalAlignment.Center:
+                offset += excessWidth / 3;
+                break;
+            default:
+                offset += 2 * (excessWidth / 3);
+                break;
         }
 
         if (textFirst)
@@ -718,8 +725,8 @@ public class SplitButton : Button
     private void LayoutTextAboveOrBelowImage(Rectangle totalArea, bool textFirst, Size textSize, Size imageSize,
         out Rectangle textRect, out Rectangle imageRect)
     {
-        var elementSpacing = 0; // Spacing between the Text and the Image
-        var totalHeight = textSize.Height + elementSpacing + imageSize.Height;
+        int elementSpacing = 0; // Spacing between the Text and the Image
+        int totalHeight = textSize.Height + elementSpacing + imageSize.Height;
 
         if (textFirst)
         {
@@ -738,30 +745,30 @@ public class SplitButton : Button
             totalHeight = totalArea.Height;
         }
 
-        var excessHeight = totalArea.Height - totalHeight;
-        var offset = 0;
+        int excessHeight = totalArea.Height - totalHeight;
+        int offset = 0;
 
         Rectangle finalTextRect;
         Rectangle finalImageRect;
 
-        var verticalTextAlignment = GetVerticalAlignment(TextAlign);
-        var verticalImageAlignment = GetVerticalAlignment(ImageAlign);
+        VerticalAlignment verticalTextAlignment = GetVerticalAlignment(TextAlign);
+        VerticalAlignment verticalImageAlignment = GetVerticalAlignment(ImageAlign);
 
-        if (verticalImageAlignment == VerticalAlignment.Top)
+        switch (verticalImageAlignment)
         {
-            offset = 0;
-        }
-        else if (verticalImageAlignment == VerticalAlignment.Bottom && verticalTextAlignment == VerticalAlignment.Bottom)
-        {
-            offset = excessHeight;
-        }
-        else if (verticalImageAlignment == VerticalAlignment.Center && verticalTextAlignment is VerticalAlignment.Top or VerticalAlignment.Center)
-        {
-            offset += excessHeight / 3;
-        }
-        else
-        {
-            offset += 2 * (excessHeight / 3);
+            case VerticalAlignment.Top:
+                offset = 0;
+                break;
+            case VerticalAlignment.Bottom when verticalTextAlignment == VerticalAlignment.Bottom:
+                offset = excessHeight;
+                break;
+            case VerticalAlignment.Center
+                when verticalTextAlignment is VerticalAlignment.Top or VerticalAlignment.Center:
+                offset += excessHeight / 3;
+                break;
+            default:
+                offset += 2 * (excessHeight / 3);
+                break;
         }
 
         if (textFirst)
@@ -790,50 +797,36 @@ public class SplitButton : Button
 
     private static HorizontalAlignment GetHorizontalAlignment(ContentAlignment align)
     {
-        switch (align)
+        return align switch
         {
-            case ContentAlignment.BottomLeft:
-            case ContentAlignment.MiddleLeft:
-            case ContentAlignment.TopLeft:
-                return HorizontalAlignment.Left;
-            case ContentAlignment.BottomCenter:
-            case ContentAlignment.MiddleCenter:
-            case ContentAlignment.TopCenter:
-                return HorizontalAlignment.Center;
-            case ContentAlignment.BottomRight:
-            case ContentAlignment.MiddleRight:
-            case ContentAlignment.TopRight:
-                return HorizontalAlignment.Right;
-        }
-
-        return HorizontalAlignment.Left;
+            ContentAlignment.BottomLeft or ContentAlignment.MiddleLeft or ContentAlignment.TopLeft =>
+                HorizontalAlignment.Left,
+            ContentAlignment.BottomCenter or ContentAlignment.MiddleCenter or ContentAlignment.TopCenter =>
+                HorizontalAlignment.Center,
+            ContentAlignment.BottomRight or ContentAlignment.MiddleRight or ContentAlignment.TopRight =>
+                HorizontalAlignment.Right,
+            _ => HorizontalAlignment.Left
+        };
     }
 
     private static VerticalAlignment GetVerticalAlignment(ContentAlignment align)
     {
-        switch (align)
+        return align switch
         {
-            case ContentAlignment.TopLeft:
-            case ContentAlignment.TopCenter:
-            case ContentAlignment.TopRight:
-                return VerticalAlignment.Top;
-            case ContentAlignment.MiddleLeft:
-            case ContentAlignment.MiddleCenter:
-            case ContentAlignment.MiddleRight:
-                return VerticalAlignment.Center;
-            case ContentAlignment.BottomLeft:
-            case ContentAlignment.BottomCenter:
-            case ContentAlignment.BottomRight:
-                return VerticalAlignment.Bottom;
-        }
-
-        return VerticalAlignment.Top;
+            ContentAlignment.TopLeft or ContentAlignment.TopCenter or ContentAlignment.TopRight =>
+                VerticalAlignment.Top,
+            ContentAlignment.MiddleLeft or ContentAlignment.MiddleCenter or ContentAlignment.MiddleRight =>
+                VerticalAlignment.Center,
+            ContentAlignment.BottomLeft or ContentAlignment.BottomCenter or ContentAlignment.BottomRight =>
+                VerticalAlignment.Bottom,
+            _ => VerticalAlignment.Top
+        };
     }
 
     private static Rectangle AlignInRectangle(Rectangle outer, Size inner, ContentAlignment align)
     {
-        var x = 0;
-        var y = 0;
+        int x = 0;
+        int y = 0;
 
         x = align switch
         {

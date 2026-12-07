@@ -18,37 +18,37 @@ public abstract class ShellDescriptor : IShellDescriptor
     protected string Name { get; set; } = null!;
 
     /// <inheritdoc />
-    string? IShellDescriptor.ExecutableCommandLine
+    public string? ExecutableCommandLine
     {
         get => ExecutableCommandLine;
     }
 
     /// <inheritdoc />
-    string IShellDescriptor.ExecutableName
+    public string ExecutableName
     {
         get => ExecutableName;
     }
 
     /// <inheritdoc />
-    string? IShellDescriptor.ExecutablePath
+    public string? ExecutablePath
     {
         get => ExecutablePath;
     }
 
     /// <inheritdoc />
-    bool IShellDescriptor.HasExecutable
+    public bool HasExecutable
     {
         get => ExecutablePath is not null;
     }
 
     /// <inheritdoc />
-    Image IShellDescriptor.Icon
+    public Image Icon
     {
         get => Icon;
     }
 
     /// <inheritdoc />
-    string IShellDescriptor.Name
+    public string Name
     {
         get => Name;
     }

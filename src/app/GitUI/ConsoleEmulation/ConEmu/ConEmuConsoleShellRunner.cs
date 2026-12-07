@@ -1,5 +1,5 @@
 using System.Globalization;
-using ConEmu.WinForms;
+using ConEmuWinForms;
 using GitCommands.Settings;
 using GitExtUtils.GitUI;
 using GitUI.Shells;
@@ -14,26 +14,26 @@ internal sealed class ConEmuConsoleShellRunner(IShellProvider shellProvider, Con
 {
     private readonly ConEmuControl _conEmu = new() { Dock = DockStyle.Fill, IsStatusbarVisible = false };
 
-    Control IConsoleShellRunner.Control
+    public Control Control
     {
         get => _conEmu;
     }
 
-    bool IConsoleShellRunner.IsShellRunning
+    public bool IsShellRunning
     {
         get => _conEmu.IsConsoleEmulatorOpen;
     }
 
-    void IConsoleShellRunner.ChangeWorkingDirectory(string path)
+    public void ChangeWorkingDirectory(string path)
     {
         if (_conEmu.RunningSession is not { } session || string.IsNullOrWhiteSpace(path))
         {
             return;
         }
 
-        var shellType = AppSettings.ConEmuTerminal.Value;
-        var shell = shellProvider.GetShell(shellType);
-        var command = shell.GetChangeDirCommand(path);
+        string shellType = AppSettings.ConEmuTerminal.Value;
+        IShellDescriptor shell = shellProvider.GetShell(shellType);
+        string command = shell.GetChangeDirCommand(path);
         if (string.IsNullOrWhiteSpace(command))
         {
             // Submitting the line without a command to run would execute whatever the user has typed so far
@@ -72,7 +72,7 @@ internal sealed class ConEmuConsoleShellRunner(IShellProvider shellProvider, Con
         _conEmu.Focus();
     }
 
-    void IConsoleShellRunner.StartShell(string workDir)
+    public void StartShell(string workDir)
     {
         if (_conEmu.IsConsoleEmulatorOpen)
         {
@@ -85,12 +85,12 @@ internal sealed class ConEmuConsoleShellRunner(IShellProvider shellProvider, Con
             StartupDirectory = workDir, WhenConsoleProcessExits = WhenConsoleProcessExits.CloseConsoleEmulator
         };
 
-        var shellType = AppSettings.ConEmuTerminal.Value;
+        string shellType = AppSettings.ConEmuTerminal.Value;
         startInfo.ConsoleProcessCommandLine = shellProvider.GetShellCommandLine(shellType);
 
         if (!string.IsNullOrEmpty(AppSettings.GitCommandValue))
         {
-            var dirGit = Path.GetDirectoryName(AppSettings.GitCommandValue);
+            string? dirGit = Path.GetDirectoryName(AppSettings.GitCommandValue);
             if (!string.IsNullOrEmpty(dirGit))
             {
                 startInfo.SetEnv("PATH", $"{dirGit};%PATH%");

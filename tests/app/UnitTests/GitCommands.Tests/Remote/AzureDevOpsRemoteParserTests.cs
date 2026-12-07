@@ -13,7 +13,7 @@ public class AzureDevOpsRemoteParserTests
     {
         AzureDevOpsRemoteParser azureDevOpsRemoteParser = new();
         azureDevOpsRemoteParser
-            .TryExtractAzureDevopsDataFromRemoteUrl(url, out var owner, out var project, out var repository)
+            .TryExtractAzureDevopsDataFromRemoteUrl(url, out string? owner, out string? project, out string? repository)
             .Should().BeTrue();
         owner.Should().Be("owner");
         project.Should().Be("project");
@@ -26,9 +26,9 @@ public class AzureDevOpsRemoteParserTests
     public void Should_succeed_in_parsing_visualstudio_url_with_DefaultCollection()
     {
         AzureDevOpsRemoteParser azureDevOpsRemoteParser = new();
-        var url = "https://devdiv.visualstudio.com/DefaultCollection/DevDiv/_git/vs-green";
+        string url = "https://devdiv.visualstudio.com/DefaultCollection/DevDiv/_git/vs-green";
         azureDevOpsRemoteParser
-            .TryExtractAzureDevopsDataFromRemoteUrl(url, out var owner, out var project, out var repository)
+            .TryExtractAzureDevopsDataFromRemoteUrl(url, out string? owner, out string? project, out string? repository)
             .Should().BeTrue();
         owner.Should().Be("devdiv");
         project.Should().Be("DevDiv");
@@ -39,9 +39,9 @@ public class AzureDevOpsRemoteParserTests
     public void Should_fail_in_parsing_invalid_url()
     {
         AzureDevOpsRemoteParser azureDevOpsRemoteParser = new();
-        var url = "https://owner@dev.bad.com/owner/project/_git/repo";
+        string url = "https://owner@dev.bad.com/owner/project/_git/repo";
         azureDevOpsRemoteParser
-            .TryExtractAzureDevopsDataFromRemoteUrl(url, out var owner, out var project, out var repository)
+            .TryExtractAzureDevopsDataFromRemoteUrl(url, out string? owner, out string? project, out string? repository)
             .Should().BeFalse();
         owner.Should().BeNull();
         project.Should().BeNull();

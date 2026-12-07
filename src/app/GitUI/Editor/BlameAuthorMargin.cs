@@ -1,5 +1,5 @@
 ﻿using GitExtUtils.GitUI;
-using ICSharpCode.TextEditor;
+using ICSharpCode.TextEditor.Gui;
 
 namespace GitUI.Editor;
 
@@ -36,7 +36,7 @@ public class BlameAuthorMargin(TextArea textArea) : AbstractMargin(textArea)
         _avatars = Array.ConvertAll(_blameLines, a => a.Avatar);
 
         // Update the resolution otherwise the image is not drawn at the good size :(
-        foreach (var avatar in _avatars)
+        foreach (Image? avatar in _avatars)
         {
             if (avatar is Bitmap bitmapAvatar)
             {
@@ -45,7 +45,7 @@ public class BlameAuthorMargin(TextArea textArea) : AbstractMargin(textArea)
         }
 
         // Build brushes
-        foreach (var blameLine in _blameLines)
+        foreach (GitBlameEntry blameLine in _blameLines)
         {
             if (!_brushs.ContainsKey(blameLine.AgeBucketIndex))
             {
@@ -73,19 +73,19 @@ public class BlameAuthorMargin(TextArea textArea) : AbstractMargin(textArea)
             return;
         }
 
-        var verticalOffset = textArea.VirtualTop.Y;
-        var lineStart = verticalOffset / LineHeight;
-        var negativeOffset = (lineStart * LineHeight) - verticalOffset;
-        var lineCount = (int)Math.Ceiling((double)(rect.Height - negativeOffset) / LineHeight);
+        int verticalOffset = textArea.VirtualTop.Y;
+        int lineStart = verticalOffset / LineHeight;
+        int negativeOffset = (lineStart * LineHeight) - verticalOffset;
+        int lineCount = (int)Math.Ceiling((double)(rect.Height - negativeOffset) / LineHeight);
 
-        for (var i = 0; i < lineCount; i++)
+        for (int i = 0; i < lineCount; i++)
         {
             if (lineStart + i >= _avatars.Length)
             {
                 break;
             }
 
-            var y = negativeOffset + (i * LineHeight);
+            int y = negativeOffset + (i * LineHeight);
             g.FillRectangle(_brushs[_blameLines[lineStart + i].AgeBucketIndex], 0, y, _ageBucketMarkerWidth,
                 LineHeight);
 

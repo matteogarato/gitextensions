@@ -22,7 +22,7 @@ public static class GitItemStatusConverter
 
     public static GitItemStatus FromStatusCharacter(StagedStatus staged, string fileName, char x)
     {
-        var isNew = x is AddedStatus or UntrackedStatus or IgnoredStatus;
+        bool isNew = x is AddedStatus or UntrackedStatus or IgnoredStatus;
 
         return new GitItemStatus(fileName)
         {

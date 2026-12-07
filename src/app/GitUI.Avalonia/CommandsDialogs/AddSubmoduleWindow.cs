@@ -105,14 +105,14 @@ public sealed class AddSubmoduleWindow : GitExtensionsFormBase
 
     private void AddSubmodule()
     {
-        var remotePath = _remotePath.Text?.Trim() ?? string.Empty;
-        var localPath = _localPath.Text?.Trim() ?? string.Empty;
+        string remotePath = _remotePath.Text?.Trim() ?? string.Empty;
+        string localPath = _localPath.Text?.Trim() ?? string.Empty;
         if (string.IsNullOrWhiteSpace(remotePath) || string.IsNullOrWhiteSpace(localPath))
         {
             return;
         }
 
-        var command = SubmoduleWorkflow.BuildAdd(
+        ArgumentString command = SubmoduleWorkflow.BuildAdd(
             remotePath,
             localPath,
             _branch.Text,
@@ -125,7 +125,7 @@ public sealed class AddSubmoduleWindow : GitExtensionsFormBase
 
     private void UpdateSuggestedLocalPath()
     {
-        var suggestedLocalPath = PathUtil.GetRepositoryName(_remotePath.Text ?? string.Empty);
+        string suggestedLocalPath = PathUtil.GetRepositoryName(_remotePath.Text ?? string.Empty);
         if (string.IsNullOrEmpty(_localPath.Text) || _localPath.Text == _suggestedLocalPath)
         {
             _suggestedLocalPath = suggestedLocalPath;

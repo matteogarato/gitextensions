@@ -12,7 +12,7 @@ public class GitCommandsHelperTest
     {
         AppSettings.CurrentTranslation = "English";
 
-        var now = DateTime.Now;
+        DateTime now = DateTime.Now;
 
         LocalizationHelpers.GetRelativeDateString(now, now).Should().Be("0 seconds ago");
         LocalizationHelpers.GetRelativeDateString(now, now.AddSeconds(-1)).Should().Be("1 second ago");
@@ -39,7 +39,7 @@ public class GitCommandsHelperTest
     {
         AppSettings.CurrentTranslation = "English";
 
-        var now = DateTime.Now;
+        DateTime now = DateTime.Now;
 
         LocalizationHelpers.GetRelativeDateString(now, now.AddSeconds(1)).Should().Be("-1 second ago");
         LocalizationHelpers.GetRelativeDateString(now, now.AddMinutes(1)).Should().Be("-1 minute ago");
@@ -69,14 +69,14 @@ public class GitCommandsHelperTest
         module.UnsetSetting("submodule.fetchjobs");
         {
             // Specifying a remote and a local branch creates a local branch
-            var fetchCmd = module.FetchCmd("origin", "some-branch", "local").Arguments;
+            string? fetchCmd = module.FetchCmd("origin", "some-branch", "local").Arguments;
             fetchCmd.Should()
                 .Be(
                     "-c fetch.parallel=0 -c submodule.fetchjobs=0 fetch --progress \"origin\" +some-branch:refs/heads/local --no-tags");
         }
 
         {
-            var fetchCmd = module.FetchCmd("origin", "some-branch", "local", true).Arguments;
+            string? fetchCmd = module.FetchCmd("origin", "some-branch", "local", true).Arguments;
             fetchCmd.Should()
                 .Be(
                     "-c fetch.parallel=0 -c submodule.fetchjobs=0 fetch --progress \"origin\" +some-branch:refs/heads/local --tags");
@@ -84,7 +84,7 @@ public class GitCommandsHelperTest
 
         {
             // Using a URL as remote and passing a local branch creates the branch
-            var fetchCmd = module.FetchCmd("https://host.com/repo", "some-branch", "local").Arguments;
+            string? fetchCmd = module.FetchCmd("https://host.com/repo", "some-branch", "local").Arguments;
             fetchCmd.Should()
                 .Be(
                     "-c fetch.parallel=0 -c submodule.fetchjobs=0 fetch --progress \"https://host.com/repo\" +some-branch:refs/heads/local --no-tags");
@@ -92,7 +92,7 @@ public class GitCommandsHelperTest
 
         {
             // Using a URL as remote and not passing a local branch
-            var fetchCmd = module.FetchCmd("https://host.com/repo", "some-branch", null).Arguments;
+            string? fetchCmd = module.FetchCmd("https://host.com/repo", "some-branch", null).Arguments;
             fetchCmd.Should()
                 .Be(
                     "-c fetch.parallel=0 -c submodule.fetchjobs=0 fetch --progress \"https://host.com/repo\" +some-branch --no-tags");
@@ -100,20 +100,20 @@ public class GitCommandsHelperTest
 
         {
             // No remote branch -> No local branch
-            var fetchCmd = module.FetchCmd("origin", "", "local").Arguments;
+            string? fetchCmd = module.FetchCmd("origin", "", "local").Arguments;
             fetchCmd.Should().Be("-c fetch.parallel=0 -c submodule.fetchjobs=0 fetch --progress \"origin\" --no-tags");
         }
 
         {
             // Pull doesn't accept a local branch ever
-            var fetchCmd = module.PullCmd("origin", "some-branch", false).Arguments;
+            string? fetchCmd = module.PullCmd("origin", "some-branch", false).Arguments;
             fetchCmd.Should()
                 .Be("-c fetch.parallel=0 -c submodule.fetchjobs=0 pull --progress \"origin\" +some-branch --no-tags");
         }
 
         {
             // Not even for URL remote
-            var fetchCmd = module.PullCmd("https://host.com/repo", "some-branch", false).Arguments;
+            string? fetchCmd = module.PullCmd("https://host.com/repo", "some-branch", false).Arguments;
             fetchCmd.Should()
                 .Be(
                     "-c fetch.parallel=0 -c submodule.fetchjobs=0 pull --progress \"https://host.com/repo\" +some-branch --no-tags");
@@ -121,7 +121,7 @@ public class GitCommandsHelperTest
 
         {
             // Pull with rebase
-            var fetchCmd = module.PullCmd("origin", "some-branch", true).Arguments;
+            string? fetchCmd = module.PullCmd("origin", "some-branch", true).Arguments;
             fetchCmd.Should()
                 .Be(
                     "-c fetch.parallel=0 -c submodule.fetchjobs=0 pull --rebase --progress \"origin\" +some-branch --no-tags");
@@ -130,7 +130,7 @@ public class GitCommandsHelperTest
         {
             // Config test fetch.parallel
             module.SetSetting("fetch.parallel", "1");
-            var fetchCmd = module.FetchCmd("fetch.parallel", "some-branch", "local").Arguments;
+            string? fetchCmd = module.FetchCmd("fetch.parallel", "some-branch", "local").Arguments;
             fetchCmd.Should()
                 .Be(
                     "-c submodule.fetchjobs=0 fetch --progress \"fetch.parallel\" +some-branch:refs/heads/local --no-tags");
@@ -140,7 +140,7 @@ public class GitCommandsHelperTest
         {
             // Config test submodule.fetchjobs
             module.SetSetting("submodule.fetchjobs", "0");
-            var fetchCmd = module.FetchCmd("origin", "some-branch", "local").Arguments;
+            string? fetchCmd = module.FetchCmd("origin", "some-branch", "local").Arguments;
             fetchCmd.Should()
                 .Be("-c fetch.parallel=0 fetch --progress \"origin\" +some-branch:refs/heads/local --no-tags");
             module.UnsetSetting("submodule.fetchjobs");
@@ -150,7 +150,7 @@ public class GitCommandsHelperTest
             // Config test fetch.parallel and submodule.fetchjobs
             module.SetSetting("fetch.parallel", "8");
             module.SetSetting("submodule.fetchjobs", "99");
-            var fetchCmd = module.FetchCmd("origin", "some-branch", "local").Arguments;
+            string? fetchCmd = module.FetchCmd("origin", "some-branch", "local").Arguments;
             fetchCmd.Should().Be("fetch --progress \"origin\" +some-branch:refs/heads/local --no-tags");
             module.UnsetSetting("fetch.parallel");
             module.UnsetSetting("submodule.fetchjobs");

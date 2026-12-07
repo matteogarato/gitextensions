@@ -26,7 +26,7 @@ public class CopyContextMenuItemTests : IDisposable, IClassFixture<CopyContextMe
         }
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         DisposeTest();
     }
@@ -196,7 +196,7 @@ public class CopyContextMenuItemTests : IDisposable, IClassFixture<CopyContextMe
             return label;
         }
 
-        var position = label.IndexOf(hotkey.Value.ToString(), StringComparison.InvariantCultureIgnoreCase);
+        int position = label.IndexOf(hotkey.Value.ToString(), StringComparison.InvariantCultureIgnoreCase);
         if (position >= 0)
         {
             label = label.Insert(position, "&");
@@ -216,7 +216,7 @@ public sealed class CopyContextMenuItemTestsFixture : IDisposable
         AppSettings.CurrentTranslation = "en";
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         AppSettings.CurrentTranslation = _originalTranslation;
     }

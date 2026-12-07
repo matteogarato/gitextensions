@@ -43,7 +43,7 @@ public sealed class ApiClient : IDisposable
         }
         else
         {
-            var bearerToken = TryGetBearerTokenFromGcm(projectUrl, gitExecutable);
+            string? bearerToken = TryGetBearerTokenFromGcm(projectUrl, gitExecutable);
             if (bearerToken is not null)
             {
                 _httpClient = new HttpClient();
@@ -66,7 +66,7 @@ public sealed class ApiClient : IDisposable
 
     private void SetBasicAuth(string apiToken)
     {
-        var apiTokenHeaderValue = Convert.ToBase64String(Encoding.ASCII.GetBytes($":{apiToken}"));
+        string apiTokenHeaderValue = Convert.ToBase64String(Encoding.ASCII.GetBytes($":{apiToken}"));
         _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", apiTokenHeaderValue);
     }
 
@@ -77,12 +77,12 @@ public sealed class ApiClient : IDisposable
     {
         try
         {
-            if (!Uri.TryCreate(projectUrl, UriKind.Absolute, out var uri))
+            if (!Uri.TryCreate(projectUrl, UriKind.Absolute, out Uri? uri))
             {
                 return null;
             }
 
-            var input = $"protocol={uri.Scheme}\nhost={uri.Host}\npath={uri.AbsolutePath.TrimStart('/')}\n\n";
+            string input = $"protocol={uri.Scheme}\nhost={uri.Host}\npath={uri.AbsolutePath.TrimStart('/')}\n\n";
 
             using Process process = new() { StartInfo = CreateCredentialFillStartInfo(gitExecutable) };
 
@@ -90,7 +90,7 @@ public sealed class ApiClient : IDisposable
             process.StandardInput.Write(input);
             process.StandardInput.Close();
 
-            var output = process.StandardOutput.ReadToEnd();
+            string output = process.StandardOutput.ReadToEnd();
             process.WaitForExit(TimeSpan.FromSeconds(30));
 
             if (process.ExitCode != 0)
@@ -98,14 +98,14 @@ public sealed class ApiClient : IDisposable
                 return null;
             }
 
-            foreach (var line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
+            foreach (string line in output.Split('\n', StringSplitOptions.RemoveEmptyEntries))
             {
                 // Split on the first '=' only to handle tokens containing '='
-                var separatorIndex = line.IndexOf('=');
+                int separatorIndex = line.IndexOf('=');
                 if (separatorIndex > 0)
                 {
-                    var key = line[..separatorIndex].Trim();
-                    var value = line[(separatorIndex + 1)..].Trim();
+                    string key = line[..separatorIndex].Trim();
+                    string value = line[(separatorIndex + 1)..].Trim();
 
                     if (key == "password" && !string.IsNullOrWhiteSpace(value))
                     {
@@ -146,48 +146,49 @@ public sealed class ApiClient : IDisposable
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
-            CreateNoWindow = true
+            CreateNoWindow = true,
+            Environment =
+            {
+                ["GIT_TERMINAL_PROMPT"] =
+                    "0", // Releases of Git Credential Manager which predate credential.interactive honour this instead
+                ["GCM_INTERACTIVE"] = "never"
+            }
         };
-
-        startInfo.Environment["GIT_TERMINAL_PROMPT"] = "0";
-
-        // Releases of Git Credential Manager which predate credential.interactive honour this instead
-        startInfo.Environment["GCM_INTERACTIVE"] = "never";
 
         return startInfo;
     }
 
     private async Task<T> HttpGetAsync<T>(string url)
     {
-        using var response = await _httpClient.GetAsync(url);
+        using HttpResponseMessage response = await _httpClient.GetAsync(url);
         if (response.StatusCode == HttpStatusCode.Unauthorized)
         {
             throw new UnauthorizedAccessException();
         }
 
         response.EnsureSuccessStatusCode();
-        var json = await response.Content.ReadAsStringAsync();
+        string json = await response.Content.ReadAsStringAsync();
 
         return JsonSerializer.Deserialize<T>(json, _jsonOptions)!;
     }
 
     public async Task<string?> GetBuildDefinitionsAsync(string buildDefinitionNameFilter, string? repositoryName = null)
     {
-        var isNotFiltered = string.IsNullOrWhiteSpace(buildDefinitionNameFilter);
-        var buildDefinitionUriFilter = isNotFiltered ? string.Empty : "&name=" + buildDefinitionNameFilter;
+        bool isNotFiltered = string.IsNullOrWhiteSpace(buildDefinitionNameFilter);
+        string buildDefinitionUriFilter = isNotFiltered ? string.Empty : "&name=" + buildDefinitionNameFilter;
 
-        var repositoryFilter = "";
+        string repositoryFilter = "";
         if (!string.IsNullOrWhiteSpace(repositoryName))
         {
-            var repositoryId = await GetRepositoryIdAsync(repositoryName);
+            string? repositoryId = await GetRepositoryIdAsync(repositoryName);
             if (repositoryId is not null)
             {
                 repositoryFilter = $"&repositoryId={repositoryId}&repositoryType=TfsGit";
             }
         }
 
-        var url = $"build/definitions?api-version=6.0{buildDefinitionUriFilter}{repositoryFilter}";
-        var buildDefinitions = await HttpGetAsync<ListWrapper<BuildDefinition>>(url);
+        string url = $"build/definitions?api-version=6.0{buildDefinitionUriFilter}{repositoryFilter}";
+        ListWrapper<BuildDefinition> buildDefinitions = await HttpGetAsync<ListWrapper<BuildDefinition>>(url);
         if (buildDefinitions.Count != 0)
         {
             return GetBuildDefinitionsIds(buildDefinitions.Value);
@@ -212,7 +213,7 @@ public sealed class ApiClient : IDisposable
     {
         try
         {
-            var repo =
+            GitRepository repo =
                 await HttpGetAsync<GitRepository>(
                     $"git/repositories/{Uri.EscapeDataString(repositoryName)}?api-version=6.0");
             return repo.Id;
@@ -241,13 +242,13 @@ public sealed class ApiClient : IDisposable
     /// </param>
     public async Task<string?> GetBuildDefinitionNameFromIdAsync(int buildId)
     {
-        var build = await HttpGetAsync<Build>($"build/builds/{buildId}?api-version=2.0");
+        Build build = await HttpGetAsync<Build>($"build/builds/{buildId}?api-version=2.0");
         return build.Definition?.Name;
     }
 
     public async Task<IList<Build>> QueryFinishedBuildsAsync(string buildDefinitionsToQuery, DateTime? sinceDate)
     {
-        var queryUrl = QueryForBuildStatus(buildDefinitionsToQuery, "completed");
+        string queryUrl = QueryForBuildStatus(buildDefinitionsToQuery, "completed");
         queryUrl += sinceDate.HasValue
             ? $"&minTime={sinceDate.Value.ToUniversalTime():s}&api-version=4.1"
             : "&api-version=2.0";
@@ -257,14 +258,14 @@ public sealed class ApiClient : IDisposable
 
     private async Task<IList<Build>> QueryBuildsAsync(string queryUrl)
     {
-        var builds = (await HttpGetAsync<ListWrapper<Build>>(queryUrl)).Value;
+        IList<Build>? builds = (await HttpGetAsync<ListWrapper<Build>>(queryUrl)).Value;
         Validates.NotNull(builds);
         return builds;
     }
 
     public async Task<IList<Build>> QueryRunningBuildsAsync(string buildDefinitionsToQuery)
     {
-        var queryUrl =
+        string queryUrl =
             QueryForBuildStatus(buildDefinitionsToQuery, "cancelling,inProgress,none,notStarted,postponed") +
             "&api-version=2.0";
 

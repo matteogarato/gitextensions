@@ -27,8 +27,8 @@ public class SerializableException
     {
         OriginalException = exception ?? throw new ArgumentNullException(nameof(exception));
 
-        var oldCulture = Thread.CurrentThread.CurrentCulture;
-        var oldUiCulture = Thread.CurrentThread.CurrentUICulture;
+        CultureInfo oldCulture = Thread.CurrentThread.CurrentCulture;
+        CultureInfo oldUiCulture = Thread.CurrentThread.CurrentUICulture;
 
         try
         {
@@ -66,7 +66,7 @@ public class SerializableException
             {
                 InnerExceptions = [];
 
-                foreach (var innerException in aggregateException.InnerExceptions)
+                foreach (Exception innerException in aggregateException.InnerExceptions)
                 {
                     InnerExceptions.Add(new SerializableException(innerException));
                 }
@@ -88,7 +88,7 @@ public class SerializableException
 
             if (exception.TargetSite is not null)
             {
-                TargetSite = string.Format("{0} @ {1}", exception.TargetSite, exception.TargetSite.DeclaringType);
+                TargetSite = $"{exception.TargetSite} @ {exception.TargetSite.DeclaringType}";
             }
 
             ExtendedInformation = GetExtendedInformation(exception);
@@ -135,7 +135,7 @@ public class SerializableException
         output.Append($"{Type}: {Message}");
 
         Stack<SerializableException> inners = new();
-        var inner = InnerException;
+        SerializableException? inner = InnerException;
         while (inner is not null)
         {
             output.Append($" ---> {inner.Type}: {inner.Message}");
@@ -164,7 +164,7 @@ public class SerializableException
         stream.SetLength(0);
         serializer.Serialize(stream, this);
         stream.Position = 0;
-        var doc = XDocument.Load(stream);
+        XDocument doc = XDocument.Load(stream);
         return doc.Root!.ToString();
     }
 
@@ -172,7 +172,7 @@ public class SerializableException
     {
         XmlSerializer serializer = new(typeof(SerializableException));
         using StringReader reader = new(xml);
-        var exception = (SerializableException?)serializer.Deserialize(reader);
+        SerializableException? exception = (SerializableException?)serializer.Deserialize(reader);
 
         if (exception!.StackTrace?.IndexOf(Environment.NewLine) < 0)
         {
@@ -183,7 +183,7 @@ public class SerializableException
         return exception;
     }
 
-    private SerializableDictionary<string, object>? GetExtendedInformation(Exception exception)
+    private static SerializableDictionary<string, object>? GetExtendedInformation(Exception exception)
     {
         PropertyInfo[] extendedProperties =
         [
@@ -199,7 +199,7 @@ public class SerializableException
         {
             SerializableDictionary<string, object> extendedInformation = [];
 
-            foreach (var property in extendedProperties.Where(property =>
+            foreach (PropertyInfo property in extendedProperties.Where(property =>
                          property.GetValue(exception, null) is not null))
             {
                 extendedInformation.Add(property.Name, property.GetValue(exception, null)!);

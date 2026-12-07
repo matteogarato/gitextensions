@@ -121,19 +121,19 @@ public partial class ImpactControl : UserControl
     {
         lock (_dataLock)
         {
-            foreach (var commit in commits)
+            foreach (ImpactLoader.Commit commit in commits)
             {
                 // UPDATE IMPACT
 
                 // If week does not exist yet in the impact dictionary
-                if (!_impact.TryGetValue(commit.Week, out var weekData))
+                if (!_impact.TryGetValue(commit.Week, out Dictionary<string, ImpactLoader.DataPoint>? weekData))
                 {
                     // Create it
                     _impact.Add(commit.Week, weekData = []);
                 }
 
                 // If author does not exist yet for this week in the impact dictionary
-                if (!weekData.TryGetValue(commit.Author, out var authorWeekData))
+                if (!weekData.TryGetValue(commit.Author, out ImpactLoader.DataPoint authorWeekData))
                 {
                     // Create it
                     weekData.Add(commit.Author, commit.Data);
@@ -147,7 +147,7 @@ public partial class ImpactControl : UserControl
                 // UPDATE AUTHORS
 
                 // If author does not exist yet in the authors dictionary
-                if (!_authors.TryGetValue(commit.Author, out var authorData))
+                if (!_authors.TryGetValue(commit.Author, out ImpactLoader.DataPoint authorData))
                 {
                     // Create it
                     _authors.Add(commit.Author, commit.Data);
@@ -192,7 +192,7 @@ public partial class ImpactControl : UserControl
 
     private void UpdateScrollbar()
     {
-        var rightValue = Math.Max(0, _scrollBar.Maximum - _scrollBar.LargeChange - _scrollBar.Value);
+        int rightValue = Math.Max(0, _scrollBar.Maximum - _scrollBar.LargeChange - _scrollBar.Value);
 
         _scrollBar.Minimum = 0;
         _scrollBar.Maximum = (int)(Math.Max(0, GetGraphWidth() - ClientSize.Width) * 1.1);
@@ -229,7 +229,7 @@ public partial class ImpactControl : UserControl
         {
             // Draw paths in order of the author_stack
             // Default: person with least number of changed lines first, others on top
-            foreach (var author in Authors)
+            foreach (string author in Authors)
             {
                 if (author == SelectedAuthor)
                 {
@@ -241,20 +241,20 @@ public partial class ImpactControl : UserControl
 
             // Draw selected author data
             DrawAuthorContribution(SelectedAuthor);
-            if (_paths.TryGetValue(SelectedAuthor, out var selectedAuthorPath))
+            if (_paths.TryGetValue(SelectedAuthor, out GraphicsPath? selectedAuthorPath))
             {
                 e.Graphics.DrawPath(_selectedAuthorPen, selectedAuthorPath);
             }
 
-            foreach (var author in Authors)
+            foreach (string author in Authors)
             {
                 DrawAuthorLinesLabels(author);
             }
 
             void DrawAuthorContribution(string author)
             {
-                if (_brushes.TryGetValue(author, out var authorBrush) &&
-                    _paths.TryGetValue(author, out var authorPath))
+                if (_brushes.TryGetValue(author, out SolidBrush? authorBrush) &&
+                    _paths.TryGetValue(author, out GraphicsPath? authorPath))
                 {
                     e.Graphics.FillPath(authorBrush, authorPath);
                 }
@@ -265,12 +265,12 @@ public partial class ImpactControl : UserControl
 
         void DrawAuthorLinesLabels(string author)
         {
-            if (!_lineLabels.TryGetValue(author, out var authorData))
+            if (!_lineLabels.TryGetValue(author, out List<(PointF point, string changeCount)>? authorData))
             {
                 return;
             }
 
-            foreach ((var position, var changeCount) in authorData)
+            foreach ((PointF position, string changeCount) in authorData)
             {
                 e.Graphics.DrawString(changeCount, _linesFont, _linesBrush, position);
             }
@@ -278,7 +278,7 @@ public partial class ImpactControl : UserControl
 
         void DrawWeekLabels()
         {
-            foreach ((var point, var date) in _weekLabels)
+            foreach ((PointF point, string date) in _weekLabels)
             {
                 e.Graphics.DrawString(date, _weekFont, _weekBrush, point);
             }
@@ -294,11 +294,11 @@ public partial class ImpactControl : UserControl
 
     private void UpdatePathsAndLabels()
     {
-        var maximumHeight = 0;
-        var x = 0;
+        int maximumHeight = 0;
+        int x = 0;
         Dictionary<string, List<(Rectangle, int changeCount)>> authorPointsDict = [];
 
-        using var g = CreateGraphics();
+        using Graphics g = CreateGraphics();
 
         lock (_dataLock)
         {
@@ -306,22 +306,22 @@ public partial class ImpactControl : UserControl
             _weekLabels.Clear();
 
             // Iterate through weeks
-            foreach ((var weekDate, var dataByAuthor) in _impact)
+            foreach ((DateOnly weekDate, Dictionary<string, ImpactLoader.DataPoint> dataByAuthor) in _impact)
             {
-                var y = 0;
+                int y = 0;
 
                 // Iterate through authors
-                foreach ((var author, var data) in from entry in dataByAuthor
+                foreach ((string author, ImpactLoader.DataPoint data) in from entry in dataByAuthor
                          orderby entry.Value.ChangedLines descending
                          select entry)
                 {
                     // Calculate week-author-rectangle
-                    var changedLines = Math.Max(1, data.ChangedLines);
-                    var height = Math.Max(1, (int)Math.Round(Math.Pow(Math.Log(changedLines), 1.5) * 4));
+                    int changedLines = Math.Max(1, data.ChangedLines);
+                    int height = Math.Max(1, (int)Math.Round(Math.Pow(Math.Log(changedLines), 1.5) * 4));
                     Rectangle rc = new(x, y, _blockWidth, height);
 
                     // Add rectangle to temporary list
-                    if (!authorPointsDict.TryGetValue(author, out var rect))
+                    if (!authorPointsDict.TryGetValue(author, out List<(Rectangle, int changeCount)>? rect))
                     {
                         rect = [];
                         authorPointsDict.Add(author, rect);
@@ -332,7 +332,7 @@ public partial class ImpactControl : UserControl
                     // Create a new random brush for the author if none exists yet
                     if (!_brushes.ContainsKey(author))
                     {
-                        var color = Color.FromArgb((int)(author.GetHashCode() | 0xFF000000)).AdaptBackColor();
+                        Color color = Color.FromArgb((int)(author.GetHashCode() | 0xFF000000)).AdaptBackColor();
                         _brushes.Add(author, new SolidBrush(color));
                     }
 
@@ -344,7 +344,7 @@ public partial class ImpactControl : UserControl
                 maximumHeight = Math.Max(maximumHeight, y);
 
                 // Add week date label
-                var formatedWeekDate = weekDate.ToShortDateString();
+                string formatedWeekDate = weekDate.ToShortDateString();
 
                 _weekLabels.Add((new PointF(x + _blockHalfWidth, y), formatedWeekDate));
 
@@ -353,16 +353,16 @@ public partial class ImpactControl : UserControl
             }
 
             // Pre-calculate height scale factor
-            var heightFactor = maximumHeight > 0 ? 0.9 * Height / maximumHeight : 1.0;
+            double heightFactor = maximumHeight > 0 ? 0.9 * Height / maximumHeight : 1.0;
 
             // Scale week label coordinates
-            for (var i = 0; i < _weekLabels.Count; i++)
+            for (int i = 0; i < _weekLabels.Count; i++)
             {
-                (var point, var formatedWeekDate) = _weekLabels[i];
+                (PointF point, string formatedWeekDate) = _weekLabels[i];
 
                 PointF adjustedPoint = new(point.X, point.Y * (float)heightFactor);
 
-                var sz = g.MeasureString(formatedWeekDate, _weekFont);
+                SizeF sz = g.MeasureString(formatedWeekDate, _weekFont);
                 PointF centeredAdjustedPoint = new(adjustedPoint.X - (sz.Width / 2), adjustedPoint.Y + (sz.Height / 2));
 
                 _weekLabels[i] = (centeredAdjustedPoint, formatedWeekDate);
@@ -375,12 +375,12 @@ public partial class ImpactControl : UserControl
             _lineLabels.Clear();
 
             // Add points to each author's GraphicsPath
-            foreach ((var author, var points) in authorPointsDict)
+            foreach ((string author, List<(Rectangle, int changeCount)> points) in authorPointsDict)
             {
                 // Scale heights
-                for (var i = 0; i < points.Count; i++)
+                for (int i = 0; i < points.Count; i++)
                 {
-                    (var unscaledRect, var changeCount) = points[i];
+                    (Rectangle unscaledRect, int changeCount) = points[i];
 
                     Rectangle rect = new(unscaledRect.Left, (int)(unscaledRect.Top * heightFactor),
                         unscaledRect.Width, Math.Max(1, (int)(unscaledRect.Height * heightFactor)));
@@ -389,7 +389,7 @@ public partial class ImpactControl : UserControl
 
                     // Add lines-changed-labels
                     if (!_lineLabels.TryGetValue(author,
-                            out var authorLineLabels))
+                            out List<(PointF point, string changeCount)>? authorLineLabels))
                     {
                         _lineLabels.Add(author, authorLineLabels = []);
                     }
@@ -398,8 +398,8 @@ public partial class ImpactControl : UserControl
                     {
                         PointF adjustedPoint = new(rect.Left + _blockHalfWidth, rect.Top + (rect.Height / 2));
 
-                        var changeCountText = changeCount.ToString();
-                        var sz = g.MeasureString(changeCountText, _linesFont);
+                        string changeCountText = changeCount.ToString();
+                        SizeF sz = g.MeasureString(changeCountText, _linesFont);
                         PointF centeredAdjustedPosition = new(adjustedPoint.X - (sz.Width / 2),
                             adjustedPoint.Y - (sz.Height / 2));
 
@@ -411,23 +411,23 @@ public partial class ImpactControl : UserControl
                 GraphicsPath authorGraphicsPath = new();
                 _paths.Add(author, authorGraphicsPath);
 
-                (var firstRect, _) = points[0];
+                (Rectangle firstRect, _) = points[0];
 
                 // Left border
                 authorGraphicsPath.AddLine(firstRect.Left, firstRect.Bottom,
                     firstRect.Left, firstRect.Top);
 
                 // Top borders
-                for (var i = 0; i < points.Count; i++)
+                for (int i = 0; i < points.Count; i++)
                 {
-                    (var rect, _) = points[i];
+                    (Rectangle rect, _) = points[i];
 
                     authorGraphicsPath.AddLine(rect.Left, rect.Top,
                         rect.Right, rect.Top);
 
                     if (i < points.Count - 1)
                     {
-                        (var nextRect, _) = points[i + 1];
+                        (Rectangle nextRect, _) = points[i + 1];
 
                         authorGraphicsPath.AddBezier(rect.Right, rect.Top,
                             rect.Right + _transitionHalfWidth, rect.Top,
@@ -436,23 +436,23 @@ public partial class ImpactControl : UserControl
                     }
                 }
 
-                (var lastRect, _) = points[^1];
+                (Rectangle lastRect, _) = points[^1];
 
                 // Right border
                 authorGraphicsPath.AddLine(lastRect.Right, lastRect.Top,
                     lastRect.Right, lastRect.Bottom);
 
                 // Bottom borders
-                for (var i = points.Count - 1; i >= 0; i--)
+                for (int i = points.Count - 1; i >= 0; i--)
                 {
-                    (var rect, _) = points[i];
+                    (Rectangle rect, _) = points[i];
 
                     authorGraphicsPath.AddLine(rect.Right, rect.Bottom,
                         rect.Left, rect.Bottom);
 
                     if (i > 0)
                     {
-                        (var prevRect, _) = points[i - 1];
+                        (Rectangle prevRect, _) = points[i - 1];
 
                         authorGraphicsPath.AddBezier(rect.Left, rect.Bottom,
                             rect.Left - _transitionHalfWidth, rect.Bottom,
@@ -477,10 +477,10 @@ public partial class ImpactControl : UserControl
     {
         lock (_dataLock)
         {
-            for (var i = Authors.Count - 1; i >= 0; i--)
+            for (int i = Authors.Count - 1; i >= 0; i--)
             {
-                var author = Authors[i];
-                if (_paths.TryGetValue(author, out var authorGraphicsPath)
+                string author = Authors[i];
+                if (_paths.TryGetValue(author, out GraphicsPath? authorGraphicsPath)
                     && authorGraphicsPath.IsVisible(x + _scrollBar.Value, y))
                 {
                     if (SelectedAuthor != author)
@@ -507,7 +507,7 @@ public partial class ImpactControl : UserControl
     {
         lock (_dataLock)
         {
-            if (_brushes.TryGetValue(author, out var brush))
+            if (_brushes.TryGetValue(author, out SolidBrush? brush))
             {
                 return brush.Color;
             }
@@ -520,7 +520,7 @@ public partial class ImpactControl : UserControl
     {
         lock (_dataLock)
         {
-            if (_authors.TryGetValue(author, out var info))
+            if (_authors.TryGetValue(author, out ImpactLoader.DataPoint info))
             {
                 return info;
             }
@@ -542,7 +542,7 @@ public partial class ImpactControl : UserControl
 
     private void ClearBrushes()
     {
-        foreach (var brush in _brushes.Values)
+        foreach (SolidBrush brush in _brushes.Values)
         {
             brush.Dispose();
         }
@@ -552,7 +552,7 @@ public partial class ImpactControl : UserControl
 
     private void ClearPaths()
     {
-        foreach (var path in _paths.Values)
+        foreach (GraphicsPath path in _paths.Values)
         {
             path.Dispose();
         }

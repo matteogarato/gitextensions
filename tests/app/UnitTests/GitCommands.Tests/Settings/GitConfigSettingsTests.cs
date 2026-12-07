@@ -18,7 +18,7 @@ public sealed class GitConfigSettingsTests : IDisposable
         _executable = new MockExecutable();
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _executable.Verify();
     }
@@ -26,7 +26,7 @@ public sealed class GitConfigSettingsTests : IDisposable
     [Fact]
     public void GetValue_returns_the_value_of_a_unique_setting()
     {
-        var settings = CreateGlobalSettings($"{SettingKeyString.UserName}\nBase Name\0");
+        GitConfigSettings settings = CreateGlobalSettings($"{SettingKeyString.UserName}\nBase Name\0");
 
         settings.GetValue(SettingKeyString.UserName).Should().Be("Base Name");
     }
@@ -38,7 +38,7 @@ public sealed class GitConfigSettingsTests : IDisposable
         // and the value of the file pulled in by "includeIf" afterwards.
         // Issue #13215: this used to be classified as a multi-value setting, so GetValue returned null
         // and the settings checklist falsely reported the user identity as missing.
-        var settings = CreateGlobalSettings(
+        GitConfigSettings settings = CreateGlobalSettings(
             $"{SettingKeyString.UserName}\nBase Name\0{SettingKeyString.UserEmail}\nbase@example.com\0" +
             $"{SettingKeyString.UserName}\nWork Name\0{SettingKeyString.UserEmail}\nwork@example.com\0");
 
@@ -49,7 +49,7 @@ public sealed class GitConfigSettingsTests : IDisposable
     [Fact]
     public void GetValue_returns_null_for_an_unset_setting()
     {
-        var settings = CreateGlobalSettings($"{SettingKeyString.UserName}\nBase Name\0");
+        GitConfigSettings settings = CreateGlobalSettings($"{SettingKeyString.UserName}\nBase Name\0");
 
         settings.GetValue(SettingKeyString.UserEmail).Should().BeNull();
     }
@@ -57,7 +57,7 @@ public sealed class GitConfigSettingsTests : IDisposable
     [Fact]
     public void GetValues_still_returns_all_values_of_a_multi_value_setting()
     {
-        var settings = CreateGlobalSettings(
+        GitConfigSettings settings = CreateGlobalSettings(
             $"{SettingKeyString.CredentialHelper}\nmanager\0{SettingKeyString.CredentialHelper}\ncache\0");
 
         settings.GetValues(SettingKeyString.CredentialHelper).Should().Equal("manager", "cache");
@@ -67,7 +67,7 @@ public sealed class GitConfigSettingsTests : IDisposable
     [Fact]
     public void SetValue_to_the_effective_value_of_a_multi_value_setting_is_a_no_op()
     {
-        var settings = CreateGlobalSettings(
+        GitConfigSettings settings = CreateGlobalSettings(
             $"{SettingKeyString.UserName}\nBase Name\0{SettingKeyString.UserName}\nWork Name\0");
 
         // Must not throw: writing the value that is already in effect changes nothing.
@@ -77,22 +77,22 @@ public sealed class GitConfigSettingsTests : IDisposable
     [Fact]
     public void SetValue_to_a_different_value_of_a_multi_value_setting_throws()
     {
-        var settings = CreateGlobalSettings(
+        GitConfigSettings settings = CreateGlobalSettings(
             $"{SettingKeyString.UserName}\nBase Name\0{SettingKeyString.UserName}\nWork Name\0");
 
-        var setValue = () => settings.SetValue(SettingKeyString.UserName, "Other Name");
+        Action setValue = () => settings.SetValue(SettingKeyString.UserName, "Other Name");
 
         setValue.Should().Throw<UserExternalOperationException>();
     }
 
     private GitConfigSettings CreateGlobalSettings(string configListOutput)
     {
-        using var gitVersion = _executable.StageOutput("--version", "git version 2.46.0");
+        using IDisposable gitVersion = _executable.StageOutput("--version", "git version 2.46.0");
         GitVersion.ResetVersion();
 
         GitConfigSettings settings = new(_executable, GitSettingLevel.Global);
 
-        using var configList = _executable.StageOutput(_globalConfigList, configListOutput);
+        using IDisposable configList = _executable.StageOutput(_globalConfigList, configListOutput);
 
         // Force the (lazy) load while the output is staged.
         settings.GetValue("force.load");
@@ -111,7 +111,7 @@ public sealed class GitConfigSettingsTests : IDisposable
         public void GetValue_returns_the_included_value_when_a_conditional_include_overrides_it()
         {
             using GitModuleTestHelper helper = new();
-            var settings = CreateSettingsWithConditionalInclude(helper);
+            GitConfigSettings settings = CreateSettingsWithConditionalInclude(helper);
 
             settings.GetValue(SettingKeyString.UserName).Should().Be("Included Name");
             settings.GetValue(SettingKeyString.UserEmail).Should().Be("included@example.com");
@@ -121,10 +121,10 @@ public sealed class GitConfigSettingsTests : IDisposable
         public void GetValue_agrees_with_git_config_get_when_a_conditional_include_overrides_it()
         {
             using GitModuleTestHelper helper = new();
-            var settings = CreateSettingsWithConditionalInclude(helper);
+            GitConfigSettings settings = CreateSettingsWithConditionalInclude(helper);
 
             // Let git itself, rather than a staged string, be the oracle for the effective value.
-            var gitAnswer = helper.Module.GitExecutable.GetOutput("config --local --includes --get user.name")
+            string gitAnswer = helper.Module.GitExecutable.GetOutput("config --local --includes --get user.name")
                 .Trim();
 
             gitAnswer.Should().Be("Included Name");
@@ -135,7 +135,7 @@ public sealed class GitConfigSettingsTests : IDisposable
         public void GetValues_returns_the_including_value_before_the_included_one()
         {
             using GitModuleTestHelper helper = new();
-            var settings = CreateSettingsWithConditionalInclude(helper);
+            GitConfigSettings settings = CreateSettingsWithConditionalInclude(helper);
 
             // Pins the emission order that GetValue relies on to pick the effective value.
             settings.GetValues(SettingKeyString.UserName).Should().Equal("author", "Included Name");
@@ -148,7 +148,7 @@ public sealed class GitConfigSettingsTests : IDisposable
         /// </summary>
         private static GitConfigSettings CreateSettingsWithConditionalInclude(GitModuleTestHelper helper)
         {
-            var gitDir = Path.Combine(helper.Module.WorkingDir, ".git");
+            string gitDir = Path.Combine(helper.Module.WorkingDir, ".git");
 
             File.WriteAllText(Path.Combine(gitDir, "included.config"),
                 "[user]\n\tname = Included Name\n\temail = included@example.com\n");

@@ -75,7 +75,7 @@ public class GitHub3Plugin : GitPluginBase, IRepositoryHostPlugin, IGitPluginFor
     public static string UpstreamConventionName = "upstream";
 
     internal static GitHub3Plugin Instance = null!;
-    internal static Client? _gitHub;
+    internal static Client? GitHub;
 
     internal static GitHubRemoteParser GitHubRemoteParser = new();
     public readonly StringSetting GitHubHost = new("GitHub (Enterprise) hostname", "github.com");
@@ -181,48 +181,48 @@ public class GitHub3Plugin : GitPluginBase, IRepositoryHostPlugin, IGitPluginFor
 
     // --
 
-    IReadOnlyList<IHostedRepository> IRepositoryHostPlugin.SearchForRepository(string search)
+    public IReadOnlyList<IHostedRepository> SearchForRepository(string search)
     {
         return GitHub.SearchRepositories(search).Select(repo => (IHostedRepository)new GitHubRepo(repo)).ToList();
     }
 
-    IReadOnlyList<IHostedRepository> IRepositoryHostPlugin.GetRepositoriesOfUser(string user)
+    public IReadOnlyList<IHostedRepository> GetRepositoriesOfUser(string user)
     {
         return GitHub.GetRepositories(user).Select(repo => (IHostedRepository)new GitHubRepo(repo)).ToList();
     }
 
-    IHostedRepository IRepositoryHostPlugin.GetRepository(string user, string repositoryName)
+    public IHostedRepository GetRepository(string user, string repositoryName)
     {
         return new GitHubRepo(GitHub.GetRepository(user, repositoryName));
     }
 
-    IReadOnlyList<IHostedRepository> IRepositoryHostPlugin.GetMyRepos()
+    public IReadOnlyList<IHostedRepository> GetMyRepos()
     {
         return GitHub.GetRepositories().Select(repo => (IHostedRepository)new GitHubRepo(repo)).ToList();
     }
 
-    bool IRepositoryHostPlugin.ConfigurationOk
+    public bool ConfigurationOk
     {
         get => !string.IsNullOrEmpty(GitHubLoginInfo.OAuthToken);
     }
 
-    string? IRepositoryHostPlugin.OwnerLogin
+    public string? OwnerLogin
     {
         get => GitHub.GetCurrentUser()?.Login;
     }
 
-    async Task<string?> IRepositoryHostPlugin.AddUpstreamRemoteAsync()
+    public async Task<string?> AddUpstreamRemoteAsync()
     {
         Validates.NotNull(_currentGitUiCommands);
 
-        var gitModule = _currentGitUiCommands.Module;
-        var hostedRemote = GetHostedRemotesForModule().FirstOrDefault(r => r.IsOwnedByMe);
+        IGitModule gitModule = _currentGitUiCommands.Module;
+        IHostedRemote? hostedRemote = GetHostedRemotesForModule().FirstOrDefault(r => r.IsOwnedByMe);
         if (hostedRemote is null)
         {
             return null;
         }
 
-        var hostedRepository = hostedRemote.GetHostedRepository();
+        IHostedRepository hostedRepository = hostedRemote.GetHostedRepository();
         if (!hostedRepository.IsAFork)
         {
             return null;
@@ -238,7 +238,7 @@ public class GitHub3Plugin : GitPluginBase, IRepositoryHostPlugin, IGitPluginFor
         return UpstreamConventionName;
     }
 
-    bool IRepositoryHostPlugin.GitModuleIsRelevantToMe()
+    public bool GitModuleIsRelevantToMe()
     {
         return _currentGitUiCommands?.Module is not null && GetHostedRemotes().Any();
     }
@@ -251,13 +251,13 @@ public class GitHub3Plugin : GitPluginBase, IRepositoryHostPlugin, IGitPluginFor
         return _currentGitUiCommands?.Module is null ? [] : GetHostedRemotes().ToArray();
     }
 
-    void IRepositoryHostPlugin.ConfigureContextMenu(ContextMenuStrip contextMenu)
+    public void ConfigureContextMenu(ContextMenuStrip contextMenu)
     {
         const string hostedRemoteMenuItem = "HostedRemoteMenuItem";
 
-        for (var i = contextMenu.Items.Count - 1; i >= 0; i--)
+        for (int i = contextMenu.Items.Count - 1; i >= 0; i--)
         {
-            var item = contextMenu.Items[i];
+            ToolStripItem item = contextMenu.Items[i];
             if (item is ToolStripMenuItem tsmi && tsmi.Tag as string == hostedRemoteMenuItem)
             {
                 contextMenu.Items.RemoveAt(i);
@@ -274,9 +274,9 @@ public class GitHub3Plugin : GitPluginBase, IRepositoryHostPlugin, IGitPluginFor
             new(string.Format(_viewInWebSite.Text, Name), Icon) { Tag = hostedRemoteMenuItem };
         contextMenu.Items.Add(toolStripMenuItem);
 
-        foreach (var hostedRemote in _hostedRemotesForModule.OrderBy(r => r.Data))
+        foreach (IHostedRemote hostedRemote in _hostedRemotesForModule.OrderBy(r => r.Data))
         {
-            var toolStripItem = toolStripMenuItem.DropDownItems.Add(hostedRemote.DisplayData);
+            ToolStripItem toolStripItem = toolStripMenuItem.DropDownItems.Add(hostedRemote.DisplayData);
             toolStripItem.Click += (s, e) =>
             {
                 if (contextMenu.Tag is GitBlameContext blameContext)
@@ -353,14 +353,14 @@ public class GitHub3Plugin : GitPluginBase, IRepositoryHostPlugin, IGitPluginFor
                     .Take(_issueCommitMessageHelperMaxCount.ValueOrDefault(Settings))
             ];
 
-            var multipleRemotes = hostedRemotes.Length > 1;
+            bool multipleRemotes = hostedRemotes.Length > 1;
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-            foreach (var issue in recentUserIssues)
+            foreach (Issue issue in recentUserIssues)
             {
-                var remoteData = multipleRemotes
+                string remoteData = multipleRemotes
                     ? $" ({issue.Repository.Owner.Login}/{issue.Repository.Name})"
                     : string.Empty;
-                var key = $"{issue.Number}: {issue.Title}{remoteData}";
+                string key = $"{issue.Number}: {issue.Title}{remoteData}";
                 _currentMessages.Add(key);
                 e.GitUiCommands.AddCommitTemplate(key, () => GetIssueDescription(issue), Icon);
             }
@@ -385,7 +385,7 @@ public class GitHub3Plugin : GitPluginBase, IRepositoryHostPlugin, IGitPluginFor
             return;
         }
 
-        foreach (var key in _currentMessages)
+        foreach (string key in _currentMessages)
         {
             e.GitUiCommands.RemoveCommitTemplate(key);
         }
@@ -397,22 +397,22 @@ public class GitHub3Plugin : GitPluginBase, IRepositoryHostPlugin, IGitPluginFor
     {
         HashSet<IHostedRemote> set = [];
 
-        var gitModule = _currentGitUiCommands?.Module;
+        IGitModule? gitModule = _currentGitUiCommands?.Module;
         if (gitModule is null)
         {
             yield break;
         }
 
-        foreach (var remote in gitModule.GetRemoteNames())
+        foreach (string remote in gitModule.GetRemoteNames())
         {
-            var url = gitModule.GetSetting(string.Format(SettingKeyString.RemoteUrl, remote));
+            string url = gitModule.GetSetting(string.Format(SettingKeyString.RemoteUrl, remote));
 
             if (string.IsNullOrEmpty(url))
             {
                 continue;
             }
 
-            if (GitHubRemoteParser.TryExtractGitHubDataFromRemoteUrl(url, out var owner, out var repository))
+            if (GitHubRemoteParser.TryExtractGitHubDataFromRemoteUrl(url, out string? owner, out string? repository))
             {
                 GitHubHostedRemote hostedRemote = new(remote, owner, repository, url);
 

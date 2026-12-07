@@ -20,40 +20,57 @@ public class ThemeLoaderTests
 
     private static readonly IReadOnlyCollection<AppColor> _appColorNames = Enum.GetValues<AppColor>();
 
-    public static IEnumerable<object[]> AnyThemableSystemColorCases =>
-        _themableSystemColorNames.SelectMany(colorName =>
-            _testColorValues.Select(testColorValue => new object[] { colorName, testColorValue }));
+    public static IEnumerable<object[]> AnyThemableSystemColorCases
+    {
+        get =>
+            _themableSystemColorNames.SelectMany(colorName =>
+                _testColorValues.Select(testColorValue => new object[] { colorName, testColorValue }));
+    }
 
-    public static IEnumerable<object[]> AnyAppColorCases =>
-        _appColorNames.SelectMany(colorName =>
-            _testColorValues.Select(color => new object[] { colorName, color }));
+    public static IEnumerable<object[]> AnyAppColorCases
+    {
+        get =>
+            _appColorNames.SelectMany(colorName =>
+                _testColorValues.Select(color => new object[] { colorName, color }));
+    }
 
-    public static IEnumerable<object[]> ColorblindSystemColorCases =>
-        _themableSystemColorNames.Select(colorName => new object[] { colorName });
+    public static IEnumerable<object[]> ColorblindSystemColorCases
+    {
+        get => _themableSystemColorNames.Select(colorName => new object[] { colorName });
+    }
 
-    public static IEnumerable<object[]> ColorblindAppColorCases =>
-        _appColorNames.Select(colorName => new object[] { colorName });
+    public static IEnumerable<object[]> ColorblindAppColorCases
+    {
+        get => _appColorNames.Select(colorName => new object[] { colorName });
+    }
 
-    public static IEnumerable<object[]> CssCommentCases =>
-        _testColorValues.Select(testColorValue => new object[] { KnownColor.Control, testColorValue });
+    public static IEnumerable<object[]> CssCommentCases
+    {
+        get => _testColorValues.Select(testColorValue => new object[] { KnownColor.Control, testColorValue });
+    }
 
-    public static IEnumerable<object[]> CssImportCases =>
-        _testColorValues.Select(baseColor => new object[] { KnownColor.Control, baseColor });
+    public static IEnumerable<object[]> CssImportCases
+    {
+        get => _testColorValues.Select(baseColor => new object[] { KnownColor.Control, baseColor });
+    }
 
-    public static IEnumerable<object[]> ImportedColorOverrideCases =>
-        _testColorValues.SelectMany(baseColor =>
-            _alternativeTestColorValues.Select(colorOverride =>
-                new object[] { KnownColor.Control, baseColor, colorOverride }));
+    public static IEnumerable<object[]> ImportedColorOverrideCases
+    {
+        get =>
+            _testColorValues.SelectMany(baseColor =>
+                _alternativeTestColorValues.Select(colorOverride =>
+                    new object[] { KnownColor.Control, baseColor, colorOverride }));
+    }
 
     [Theory]
     [MemberData(nameof(AnyThemableSystemColorCases))]
     public void Should_load_any_themable_system_color(KnownColor colorName, Color testColorValue)
     {
-        var mockFileReader = CreateMockFileReader(GetThemeContent(colorName, testColorValue));
-        var mockCssUrlResolver = Substitute.For<IThemeCssUrlResolver>();
+        IThemeFileReader mockFileReader = CreateMockFileReader(GetThemeContent(colorName, testColorValue));
+        IThemeCssUrlResolver mockCssUrlResolver = Substitute.For<IThemeCssUrlResolver>();
         ThemeLoader loader = new(mockCssUrlResolver, mockFileReader);
 
-        var theme = LoadTheme(loader);
+        Theme theme = LoadTheme(loader);
 
         theme.GetColor(colorName).ToArgb().Should().Be(testColorValue.ToArgb());
     }
@@ -62,11 +79,11 @@ public class ThemeLoaderTests
     [MemberData(nameof(AnyAppColorCases))]
     public void Should_load_any_app_color(AppColor colorName, Color color)
     {
-        var mockFileReader = CreateMockFileReader(GetThemeContent(colorName, color));
-        var mockCssUrlResolver = Substitute.For<IThemeCssUrlResolver>();
+        IThemeFileReader mockFileReader = CreateMockFileReader(GetThemeContent(colorName, color));
+        IThemeCssUrlResolver mockCssUrlResolver = Substitute.For<IThemeCssUrlResolver>();
         ThemeLoader loader = new(mockCssUrlResolver, mockFileReader);
 
-        var theme = LoadTheme(loader);
+        Theme theme = LoadTheme(loader);
 
         theme.GetColor(colorName).ToArgb().Should().Be(color.ToArgb());
     }
@@ -75,17 +92,17 @@ public class ThemeLoaderTests
     [MemberData(nameof(ColorblindSystemColorCases))]
     public void Should_apply_colorblind_overrides_to_system_colors(KnownColor colorName)
     {
-        var regularColor = Color.Red;
-        var colorblindColor = Color.Blue;
-        var mockFileReader =
+        Color regularColor = Color.Red;
+        Color colorblindColor = Color.Blue;
+        IThemeFileReader mockFileReader =
             CreateMockFileReader(GetThemeContent(colorName, regularColor, colorblindColor));
-        var mockCssUrlResolver = Substitute.For<IThemeCssUrlResolver>();
+        IThemeCssUrlResolver mockCssUrlResolver = Substitute.For<IThemeCssUrlResolver>();
         ThemeLoader loader = new(mockCssUrlResolver, mockFileReader);
 
-        var regularTheme = LoadTheme(loader);
+        Theme regularTheme = LoadTheme(loader);
         regularTheme.GetColor(colorName).ToArgb().Should().Be(regularColor.ToArgb());
 
-        var colorblindTheme = LoadTheme(loader, ThemeVariations.Colorblind);
+        Theme colorblindTheme = LoadTheme(loader, ThemeVariations.Colorblind);
 
         colorblindTheme.GetColor(colorName).ToArgb().Should().Be(colorblindColor.ToArgb());
     }
@@ -94,17 +111,17 @@ public class ThemeLoaderTests
     [MemberData(nameof(ColorblindAppColorCases))]
     public void Should_apply_colorblind_overrides_to_app_colors(AppColor colorName)
     {
-        var regularColor = Color.Red;
-        var colorblindColor = Color.Blue;
-        var mockFileReader =
+        Color regularColor = Color.Red;
+        Color colorblindColor = Color.Blue;
+        IThemeFileReader mockFileReader =
             CreateMockFileReader(GetThemeContent(colorName, regularColor, colorblindColor));
-        var mockCssUrlResolver = Substitute.For<IThemeCssUrlResolver>();
+        IThemeCssUrlResolver mockCssUrlResolver = Substitute.For<IThemeCssUrlResolver>();
         ThemeLoader loader = new(mockCssUrlResolver, mockFileReader);
 
-        var regularTheme = LoadTheme(loader);
+        Theme regularTheme = LoadTheme(loader);
         regularTheme.GetColor(colorName).ToArgb().Should().Be(regularColor.ToArgb());
 
-        var colorblindTheme = LoadTheme(loader, ThemeVariations.Colorblind);
+        Theme colorblindTheme = LoadTheme(loader, ThemeVariations.Colorblind);
         colorblindTheme.GetColor(colorName).ToArgb().Should().Be(colorblindColor.ToArgb());
     }
 
@@ -112,15 +129,15 @@ public class ThemeLoaderTests
     [MemberData(nameof(CssCommentCases))]
     public void Should_tolerate_css_comment(KnownColor colorName, Color testColorValue)
     {
-        var commentedContent =
+        string commentedContent =
             "/* entire first line with comment */" + Environment.NewLine +
             GetThemeContent(colorName, testColorValue) + "/* comment after definition */";
 
-        var mockFileReader = CreateMockFileReader(commentedContent);
-        var mockCssUrlResolver = Substitute.For<IThemeCssUrlResolver>();
+        IThemeFileReader mockFileReader = CreateMockFileReader(commentedContent);
+        IThemeCssUrlResolver mockCssUrlResolver = Substitute.For<IThemeCssUrlResolver>();
         ThemeLoader loader = new(mockCssUrlResolver, mockFileReader);
 
-        var theme = LoadTheme(loader);
+        Theme theme = LoadTheme(loader);
 
         theme.GetColor(colorName).ToArgb().Should().Be(testColorValue.ToArgb());
     }
@@ -128,8 +145,8 @@ public class ThemeLoaderTests
     [Fact]
     public void Should_throw_When_unknown_color_name()
     {
-        var mockFileReader = CreateMockFileReader(GetThemeContent("InvalidColorName", Color.Red));
-        var mockCssUrlResolver = Substitute.For<IThemeCssUrlResolver>();
+        IThemeFileReader mockFileReader = CreateMockFileReader(GetThemeContent("InvalidColorName", Color.Red));
+        IThemeCssUrlResolver mockCssUrlResolver = Substitute.For<IThemeCssUrlResolver>();
         ThemeLoader loader = new(mockCssUrlResolver, mockFileReader);
 
         loader.Invoking(l => LoadTheme(l))
@@ -140,8 +157,8 @@ public class ThemeLoaderTests
     [Fact(Skip = "ExCSS version >= 3 do not report parsing errors.")]
     public void Should_throw_When_css_syntax_error()
     {
-        var mockFileReader = CreateMockFileReader(GetThemeContent(KnownColor.Control, Color.Red) + "}");
-        var mockCssUrlResolver = Substitute.For<IThemeCssUrlResolver>();
+        IThemeFileReader mockFileReader = CreateMockFileReader(GetThemeContent(KnownColor.Control, Color.Red) + "}");
+        IThemeCssUrlResolver mockCssUrlResolver = Substitute.For<IThemeCssUrlResolver>();
         ThemeLoader loader = new(mockCssUrlResolver, mockFileReader);
 
         loader.Invoking(l => LoadTheme(l))
@@ -153,20 +170,20 @@ public class ThemeLoaderTests
     [MemberData(nameof(CssImportCases))]
     public void Should_honor_css_import_directive(KnownColor colorName, Color baseColor)
     {
-        var pathProvider = CreateMockPathProvider();
+        IThemePathProvider pathProvider = CreateMockPathProvider();
         ThemeCssUrlResolver resolver = new(pathProvider);
 
-        var themePath = Path.Combine(pathProvider.AppThemesDirectory, "theme.css");
-        var baseThemePath = Path.Combine(pathProvider.AppThemesDirectory, "base.css");
+        string themePath = Path.Combine(pathProvider.AppThemesDirectory, "theme.css");
+        string baseThemePath = Path.Combine(pathProvider.AppThemesDirectory, "base.css");
 
-        var mockFileReader = CreateMockFileReader(new Dictionary<string, string>
+        IThemeFileReader mockFileReader = CreateMockFileReader(new Dictionary<string, string>
         {
             [baseThemePath] = GetThemeContent(colorName, baseColor), [themePath] = "@import url(\"base.css\");"
         });
 
         ThemeLoader loader = new(resolver, mockFileReader);
 
-        var theme = loader.LoadTheme(themePath, new ThemeId("theme", true), allowedClasses: ThemeVariations.None);
+        Theme theme = loader.LoadTheme(themePath, new ThemeId("theme", true), allowedClasses: ThemeVariations.None);
         theme.GetColor(colorName).ToArgb().Should().Be(baseColor.ToArgb());
     }
 
@@ -175,13 +192,13 @@ public class ThemeLoaderTests
     public void Should_override_imported_color_When_current_theme_redefines_it(KnownColor colorName, Color baseColor,
         Color colorOverride)
     {
-        var pathProvider = CreateMockPathProvider();
+        IThemePathProvider pathProvider = CreateMockPathProvider();
         ThemeCssUrlResolver resolver = new(pathProvider);
 
-        var themePath = Path.Combine(pathProvider.AppThemesDirectory, "theme.css");
-        var baseThemePath = Path.Combine(pathProvider.AppThemesDirectory, "base.css");
+        string themePath = Path.Combine(pathProvider.AppThemesDirectory, "theme.css");
+        string baseThemePath = Path.Combine(pathProvider.AppThemesDirectory, "base.css");
 
-        var mockFileReader = CreateMockFileReader(new Dictionary<string, string>
+        IThemeFileReader mockFileReader = CreateMockFileReader(new Dictionary<string, string>
         {
             [baseThemePath] = GetThemeContent(colorName, baseColor),
             [themePath] =
@@ -191,20 +208,20 @@ public class ThemeLoaderTests
 
         ThemeLoader loader = new(resolver, mockFileReader);
 
-        var theme = loader.LoadTheme(themePath, new ThemeId("theme", true), allowedClasses: ThemeVariations.None);
+        Theme theme = loader.LoadTheme(themePath, new ThemeId("theme", true), allowedClasses: ThemeVariations.None);
         theme.GetColor(colorName).ToArgb().Should().Be(colorOverride.ToArgb());
     }
 
     [Fact]
     public void Should_throw_When_cyclic_css_imports()
     {
-        var pathProvider = CreateMockPathProvider();
+        IThemePathProvider pathProvider = CreateMockPathProvider();
         ThemeCssUrlResolver resolver = new(pathProvider);
 
-        var themePath = Path.Combine(pathProvider.AppThemesDirectory, "theme.css");
-        var baseThemePath = Path.Combine(pathProvider.AppThemesDirectory, "base.css");
+        string themePath = Path.Combine(pathProvider.AppThemesDirectory, "theme.css");
+        string baseThemePath = Path.Combine(pathProvider.AppThemesDirectory, "base.css");
 
-        var mockFileReader = CreateMockFileReader(new Dictionary<string, string>
+        IThemeFileReader mockFileReader = CreateMockFileReader(new Dictionary<string, string>
         {
             [baseThemePath] = "@import url(\"theme.css\");", [themePath] = "@import url(\"base.css\");"
         });
@@ -221,7 +238,7 @@ public class ThemeLoaderTests
 
     private static IThemePathProvider CreateMockPathProvider()
     {
-        var provider = Substitute.For<IThemePathProvider>();
+        IThemePathProvider provider = Substitute.For<IThemePathProvider>();
         provider.ThemeExtension.Returns(".css");
         provider.AppThemesDirectory.Returns(_mockAppThemesDirectory);
         provider.UserThemesDirectory.Returns(_mockUserThemesDirectory);
@@ -237,14 +254,14 @@ public class ThemeLoaderTests
 
     private static IThemeFileReader CreateMockFileReader(string content)
     {
-        var reader = Substitute.For<IThemeFileReader>();
+        IThemeFileReader reader = Substitute.For<IThemeFileReader>();
         reader.ReadThemeFile(Arg.Any<string>()).Returns(content);
         return reader;
     }
 
     private static IThemeFileReader CreateMockFileReader(IReadOnlyDictionary<string, string> contentByFile)
     {
-        var reader = Substitute.For<IThemeFileReader>();
+        IThemeFileReader reader = Substitute.For<IThemeFileReader>();
         reader.ReadThemeFile(Arg.Any<string>()).Returns(callInfo => contentByFile[callInfo.Arg<string>()]);
         return reader;
     }

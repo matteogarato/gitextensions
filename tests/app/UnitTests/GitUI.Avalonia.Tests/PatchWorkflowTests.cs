@@ -11,7 +11,7 @@ public sealed class PatchWorkflowTests
     [Fact]
     public void ReadPatchFile_should_preserve_all_patch_bytes()
     {
-        var patchFile = Path.Combine(Path.GetTempPath(), $"patch {Guid.NewGuid():N}.patch");
+        string patchFile = Path.Combine(Path.GetTempPath(), $"patch {Guid.NewGuid():N}.patch");
         byte[] patchBytes = [.. Encoding.Latin1.GetBytes("diff --git a/café.txt b/café.txt\n")];
         File.WriteAllBytes(patchFile, patchBytes);
 
@@ -29,12 +29,12 @@ public sealed class PatchWorkflowTests
     [Fact]
     public void BuildApply_should_build_git_apply_for_raw_diff_patch()
     {
-        var patchFile = Path.Combine(Path.GetTempPath(), $"patch {Guid.NewGuid():N}.diff");
+        string patchFile = Path.Combine(Path.GetTempPath(), $"patch {Guid.NewGuid():N}.diff");
         File.WriteAllText(patchFile, "diff --git a/file.txt b/file.txt\n");
 
         try
         {
-            var module = Substitute.For<IGitModule>();
+            IGitModule module = Substitute.For<IGitModule>();
             module.GetPathForGitExecution(patchFile).Returns(patchFile);
 
             PatchWorkflow.BuildApply(module, patchFile).ToString()
@@ -49,12 +49,12 @@ public sealed class PatchWorkflowTests
     [Fact]
     public void BuildApply_should_build_git_am_for_mailbox_patch()
     {
-        var patchFile = Path.Combine(Path.GetTempPath(), $"patch {Guid.NewGuid():N}.patch");
+        string patchFile = Path.Combine(Path.GetTempPath(), $"patch {Guid.NewGuid():N}.patch");
         File.WriteAllText(patchFile, "From: author@example.com\n");
 
         try
         {
-            var module = Substitute.For<IGitModule>();
+            IGitModule module = Substitute.For<IGitModule>();
             module.GetPathForGitExecution(patchFile).Returns(patchFile);
 
             PatchWorkflow.BuildApply(module, patchFile).ToString()
@@ -71,8 +71,8 @@ public sealed class PatchWorkflowTests
     {
         const string parent = "parent-id";
         const string revision = "revision-id";
-        var outputDirectory = Path.Combine(Path.GetTempPath(), "patch output");
-        var module = Substitute.For<IGitModule>();
+        string outputDirectory = Path.Combine(Path.GetTempPath(), "patch output");
+        IGitModule module = Substitute.For<IGitModule>();
         module.GetPathForGitExecution(outputDirectory).Returns(outputDirectory);
 
         PatchWorkflow.BuildFormatPatch(module, parent, revision, outputDirectory).ToString()
@@ -84,8 +84,8 @@ public sealed class PatchWorkflowTests
     public void BuildFormatPatch_should_build_root_commit_arguments()
     {
         const string revision = "root-id";
-        var outputDirectory = Path.Combine(Path.GetTempPath(), "patch output");
-        var module = Substitute.For<IGitModule>();
+        string outputDirectory = Path.Combine(Path.GetTempPath(), "patch output");
+        IGitModule module = Substitute.For<IGitModule>();
         module.GetPathForGitExecution(outputDirectory).Returns(outputDirectory);
 
         PatchWorkflow.BuildFormatPatch(module, string.Empty, revision, outputDirectory).ToString()
@@ -102,17 +102,17 @@ public sealed class PatchWorkflowTests
         const string secondRevision = "cccccccccccccccccccccccccccccccccccccccc";
         const string thirdParent = "cccccccccccccccccccccccccccccccccccccccc";
         const string thirdRevision = "dddddddddddddddddddddddddddddddddddddddd";
-        var outputDirectory = Path.Combine(Path.GetTempPath(), "patch output");
-        var module = Substitute.For<IGitModule>();
+        string outputDirectory = Path.Combine(Path.GetTempPath(), "patch output");
+        IGitModule module = Substitute.For<IGitModule>();
         module.GetPathForGitExecution(outputDirectory).Returns(outputDirectory);
-        GitExtensions.Extensibility.Git.GitRevision[] revisions =
+        GitRevision[] revisions =
         [
             new(ObjectId.Parse(firstRevision)) { ParentIds = [ObjectId.Parse(firstParent)] },
             new(ObjectId.Parse(secondRevision)) { ParentIds = [ObjectId.Parse(secondParent)] },
             new(ObjectId.Parse(thirdRevision)) { ParentIds = [ObjectId.Parse(thirdParent)] }
         ];
 
-        var commands = PatchWorkflow.BuildFormatPatches(module, revisions, outputDirectory);
+        IReadOnlyList<ArgumentString> commands = PatchWorkflow.BuildFormatPatches(module, revisions, outputDirectory);
 
         commands.Select(command => command.ToString()).Should().Equal(
             $"format-patch --find-renames --find-copies --break-rewrites --start-number 1 \"{firstParent}\"..\"{firstRevision}\" -o \"{outputDirectory}\"",
@@ -126,10 +126,10 @@ public sealed class PatchWorkflowTests
         const string firstParent = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
         const string firstRevision = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
         const string secondRevision = "cccccccccccccccccccccccccccccccccccccccc";
-        var outputDirectory = Path.Combine(Path.GetTempPath(), "patch output");
-        var module = Substitute.For<IGitModule>();
+        string outputDirectory = Path.Combine(Path.GetTempPath(), "patch output");
+        IGitModule module = Substitute.For<IGitModule>();
         module.GetPathForGitExecution(outputDirectory).Returns(outputDirectory);
-        GitExtensions.Extensibility.Git.GitRevision[] revisions =
+        GitRevision[] revisions =
         [
             new(ObjectId.Parse(firstRevision)) { ParentIds = [ObjectId.Parse(firstParent)] },
             new(ObjectId.Parse(secondRevision))

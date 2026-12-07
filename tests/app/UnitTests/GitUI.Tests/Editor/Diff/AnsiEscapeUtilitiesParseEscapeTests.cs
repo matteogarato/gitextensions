@@ -1,6 +1,6 @@
 ﻿using System.Text;
 using GitUI.Editor.Diff;
-using ICSharpCode.TextEditor.Document;
+using ICSharpCode.TextEditor.Document.MarkerStrategy;
 
 namespace GitUITests.Editor.Diff;
 
@@ -11,7 +11,7 @@ public class AnsiEscapeUtilitiesParseEscapeTests : AnsiEscapeUtilitiesTestBase
     [Fact]
     public void ParseEscape_ShouldAppendTextWithoutEscapeSequence_WhenNoEscapeSequenceIsPresent()
     {
-        var text = "No escape sequence  ";
+        string text = "No escape sequence  ";
         StringBuilder sb = new();
         List<TextMarker> textMarkers = [];
 
@@ -24,24 +24,24 @@ public class AnsiEscapeUtilitiesParseEscapeTests : AnsiEscapeUtilitiesTestBase
     [Fact]
     public void ParseEscape_ShouldAppendTextWithCorrectEscapeSequence_WhenEscapeSequenceIsPresent()
     {
-        var inText = $"""
-                      Text with {_escapeSequence}31mred{_escapeSequence}0m escape sequence
-                      extra line
-                      Some {_escapeSequence}0;1;31mbold red{_escapeSequence}0m
-                      Now {_escapeSequence}101mbold reverse red{_escapeSequence}0m
-                      and some {_escapeSequence}2:31mdim red{_escapeSequence}0m
-                      {_escapeSequence}31m{_escapeSequence}mdefault not red{_escapeSequence}0m{_escapeSequence}31m, red no end
+        string inText = $"""
+                         Text with {_escapeSequence}31mred{_escapeSequence}0m escape sequence
+                         extra line
+                         Some {_escapeSequence}0;1;31mbold red{_escapeSequence}0m
+                         Now {_escapeSequence}101mbold reverse red{_escapeSequence}0m
+                         and some {_escapeSequence}2:31mdim red{_escapeSequence}0m
+                         {_escapeSequence}31m{_escapeSequence}mdefault not red{_escapeSequence}0m{_escapeSequence}31m, red no end
 
-                      """.ReplaceLineEndings("\n");
-        var expected = """
-                       Text with red escape sequence
-                       extra line
-                       Some bold red
-                       Now bold reverse red
-                       and some dim red
-                       default not red, red no end
+                         """.ReplaceLineEndings("\n");
+        string expected = """
+                          Text with red escape sequence
+                          extra line
+                          Some bold red
+                          Now bold reverse red
+                          and some dim red
+                          default not red, red no end
 
-                       """.ReplaceLineEndings("\n");
+                          """.ReplaceLineEndings("\n");
         StringBuilder sb = new();
         List<TextMarker> textMarkers = [];
 
@@ -79,28 +79,28 @@ public class AnsiEscapeUtilitiesParseEscapeTests : AnsiEscapeUtilitiesTestBase
     [Fact]
     public void ParseEscape_ShouldHandleNonConformingEscapes()
     {
-        var inText = $"""
-                      Text with {_escapeSequence}38;5;196mred without end
-                      extra line
-                      then {_escapeSequence}0;48:5:46;31;1mreverse green,
-                      then {_escapeSequence}38;2;0;0;255mblue,
-                      {_escapeSequence}999mcode out of range,
-                      {_escapeSequence}99munused code,
-                      {_escapeSequence}30mblack to the end
-                      {_escapeSequence}incomplete escape1,
-                      {_escapeSequence}1xmincomplete escape2
-                      """.ReplaceLineEndings("\n");
-        var expectedText = $"""
-                            Text with red without end
-                            extra line
-                            then reverse green,
-                            then blue,
-                            code out of range,
-                            unused code,
-                            black to the end
-                            {_escapeSequence}incomplete escape1,
-                            {_escapeSequence}1xmincomplete escape2
-                            """.ReplaceLineEndings("\n");
+        string inText = $"""
+                         Text with {_escapeSequence}38;5;196mred without end
+                         extra line
+                         then {_escapeSequence}0;48:5:46;31;1mreverse green,
+                         then {_escapeSequence}38;2;0;0;255mblue,
+                         {_escapeSequence}999mcode out of range,
+                         {_escapeSequence}99munused code,
+                         {_escapeSequence}30mblack to the end
+                         {_escapeSequence}incomplete escape1,
+                         {_escapeSequence}1xmincomplete escape2
+                         """.ReplaceLineEndings("\n");
+        string expectedText = $"""
+                               Text with red without end
+                               extra line
+                               then reverse green,
+                               then blue,
+                               code out of range,
+                               unused code,
+                               black to the end
+                               {_escapeSequence}incomplete escape1,
+                               {_escapeSequence}1xmincomplete escape2
+                               """.ReplaceLineEndings("\n");
         StringBuilder sb = new();
         List<TextMarker> textMarkers = [];
 
@@ -136,28 +136,28 @@ public class AnsiEscapeUtilitiesParseEscapeTests : AnsiEscapeUtilitiesTestBase
         // Insert \r after setting the text newline to \n
         const string carriageReturn = "\r";
         const string carriageReplacer = "%%carriageReplacer%%";
-        var inText = $"""
-                      Text with {_escapeSequence}38;5;196mred over
-                      several lines
-                      {_escapeSequence}m single newline with sequence{_escapeSequence}31m
-                      {_escapeSequence}0;1;31m merge adjacent segments{_escapeSequence}m{_escapeSequence}0;31;1m continue{_escapeSequence}m{_escapeSequence}1;31m here{_escapeSequence}m
-                      {_escapeSequence}0;2;31m ignore empty{_escapeSequence}m{_escapeSequence}0;2;31m{_escapeSequence}m
-                      {_escapeSequence}0;1;31m ignore carriage return color {_escapeSequence}m{_escapeSequence}0;1;31m{carriageReplacer}{_escapeSequence}m
-                      {_escapeSequence}0;1;31m but not space{_escapeSequence}m{_escapeSequence}0;31;1m {_escapeSequence}m
-                      {_escapeSequence}0;31m merge ending with carriage return newline{_escapeSequence}m{carriageReplacer}
-                      {_escapeSequence}0;31m some text{_escapeSequence}m
-                      """.ReplaceLineEndings("\n").Replace(carriageReplacer, carriageReturn);
-        var expectedText = $"""
-                            Text with red over
-                            several lines
-                             single newline with sequence
-                             merge adjacent segments continue here
-                             ignore empty
-                             ignore carriage return color {carriageReplacer}
-                             but not space
-                             merge ending with carriage return newline{carriageReplacer}
-                             some text
-                            """.ReplaceLineEndings("\n").Replace(carriageReplacer, carriageReturn);
+        string inText = $"""
+                         Text with {_escapeSequence}38;5;196mred over
+                         several lines
+                         {_escapeSequence}m single newline with sequence{_escapeSequence}31m
+                         {_escapeSequence}0;1;31m merge adjacent segments{_escapeSequence}m{_escapeSequence}0;31;1m continue{_escapeSequence}m{_escapeSequence}1;31m here{_escapeSequence}m
+                         {_escapeSequence}0;2;31m ignore empty{_escapeSequence}m{_escapeSequence}0;2;31m{_escapeSequence}m
+                         {_escapeSequence}0;1;31m ignore carriage return color {_escapeSequence}m{_escapeSequence}0;1;31m{carriageReplacer}{_escapeSequence}m
+                         {_escapeSequence}0;1;31m but not space{_escapeSequence}m{_escapeSequence}0;31;1m {_escapeSequence}m
+                         {_escapeSequence}0;31m merge ending with carriage return newline{_escapeSequence}m{carriageReplacer}
+                         {_escapeSequence}0;31m some text{_escapeSequence}m
+                         """.ReplaceLineEndings("\n").Replace(carriageReplacer, carriageReturn);
+        string expectedText = $"""
+                               Text with red over
+                               several lines
+                                single newline with sequence
+                                merge adjacent segments continue here
+                                ignore empty
+                                ignore carriage return color {carriageReplacer}
+                                but not space
+                                merge ending with carriage return newline{carriageReplacer}
+                                some text
+                               """.ReplaceLineEndings("\n").Replace(carriageReplacer, carriageReturn);
         StringBuilder sb = new();
         List<TextMarker> textMarkers = [];
 

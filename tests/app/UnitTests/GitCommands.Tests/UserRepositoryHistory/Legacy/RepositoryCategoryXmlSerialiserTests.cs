@@ -25,14 +25,14 @@ public class RepositoryCategorySerialiserTests
     [Fact]
     public void Deserialize_should_load_legacy_categorised_repositories()
     {
-        var xml = EmbeddedResourceLoader.Load(Assembly.GetExecutingAssembly(),
+        string xml = EmbeddedResourceLoader.Load(Assembly.GetExecutingAssembly(),
             $"{GetType().Namespace}.MockData.CategorisedRepositories01.xml");
         if (string.IsNullOrWhiteSpace(xml))
         {
             throw new FileFormatException("Unexpected data");
         }
 
-        var categorisedHistory = _repositoryXmlSerialiser.Deserialize(xml);
+        IReadOnlyList<RepositoryCategory>? categorisedHistory = _repositoryXmlSerialiser.Deserialize(xml);
 
         categorisedHistory.Should().HaveCount(2);
         categorisedHistory[0].Description.Should().Be("3rd Party");
@@ -95,13 +95,12 @@ public class RepositoryCategorySerialiserTests
             }
         ];
 
-        string xml;
         using StringWriter sw = new();
         XmlSerializer serializer = new(typeof(List<RepositoryCategory>));
         XmlSerializerNamespaces ns = new();
         ns.Add(string.Empty, string.Empty);
         serializer.Serialize(sw, surrogate, ns);
-        xml = sw.ToString();
+        string xml = sw.ToString();
 
         await VerifyXml(xml);
     }

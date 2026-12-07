@@ -44,12 +44,8 @@ public sealed class CommandLogWindow : GitExtensionsFormBase
         MinHeight = 400;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-        _entries.ItemTemplate = new FuncDataTemplate<CommandLogEntry>(
-            (entry, _) => new TextBlock
-            {
-                FontFamily = FontFamily.Parse(_monospaceFontFamily), Text = entry.ColumnLine
-            },
-            false);
+        _entries.ItemTemplate = new FuncDataTemplate<CommandLogEntry>((entry, _) =>
+            new TextBlock { FontFamily = FontFamily.Parse(_monospaceFontFamily), Text = entry.ColumnLine });
         _entries.SelectionChanged += (_, _) => UpdateDetails();
 
         Button clear = new()
@@ -145,7 +141,7 @@ public sealed class CommandLogWindow : GitExtensionsFormBase
 
     private async Task ExportAsync()
     {
-        var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        IStorageFile? file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             Title = TranslatedStrings.CommandLogExport,
             SuggestedFileName = "git-command-log.txt",
@@ -179,8 +175,8 @@ public sealed class CommandLogWindow : GitExtensionsFormBase
 
     private void RefreshEntries()
     {
-        var selectedEntry = _entries.SelectedItem as CommandLogEntry;
-        var entries = CommandLog.Commands.ToArray();
+        CommandLogEntry? selectedEntry = _entries.SelectedItem as CommandLogEntry;
+        CommandLogEntry[] entries = CommandLog.Commands.ToArray();
         _entries.ItemsSource = entries;
         _entries.SelectedItem = selectedEntry is not null && entries.Contains(selectedEntry)
             ? selectedEntry

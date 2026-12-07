@@ -2,7 +2,6 @@
 using GitCommands.Settings;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitUI.CommandsDialogs;
 using GitUI.ConsoleEmulation;
 using GitUI.ConsoleEmulation.ConEmu;

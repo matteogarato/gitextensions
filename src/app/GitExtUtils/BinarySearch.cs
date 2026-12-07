@@ -26,9 +26,9 @@ public static class BinarySearch
             return -1;
         }
 
-        var halfCount = count / 2;
-        var middle = min + halfCount;
-        var searchRightHalfResult = Find(middle, count - halfCount, predicate);
+        int halfCount = count / 2;
+        int middle = min + halfCount;
+        int searchRightHalfResult = Find(middle, count - halfCount, predicate);
 
         if (searchRightHalfResult > middle)
         {
@@ -42,8 +42,8 @@ public static class BinarySearch
 
         // searchRightHalfResult == middle
 
-        var newLeft = min + 1;
-        var searchLeftResult = Find(newLeft, middle - newLeft, predicate);
+        int newLeft = min + 1;
+        int searchLeftResult = Find(newLeft, middle - newLeft, predicate);
 
         if (searchLeftResult == -1)
         {

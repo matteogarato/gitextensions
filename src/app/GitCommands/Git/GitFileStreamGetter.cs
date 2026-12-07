@@ -2,7 +2,6 @@
 using System.Text;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 
 namespace GitCommands.Git;
 
@@ -21,7 +20,7 @@ internal static class GitFileStreamGetter
     {
         try
         {
-            var stream = await CatFileAsync(blob, gitCommandRunner, cancellationToken);
+            MemoryStream stream = await CatFileAsync(blob, gitCommandRunner, cancellationToken);
             return MightBeLfsPointer(stream)
                 ? await ApplyLfsSmudgeAsync(stream, gitCommandRunner, cancellationToken)
                 : stream;
@@ -37,7 +36,7 @@ internal static class GitFileStreamGetter
         CancellationToken cancellationToken)
     {
         GitArgumentBuilder args = new("cat-file") { "blob", blob };
-        using var process = gitCommandRunner.RunDetached(CancellationToken.None, args, redirectOutput: true);
+        using IProcess process = gitCommandRunner.RunDetached(CancellationToken.None, args, redirectOutput: true);
 
         MemoryStream stream = new();
         await process.StandardOutput.BaseStream.CopyToAsync(stream, cancellationToken);
@@ -51,7 +50,7 @@ internal static class GitFileStreamGetter
         try
         {
             GitArgumentBuilder args = new("lfs") { "smudge" };
-            using var process = gitCommandRunner.RunDetached(CancellationToken.None, args, redirectInput: true,
+            using IProcess process = gitCommandRunner.RunDetached(CancellationToken.None, args, redirectInput: true,
                 redirectOutput: true, throwOnErrorExit: false);
 
             await lfsPointerStream.CopyToAsync(process.StandardInput.BaseStream, cancellationToken);
@@ -62,9 +61,9 @@ internal static class GitFileStreamGetter
             await process.StandardOutput.BaseStream.CopyToAsync(smudgedStream, cancellationToken);
             smudgedStream.Position = 0;
 
-            var exitCode = await process.WaitForExitAsync(cancellationToken);
+            int exitCode = await process.WaitForExitAsync(cancellationToken);
 
-            var errorOutput = process.StandardError;
+            string errorOutput = process.StandardError;
             if (!string.IsNullOrWhiteSpace(errorOutput))
             {
                 Trace.WriteLine(errorOutput);
@@ -96,7 +95,7 @@ internal static class GitFileStreamGetter
             return false;
         }
 
-        var prefix = Encoding.UTF8.GetString(stream.GetBuffer(), 0, lfsVersionPrefix.Length);
+        string prefix = Encoding.UTF8.GetString(stream.GetBuffer(), 0, lfsVersionPrefix.Length);
         return prefix == lfsVersionPrefix;
     }
 }

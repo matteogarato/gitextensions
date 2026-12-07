@@ -53,7 +53,7 @@ internal sealed class QuickSearchProvider
         // Ctrl+A to Ctrl+Z have codes 1..26 with Ctrl+V being 22
         const char ctrlVChar = (char)('V' - 'A' + 1);
 
-        var curIndex = _gridView.SelectedRows.Count > 0
+        int curIndex = _gridView.SelectedRows.Count > 0
             ? _gridView.SelectedRows[0].Index
             : -1;
 
@@ -67,7 +67,7 @@ internal sealed class QuickSearchProvider
         else if (Control.ModifierKeys == Keys.Control && e.KeyChar == ctrlVChar && Clipboard.ContainsText())
         {
             // paste
-            var text = Clipboard.GetText();
+            string text = Clipboard.GetText();
             UpdateQuickSearchString(string.Concat(_quickSearchString, text));
         }
         else if (!char.IsControl(e.KeyChar))
@@ -107,7 +107,7 @@ internal sealed class QuickSearchProvider
 
     public void NextResult(bool down)
     {
-        var curIndex = -1;
+        int curIndex = -1;
         if (_gridView.SelectedRows.Count > 0)
         {
             curIndex = _gridView.SelectedRows[0].Index;
@@ -115,8 +115,8 @@ internal sealed class QuickSearchProvider
 
         RestartQuickSearchTimer();
 
-        var reverse = !down;
-        var nextIndex = 0;
+        bool reverse = !down;
+        int nextIndex = 0;
         if (curIndex >= 0)
         {
             nextIndex = reverse ? curIndex - 1 : curIndex + 1;
@@ -155,7 +155,7 @@ internal sealed class QuickSearchProvider
             return;
         }
 
-        var matchIndex = reverse
+        int? matchIndex = reverse
             ? SearchBackwards()
             : SearchForward();
 

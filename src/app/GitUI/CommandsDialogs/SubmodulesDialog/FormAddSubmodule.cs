@@ -4,7 +4,6 @@ using GitCommands.Git;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitUI.HelperDialogs;
 using ResourceManager;
@@ -24,7 +23,7 @@ public partial class FormAddSubmodule : GitModuleForm
         InitializeComponent();
         InitializeComplete();
 
-        var repositoryHistory =
+        IList<Repository> repositoryHistory =
             ThreadHelper.JoinableTaskFactory.Run(RepositoryHistoryManager.Remotes.LoadRecentHistoryAsync);
         Directory.DataSource = repositoryHistory;
         Directory.DisplayMember = nameof(Repository.Path);
@@ -34,7 +33,7 @@ public partial class FormAddSubmodule : GitModuleForm
 
     private void BrowseClick(object sender, EventArgs e)
     {
-        var userSelectedPath = OsShellUtil.PickFolder(this, Directory.Text);
+        string? userSelectedPath = OsShellUtil.PickFolder(this, Directory.Text);
 
         if (userSelectedPath is not null)
         {
@@ -52,7 +51,7 @@ public partial class FormAddSubmodule : GitModuleForm
 
         using (WaitCursorScope.Enter())
         {
-            var command =
+            ArgumentString command =
                 Commands.AddSubmodule(Directory.Text, LocalPath.Text, Branch.Text, chkForce.Checked);
             FormProcess.ShowDialog(this, UiCommands, command, Module.WorkingDir, null, true);
             Close();
@@ -71,7 +70,7 @@ public partial class FormAddSubmodule : GitModuleForm
 
     private void DirectoryTextUpdate(object sender, EventArgs e)
     {
-        var path = PathUtil.GetRepositoryName(Directory.Text);
+        string path = PathUtil.GetRepositoryName(Directory.Text);
 
         if (path != "")
         {
@@ -94,11 +93,11 @@ public partial class FormAddSubmodule : GitModuleForm
         }
 
         GitArgumentBuilder gitArguments = new("ls-remote") { "--heads", url.ToPosixPath().Quote() };
-        var heads = gitExecutable.GetOutput(gitArguments);
+        string heads = gitExecutable.GetOutput(gitArguments);
         return heads.LazySplit('\n', StringSplitOptions.RemoveEmptyEntries)
             .Select(head =>
             {
-                var branchIndex = head.IndexOf(GitRefName.RefsHeadsPrefix);
+                int branchIndex = head.IndexOf(GitRefName.RefsHeadsPrefix);
                 return branchIndex == -1 ? null : head[(branchIndex + GitRefName.RefsHeadsPrefix.Length)..];
             })
             .WhereNotNull()

@@ -1,4 +1,4 @@
-using GitExtensions.Extensibility;
+﻿using GitExtensions.Extensibility;
 
 namespace GitCommands;
 
@@ -26,13 +26,13 @@ public sealed class FullPathResolver(Func<string> getWorkingDir) : IFullPathReso
             return path;
         }
 
-        var workingDir = getWorkingDir();
+        string workingDir = getWorkingDir();
         if (string.IsNullOrWhiteSpace(workingDir))
         {
             workingDir = Environment.CurrentDirectory;
         }
 
-        var basePath = Path.GetFullPath(workingDir);
+        string basePath = Path.GetFullPath(workingDir);
         if (!basePath.EndsWith(Path.DirectorySeparatorChar)
             && !basePath.EndsWith(Path.AltDirectorySeparatorChar))
         {

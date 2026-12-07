@@ -4,7 +4,7 @@ using Timer = System.Timers.Timer;
 
 namespace GitCommands.Utils;
 
-public class WeakRefCache : IDisposable
+public sealed class WeakRefCache : IDisposable
 {
     public static readonly WeakRefCache Default = new();
     private readonly Timer _clearTimer = new(60 * 1000);
@@ -17,7 +17,7 @@ public class WeakRefCache : IDisposable
         _clearTimer.Start();
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         Dispose(true);
         GC.SuppressFinalize(this);
@@ -31,7 +31,7 @@ public class WeakRefCache : IDisposable
 
         lock (_weakMapLock)
         {
-            if (_weakMap.TryGetValue(objectUniqueKey, out var weakReference))
+            if (_weakMap.TryGetValue(objectUniqueKey, out WeakReference? weakReference))
             {
                 cached = weakReference.Target;
             }
@@ -63,14 +63,14 @@ public class WeakRefCache : IDisposable
         lock (_weakMapLock)
         {
             string[] toRemove = [.. _weakMap.Where(p => !p.Value.IsAlive).Select(p => p.Key)];
-            foreach (var key in toRemove)
+            foreach (string key in toRemove)
             {
                 _weakMap.Remove(key);
             }
         }
     }
 
-    protected virtual void Dispose(bool disposing)
+    private void Dispose(bool disposing)
     {
         if (disposing)
         {

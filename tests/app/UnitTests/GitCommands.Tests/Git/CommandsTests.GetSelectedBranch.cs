@@ -16,7 +16,7 @@ public partial class CommandsTests : IDisposable
         Directory.CreateDirectory(_gitDir);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         if (Directory.Exists(_tempDir))
         {
@@ -27,28 +27,28 @@ public partial class CommandsTests : IDisposable
     [Fact]
     public void GetSelectedBranch_should_return_branch_name_from_HEAD_file()
     {
-        var gitExecutor = Substitute.For<IGitExecutor>();
+        IGitExecutor gitExecutor = Substitute.For<IGitExecutor>();
         gitExecutor.IsReftableRepo.Returns(false);
         gitExecutor.WorkingDir.Returns(_tempDir);
         gitExecutor.GetGitDirectory().Returns(_gitDir);
 
         File.WriteAllText(Path.Combine(_gitDir, "HEAD"), "ref: refs/heads/main");
 
-        var branch = GitCommands.Git.Commands.GetSelectedBranch(gitExecutor);
+        string branch = GitCommands.Git.Commands.GetSelectedBranch(gitExecutor);
         branch.Should().Be("main");
     }
 
     [Fact]
     public void GetSelectedBranch_should_return_detached_branch_when_HEAD_is_detached()
     {
-        var gitExecutor = Substitute.For<IGitExecutor>();
+        IGitExecutor gitExecutor = Substitute.For<IGitExecutor>();
         gitExecutor.IsReftableRepo.Returns(false);
         gitExecutor.WorkingDir.Returns(_tempDir);
         gitExecutor.GetGitDirectory().Returns(_gitDir);
 
         File.WriteAllText(Path.Combine(_gitDir, "HEAD"), "9601551c564b48208bccd50b705264e9bd68140d");
 
-        var branch = GitCommands.Git.Commands.GetSelectedBranch(gitExecutor);
+        string branch = GitCommands.Git.Commands.GetSelectedBranch(gitExecutor);
         branch.Should().Be("(no branch)");
     }
 
@@ -56,7 +56,7 @@ public partial class CommandsTests : IDisposable
     public void GetSelectedBranch_should_return_empty_if_HEAD_file_missing()
     {
         MockExecutable executable = new();
-        var gitExecutor = Substitute.For<IGitExecutor>();
+        IGitExecutor gitExecutor = Substitute.For<IGitExecutor>();
         gitExecutor.IsReftableRepo.Returns(false);
         gitExecutor.WorkingDir.Returns(_tempDir);
         gitExecutor.GetGitDirectory().Returns(_gitDir);
@@ -64,7 +64,7 @@ public partial class CommandsTests : IDisposable
 
         using (executable.StageOutput("symbolic-ref --quiet HEAD", string.Empty, 1))
         {
-            var branch = GitCommands.Git.Commands.GetSelectedBranch(gitExecutor, true);
+            string branch = GitCommands.Git.Commands.GetSelectedBranch(gitExecutor, true);
             branch.Should().BeEmpty();
         }
     }
@@ -73,14 +73,14 @@ public partial class CommandsTests : IDisposable
     public void GetSelectedBranch_should_fallback_to_git_command_when_reftable_repo()
     {
         MockExecutable executable = new();
-        var gitExecutor = Substitute.For<IGitExecutor>();
+        IGitExecutor gitExecutor = Substitute.For<IGitExecutor>();
         gitExecutor.IsReftableRepo.Returns(true);
         gitExecutor.WorkingDir.Returns(_tempDir);
         gitExecutor.GitExecutable.Returns(executable);
 
         using (executable.StageOutput("symbolic-ref --quiet HEAD", "refs/heads/feature\n"))
         {
-            var branch = GitCommands.Git.Commands.GetSelectedBranch(gitExecutor);
+            string branch = GitCommands.Git.Commands.GetSelectedBranch(gitExecutor);
             branch.Should().Be("feature");
         }
     }
@@ -89,14 +89,14 @@ public partial class CommandsTests : IDisposable
     public void GetSelectedBranch_should_return_detached_branch_when_command_fails_and_emptyIfDetached_false()
     {
         MockExecutable executable = new();
-        var gitExecutor = Substitute.For<IGitExecutor>();
+        IGitExecutor gitExecutor = Substitute.For<IGitExecutor>();
         gitExecutor.IsReftableRepo.Returns(true);
         gitExecutor.WorkingDir.Returns(_tempDir);
         gitExecutor.GitExecutable.Returns(executable);
 
         using (executable.StageOutput("symbolic-ref --quiet HEAD", string.Empty, 1))
         {
-            var branch = GitCommands.Git.Commands.GetSelectedBranch(gitExecutor);
+            string branch = GitCommands.Git.Commands.GetSelectedBranch(gitExecutor);
             branch.Should().Be("(no branch)");
         }
     }
@@ -105,14 +105,14 @@ public partial class CommandsTests : IDisposable
     public void GetSelectedBranch_should_return_empty_when_command_fails_and_emptyIfDetached_true()
     {
         MockExecutable executable = new();
-        var gitExecutor = Substitute.For<IGitExecutor>();
+        IGitExecutor gitExecutor = Substitute.For<IGitExecutor>();
         gitExecutor.IsReftableRepo.Returns(true);
         gitExecutor.WorkingDir.Returns(_tempDir);
         gitExecutor.GitExecutable.Returns(executable);
 
         using (executable.StageOutput("symbolic-ref --quiet HEAD", string.Empty, 1))
         {
-            var branch = GitCommands.Git.Commands.GetSelectedBranch(gitExecutor, true);
+            string branch = GitCommands.Git.Commands.GetSelectedBranch(gitExecutor, true);
             branch.Should().BeEmpty();
         }
     }

@@ -48,12 +48,12 @@ internal partial class FormFindInCommitFilesGitGrep : GitExtensionsDialog
     public void SetSearchItems(ComboBox.ObjectCollection items)
     {
         cboFindInCommitFilesGitGrep.BeginUpdate();
-        var search = cboFindInCommitFilesGitGrep.Text;
-        var selectionStart = cboFindInCommitFilesGitGrep.SelectionStart;
-        var selectionLength = cboFindInCommitFilesGitGrep.SelectionLength;
+        string search = cboFindInCommitFilesGitGrep.Text;
+        int selectionStart = cboFindInCommitFilesGitGrep.SelectionStart;
+        int selectionLength = cboFindInCommitFilesGitGrep.SelectionLength;
 
         cboFindInCommitFilesGitGrep.Items.Clear();
-        foreach (var item in items)
+        foreach (object item in items)
         {
             cboFindInCommitFilesGitGrep.Items.Add(item);
         }

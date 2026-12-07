@@ -13,7 +13,7 @@ internal static class AvaloniaHotkeyKeyConverter
             return false;
         }
 
-        var keyName = key switch
+        string keyName = key switch
         {
             Key.Enter => nameof(Keys.Return),
             Key.PageUp => nameof(Keys.Prior),

@@ -1,8 +1,8 @@
 using System.Runtime.InteropServices;
 
-namespace GitUI.Interops;
+namespace GitUI.Interops.WinInet;
 
-internal static partial class NativeMethods
+internal static class NativeMethods
 {
     [DllImport(Libraries.WinInet)]
     public static extern bool InternetGetConnectedState(out int description, int reservedValue);

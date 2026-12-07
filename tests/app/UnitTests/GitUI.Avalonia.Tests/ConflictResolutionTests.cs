@@ -14,7 +14,7 @@ public sealed class ConflictResolutionTests
     public async Task GetConflictsAsync_should_list_conflict_and_stage_resolution_in_real_repository()
     {
         ThreadHelper.JoinableTaskContext = new JoinableTaskContext();
-        var directory = Path.Combine(Path.GetTempPath(), $"ge-conflict-{Guid.NewGuid():N}");
+        string directory = Path.Combine(Path.GetTempPath(), $"ge-conflict-{Guid.NewGuid():N}");
         Directory.CreateDirectory(directory);
         using ServiceContainer serviceContainer = new();
         try
@@ -48,7 +48,7 @@ public sealed class ConflictResolutionTests
         }
         finally
         {
-            foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+            foreach (string file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
             {
                 File.SetAttributes(file, FileAttributes.Normal);
             }
@@ -70,11 +70,11 @@ public sealed class ConflictResolutionTests
 
     private static string Git(string workingDirectory, string arguments, int expectedExitCode = 0)
     {
-        using var process = Process.Start(new ProcessStartInfo("git", arguments)
+        using Process process = Process.Start(new ProcessStartInfo("git", arguments)
         {
             WorkingDirectory = workingDirectory, RedirectStandardOutput = true, RedirectStandardError = true
         })!;
-        var output = process.StandardOutput.ReadToEnd().Trim();
+        string output = process.StandardOutput.ReadToEnd().Trim();
         process.WaitForExit();
         process.ExitCode.Should().Be(expectedExitCode, process.StandardError.ReadToEnd());
         return output;

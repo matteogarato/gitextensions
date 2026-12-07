@@ -1,13 +1,13 @@
 using System.ComponentModel.Design;
 using System.Diagnostics;
 using System.IO.Abstractions;
+using System.Text.RegularExpressions;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using GitCommands;
 using GitCommands.Git;
-using GitCommands.Settings;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
 using GitUI.CommandsDialogs;
@@ -56,15 +56,16 @@ public sealed class GitConfigWorkflowTests
 
         SettingsWindow dialog = new(repository.Module);
         dialog.Show();
-        var content = (StackPanel)dialog.Content!;
-        var tabs = content.Children.OfType<TabControl>().Single();
+        StackPanel content = (StackPanel)dialog.Content!;
+        TabControl tabs = content.Children.OfType<TabControl>().Single();
         ((IEnumerable<TabItem>)tabs.ItemsSource!).Should().HaveCount(5);
 
-        var scope =
-            ((StackPanel)((ScrollViewer)((IEnumerable<TabItem>)tabs.ItemsSource!).ElementAt(3).Content!).Content!).Children
+        ComboBox scope =
+            ((StackPanel)((ScrollViewer)((IEnumerable<TabItem>)tabs.ItemsSource!).ElementAt(3).Content!).Content!)
+            .Children
             .OfType<ComboBox>().First();
         scope.SelectedIndex = 1;
-        var gitPage =
+        StackPanel gitPage =
             (StackPanel)((ScrollViewer)((IEnumerable<TabItem>)tabs.ItemsSource!).ElementAt(3).Content!).Content!;
         gitPage.Children.OfType<TextBox>().First().Text.Should().Be("Local Tester");
         dialog.Close();
@@ -87,11 +88,14 @@ public sealed class GitConfigWorkflowTests
             owner.Show();
             dialog = new SettingsWindow(repository.Module);
             Task<bool> cancelled = dialog.ShowDialog<bool>(owner);
-            var content = (StackPanel)dialog.Content!;
-            var pages = ((IEnumerable<TabItem>)((TabControl)content.Children[0]).ItemsSource!).ToArray();
-            var appPage = (StackPanel)((ScrollViewer)pages[0].Content!).Content!;
-            CheckBox[] options = appPage.Children.OfType<CheckBox>().Where(box =>
-                box.Name is "chkHistogramDiff" or "chkExactHistoryRenames" or "chkAutoStashUntracked").ToArray();
+            StackPanel content = (StackPanel)dialog.Content!;
+            TabItem[] pages = ((IEnumerable<TabItem>)((TabControl)content.Children[0]).ItemsSource!).ToArray();
+            StackPanel appPage = (StackPanel)((ScrollViewer)pages[0].Content!).Content!;
+            CheckBox[] options =
+            [
+                .. appPage.Children.OfType<CheckBox>().Where(box =>
+                    box.Name is "chkHistogramDiff" or "chkExactHistoryRenames" or "chkAutoStashUntracked")
+            ];
             options.Should().HaveCount(3);
             options.Should().OnlyContain(box => box.IsChecked == false);
             foreach (CheckBox option in options)
@@ -109,7 +113,7 @@ public sealed class GitConfigWorkflowTests
             dialog = new SettingsWindow(repository.Module);
             Task<bool> saved = dialog.ShowDialog<bool>(owner);
             content = (StackPanel)dialog.Content!;
-            pages = ((IEnumerable<TabItem>)((TabControl)content.Children[0]).ItemsSource!).ToArray();
+            pages = [.. (IEnumerable<TabItem>)((TabControl)content.Children[0]).ItemsSource!];
             appPage = (StackPanel)((ScrollViewer)pages[0].Content!).Content!;
             foreach (CheckBox option in appPage.Children.OfType<CheckBox>().Where(box =>
                          box.Name is "chkHistogramDiff" or "chkExactHistoryRenames" or "chkAutoStashUntracked"))
@@ -117,7 +121,7 @@ public sealed class GitConfigWorkflowTests
                 option.IsChecked = true;
             }
 
-            var gitPage = (StackPanel)((ScrollViewer)pages[3].Content!).Content!;
+            StackPanel gitPage = (StackPanel)((ScrollViewer)pages[3].Content!).Content!;
             gitPage.Children.OfType<ComboBox>().First().SelectedIndex = 1;
             content.Children.OfType<StackPanel>().Last().Children.OfType<Button>().First()
                 .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -153,25 +157,25 @@ public sealed class GitConfigWorkflowTests
             AppSettings.ShowCommitAndPush = false;
             dialog = new SettingsWindow(repository.Module);
             WorkingTreePanel panel = new();
-            var message = panel.FindControl<TextBox>("txtCommitMessage")
-                          ?? throw new InvalidOperationException("The commit message editor was not created.");
-            var push = panel.FindControl<Button>("btnCommitAndPush")
-                       ?? throw new InvalidOperationException("The commit and push button was not created.");
+            TextBox message = panel.FindControl<TextBox>("txtCommitMessage")
+                              ?? throw new InvalidOperationException("The commit message editor was not created.");
+            Button push = panel.FindControl<Button>("btnCommitAndPush")
+                          ?? throw new InvalidOperationException("The commit and push button was not created.");
             message.Text = "draft";
             owner.Show();
             Task<bool> result = dialog.ShowDialog<bool>(owner);
-            var content = (StackPanel)dialog.Content!;
-            var tabs = (TabControl)content.Children[0];
-            var pages = ((IEnumerable<TabItem>)tabs.ItemsSource!).ToArray();
-            var commitPage = (StackPanel)((ScrollViewer)pages[1].Content!).Content!;
-            var options = commitPage.Children.OfType<CheckBox>().ToArray();
+            StackPanel content = (StackPanel)dialog.Content!;
+            TabControl tabs = (TabControl)content.Children[0];
+            TabItem[] pages = ((IEnumerable<TabItem>)tabs.ItemsSource!).ToArray();
+            StackPanel commitPage = (StackPanel)((ScrollViewer)pages[1].Content!).Content!;
+            CheckBox[] options = commitPage.Children.OfType<CheckBox>().ToArray();
             options[0].IsChecked.Should().BeTrue();
             options[1].IsChecked.Should().BeFalse();
             options[2].IsChecked.Should().BeFalse();
             options[0].IsChecked = false;
             options[1].IsChecked = true;
             options[2].IsChecked = true;
-            var gitPage = (StackPanel)((ScrollViewer)pages[3].Content!).Content!;
+            StackPanel gitPage = (StackPanel)((ScrollViewer)pages[3].Content!).Content!;
             gitPage.Children.OfType<ComboBox>().First().SelectedIndex = 1;
             content.Children.OfType<StackPanel>().Last().Children.OfType<Button>().First()
                 .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -180,7 +184,7 @@ public sealed class GitConfigWorkflowTests
             AppSettings.UseFormCommitMessage.Should().BeFalse();
             AppSettings.EnsureCommitMessageSecondLineEmpty.Should().BeTrue();
             AppSettings.ShowCommitAndPush.Should().BeTrue();
-            ((string)AppSettings.CommitTemplates).Should().Be(originalTemplates);
+            AppSettings.CommitTemplates.Should().Be(originalTemplates);
             panel.ApplyCommitSettings();
             message.IsEnabled.Should().BeFalse();
             message.Text.Should().Be("draft");
@@ -215,33 +219,35 @@ public sealed class GitConfigWorkflowTests
             owner.Show();
             dialog = new SettingsWindow(repository.Module);
             Task<bool> result = dialog.ShowDialog<bool>(owner);
-            var content = (StackPanel)dialog.Content!;
-            var tabs = (TabControl)content.Children[0];
-            var pages = ((IEnumerable<TabItem>)tabs.ItemsSource!).ToArray();
-            var commitPage = (StackPanel)((ScrollViewer)pages[1].Content!).Content!;
-            var validation = (StackPanel)commitPage.Children.OfType<Expander>().Single().Content!;
-            NumericUpDown[] limits = validation.Children.OfType<NumericUpDown>().ToArray();
-            var requireEmpty = validation.Children.OfType<CheckBox>().Single();
-            var validationRegex = validation.Children.OfType<TextBox>().Single();
+            StackPanel content = (StackPanel)dialog.Content!;
+            TabControl tabs = (TabControl)content.Children[0];
+            TabItem[] pages = ((IEnumerable<TabItem>)tabs.ItemsSource!).ToArray();
+            StackPanel commitPage = (StackPanel)((ScrollViewer)pages[1].Content!).Content!;
+            StackPanel validation = (StackPanel)commitPage.Children.OfType<Expander>().Single().Content!;
+            NumericUpDown[] limits = [.. validation.Children.OfType<NumericUpDown>()];
+            CheckBox requireEmpty = validation.Children.OfType<CheckBox>().Single();
+            TextBox validationRegex = validation.Children.OfType<TextBox>().Single();
             limits[0].Value.Should().Be(0);
             limits[1].Value.Should().Be(0);
             requireEmpty.IsChecked.Should().BeFalse();
             limits[0].Value = null;
             limits[1].Value = 7;
             requireEmpty.IsChecked = true;
-            var gitPage = (StackPanel)((ScrollViewer)pages[3].Content!).Content!;
+            StackPanel gitPage = (StackPanel)((ScrollViewer)pages[3].Content!).Content!;
             gitPage.Children.OfType<ComboBox>().First().SelectedIndex = 1;
             gitPage.Children.OfType<TextBox>().First().Text = "not saved";
             Button save = content.Children.OfType<StackPanel>().Last().Children.OfType<Button>().First();
             save.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            content.Children.OfType<TextBlock>().Single().Text.Should().Be(TranslatedStrings.SettingsCommitInvalidLineLimit);
+            content.Children.OfType<TextBlock>().Single().Text.Should()
+                .Be(TranslatedStrings.SettingsCommitInvalidLineLimit);
             GitConfigWorkflow.Read(repository.Module, GitConfigScope.Local, "user.name").Should().BeEmpty();
             AppSettings.CommitValidationMaxCntCharsPerLine.Should().Be(0);
 
             limits[0].Value = 5;
             validationRegex.Text = "[";
             save.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            content.Children.OfType<TextBlock>().Single().Text.Should().StartWith("Invalid commit message regular expression:");
+            content.Children.OfType<TextBlock>().Single().Text.Should()
+                .StartWith("Invalid commit message regular expression:");
             GitConfigWorkflow.Read(repository.Module, GitConfigScope.Local, "user.name").Should().BeEmpty();
             AppSettings.CommitValidationRegEx.Should().BeEmpty();
             validationRegex.Text = "^ABC";
@@ -251,21 +257,21 @@ public sealed class GitConfigWorkflowTests
             AppSettings.CommitValidationMaxCntCharsPerLine.Should().Be(7);
             AppSettings.CommitValidationSecondLineMustBeEmpty.Should().BeTrue();
             AppSettings.CommitValidationRegEx.Should().Be("^ABC");
-            var warnings = CommitWorkflow.GetMessageValidationWarnings("123456\nlong body\nlast");
+            IReadOnlyList<string> warnings = CommitWorkflow.GetMessageValidationWarnings("123456\nlong body\nlast");
             warnings.Should().Contain(TranslatedStrings.CommitMsgFirstLineInvalid);
             warnings.Should().Contain(TranslatedStrings.CommitMsgSecondLineNotEmpty);
             warnings.Should().Contain(TranslatedStrings.CommitMsgRegExNotMatched);
             warnings.Should().ContainSingle(warning => warning.Contains("long body"));
             AppSettings.CommitValidationRegEx = "^(a+)+$";
             Action validateSlowRegex = () => CommitWorkflow.GetMessageValidationWarnings(new string('a', 10000) + "!");
-            validateSlowRegex.Should().Throw<System.Text.RegularExpressions.RegexMatchTimeoutException>();
+            validateSlowRegex.Should().Throw<RegexMatchTimeoutException>();
             AppSettings.CommitValidationRegEx = "^ABC";
 
             dialog = new SettingsWindow(repository.Module);
             Task<bool> cancelled = dialog.ShowDialog<bool>(owner);
             content = (StackPanel)dialog.Content!;
             tabs = (TabControl)content.Children[0];
-            pages = ((IEnumerable<TabItem>)tabs.ItemsSource!).ToArray();
+            pages = [.. (IEnumerable<TabItem>)tabs.ItemsSource!];
             commitPage = (StackPanel)((ScrollViewer)pages[1].Content!).Content!;
             validation = (StackPanel)commitPage.Children.OfType<Expander>().Single().Content!;
             validation.Children.OfType<NumericUpDown>().First().Value = 0;
@@ -299,33 +305,38 @@ public sealed class GitConfigWorkflowTests
         try
         {
             CommitTemplateItem.SaveToSettings(
-                [.. Enumerable.Range(1, 11).Select(i => new CommitTemplateItem($"template {i}", $"text {i}", null, false))]);
+            [
+                .. Enumerable.Range(1, 11)
+                    .Select(i => new CommitTemplateItem($"template {i}", $"text {i}", null, false))
+            ]);
             owner.Show();
             dialog = new SettingsWindow(repository.Module);
             Task<bool> result = dialog.ShowDialog<bool>(owner);
-            var content = (StackPanel)dialog.Content!;
-            var tabs = (TabControl)content.Children[0];
-            var pages = ((IEnumerable<TabItem>)tabs.ItemsSource!).ToArray();
-            var editor = ((StackPanel)((ScrollViewer)pages[1].Content!).Content!).Children.OfType<StackPanel>().Single();
-            var selector = editor.Children.OfType<ComboBox>().Single();
-            var fields = editor.Children.OfType<TextBox>().ToArray();
-            var regex = editor.Children.OfType<CheckBox>().Single();
+            StackPanel content = (StackPanel)dialog.Content!;
+            TabControl tabs = (TabControl)content.Children[0];
+            TabItem[] pages = ((IEnumerable<TabItem>)tabs.ItemsSource!).ToArray();
+            StackPanel editor = ((StackPanel)((ScrollViewer)pages[1].Content!).Content!).Children.OfType<StackPanel>()
+                .Single();
+            ComboBox selector = editor.Children.OfType<ComboBox>().Single();
+            TextBox[] fields = editor.Children.OfType<TextBox>().ToArray();
+            CheckBox regex = editor.Children.OfType<CheckBox>().Single();
             fields[0].Text = "cancelled";
             content.Children.OfType<StackPanel>().Last().Children.OfType<Button>().Last()
                 .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             (await result).Should().BeFalse();
-            (CommitTemplateItem.LoadFromSettings() ?? throw new InvalidOperationException("Templates were not loaded."))[0]
+            (CommitTemplateItem.LoadFromSettings() ??
+             throw new InvalidOperationException("Templates were not loaded."))[0]
                 .Name.Should().Be("template 1");
 
             dialog = new SettingsWindow(repository.Module);
             result = dialog.ShowDialog<bool>(owner);
             content = (StackPanel)dialog.Content!;
             tabs = (TabControl)content.Children[0];
-            pages = ((IEnumerable<TabItem>)tabs.ItemsSource!).ToArray();
+            pages = [.. (IEnumerable<TabItem>)tabs.ItemsSource!];
             editor = ((StackPanel)((ScrollViewer)pages[1].Content!).Content!).Children.OfType<StackPanel>().Single();
             selector = editor.Children.OfType<ComboBox>().Single();
-            fields = editor.Children.OfType<TextBox>().ToArray();
+            fields = [.. editor.Children.OfType<TextBox>()];
             regex = editor.Children.OfType<CheckBox>().Single();
             fields[0].Text = "renamed";
             fields[1].Text = "branch {{(.*)}}";
@@ -337,9 +348,10 @@ public sealed class GitConfigWorkflowTests
             fields[0].Text.Should().Be("renamed");
             fields[1].Text.Should().Be("branch {{(.*)}}");
             regex.IsChecked.Should().BeTrue();
-            (CommitTemplateItem.LoadFromSettings() ?? throw new InvalidOperationException("Templates were not loaded."))[0]
+            (CommitTemplateItem.LoadFromSettings() ??
+             throw new InvalidOperationException("Templates were not loaded."))[0]
                 .Name.Should().Be("template 1");
-            var gitPage = (StackPanel)((ScrollViewer)pages[3].Content!).Content!;
+            StackPanel gitPage = (StackPanel)((ScrollViewer)pages[3].Content!).Content!;
             gitPage.Children.OfType<ComboBox>().First().SelectedIndex = 1;
             content.Children.OfType<StackPanel>().Last().Children.OfType<Button>().First()
                 .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -375,26 +387,27 @@ public sealed class GitConfigWorkflowTests
         try
         {
             dialog.Show();
-            var content = (StackPanel)dialog.Content!;
-            var tabs = (TabControl)content.Children[0];
-            var pages = ((IEnumerable<TabItem>)tabs.ItemsSource!).ToArray();
-            var appPage = (StackPanel)((ScrollViewer)pages[0].Content!).Content!;
-            appPage.Children.OfType<CheckBox>().Single(box => box.Name == "chkHistogramDiff").IsChecked = !originalHistogram;
-            var commitPage = (StackPanel)((ScrollViewer)pages[1].Content!).Content!;
+            StackPanel content = (StackPanel)dialog.Content!;
+            TabControl tabs = (TabControl)content.Children[0];
+            TabItem[] pages = ((IEnumerable<TabItem>)tabs.ItemsSource!).ToArray();
+            StackPanel appPage = (StackPanel)((ScrollViewer)pages[0].Content!).Content!;
+            appPage.Children.OfType<CheckBox>().Single(box => box.Name == "chkHistogramDiff").IsChecked =
+                !originalHistogram;
+            StackPanel commitPage = (StackPanel)((ScrollViewer)pages[1].Content!).Content!;
             commitPage.Children.OfType<CheckBox>().First().IsChecked = !originalCompose;
             commitPage.Children.OfType<StackPanel>().Single().Children.OfType<TextBox>().First().Text = "unsaved";
-            var confirmationPage = (StackPanel)pages[2].Content!;
+            StackPanel confirmationPage = (StackPanel)pages[2].Content!;
             confirmationPage.Children.OfType<CheckBox>().First().IsChecked = originalConfirmAmend;
-            var blamePage = (StackPanel)pages[4].Content!;
+            StackPanel blamePage = (StackPanel)pages[4].Content!;
             blamePage.Children.OfType<CheckBox>().First().IsChecked = !originalBlameWhitespace;
-            var gitPage = (StackPanel)((ScrollViewer)pages[3].Content!).Content!;
+            StackPanel gitPage = (StackPanel)((ScrollViewer)pages[3].Content!).Content!;
             gitPage.Children.OfType<ComboBox>().First().SelectedIndex = 1;
             gitPage.Children.OfType<TextBox>().First().Text = "Local Tester";
             File.WriteAllText(Path.Combine(repository.DirectoryPath, ".git", "config.lock"), string.Empty);
             content.Children.OfType<StackPanel>().Last().Children.OfType<Button>().First()
                 .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
-            var status = content.Children.OfType<TextBlock>().Single();
+            TextBlock status = content.Children.OfType<TextBlock>().Single();
             using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(10));
             while (string.IsNullOrEmpty(status.Text))
             {
@@ -405,7 +418,7 @@ public sealed class GitConfigWorkflowTests
             AppSettings.DontConfirmAmend.Value.Should().Be(originalConfirmAmend);
             AppSettings.IgnoreWhitespaceOnBlame.Should().Be(originalBlameWhitespace);
             AppSettings.UseHistogramDiffAlgorithm.Should().Be(originalHistogram);
-            ((string)AppSettings.CommitTemplates).Should().Be(originalTemplates);
+            AppSettings.CommitTemplates.Should().Be(originalTemplates);
         }
         finally
         {
@@ -437,18 +450,18 @@ public sealed class GitConfigWorkflowTests
             owner.Show();
             dialog = new SettingsWindow(repository.Module);
             Task<bool> result = dialog.ShowDialog<bool>(owner);
-            var content = (StackPanel)dialog.Content!;
-            var tabs = (TabControl)content.Children[0];
-            var pages = ((IEnumerable<TabItem>)tabs.ItemsSource!).ToArray();
-            var confirmationPage = (StackPanel)pages[2].Content!;
-            var options = confirmationPage.Children.OfType<CheckBox>().ToArray();
+            StackPanel content = (StackPanel)dialog.Content!;
+            TabControl tabs = (TabControl)content.Children[0];
+            TabItem[] pages = ((IEnumerable<TabItem>)tabs.ItemsSource!).ToArray();
+            StackPanel confirmationPage = (StackPanel)pages[2].Content!;
+            CheckBox[] options = confirmationPage.Children.OfType<CheckBox>().ToArray();
             options.Select(option => option.IsChecked).Should().Equal(true, false, true, false, true);
             options[0].IsChecked = false;
             options[1].IsChecked = true;
             options[2].IsChecked = false;
             options[3].IsChecked = true;
             options[4].IsChecked = false;
-            var gitPage = (StackPanel)((ScrollViewer)pages[3].Content!).Content!;
+            StackPanel gitPage = (StackPanel)((ScrollViewer)pages[3].Content!).Content!;
             gitPage.Children.OfType<ComboBox>().First().SelectedIndex = 1;
             content.Children.OfType<StackPanel>().Last().Children.OfType<Button>().First()
                 .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -464,9 +477,9 @@ public sealed class GitConfigWorkflowTests
             result = dialog.ShowDialog<bool>(owner);
             content = (StackPanel)dialog.Content!;
             tabs = (TabControl)content.Children[0];
-            pages = ((IEnumerable<TabItem>)tabs.ItemsSource!).ToArray();
+            pages = [.. (IEnumerable<TabItem>)tabs.ItemsSource!];
             confirmationPage = (StackPanel)pages[2].Content!;
-            options = confirmationPage.Children.OfType<CheckBox>().ToArray();
+            options = [.. confirmationPage.Children.OfType<CheckBox>()];
             options.Select(option => option.IsChecked).Should().Equal(false, true, false, true, false);
             foreach (CheckBox option in options)
             {
@@ -508,27 +521,41 @@ public sealed class GitConfigWorkflowTests
             AppSettings.IgnoreWhitespaceOnBlame = false;
             AppSettings.DetectCopyInFileOnBlame = false;
             AppSettings.DetectCopyInAllOnBlame = true;
-            GitConfigWorkflow.Write(repository.Module, GitConfigScope.Local, "user.name", "Test User").Should().BeNull();
-            GitConfigWorkflow.Write(repository.Module, GitConfigScope.Local, "user.email", "test@example.invalid").Should().BeNull();
+            GitConfigWorkflow.Write(repository.Module, GitConfigScope.Local, "user.name", "Test User").Should()
+                .BeNull();
+            GitConfigWorkflow.Write(repository.Module, GitConfigScope.Local, "user.email", "test@example.invalid")
+                .Should().BeNull();
             string path = Path.Combine(repository.DirectoryPath, "blame.txt");
             File.WriteAllText(path, "alpha beta\n");
             repository.Module.GitExecutable.Execute(new GitArgumentBuilder("add") { "blame.txt" }).ThrowIfErrorExit();
             repository.Module.GitExecutable.Execute(new GitArgumentBuilder("-c")
-                { "commit.gpgsign=false", "commit", "-q", "-m", "original" }).ThrowIfErrorExit();
+            {
+                "commit.gpgsign=false",
+                "commit",
+                "-q",
+                "-m",
+                "original"
+            }).ThrowIfErrorExit();
             ObjectId initial = repository.Module.GetCurrentCheckout();
             File.WriteAllText(path, "alpha    beta\n");
             repository.Module.GitExecutable.Execute(new GitArgumentBuilder("add") { "blame.txt" }).ThrowIfErrorExit();
             repository.Module.GitExecutable.Execute(new GitArgumentBuilder("-c")
-                { "commit.gpgsign=false", "commit", "-q", "-m", "whitespace" }).ThrowIfErrorExit();
+            {
+                "commit.gpgsign=false",
+                "commit",
+                "-q",
+                "-m",
+                "whitespace"
+            }).ThrowIfErrorExit();
             ObjectId changed = repository.Module.GetCurrentCheckout();
             repository.Module.Blame("blame.txt", changed.ToString(), repository.Module.FilesEncoding, null,
                 TestContext.Current.CancellationToken).Lines.Single().Commit.ObjectId.Should().Be(changed);
             owner.Show();
             dialog = new SettingsWindow(repository.Module);
             Task<bool> result = dialog.ShowDialog<bool>(owner);
-            var content = (StackPanel)dialog.Content!;
-            var pages = ((IEnumerable<TabItem>)((TabControl)content.Children[0]).ItemsSource!).ToArray();
-            var options = ((StackPanel)pages[4].Content!).Children.OfType<CheckBox>().ToArray();
+            StackPanel content = (StackPanel)dialog.Content!;
+            TabItem[] pages = ((IEnumerable<TabItem>)((TabControl)content.Children[0]).ItemsSource!).ToArray();
+            CheckBox[] options = ((StackPanel)pages[4].Content!).Children.OfType<CheckBox>().ToArray();
             options.Select(option => option.IsChecked).Should().Equal(false, false, true);
             ToolTip.GetTip(options[1]).Should().Be(TranslatedStrings.BlameCopyWarning);
             ToolTip.GetTip(options[2]).Should().Be(TranslatedStrings.BlameCopyWarning);
@@ -545,13 +572,14 @@ public sealed class GitConfigWorkflowTests
             dialog = new SettingsWindow(repository.Module);
             result = dialog.ShowDialog<bool>(owner);
             content = (StackPanel)dialog.Content!;
-            pages = ((IEnumerable<TabItem>)((TabControl)content.Children[0]).ItemsSource!).ToArray();
-            options = ((StackPanel)pages[4].Content!).Children.OfType<CheckBox>().ToArray();
+            pages = [.. (IEnumerable<TabItem>)((TabControl)content.Children[0]).ItemsSource!];
+            options = [.. ((StackPanel)pages[4].Content!).Children.OfType<CheckBox>()];
             options.Select(option => option.IsChecked).Should().Equal(false, false, true);
             options[0].IsChecked = true;
             options[1].IsChecked = true;
             options[2].IsChecked = false;
-            ((StackPanel)((ScrollViewer)pages[3].Content!).Content!).Children.OfType<ComboBox>().First().SelectedIndex = 1;
+            ((StackPanel)((ScrollViewer)pages[3].Content!).Content!).Children.OfType<ComboBox>().First().SelectedIndex =
+                1;
             content.Children.OfType<StackPanel>().Last().Children.OfType<Button>().First()
                 .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             (await result).Should().BeTrue();
@@ -563,8 +591,8 @@ public sealed class GitConfigWorkflowTests
 
             dialog = new SettingsWindow(repository.Module);
             content = (StackPanel)dialog.Content!;
-            pages = ((IEnumerable<TabItem>)((TabControl)content.Children[0]).ItemsSource!).ToArray();
-            options = ((StackPanel)pages[4].Content!).Children.OfType<CheckBox>().ToArray();
+            pages = [.. (IEnumerable<TabItem>)((TabControl)content.Children[0]).ItemsSource!];
+            options = [.. ((StackPanel)pages[4].Content!).Children.OfType<CheckBox>()];
             options.Select(option => option.IsChecked).Should().Equal(true, true, false);
         }
         finally
@@ -584,23 +612,23 @@ public sealed class GitConfigWorkflowTests
         owner.Show();
 
         PullOptionsWindow pull = new(["origin", "fork"], "fork", true);
-        var pullResult = pull.ShowDialog<PullOptions?>(owner);
-        var pullContent = (StackPanel)pull.Content!;
+        Task<PullOptions?> pullResult = pull.ShowDialog<PullOptions?>(owner);
+        StackPanel pullContent = (StackPanel)pull.Content!;
         pullContent.Children.OfType<RadioButton>().Last().IsChecked = true;
         pullContent.Children.OfType<StackPanel>().Single().Children.OfType<Button>().First()
             .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        var pullOptions = await pullResult;
+        PullOptions? pullOptions = await pullResult;
         pullOptions.Should().NotBeNull();
         pullOptions!.Remote.Should().Be("fork");
         pullOptions.Mode.Should().Be(PullMode.FetchOnly);
         pullOptions.AutoStash.Should().BeFalse();
 
         PushOptionsWindow push = new(["origin"], "origin", "main", true);
-        var pushResult = push.ShowDialog<PushOptions?>(owner);
-        var pushContent = (StackPanel)push.Content!;
+        Task<PushOptions?> pushResult = push.ShowDialog<PushOptions?>(owner);
+        StackPanel pushContent = (StackPanel)push.Content!;
         pushContent.Children.OfType<StackPanel>().Single().Children.OfType<Button>().First()
             .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        var pushOptions = await pushResult;
+        PushOptions? pushOptions = await pushResult;
         pushOptions.Should().NotBeNull();
         pushOptions!.Scope.Should().Be(PushScope.CurrentBranch);
         pushOptions.TrackUpstream.Should().BeTrue();
@@ -608,36 +636,35 @@ public sealed class GitConfigWorkflowTests
 
     private sealed class RepositoryFixture : IDisposable
     {
-        private readonly string _directory = Path.Combine(Path.GetTempPath(), $"ge-config-{Guid.NewGuid():N}");
         private readonly ServiceContainer _services = new();
 
         public RepositoryFixture()
         {
-            Directory.CreateDirectory(_directory);
+            Directory.CreateDirectory(DirectoryPath);
             GitExtUtils.ServiceContainerRegistry.RegisterServices(_services);
             FileSystem fileSystem = new();
             _services.AddService<IFileSystem>(fileSystem);
             _services.AddService<IGitDirectoryResolver>(new GitDirectoryResolver(fileSystem));
             GitCommands.ServiceContainerRegistry.RegisterServices(_services);
             ServiceContainerRegistry.RegisterServices(_services);
-            using var process =
-                Process.Start(new ProcessStartInfo("git", "init -q -b main") { WorkingDirectory = _directory })!;
+            using Process process =
+                Process.Start(new ProcessStartInfo("git", "init -q -b main") { WorkingDirectory = DirectoryPath })!;
             process.WaitForExit();
-            Module = new GitCommands.Git.GitModule(_services.GetRequiredService<IGitExecutorProvider>(), _directory);
+            Module = new GitModule(_services.GetRequiredService<IGitExecutorProvider>(), DirectoryPath);
         }
 
-        public GitCommands.Git.GitModule Module { get; }
-        public string DirectoryPath => _directory;
+        public GitModule Module { get; }
+        public string DirectoryPath { get; } = Path.Combine(Path.GetTempPath(), $"ge-config-{Guid.NewGuid():N}");
 
-        void IDisposable.Dispose()
+        public void Dispose()
         {
             _services.Dispose();
-            foreach (var file in Directory.EnumerateFiles(_directory, "*", SearchOption.AllDirectories))
+            foreach (string file in Directory.EnumerateFiles(DirectoryPath, "*", SearchOption.AllDirectories))
             {
                 File.SetAttributes(file, FileAttributes.Normal);
             }
 
-            Directory.Delete(_directory, true);
+            Directory.Delete(DirectoryPath, true);
         }
     }
 }

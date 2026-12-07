@@ -10,11 +10,11 @@ public class Win32ApiTests
         get
         {
             short[] coordinateValues = [short.MinValue, -1, 0, 1, short.MaxValue];
-            foreach (var x in coordinateValues)
+            foreach (short x in coordinateValues)
             {
-                foreach (var y in coordinateValues)
+                foreach (short y in coordinateValues)
                 {
-                    yield return new object[] { x, y };
+                    yield return [x, y];
                 }
             }
         }
@@ -26,7 +26,7 @@ public class Win32ApiTests
         short x,
         short y)
     {
-        var point = Win32ApiUtil.ToPoint(ToLParam(x, y));
+        Point point = Win32ApiUtil.ToPoint(ToLParam(x, y));
 
         point.X.Should().Be(x);
         point.Y.Should().Be(y);
@@ -38,7 +38,7 @@ public class Win32ApiTests
         short x,
         short y)
     {
-        var point = Win32Util.ToPoint(ToLParam(x, y));
+        Point point = Win32Util.ToPoint(ToLParam(x, y));
 
         point.X.Should().Be(x);
         point.Y.Should().Be(y);

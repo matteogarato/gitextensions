@@ -15,7 +15,7 @@ internal sealed class UseCultureAttribute(string cultureName) : BeforeAfterTestA
         _originalCulture = CultureInfo.CurrentCulture;
         _originalUiCulture = CultureInfo.CurrentUICulture;
 
-        var culture = CultureInfo.GetCultureInfo(cultureName);
+        CultureInfo culture = CultureInfo.GetCultureInfo(cultureName);
         CultureInfo.CurrentCulture = culture;
         CultureInfo.CurrentUICulture = culture;
     }

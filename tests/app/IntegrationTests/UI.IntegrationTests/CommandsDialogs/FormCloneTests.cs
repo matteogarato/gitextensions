@@ -19,7 +19,7 @@ public class FormCloneTests : IDisposable
             _referenceRepository.Module);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         DisposeTest();
     }
@@ -45,9 +45,9 @@ public class FormCloneTests : IDisposable
     {
         RunFormTest(form =>
         {
-            var accessor = form.GetTestAccessor();
+            FormClone.TestAccessor accessor = form.GetTestAccessor();
 
-            accessor.TryExtractUrl(text!, out var url).Should().Be(expected);
+            FormClone.TestAccessor.TryExtractUrl(text!, out string url).Should().Be(expected);
 
             // No need to compare URL if the result was expected to be false
             if (expected)

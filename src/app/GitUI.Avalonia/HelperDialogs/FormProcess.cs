@@ -2,7 +2,6 @@
 using GitCommands;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitUI.Compat;
 using GitUI.ConsoleEmulation;
 using GitUI.ConsoleEmulation.PlainText;
@@ -16,7 +15,7 @@ namespace GitUI.HelperDialogs;
 /// <returns>if handled.</returns>
 public delegate bool HandleOnExit(ref bool isError, FormProcess form);
 
-public class FormProcess : FormStatus
+public sealed class FormProcess : FormStatus
 {
     public readonly Dictionary<string, string> ProcessEnvVariables = [];
     public readonly string WorkingDirectory;
@@ -33,7 +32,7 @@ public class FormProcess : FormStatus
 
         if (process is null)
         {
-            var wslDistro = AppSettings.WslGitEnabled ? PathUtil.GetWslDistro(workingDirectory) : "";
+            string wslDistro = AppSettings.WslGitEnabled ? PathUtil.GetWslDistro(workingDirectory) : "";
             if (!string.IsNullOrEmpty(wslDistro))
             {
                 process = AppSettings.WslCommand;
@@ -48,7 +47,7 @@ public class FormProcess : FormStatus
         ProcessString = process ?? AppSettings.GitCommand;
         ProcessArguments = arguments;
 
-        var displayPath = PathUtil.GetDisplayPath(WorkingDirectory);
+        string displayPath = PathUtil.GetDisplayPath(WorkingDirectory);
         if (!string.IsNullOrWhiteSpace(displayPath))
         {
             Text += $" ({displayPath})";
@@ -94,7 +93,7 @@ public class FormProcess : FormStatus
         return formProcess.GetOutputString();
     }
 
-    protected virtual void BeforeProcessStart()
+    private static void BeforeProcessStart()
     {
     }
 
@@ -137,7 +136,7 @@ public class FormProcess : FormStatus
         KillProcess();
     }
 
-    protected void KillProcess()
+    private void KillProcess()
     {
         try
         {
@@ -154,7 +153,7 @@ public class FormProcess : FormStatus
 
     /// <param name="isError">if command finished with error.</param>
     /// <returns>if handled.</returns>
-    protected virtual bool HandleOnExit(ref bool isError)
+    private bool HandleOnExit(ref bool isError)
     {
         return HandleOnExitCallback is not null && HandleOnExitCallback(ref isError, this);
     }
@@ -182,7 +181,7 @@ public class FormProcess : FormStatus
         });
     }
 
-    protected virtual void DataReceived(object sender, ConsoleOutputEventArgs e)
+    private void DataReceived(object sender, ConsoleOutputEventArgs e)
     {
     }
 
@@ -196,7 +195,7 @@ public class FormProcess : FormStatus
         else
         {
             const string ansiSuffix = "\u001B[K";
-            var line = e.Text.Replace(ansiSuffix, "");
+            string line = e.Text.Replace(ansiSuffix, "");
 
             // To the internal log (which can be then retrieved as full text from this form)
             OutputLog.Append(line);

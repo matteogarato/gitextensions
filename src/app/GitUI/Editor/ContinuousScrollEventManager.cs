@@ -14,8 +14,9 @@ public sealed class ContinuousScrollEventManager
 
     private bool IsScrollTooFast
     {
-        get => DateTime.Now - LastScrollEventFiredDate <
-               TimeSpan.FromMilliseconds(AppSettings.AutomaticContinuousScrollDelay);
+        get =>
+            DateTime.Now - LastScrollEventFiredDate <
+            TimeSpan.FromMilliseconds(AppSettings.AutomaticContinuousScrollDelay);
     }
 
     private DateTime LastScrollEventFiredDate { get; set; } = DateTime.MinValue;

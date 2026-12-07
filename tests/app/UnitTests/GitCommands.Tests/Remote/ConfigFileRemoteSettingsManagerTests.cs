@@ -26,7 +26,7 @@ public class ConfigFileRemoteSettingsManagerTests : IDisposable
         _remotesManager = new ConfigFileRemoteSettingsManager(() => _module);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         CultureInfo.CurrentCulture = _currentCulture;
         CultureInfo.CurrentUICulture = _currentUiCulture;
@@ -45,7 +45,7 @@ public class ConfigFileRemoteSettingsManagerTests : IDisposable
     {
         _module.GetRemoteNames().Returns(x => []);
 
-        var remotes = _remotesManager.LoadRemotes(true);
+        IEnumerable<ConfigFileRemote> remotes = _remotesManager.LoadRemotes(true);
 
         remotes.Should().BeEmpty();
         _module.Received(1).GetRemoteNames();
@@ -58,7 +58,7 @@ public class ConfigFileRemoteSettingsManagerTests : IDisposable
     {
         _module.GetRemoteNames().Returns(x => new[] { null!, "", " ", "    ", "\t" });
 
-        var remotes = _remotesManager.LoadRemotes(true);
+        IEnumerable<ConfigFileRemote> remotes = _remotesManager.LoadRemotes(true);
 
         remotes.Should().BeEmpty();
         _module.Received(1).GetRemoteNames();
@@ -81,7 +81,7 @@ public class ConfigFileRemoteSettingsManagerTests : IDisposable
         ];
         _module.GetAllLocalSettings().Returns(x => settings);
 
-        var remotes = _remotesManager.LoadRemotes(loadDisabled);
+        IEnumerable<ConfigFileRemote> remotes = _remotesManager.LoadRemotes(loadDisabled);
 
         remotes.Should().HaveCount(loadDisabled ? 2 : 1);
 
@@ -91,7 +91,7 @@ public class ConfigFileRemoteSettingsManagerTests : IDisposable
         _module.Received(1).GetSetting(string.Format(SettingKeyString.RemotePuttySshKey, remoteName1));
         _module.Received(1).GetSettings(string.Format(SettingKeyString.RemotePush, remoteName1));
 
-        var count = loadDisabled ? 1 : 0;
+        int count = loadDisabled ? 1 : 0;
         _module.Received(count).GetAllLocalSettings();
         _module.Received(count).GetSetting(ConfigFileRemoteSettingsManager.DisabledSectionPrefix +
                                            string.Format(SettingKeyString.RemoteUrl, remoteName2));
@@ -144,7 +144,7 @@ public class ConfigFileRemoteSettingsManagerTests : IDisposable
         const string output = "";
         _module.AddRemote(Arg.Any<string>(), Arg.Any<string>()).Returns(x => output);
 
-        var result =
+        ConfigFileRemoteSaveResult result =
             _remotesManager.SaveRemote(null, remoteName, remoteUrl, null, null!, null, null);
 
         result.UserMessage.Should().Be(output);
@@ -164,7 +164,7 @@ public class ConfigFileRemoteSettingsManagerTests : IDisposable
         const string output = "";
         _module.AddRemote(Arg.Any<string>(), Arg.Any<string>()).Returns(x => output);
 
-        var result = _remotesManager.SaveRemote(null, remoteName, remoteUrl, remotePushUrl,
+        ConfigFileRemoteSaveResult result = _remotesManager.SaveRemote(null, remoteName, remoteUrl, remotePushUrl,
             remotePuttySshKey, remoteColor, remotePrefix);
 
         result.UserMessage.Should().Be(output);
@@ -184,7 +184,7 @@ public class ConfigFileRemoteSettingsManagerTests : IDisposable
         ConfigFileRemote gitRemote = new() { Name = "old", Url = remoteUrl };
         _module.RenameRemote(Arg.Any<string>(), Arg.Any<string>()).Returns(x => output);
 
-        var result =
+        ConfigFileRemoteSaveResult result =
             _remotesManager.SaveRemote(gitRemote, remoteName, remoteUrl, null, null!, null, null);
 
         result.UserMessage.Should().Be(output);
@@ -201,7 +201,7 @@ public class ConfigFileRemoteSettingsManagerTests : IDisposable
         ConfigFileRemote gitRemote = new() { Name = "old", Url = "old" };
         _module.RenameRemote(Arg.Any<string>(), Arg.Any<string>()).Returns(x => output);
 
-        var result =
+        ConfigFileRemoteSaveResult result =
             _remotesManager.SaveRemote(gitRemote, remoteName, remoteUrl, null, null!, null, null);
 
         result.UserMessage.Should().Be(output);
@@ -278,7 +278,7 @@ public class ConfigFileRemoteSettingsManagerTests : IDisposable
             $"{ConfigFileRemoteSettingsManager.DisabledSectionPrefix}{ConfigFileRemoteSettingsManager.SectionRemote}",
             remoteName);
 
-        (var setting, var value) = settings[remoteDisabled ? 1 : 0];
+        (string setting, string value) = settings[remoteDisabled ? 1 : 0];
         setting = remoteDisabled
             ? $"{ConfigFileRemoteSettingsManager.DisabledSectionPrefix}{setting}"
             : setting.TrimStart(ConfigFileRemoteSettingsManager.DisabledSectionPrefix[0]);
@@ -288,8 +288,8 @@ public class ConfigFileRemoteSettingsManagerTests : IDisposable
     [Fact]
     public void GetDisabledRemotes_returns_disabled_remotes_only()
     {
-        var enabledRemoteName = "enabledRemote";
-        var disabledRemoteName = "disabledRemote";
+        string enabledRemoteName = "enabledRemote";
+        string disabledRemoteName = "disabledRemote";
 
         _module.GetRemoteNames().Returns(x => new[] { enabledRemoteName });
 
@@ -300,11 +300,11 @@ public class ConfigFileRemoteSettingsManagerTests : IDisposable
         ];
         _module.GetAllLocalSettings().Returns(x => settings);
 
-        var disabledRemotes = _remotesManager.GetDisabledRemotes();
+        IReadOnlyList<GitExtensions.Extensibility.Git.Remote> disabledRemotes = _remotesManager.GetDisabledRemotes();
         disabledRemotes.Count.Should().Be(1);
         disabledRemotes[0].Name.Should().Be(disabledRemoteName);
 
-        var disabledRemoteNames = _remotesManager.GetDisabledRemoteNames();
+        IReadOnlyList<string> disabledRemoteNames = _remotesManager.GetDisabledRemoteNames();
         disabledRemoteNames.Count.Should().Be(1);
         disabledRemoteNames[0].Should().Be(disabledRemoteName);
     }
@@ -312,8 +312,8 @@ public class ConfigFileRemoteSettingsManagerTests : IDisposable
     [Fact]
     public void GetEnabledRemoteNames_returns_enabled_remotes_only()
     {
-        var enabledRemoteName = "enabledRemote";
-        var disabledRemoteName = "disabledRemote";
+        string enabledRemoteName = "enabledRemote";
+        string disabledRemoteName = "disabledRemote";
 
         _module.GetRemoteNames().Returns(x => new[] { enabledRemoteName });
 
@@ -324,7 +324,7 @@ public class ConfigFileRemoteSettingsManagerTests : IDisposable
         ];
         _module.GetAllLocalSettings().Returns(x => settings);
 
-        var enabledRemoteNames = _remotesManager.GetEnabledRemoteNames();
+        IReadOnlyList<string> enabledRemoteNames = _remotesManager.GetEnabledRemoteNames();
         enabledRemoteNames.Count.Should().Be(1);
         enabledRemoteNames[0].Should().Be(enabledRemoteName);
     }
@@ -332,8 +332,8 @@ public class ConfigFileRemoteSettingsManagerTests : IDisposable
     [Fact]
     public void EnabledRemoteExists_returns_true_for_enabled_remotes_only()
     {
-        var enabledRemoteName = "enabledRemote";
-        var disabledRemoteName = "disabledRemote";
+        string enabledRemoteName = "enabledRemote";
+        string disabledRemoteName = "disabledRemote";
 
         _module.GetRemoteNames().Returns(x => new[] { enabledRemoteName });
 
@@ -351,8 +351,8 @@ public class ConfigFileRemoteSettingsManagerTests : IDisposable
     [Fact]
     public void DisabledRemoteExists_returns_true_for_disabled_remotes_only()
     {
-        var enabledRemoteName = "enabledRemote";
-        var disabledRemoteName = "disabledRemote";
+        string enabledRemoteName = "enabledRemote";
+        string disabledRemoteName = "disabledRemote";
 
         _module.GetRemoteNames().Returns(x => new[] { enabledRemoteName });
 

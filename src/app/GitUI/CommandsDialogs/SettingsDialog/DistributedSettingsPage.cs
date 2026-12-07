@@ -5,7 +5,8 @@ using ResourceManager;
 
 namespace GitUI.CommandsDialogs.SettingsDialog;
 
-public partial class DistributedSettingsPage : SettingsPageWithHeader, IDistributedSettingsPage
+public partial class DistributedSettingsPage(IServiceProvider serviceProvider)
+    : SettingsPageWithHeader(serviceProvider), IDistributedSettingsPage
 {
     private static readonly TranslationString _numberSettingPlaceholder = new(@"no value set");
 
@@ -18,11 +19,6 @@ public partial class DistributedSettingsPage : SettingsPageWithHeader, IDistribu
         StringSettingControlBinding.PlaceholderText = _stringSettingPlaceholder.Text;
     }
 
-    public DistributedSettingsPage(IServiceProvider serviceProvider)
-        : base(serviceProvider)
-    {
-    }
-
     protected DistributedSettingsSet DistributedSettingsSet
     {
         get => CommonLogic.DistributedSettingsSet;
@@ -30,7 +26,7 @@ public partial class DistributedSettingsPage : SettingsPageWithHeader, IDistribu
 
     protected DistributedSettings? CurrentSettings { get; private set; }
 
-    void ILocalSettingsPage.SetEffectiveSettings()
+    public void SetEffectiveSettings()
     {
         if (DistributedSettingsSet.EffectiveSettings is not null)
         {
@@ -38,7 +34,7 @@ public partial class DistributedSettingsPage : SettingsPageWithHeader, IDistribu
         }
     }
 
-    void ILocalSettingsPage.SetLocalSettings()
+    public void SetLocalSettings()
     {
         if (DistributedSettingsSet.LocalSettings is not null)
         {
@@ -46,7 +42,7 @@ public partial class DistributedSettingsPage : SettingsPageWithHeader, IDistribu
         }
     }
 
-    void IDistributedSettingsPage.SetDistributedSettings()
+    public void SetDistributedSettings()
     {
         if (DistributedSettingsSet.DistributedSettings is not null)
         {

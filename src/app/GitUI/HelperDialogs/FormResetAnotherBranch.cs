@@ -3,7 +3,6 @@ using GitCommands.Git;
 using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
 using ResourceManager;
@@ -67,8 +66,8 @@ public partial class FormResetAnotherBranch : GitModuleForm
 
     private void InitLocalBranchesWithoutCurrent()
     {
-        var currentBranch = Module.GetSelectedBranch();
-        var isDetachedHead = currentBranch == DetachedHeadParser.DetachedBranch;
+        string currentBranch = Module.GetSelectedBranch();
+        bool isDetachedHead = currentBranch == DetachedHeadParser.DetachedBranch;
 
         List<IGitRef> selectedRevisionRemotes = [.. _revision.Refs.Where(r => r.IsRemote)];
 
@@ -86,7 +85,7 @@ public partial class FormResetAnotherBranch : GitModuleForm
 
         if (selectedRevisionRemotes.Count == 1)
         {
-            var availableRemote = selectedRevisionRemotes[0];
+            IGitRef availableRemote = selectedRevisionRemotes[0];
             IGitRef[] defaultCandidateRefs =
             [
                 .. _localGitRefs.Where(r =>
@@ -113,7 +112,7 @@ public partial class FormResetAnotherBranch : GitModuleForm
 
     private void Ok_Click(object sender, EventArgs e)
     {
-        var gitRefToReset = _localGitRefs!.FirstOrDefault(b => b.Name == Branches.Text);
+        IGitRef? gitRefToReset = _localGitRefs!.FirstOrDefault(b => b.Name == Branches.Text);
         if (gitRefToReset is null)
         {
             MessageBoxes.Show(string.Format(_localRefInvalid.Text, Branches.Text), TranslatedStrings.Error,
@@ -121,8 +120,8 @@ public partial class FormResetAnotherBranch : GitModuleForm
             return;
         }
 
-        var command = Commands.UpdateRef(gitRefToReset.CompleteName, _revision.ObjectId);
-        var success = FormProcess.ShowDialog(this, UiCommands, command, Module.WorkingDir, null, true);
+        ArgumentString command = Commands.UpdateRef(gitRefToReset.CompleteName, _revision.ObjectId);
+        bool success = FormProcess.ShowDialog(this, UiCommands, command, Module.WorkingDir, null, true);
         if (success)
         {
             if (cbxCheckoutBranch.Checked)
@@ -144,9 +143,9 @@ public partial class FormResetAnotherBranch : GitModuleForm
     {
         if (!Branches.DroppedDown && e.KeyCode is not (Keys.Menu or Keys.Enter or Keys.Escape))
         {
-            var text = Branches.Text;
-            var selectionStart = Branches.SelectionStart;
-            var selectionLength = Branches.SelectionLength;
+            string text = Branches.Text;
+            int selectionStart = Branches.SelectionStart;
+            int selectionLength = Branches.SelectionLength;
 
             Branches.DroppedDown = true;
 
@@ -158,7 +157,7 @@ public partial class FormResetAnotherBranch : GitModuleForm
 
     private void Validate(object sender, EventArgs e)
     {
-        var branch = Branches.Text;
+        string branch = Branches.Text;
 
         if (_localGitRefs is null || (branch == _validatedBranch && !ForceReset.Checked))
         {
@@ -166,9 +165,9 @@ public partial class FormResetAnotherBranch : GitModuleForm
         }
 
         _validatedBranch = null;
-        var cancellationToken = _cancellationTokenSequence.Next();
+        CancellationToken cancellationToken = _cancellationTokenSequence.Next();
 
-        var gitRefToReset = _localGitRefs.FirstOrDefault(b => b.Name == branch);
+        IGitRef? gitRefToReset = _localGitRefs.FirstOrDefault(b => b.Name == branch);
         Branches.BackColor = gitRefToReset is null && ActiveControl != Branches
             ? Color.LightCoral.AdaptBackColor()
             : SystemColors.Window;
@@ -189,7 +188,7 @@ public partial class FormResetAnotherBranch : GitModuleForm
             {
                 "--is-ancestor", gitRefToReset.CompleteName.QuoteNe(), _revision.ObjectId
             };
-            var executionResult = await Module.GitExecutable.ExecuteAsync(command, throwOnErrorExit: false,
+            ExecutionResult executionResult = await Module.GitExecutable.ExecuteAsync(command, throwOnErrorExit: false,
                 cancellationToken: cancellationToken);
 
             await this.SwitchToMainThreadAsync(cancellationToken);

@@ -5,7 +5,6 @@ using GitCommands.Git;
 using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitUI.HelperDialogs;
 using ResourceManager;
@@ -105,16 +104,16 @@ public partial class FormResolveConflicts : GitModuleForm
         {
             _inTheMiddleOfRebase = Module.InTheMiddleOfRebase();
 
-            var oldSelectedRow = 0;
-            var isLastRow = false;
+            int oldSelectedRow = 0;
+            bool isLastRow = false;
             if (ConflictedFiles.SelectedRows.Count > 0)
             {
                 oldSelectedRow = ConflictedFiles.SelectedRows[0].Index;
                 isLastRow = ConflictedFiles.Rows.Count - 1 == oldSelectedRow;
             }
 
-            SortableConflictDataList conflictDataList = new();
-            conflictDataList.AddRange(ThreadHelper.JoinableTaskFactory.Run(() => Module.GetConflictsAsync()));
+            SortableConflictDataList conflictDataList =
+                [.. ThreadHelper.JoinableTaskFactory.Run(() => Module.GetConflictsAsync())];
             ConflictedFiles.DataSource = conflictDataList;
             ConflictedFiles.Columns[0].DataPropertyName = nameof(ConflictData.Filename);
 
@@ -198,7 +197,7 @@ public partial class FormResolveConflicts : GitModuleForm
 
                 if (!Module.InTheMiddleOfPatch() && !_inTheMiddleOfRebase && _offerCommit)
                 {
-                    var commitConfirmed = MessageBoxes.ConfirmSuppressible(this, _allConflictsResolved.Text,
+                    bool commitConfirmed = MessageBoxes.ConfirmSuppressible(this, _allConflictsResolved.Text,
                         _allConflictsResolvedCaption.Text, AppSettings.DontConfirmCommitAfterConflictsResolved);
 
                     if (commitConfirmed)
@@ -242,7 +241,7 @@ public partial class FormResolveConflicts : GitModuleForm
         List<ConflictData> filesRemaining = [];
 
         // Insert(0, conflictData) is needed the task dialog shows the same order of files as selected in the grid
-        foreach (var conflictData in conflicts)
+        foreach (ConflictData conflictData in conflicts)
         {
             if (string.IsNullOrEmpty(conflictData.Local.Filename) &&
                 !string.IsNullOrEmpty(conflictData.Remote.Filename))
@@ -302,17 +301,17 @@ public partial class FormResolveConflicts : GitModuleForm
 
         try
         {
-            var extension = Path.GetExtension(fileName)?.ToLower();
+            string? extension = Path.GetExtension(fileName)?.ToLower();
             if (extension?.Length <= 1)
             {
                 return false;
             }
 
-            var dir = Path.Join(Path.GetDirectoryName(Application.ExecutablePath)!, "Diff-Scripts")
+            string dir = Path.Join(Path.GetDirectoryName(Application.ExecutablePath)!, "Diff-Scripts")
                 .EnsureTrailingPathSeparator();
             if (Directory.Exists(dir))
             {
-                if (_mergeScripts.TryGetValue(extension!, out var mergeScript) &&
+                if (_mergeScripts.TryGetValue(extension!, out string? mergeScript) &&
                     File.Exists(Path.Join(dir!, mergeScript)))
                 {
                     if (MessageBoxes.Show(this, string.Format(_uskUseCustomMergeScript.Text, mergeScript),
@@ -340,8 +339,8 @@ public partial class FormResolveConflicts : GitModuleForm
         string? remoteFileName)
     {
         // get timestamp of file before merge. This is an extra check to verify if merge was successfully
-        var filePath = _fullPathResolver.Resolve(fileName);
-        var lastWriteTimeBeforeMerge = File.Exists(filePath) ? File.GetLastWriteTime(filePath) : DateTime.Now;
+        string? filePath = _fullPathResolver.Resolve(fileName);
+        DateTime lastWriteTimeBeforeMerge = File.Exists(filePath) ? File.GetLastWriteTime(filePath) : DateTime.Now;
 
         ArgumentBuilder args =
         [
@@ -358,7 +357,7 @@ public partial class FormResolveConflicts : GitModuleForm
                     FixPath(filePath)), _askMergeConflictSolvedCaption.Text,
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
         {
-            var lastWriteTimeAfterMerge =
+            DateTime lastWriteTimeAfterMerge =
                 File.Exists(filePath) ? File.GetLastWriteTime(filePath) : lastWriteTimeBeforeMerge;
 
             // The file is not modified, do not stage file and present warning
@@ -393,7 +392,7 @@ public partial class FormResolveConflicts : GitModuleForm
     private void Use2WayMerge(ref string arguments)
     {
         Validates.NotNull(_mergetool);
-        var mergeToolLower = _mergetool.ToLowerInvariant();
+        string mergeToolLower = _mergetool.ToLowerInvariant();
         switch (mergeToolLower)
         {
             case "kdiff3":
@@ -410,7 +409,7 @@ public partial class FormResolveConflicts : GitModuleForm
 
     private ItemType GetItemType(string filename)
     {
-        var fullname = _fullPathResolver.Resolve(filename);
+        string? fullname = _fullPathResolver.Resolve(filename);
         if (Directory.Exists(fullname) && !File.Exists(fullname))
         {
             if (Module.IsSubmodule(filename.Trim()))
@@ -449,24 +448,28 @@ public partial class FormResolveConflicts : GitModuleForm
 
     private async Task ResolveItemConflictAsync(ConflictData item)
     {
-        var itemType = GetItemType(item.Filename);
-        if (itemType == ItemType.Submodule)
+        ItemType itemType = GetItemType(item.Filename);
+        switch (itemType)
         {
-            using FormMergeSubmodule form = new(UiCommands, item.Filename);
-            if (await form.ShowDialogAsync() == DialogResult.OK)
-            {
-                StageFile(item.Filename);
-            }
-        }
-        else if (itemType == ItemType.File)
-        {
-            await ResolveFilesConflictAsync(item);
+            case ItemType.Submodule:
+                {
+                    using FormMergeSubmodule form = new(UiCommands, item.Filename);
+                    if (await form.ShowDialogAsync() == DialogResult.OK)
+                    {
+                        StageFile(item.Filename);
+                    }
+
+                    break;
+                }
+            case ItemType.File:
+                await ResolveFilesConflictAsync(item);
+                break;
         }
     }
 
     private async Task ResolveFilesConflictAsync(ConflictData item)
     {
-        (var baseFile, var localFile, var remoteFile) = Module.CheckoutConflictedFiles(item);
+        (string? baseFile, string? localFile, string? remoteFile) = Module.CheckoutConflictedFiles(item);
 
         try
         {
@@ -502,7 +505,7 @@ public partial class FormResolveConflicts : GitModuleForm
                     return;
                 }
 
-                var arguments = _mergetoolCmd;
+                string arguments = _mergetoolCmd;
 
                 // Check if there is a base file. If not, ask user to fall back to 2-way merge.
                 // git doesn't support 2-way merge, but we can try to adjust attributes to fix this.
@@ -511,17 +514,16 @@ public partial class FormResolveConflicts : GitModuleForm
                 // quotes also. For other tools a little bit more magic is needed.
                 if (item.Base.Filename is null)
                 {
-                    var text = string.Format(_noBaseRevision.Text, item.Filename);
-                    var result = MessageBoxes.Show(this, text, _noBaseFileMergeCaption.Text,
+                    string text = string.Format(_noBaseRevision.Text, item.Filename);
+                    DialogResult result = MessageBoxes.Show(this, text, _noBaseFileMergeCaption.Text,
                         MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
-                    if (result == DialogResult.Yes)
+                    switch (result)
                     {
-                        Use2WayMerge(ref arguments);
-                    }
-
-                    if (result == DialogResult.Cancel)
-                    {
-                        return;
+                        case DialogResult.Yes:
+                            Use2WayMerge(ref arguments);
+                            break;
+                        case DialogResult.Cancel:
+                            return;
                     }
                 }
 
@@ -531,8 +533,8 @@ public partial class FormResolveConflicts : GitModuleForm
                 arguments = arguments.Replace("$MERGED", item.Filename);
 
                 // get timestamp of file before merge. This is an extra check to verify if merge was successful
-                var filePath = _fullPathResolver.Resolve(item.Filename);
-                var lastWriteTimeBeforeMerge =
+                string? filePath = _fullPathResolver.Resolve(item.Filename);
+                DateTime lastWriteTimeBeforeMerge =
                     File.Exists(filePath) ? File.GetLastWriteTime(filePath) : DateTime.Now;
 
                 ExecutionResult res;
@@ -546,13 +548,13 @@ public partial class FormResolveConflicts : GitModuleForm
                 }
                 catch (Exception)
                 {
-                    var text = string.Format(_errorStartingMergetool.Text, _mergetoolPath);
+                    string text = string.Format(_errorStartingMergetool.Text, _mergetoolPath);
                     MessageBoxes.Show(this, text, _noBaseFileMergeCaption.Text,
                         MessageBoxButtons.OK, MessageBoxIcon.Error);
                     return;
                 }
 
-                var lastWriteTimeAfterMerge =
+                DateTime lastWriteTimeAfterMerge =
                     File.Exists(filePath) ? File.GetLastWriteTime(filePath) : lastWriteTimeBeforeMerge;
 
                 // Check exitcode AND timestamp of the file. If exitcode is success and
@@ -639,7 +641,7 @@ public partial class FormResolveConflicts : GitModuleForm
             {
                 // This only works when on Windows....
                 const string executablePattern = ".exe";
-                var idx = _mergetoolCmd.IndexOf(executablePattern);
+                int idx = _mergetoolCmd.IndexOf(executablePattern);
                 if (idx >= 0)
                 {
                     _mergetoolPath = _mergetoolCmd[..(idx + executablePattern.Length + 1)].Trim('\"', ' ');
@@ -647,7 +649,7 @@ public partial class FormResolveConflicts : GitModuleForm
                 }
             }
 
-            if (!PathUtil.TryFindFullPath(_mergetoolPath!, out var fullPath))
+            if (!PathUtil.TryFindFullPath(_mergetoolPath!, out string? fullPath))
             {
                 MessageBoxes.Show(this, _noMergeToolConfigured.Text, TranslatedStrings.Warning, MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
@@ -741,7 +743,7 @@ public partial class FormResolveConflicts : GitModuleForm
     private void SetAvailableCommands(bool enabled)
     {
         // Disable extra GE processing if path or cmd is not set
-        var mergeToolExtrasConfigured =
+        bool mergeToolExtrasConfigured =
             !string.IsNullOrWhiteSpace(_mergetoolPath) || !string.IsNullOrWhiteSpace(_mergetoolCmd);
         OpenMergetool.Enabled = enabled && mergeToolExtrasConfigured;
         customMergetool.Enabled = enabled;
@@ -762,14 +764,14 @@ public partial class FormResolveConflicts : GitModuleForm
     {
         SetAvailableCommands(true);
 
-        var item = GetConflict();
+        ConflictData item = GetConflict();
 
-        var baseFileExists = !string.IsNullOrEmpty(item.Base.Filename);
-        var localFileExists = !string.IsNullOrEmpty(item.Local.Filename);
-        var remoteFileExists = !string.IsNullOrEmpty(item.Remote.Filename);
+        bool baseFileExists = !string.IsNullOrEmpty(item.Base.Filename);
+        bool localFileExists = !string.IsNullOrEmpty(item.Local.Filename);
+        bool remoteFileExists = !string.IsNullOrEmpty(item.Remote.Filename);
 
-        var remoteSide = GetRemoteSideString();
-        var localSide = GetLocalSideString();
+        string remoteSide = GetRemoteSideString();
+        string localSide = GetLocalSideString();
 
         conflictDescription.Text = (baseFileExists, localFileExists, remoteFileExists) switch
         {
@@ -787,7 +789,7 @@ public partial class FormResolveConflicts : GitModuleForm
         localFileName.Text = localFileExists ? item.Local.Filename : _deleted.Text;
         remoteFileName.Text = remoteFileExists ? item.Remote.Filename : _deleted.Text;
 
-        var itemType = GetItemType(item.Filename);
+        ItemType itemType = GetItemType(item.Filename);
         if (itemType == ItemType.Submodule)
         {
             baseFileName.Text += GetShortHash(item.Base);
@@ -800,7 +802,7 @@ public partial class FormResolveConflicts : GitModuleForm
     {
         using (WaitCursorScope.Enter())
         {
-            foreach (var conflictItem in GetConflicts().conflicts)
+            foreach (ConflictData conflictItem in GetConflicts().conflicts)
             {
                 if (CheckForBaseRevision(conflictItem))
                 {
@@ -828,7 +830,7 @@ public partial class FormResolveConflicts : GitModuleForm
     {
         using (WaitCursorScope.Enter())
         {
-            foreach (var conflictItem in GetConflicts().conflicts)
+            foreach (ConflictData conflictItem in GetConflicts().conflicts)
             {
                 if (CheckForLocalRevision(conflictItem))
                 {
@@ -856,7 +858,7 @@ public partial class FormResolveConflicts : GitModuleForm
     {
         using (WaitCursorScope.Enter())
         {
-            foreach (var conflictItem in GetConflicts().conflicts)
+            foreach (ConflictData conflictItem in GetConflicts().conflicts)
             {
                 if (CheckForRemoteRevision(conflictItem))
                 {
@@ -931,7 +933,7 @@ public partial class FormResolveConflicts : GitModuleForm
     {
         if (!_solveMergeConflictApplyToAll)
         {
-            var page = CreateSolveMergeConflictTaskDialogPage(dialogText, dialogInstructionText,
+            TaskDialogPage page = CreateSolveMergeConflictTaskDialogPage(dialogText, dialogInstructionText,
                 dialogCaption, dialogFooterCheckboxText,
                 keepLocalButtonText, keepRemoteButtonText, keepBaseButtonText);
 
@@ -1023,7 +1025,7 @@ public partial class FormResolveConflicts : GitModuleForm
             return true;
         }
 
-        var dialogText = "";
+        string dialogText = "";
         if (!_solveMergeConflictApplyToAll && _filesDeletedLocallyAndModifiedRemotelySolved == 1)
         {
             dialogText = string.Format(_fileDeletedLocallyAndModifiedRemotelyLong.Text,
@@ -1090,7 +1092,7 @@ public partial class FormResolveConflicts : GitModuleForm
             return true;
         }
 
-        var dialogText = "";
+        string dialogText = "";
         if (!_solveMergeConflictApplyToAll && _filesModifiedLocallyAndDeletedRemotelySolved == 1)
         {
             dialogText = string.Format(_fileModifiedLocallyAndDeletedRemotelyLong.Text,
@@ -1158,21 +1160,21 @@ public partial class FormResolveConflicts : GitModuleForm
             {
                 try
                 {
-                    (var conflictItems,
-                            var filesDeletedLocallyAndModifiedRemotely,
-                            var filesModifiedLocallyAndDeletedRemotely,
-                            var filesRemaining)
+                    (IReadOnlyList<ConflictData> conflictItems,
+                            IReadOnlyList<ConflictData> filesDeletedLocallyAndModifiedRemotely,
+                            IReadOnlyList<ConflictData> filesModifiedLocallyAndDeletedRemotely,
+                            IReadOnlyList<ConflictData> filesRemaining)
                         = GetConflicts();
 
                     _solveMergeConflictApplyToAll = false;
-                    foreach (var conflictData in filesDeletedLocallyAndModifiedRemotely)
+                    foreach (ConflictData conflictData in filesDeletedLocallyAndModifiedRemotely)
                     {
                         IncrementProgressBarValue();
                         await ResolveItemConflictAsync(conflictData);
                     }
 
                     _solveMergeConflictApplyToAll = false;
-                    foreach (var conflictData in filesModifiedLocallyAndDeletedRemotely)
+                    foreach (ConflictData conflictData in filesModifiedLocallyAndDeletedRemotely)
                     {
                         IncrementProgressBarValue();
                         await ResolveItemConflictAsync(conflictData);
@@ -1180,7 +1182,7 @@ public partial class FormResolveConflicts : GitModuleForm
 
                     _solveMergeConflictDialogCheckboxText = string.Empty; // Hide checkbox "apply to all"
                     _solveMergeConflictApplyToAll = false;
-                    foreach (var conflictData in filesRemaining)
+                    foreach (ConflictData conflictData in filesRemaining)
                     {
                         IncrementProgressBarValue();
                         await ResolveItemConflictAsync(conflictData);
@@ -1203,7 +1205,7 @@ public partial class FormResolveConflicts : GitModuleForm
 
     private void customMergetool_Click(object? sender, EventArgs e)
     {
-        var item = sender as ToolStripMenuItem;
+        ToolStripMenuItem? item = sender as ToolStripMenuItem;
         if (item?.DropDownItems != null)
         {
             // "main menu" clicked, cancel dropdown manually, invoke default mergetool
@@ -1215,9 +1217,9 @@ public partial class FormResolveConflicts : GitModuleForm
         {
             using (FormBusyScope.Enter(this))
             {
-                var customTool = item?.Tag as string;
+                string? customTool = item?.Tag as string;
 
-                foreach (var conflict in GetConflicts().conflicts)
+                foreach (ConflictData conflict in GetConflicts().conflicts)
                 {
                     Directory.SetCurrentDirectory(Module.WorkingDir);
                     await Task.Run(() => Module.RunMergeTool(conflict.Filename, customTool));
@@ -1241,8 +1243,8 @@ public partial class FormResolveConflicts : GitModuleForm
     {
         using (WaitCursorScope.Enter())
         {
-            var conflictData = GetConflict();
-            var fileName = conflictData.Filename;
+            ConflictData conflictData = GetConflict();
+            string fileName = conflictData.Filename;
             fileName = PathUtil.GetFileName(fileName);
 
             fileName = Path.GetTempPath() + fileName;
@@ -1272,7 +1274,7 @@ public partial class FormResolveConflicts : GitModuleForm
                 return;
             }
 
-            var lastRow = e.RowIndex;
+            int lastRow = e.RowIndex;
             ConflictedFiles.ClearSelection();
             if (lastRow >= 0 && ConflictedFiles.Rows.Count > lastRow)
             {
@@ -1287,15 +1289,15 @@ public partial class FormResolveConflicts : GitModuleForm
     {
         using (WaitCursorScope.Enter())
         {
-            var conflictData = GetConflict();
-            var fileName = PathUtil.GetFileName(conflictData.Filename);
-            var initialDirectory = _fullPathResolver.Resolve(Path.GetDirectoryName(conflictData.Filename));
+            ConflictData conflictData = GetConflict();
+            string fileName = PathUtil.GetFileName(conflictData.Filename);
+            string? initialDirectory = _fullPathResolver.Resolve(Path.GetDirectoryName(conflictData.Filename));
 
             using SaveFileDialog fileDialog = new()
             {
                 FileName = fileName, InitialDirectory = initialDirectory, AddExtension = true
             };
-            var ext = Path.GetExtension(fileDialog.FileName);
+            string ext = Path.GetExtension(fileDialog.FileName);
             fileDialog.DefaultExt = ext;
             fileDialog.Filter = string.Format(_currentFormatFilter.Text, ext) + "|*." + ext + "|" +
                                 _allFilesFilter.Text + "|*.*";
@@ -1330,7 +1332,7 @@ public partial class FormResolveConflicts : GitModuleForm
     {
         using (WaitCursorScope.Enter())
         {
-            foreach (var conflict in GetConflicts().conflicts)
+            foreach (ConflictData conflict in GetConflicts().conflicts)
             {
                 StageFile(conflict.Filename);
             }
@@ -1347,7 +1349,7 @@ public partial class FormResolveConflicts : GitModuleForm
             return;
         }
 
-        var fileName = GetFileName();
+        string fileName = GetFileName();
         ConflictedFilesContextMenu.Enabled = !string.IsNullOrEmpty(fileName);
 
         if (ConflictedFilesContextMenu.Enabled)
@@ -1366,7 +1368,7 @@ public partial class FormResolveConflicts : GitModuleForm
 
     private void DisableInvalidEntriesInConflictedFilesContextMenu(string fileName)
     {
-        var conflictedFileNames = ThreadHelper.JoinableTaskFactory.Run(() =>
+        ConflictData conflictedFileNames = ThreadHelper.JoinableTaskFactory.Run(() =>
             Module.GetConflictAsync(fileName));
         if (string.IsNullOrEmpty(conflictedFileNames.Local.Filename))
         {
@@ -1389,8 +1391,8 @@ public partial class FormResolveConflicts : GitModuleForm
 
     private void openToolStripMenuItem_Click(object sender, EventArgs e)
     {
-        var fileName = GetFileName();
-        var filePath = _fullPathResolver.Resolve(fileName);
+        string fileName = GetFileName();
+        string? filePath = _fullPathResolver.Resolve(fileName);
         if (filePath is not null)
         {
             OsShellUtil.Open(filePath);
@@ -1399,8 +1401,8 @@ public partial class FormResolveConflicts : GitModuleForm
 
     private void openWithToolStripMenuItem_Click(object sender, EventArgs e)
     {
-        var fileName = GetFileName();
-        var filePath = _fullPathResolver.Resolve(fileName);
+        string fileName = GetFileName();
+        string? filePath = _fullPathResolver.Resolve(fileName);
         if (filePath is not null)
         {
             OsShellUtil.OpenAs(filePath);
@@ -1409,8 +1411,8 @@ public partial class FormResolveConflicts : GitModuleForm
 
     private void openFolderToolStripMenuItem_Click(object sender, EventArgs e)
     {
-        var fileName = GetFileName();
-        var filePath = _fullPathResolver.Resolve(fileName);
+        string fileName = GetFileName();
+        string? filePath = _fullPathResolver.Resolve(fileName);
         if (filePath is not null)
         {
             OsShellUtil.SelectPathInFileExplorer(filePath.ToNativePath());
@@ -1420,14 +1422,14 @@ public partial class FormResolveConflicts : GitModuleForm
     private void StageFile(string filename)
     {
         GitArgumentBuilder args = new("add") { "--", filename.QuoteNe() };
-        var output = Module.GitExecutable.GetOutput(args);
+        string output = Module.GitExecutable.GetOutput(args);
 
         if (string.IsNullOrWhiteSpace(output))
         {
             return;
         }
 
-        var text = string.Format(_stageFilename.Text, filename);
+        string text = string.Format(_stageFilename.Text, filename);
         FormStatus.ShowErrorDialog(this, UiCommands, text, text, output);
     }
 
@@ -1667,7 +1669,7 @@ public partial class FormResolveConflicts : GitModuleForm
 
     protected override bool ExecuteCommand(int cmd)
     {
-        var command = (Commands)cmd;
+        Commands command = (Commands)cmd;
 
         switch (command)
         {

@@ -11,10 +11,21 @@ public sealed class RebaseOptionsWindow : OptionsWindow
 {
     private readonly CheckBox _autoSquash = new() { Content = TranslatedStrings.RebaseAutosquash, IsEnabled = false };
     private readonly CheckBox _autoStash = new() { Content = TranslatedStrings.RebaseAutoStash };
-    private readonly CheckBox _committerDate = new() { Name = "chkCommitterDate", Content = TranslatedStrings.RebaseCommitterDateIsAuthorDate };
-    private readonly CheckBox _ignoreDate = new() { Name = "chkIgnoreDate", Content = TranslatedStrings.RebaseIgnoreDate };
-    private readonly CheckBox _interactive = new() { Name = "chkInteractive", Content = TranslatedStrings.RebaseInteractive };
-    private readonly CheckBox _preserveMerges = new() { Name = "chkPreserveMerges", Content = TranslatedStrings.RebasePreserveMerges };
+
+    private readonly CheckBox _committerDate = new()
+    {
+        Name = "chkCommitterDate", Content = TranslatedStrings.RebaseCommitterDateIsAuthorDate
+    };
+
+    private readonly CheckBox _ignoreDate =
+        new() { Name = "chkIgnoreDate", Content = TranslatedStrings.RebaseIgnoreDate };
+
+    private readonly CheckBox _interactive =
+        new() { Name = "chkInteractive", Content = TranslatedStrings.RebaseInteractive };
+
+    private readonly CheckBox _preserveMerges =
+        new() { Name = "chkPreserveMerges", Content = TranslatedStrings.RebasePreserveMerges };
+
     private readonly CheckBox _specificRange = new() { Content = TranslatedStrings.RebaseSpecificRange };
 
     private readonly TextBox _upstream =
@@ -76,7 +87,7 @@ public sealed class RebaseOptionsWindow : OptionsWindow
                 return;
             }
 
-            var upstream = _specificRange.IsChecked == true ? _upstream.Text?.Trim() : null;
+            string? upstream = _specificRange.IsChecked == true ? _upstream.Text?.Trim() : null;
             Close(new RebaseConfiguration(
                 branchName,
                 _autoStash.IsChecked == true,

@@ -8,13 +8,13 @@ namespace GitExtensions.Analyzers.Generators;
 [Generator(LanguageNames.CSharp)]
 internal sealed class FormDefaultConstructorGenerator : IIncrementalGenerator
 {
-    void IIncrementalGenerator.Initialize(IncrementalGeneratorInitializationContext context)
+    public void Initialize(IncrementalGeneratorInitializationContext context)
     {
-        var syntaxProvider = context.SyntaxProvider.CreateSyntaxProvider(
+        IncrementalValuesProvider<string?> syntaxProvider = context.SyntaxProvider.CreateSyntaxProvider(
             static (syntaxNode, _) => IsSupportedSyntaxNode(syntaxNode),
             static (generatorSyntaxContext, _) => GetTypeName(generatorSyntaxContext.Node));
 
-        var compilationAndTypes
+        IncrementalValueProvider<(Compilation Left, ImmutableArray<string?> Right)> compilationAndTypes
             = context.CompilationProvider.Combine(syntaxProvider.Collect());
 
         context.RegisterSourceOutput(
@@ -30,19 +30,14 @@ internal sealed class FormDefaultConstructorGenerator : IIncrementalGenerator
             return;
         }
 
-        foreach (var candidateType in candidateTypes)
+        foreach (string? candidateType in candidateTypes.Where(candidateType => !string.IsNullOrEmpty(candidateType)))
         {
-            if (string.IsNullOrEmpty(candidateType))
-            {
-                continue;
-            }
-
             Debug.WriteLine($"candidateType: {candidateType}");
 
-            var generateDefaultCtor = true;
-            var containsInitializeComponent = false;
+            bool generateDefaultCtor = true;
+            bool containsInitializeComponent = false;
             string? @namespace = null;
-            var typeName = candidateType!;
+            string typeName = candidateType!;
 
             if (compilation.GetSymbolsWithName(candidateType!, SymbolFilter.Type).FirstOrDefault() is INamedTypeSymbol
                 typeSymbol)
@@ -51,13 +46,9 @@ internal sealed class FormDefaultConstructorGenerator : IIncrementalGenerator
 
                 if (typeSymbol.InstanceConstructors.Length > 0)
                 {
-                    foreach (var ctor in typeSymbol.InstanceConstructors)
+                    if (Enumerable.Any(typeSymbol.InstanceConstructors, ctor => ctor.Parameters.Length == 0))
                     {
-                        if (ctor.Parameters.Length == 0)
-                        {
-                            generateDefaultCtor = false;
-                            break;
-                        }
+                        generateDefaultCtor = false;
                     }
 
                     if (generateDefaultCtor)
@@ -78,11 +69,14 @@ internal sealed class FormDefaultConstructorGenerator : IIncrementalGenerator
                 }
             }
 
-            if (generateDefaultCtor)
+            if (!generateDefaultCtor)
             {
-                var ctorBody = containsInitializeComponent ? "InitializeComponent();" : "";
-                Debug.WriteLine($"Generating .ctor for {candidateType}");
-                var code = $@"
+                continue;
+            }
+
+            string ctorBody = containsInitializeComponent ? "InitializeComponent();" : "";
+            Debug.WriteLine($"Generating .ctor for {candidateType}");
+            string code = $@"
 namespace {@namespace}
 {{
     partial class {typeName}
@@ -97,25 +91,20 @@ namespace {@namespace}
     }}
 }}
 ";
-                if (code is not null)
-                {
-                    context.AddSource($"{candidateType}_ctor.g.cs", code);
-                }
-            }
+            context.AddSource($"{candidateType}_ctor.g.cs", code);
         }
+
+        return;
 
         static bool InheritsFrom(INamedTypeSymbol symbol)
         {
             while (true)
             {
-                if (symbol.ToString() == "System.Windows.Forms.Form")
+                switch (symbol.ToString())
                 {
-                    return true;
-                }
-
-                if (symbol.ToString() == "System.Windows.Forms.UserControl")
-                {
-                    return true;
+                    case "System.Windows.Forms.Form":
+                    case "System.Windows.Forms.UserControl":
+                        return true;
                 }
 
                 if (symbol.BaseType is not null)
@@ -144,19 +133,14 @@ namespace {@namespace}
         return typeName;
     }
 
-    public static bool IsSupportedSyntaxNode(SyntaxNode syntaxNode)
+    private static bool IsSupportedSyntaxNode(SyntaxNode syntaxNode)
     {
-        if (syntaxNode is ClassDeclarationSyntax
-            {
-                BaseList:
-                {
-                    Types.Count: > 0
-                }
-            })
+        return syntaxNode is ClassDeclarationSyntax
         {
-            return true;
-        }
-
-        return false;
+            BaseList:
+            {
+                Types.Count: > 0
+            }
+        };
     }
 }

@@ -30,7 +30,7 @@ public abstract class GitConfigSettingsBase(IExecutable gitExecutable, GitSettin
 
     public abstract string? GetValue(string name);
 
-    void ISettingsValueGetter.Invalidate()
+    public void Invalidate()
     {
         lock (_isValidLock)
         {
@@ -64,16 +64,16 @@ public abstract class GitConfigSettingsBase(IExecutable gitExecutable, GitSettin
     {
         if (name.Any(char.IsAsciiLetterUpper))
         {
-            var firstDotIndex = name.IndexOf('.');
-            var lastDotIndex = name.LastIndexOf('.');
+            int firstDotIndex = name.IndexOf('.');
+            int lastDotIndex = name.LastIndexOf('.');
             if (lastDotIndex < 0 || firstDotIndex == lastDotIndex)
             {
                 Debug.WriteLine(@$"(No Exception) Setting name should be lowercase: ""{name}"".");
                 return name.ToLowerInvariant();
             }
 
-            var section = name.AsSpan(0, firstDotIndex);
-            var variable = name.AsSpan(lastDotIndex + 1);
+            ReadOnlySpan<char> section = name.AsSpan(0, firstDotIndex);
+            ReadOnlySpan<char> variable = name.AsSpan(lastDotIndex + 1);
 
             if (!section.ContainsAnyInRange('A', 'Z') && !variable.ContainsAnyInRange('A', 'Z'))
             {
@@ -82,7 +82,7 @@ public abstract class GitConfigSettingsBase(IExecutable gitExecutable, GitSettin
 
             Debug.WriteLine(@$"(No Exception) Setting section and variable name should be lowercase: ""{name}"".");
 
-            var caseSignificant = name.AsSpan(firstDotIndex, lastDotIndex + 1 - firstDotIndex);
+            ReadOnlySpan<char> caseSignificant = name.AsSpan(firstDotIndex, lastDotIndex + 1 - firstDotIndex);
             return $"{section.ToString().ToLowerInvariant()}{caseSignificant}{variable.ToString().ToLowerInvariant()}";
         }
 
@@ -129,7 +129,7 @@ public abstract class GitConfigSettingsBase(IExecutable gitExecutable, GitSettin
                 return;
             }
 
-            var settings = GitExecutable.GetGitSettings(GitSettingLevel);
+            string settings = GitExecutable.GetGitSettings(GitSettingLevel);
 
             clear();
             Parse(settings, storeSetting);

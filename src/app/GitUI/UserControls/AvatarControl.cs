@@ -20,7 +20,7 @@ public sealed partial class AvatarControl : GitExtensionsControl
         InitializeComponent();
         InitializeComplete();
 
-        foreach (var avatarProvider in EnumHelper.GetValues<AvatarProvider>())
+        foreach (AvatarProvider avatarProvider in EnumHelper.GetValues<AvatarProvider>())
         {
             ToolStripMenuItem item = new()
             {
@@ -42,7 +42,7 @@ public sealed partial class AvatarControl : GitExtensionsControl
         // The cache may also be cleared by another control, e.g. from the settings dialog
         _avatarCacheCleaner.CacheCleared += OnCacheCleared;
 
-        foreach (var defaultImageType in EnumHelper.GetValues<AvatarFallbackType>())
+        foreach (AvatarFallbackType defaultImageType in EnumHelper.GetValues<AvatarFallbackType>())
         {
             ToolStripMenuItem item = new()
             {
@@ -124,7 +124,7 @@ public sealed partial class AvatarControl : GitExtensionsControl
 
         Size = _avatarImage.Size = size;
 
-        var email = Email;
+        string? email = Email;
 
         if (!AppSettings.ShowAuthorAvatarInCommitInfo || string.IsNullOrWhiteSpace(email))
         {
@@ -132,8 +132,8 @@ public sealed partial class AvatarControl : GitExtensionsControl
             return;
         }
 
-        var token = _cancellationTokenSequence.Next();
-        var image = await _avatarProvider.GetAvatarAsync(email, AuthorName, Math.Max(size.Width, size.Height));
+        CancellationToken token = _cancellationTokenSequence.Next();
+        Image? image = await _avatarProvider.GetAvatarAsync(email, AuthorName, Math.Max(size.Width, size.Height));
 
         if (!token.IsCancellationRequested)
         {

@@ -1,10 +1,10 @@
 ﻿using System.Diagnostics;
 using System.Text;
-using GitExtUtils.GitUI;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.UI.Input.KeyboardAndMouse;
 using Windows.Win32.UI.WindowsAndMessaging;
+using GitExtUtils.GitUI;
 
 namespace GitUI.ConsoleEmulation.Mintty;
 
@@ -35,14 +35,14 @@ internal sealed class MinttyControl : Panel
     {
         ResetSession();
 
-        var sessionCts = _sessionCts!;
-        var ct = sessionCts.Token;
+        CancellationTokenSource sessionCts = _sessionCts!;
+        CancellationToken ct = sessionCts.Token;
 
-        (var session, var launchParams) =
+        (MinttySession session, MinttyConsoleRuntime.CommandLaunchParams launchParams) =
             MinttySession.StartCommandSession(startInfo);
         RunningSession = session;
 
-        var minttyArgs =
+        string minttyArgs =
             $"{BuildMinttyThemingArgs(consoleSettings)}--nodaemon --window hide --log - \"{bashPath}\" -c \"{launchParams.BashBootstrapCommand}\"";
 
         LaunchAndEmbed(session, minttyPath, minttyArgs, startInfo.StartupDirectory, launchParams.EnvironmentVariables,
@@ -66,13 +66,13 @@ internal sealed class MinttyControl : Panel
         ConsoleEmulatorSettings consoleSettings, Action? shellExitedCallback = null)
     {
         ResetSession();
-        var sessionCts = _sessionCts!;
-        var ct = sessionCts.Token;
+        CancellationTokenSource sessionCts = _sessionCts!;
+        CancellationToken ct = sessionCts.Token;
 
-        var minttyArgs =
+        string minttyArgs =
             $"{BuildMinttyThemingArgs(consoleSettings)}--nodaemon --window hide \"{bashPath}\" --login -i";
 
-        var session = MinttySession.StartInteractiveShellSession();
+        MinttySession session = MinttySession.StartInteractiveShellSession();
         RunningSession = session;
 
         LaunchAndEmbed(session, minttyPath, minttyArgs, workDir, new Dictionary<string, string>(), OnExited, ct);
@@ -93,7 +93,7 @@ internal sealed class MinttyControl : Panel
 
     public void SendConsoleInput(string text)
     {
-        var hwnd = RunningSession?.WindowHandle ?? HWND.Null;
+        HWND hwnd = RunningSession?.WindowHandle ?? HWND.Null;
         if (hwnd.IsNull)
         {
             return;
@@ -101,7 +101,7 @@ internal sealed class MinttyControl : Panel
 
         NativeMethods.FocusWindowWithAttachedInput(hwnd);
 
-        foreach (var c in text)
+        foreach (char c in text)
         {
             if (c is '\r' or '\n')
             {
@@ -160,13 +160,13 @@ internal sealed class MinttyControl : Panel
             CreateNoWindow = true
         };
 
-        foreach ((var key, var value) in envVariables)
+        foreach ((string key, string value) in envVariables)
         {
             psi.EnvironmentVariables[key] = value;
         }
 
-        var minttyProcess = Process.Start(psi)
-                            ?? throw new InvalidOperationException("Failed to start mintty.exe");
+        Process minttyProcess = Process.Start(psi)
+                                ?? throw new InvalidOperationException("Failed to start mintty.exe");
 
         if (!_jobHandle.IsNull)
         {
@@ -188,11 +188,11 @@ internal sealed class MinttyControl : Panel
     {
         ThreadHelper.ThrowIfOnUIThread();
 
-        var findWindowTimeout = TimeSpan.FromSeconds(15);
+        TimeSpan findWindowTimeout = TimeSpan.FromSeconds(15);
         using CancellationTokenSource timeoutCts = new(findWindowTimeout);
-        using var linkedCts =
+        using CancellationTokenSource linkedCts =
             CancellationTokenSource.CreateLinkedTokenSource(sessionCt, timeoutCts.Token);
-        var ct = linkedCts.Token;
+        CancellationToken ct = linkedCts.Token;
 
         try
         {
@@ -201,15 +201,15 @@ internal sealed class MinttyControl : Panel
             // and causes the host dialog's focus to flicker as it races with our embed.
             // If the wait times out under load, proceed anyway: the embed may still
             // succeed, and killing mintty here would also kill the spawned git process.
-            var idleTimeout = TimeSpan.FromSeconds(10);
-            var idle = await Task.Run(() => minttyProcess.WaitForInputIdle(idleTimeout), ct);
+            TimeSpan idleTimeout = TimeSpan.FromSeconds(10);
+            bool idle = await Task.Run(() => minttyProcess.WaitForInputIdle(idleTimeout), ct);
             if (!idle)
             {
                 throw new InvalidOperationException(
                     $"Waiting for mintty to get idle timed out after {idleTimeout.TotalSeconds} seconds for PID {minttyProcess.Id}.");
             }
 
-            var hwnd = HWND.Null;
+            HWND hwnd = HWND.Null;
 
             while (!ct.IsCancellationRequested)
             {
@@ -256,7 +256,7 @@ internal sealed class MinttyControl : Panel
         TaskCompletionSource<(HWND Handle, int Width, int Height)> panelStateTcs = new();
         BeginInvoke(() => panelStateTcs.SetResult(((HWND)Handle, Width, Height)));
 
-        (var panelHwnd, var width, var height) = await panelStateTcs.Task;
+        (HWND panelHwnd, int width, int height) = await panelStateTcs.Task;
 
         // The synchronous cross-process Win32 calls below all send messages to
         // mintty's thread. Running them on the UI thread freezes the entire app
@@ -266,19 +266,19 @@ internal sealed class MinttyControl : Panel
         // Probe mintty's pump before any blocking cross-process call.
         // SendMessageTimeout(SMTO_ABORTIFHUNG) is bounded and cannot itself
         // hang. If this fails, none of the cross-process calls below are safe.
-        var responsivenessTimeout = TimeSpan.FromSeconds(5);
+        TimeSpan responsivenessTimeout = TimeSpan.FromSeconds(5);
         if (!NativeMethods.IsWindowResponsive(hwnd, responsivenessTimeout))
         {
             throw new InvalidOperationException(
                 $"Mintty window did not respond within {responsivenessTimeout.TotalSeconds} seconds.");
         }
 
-        var style = (WINDOW_STYLE)PInvoke.GetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_STYLE);
+        WINDOW_STYLE style = (WINDOW_STYLE)PInvoke.GetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_STYLE);
         style &= ~(WINDOW_STYLE.WS_CAPTION | WINDOW_STYLE.WS_THICKFRAME | WINDOW_STYLE.WS_BORDER);
         style |= WINDOW_STYLE.WS_CHILD;
         PInvoke.SetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_STYLE, (int)style);
 
-        var extendedStyle = (WINDOW_EX_STYLE)PInvoke.GetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE);
+        WINDOW_EX_STYLE extendedStyle = (WINDOW_EX_STYLE)PInvoke.GetWindowLong(hwnd, WINDOW_LONG_PTR_INDEX.GWL_EXSTYLE);
         extendedStyle &= ~(WINDOW_EX_STYLE.WS_EX_CLIENTEDGE | WINDOW_EX_STYLE.WS_EX_WINDOWEDGE |
                            WINDOW_EX_STYLE.WS_EX_APPWINDOW);
         extendedStyle |= WINDOW_EX_STYLE.WS_EX_TOOLWINDOW;
@@ -309,7 +309,7 @@ internal sealed class MinttyControl : Panel
     {
         base.OnGotFocus(e);
 
-        var hwnd = RunningSession?.WindowHandle ?? HWND.Null;
+        HWND hwnd = RunningSession?.WindowHandle ?? HWND.Null;
         if (!hwnd.IsNull)
         {
             NativeMethods.FocusWindowWithAttachedInput(hwnd);
@@ -319,7 +319,7 @@ internal sealed class MinttyControl : Panel
     protected override void OnResize(EventArgs e)
     {
         base.OnResize(e);
-        var hwnd = RunningSession?.WindowHandle ?? HWND.Null;
+        HWND hwnd = RunningSession?.WindowHandle ?? HWND.Null;
         if (!hwnd.IsNull && Width > 0 && Height > 0)
         {
             // SWP_ASYNCWINDOWPOS posts the size change to mintty's thread instead of a
@@ -409,12 +409,12 @@ internal sealed class MinttyControl : Panel
 
                 // Try the targeted lookup first; only fall back to enumerating every top-level window of the process
                 // if it fails (e.g. mintty's pump was so slow we never saw its window appear).
-                var mainHwnd = NativeMethods.FindMinttyWindowForProcess(minttyProcess.Id);
-                var windows = mainHwnd.IsNull
+                HWND mainHwnd = NativeMethods.FindMinttyWindowForProcess(minttyProcess.Id);
+                List<HWND> windows = mainHwnd.IsNull
                     ? NativeMethods.EnumerateProcessWindows(minttyProcess.Id)
                     : [mainHwnd];
 
-                foreach (var hwnd in windows)
+                foreach (HWND hwnd in windows)
                 {
                     // mintty was started with --window hide; if embedding failed, it threw
                     // before we touched any styles, so the window keeps its original chrome

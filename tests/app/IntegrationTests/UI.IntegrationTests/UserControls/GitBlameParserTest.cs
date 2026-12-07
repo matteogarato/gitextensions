@@ -14,12 +14,12 @@ public sealed class GitBlameParserTest : IClassFixture<GitBlameParserTestFixture
         // when blaming file FormBrowse.cs on commit 7edc265403b54dd8ea2b8402f8790219d8d42077
         // line content is: internal bool ExecuteCommand(Command cmd)
 
-        var gitExtensionsRepoPath = Path.GetFullPath(@"..\..\..\..\..\..\..");
+        string gitExtensionsRepoPath = Path.GetFullPath(@"..\..\..\..\..\..\..");
 
         GitModule gitModule = new(new GitExecutorProvider(new GitDirectoryResolver()), gitExtensionsRepoPath);
 
         // Revision corresponding to line 2281
-        var selectedBlamedRevision =
+        GitRevision selectedBlamedRevision =
             gitModule.GetRevision(ObjectId.Parse("52476f30670ba5338756b606841fb0a346fd6460"));
 
         // line content is still: internal bool ExecuteCommand(Command cmd)
@@ -65,7 +65,7 @@ public sealed class GitBlameParserTestFixture : IDisposable
         AppSettings.IgnoreWhitespaceOnBlame = true;
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         AppSettings.UseHistogramDiffAlgorithm = _useHistogramDiffAlgorithm;
         AppSettings.DetectCopyInFileOnBlame = _detectCopyInFileOnBlame;

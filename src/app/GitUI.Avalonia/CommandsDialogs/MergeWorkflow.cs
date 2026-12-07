@@ -1,4 +1,3 @@
-using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 
@@ -70,7 +69,7 @@ public static class MergeWorkflow
     {
         return Commands.MergeBranch(
             source.Name,
-            options.AllowFastForward && !options.Squash,
+            options is { AllowFastForward: true, Squash: false },
             options.Squash,
             options.NoCommit,
             options.Strategy,
@@ -91,7 +90,7 @@ public static class MergeWorkflow
             return null;
         }
 
-        var path = Path.GetTempFileName();
+        string path = Path.GetTempFileName();
         File.WriteAllText(path, message);
         return path;
     }

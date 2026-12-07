@@ -2,7 +2,6 @@
 using GitCommands;
 using GitCommands.Settings;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitUI.Editor;
 using GitUI.UserControls;
@@ -32,7 +31,7 @@ public partial class CommitInfoHeader : GitModuleControl
         _commitDataHeaderRenderer =
             new CommitDataHeaderRenderer(labelFormatter, _dateFormatter, headerRenderer, _linkFactory);
 
-        using (var g = CreateGraphics())
+        using (Graphics g = CreateGraphics())
         {
             rtbRevisionHeader.Font = _commitDataHeaderRenderer.GetFont(g);
         }
@@ -61,8 +60,8 @@ public partial class CommitInfoHeader : GitModuleControl
     {
         this.InvokeAndForget(() =>
         {
-            var data = _commitDataManager.CreateFromRevision(revision, children);
-            var header = _commitDataHeaderRenderer.Render(data, CommandClicked is not null);
+            CommitData data = _commitDataManager.CreateFromRevision(revision, children);
+            string header = _commitDataHeaderRenderer.Render(data, CommandClicked is not null);
 
             rtbRevisionHeader.SuspendLayout();
 
@@ -85,7 +84,7 @@ public partial class CommitInfoHeader : GitModuleControl
 
     private void LoadAuthorImage(GitRevision? revision)
     {
-        var showAvatar = AppSettings.ShowAuthorAvatarInCommitInfo;
+        bool showAvatar = AppSettings.ShowAuthorAvatarInCommitInfo;
         avatarControl.Visible = showAvatar;
 
         if (!showAvatar)
@@ -123,7 +122,7 @@ public partial class CommitInfoHeader : GitModuleControl
     {
         try
         {
-            var linkUri = rtbRevisionHeader.GetLink(e.LinkStart);
+            string? linkUri = rtbRevisionHeader.GetLink(e.LinkStart);
             _linkFactory.ExecuteLink(linkUri, commandEventArgs => CommandClicked?.Invoke(sender, commandEventArgs));
         }
         catch (Exception ex)
@@ -134,13 +133,14 @@ public partial class CommitInfoHeader : GitModuleControl
 
     private void rtbRevisionHeader_MouseDown(object sender, MouseEventArgs e)
     {
-        if (e.Button == MouseButtons.XButton1)
+        switch (e.Button)
         {
-            DoCommandClick("navigatebackward");
-        }
-        else if (e.Button == MouseButtons.XButton2)
-        {
-            DoCommandClick("navigateforward");
+            case MouseButtons.XButton1:
+                DoCommandClick("navigatebackward");
+                break;
+            case MouseButtons.XButton2:
+                DoCommandClick("navigateforward");
+                break;
         }
 
         void DoCommandClick(string command)

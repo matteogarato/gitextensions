@@ -27,7 +27,7 @@ public class RevisionGridControlTests : IDisposable, IClassFixture<RevisionGridC
         InitializeTest();
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         DisposeTest();
     }
@@ -120,7 +120,7 @@ public class RevisionGridControlTests : IDisposable, IClassFixture<RevisionGridC
             {
                 WaitForRevisionsToBeLoaded(revisionGridControl);
 
-                var ta = revisionGridControl.GetTestAccessor();
+                RevisionGridControl.TestAccessor ta = revisionGridControl.GetTestAccessor();
                 revisionGridControl.CurrentFilter.IsShowFilteredBranchesChecked.Should().BeFalse();
 #if DEBUG
                 // https://github.com/gitextensions/gitextensions/issues/10170
@@ -162,7 +162,7 @@ public class RevisionGridControlTests : IDisposable, IClassFixture<RevisionGridC
             {
                 WaitForRevisionsToBeLoaded(revisionGridControl);
 
-                var ta = revisionGridControl.GetTestAccessor();
+                RevisionGridControl.TestAccessor ta = revisionGridControl.GetTestAccessor();
                 revisionGridControl.CurrentFilter.IsShowFilteredBranchesChecked.Should().BeTrue();
                 ta.VisibleRevisionCount.Should().Be(2);
 
@@ -392,7 +392,7 @@ public class RevisionGridControlTests : IDisposable, IClassFixture<RevisionGridC
 
                 formBrowse.RevisionGridControl.LatestSelectedRevision!.Guid.Should().Be(_headCommit);
 
-                var ta = formBrowse.GetTestAccessor();
+                FormBrowse.TestAccessor ta = formBrowse.GetTestAccessor();
                 ta.CommitInfoTabControl.SelectedTab = ta.TreeTabPage;
 
                 // let the focus events be handled
@@ -418,7 +418,7 @@ public class RevisionGridControlTests : IDisposable, IClassFixture<RevisionGridC
 
     private static void DoEvents()
     {
-        for (var i = 0; i < 5; ++i)
+        for (int i = 0; i < 5; ++i)
         {
             Thread.Sleep(50);
             Application.DoEvents();

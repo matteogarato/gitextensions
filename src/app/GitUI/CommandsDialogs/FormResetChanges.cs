@@ -28,8 +28,8 @@ public partial class FormResetChanges : GitExtensionsForm
             confirmationMessage = confirmationMessage.ReplaceLineEndings(Environment.NewLine);
             txtMessage.Text = confirmationMessage;
 
-            var formSize = Size;
-            var preferredSize = formSize + txtMessage.PreferredSize - txtMessage.Size;
+            Size formSize = Size;
+            Size preferredSize = formSize + txtMessage.PreferredSize - txtMessage.Size;
             formSize.Height = Math.Clamp(preferredSize.Height, formSize.Height,
                 Screen.GetWorkingArea(this).Height * 3 / 4);
             formSize.Width = Math.Clamp(preferredSize.Width + SystemInformation.VerticalScrollBarWidth, formSize.Width,

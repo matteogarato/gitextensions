@@ -6,18 +6,16 @@ using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using GitCommands;
-using GitCommands.Git;
 using GitCommands.Git.Extensions;
-using GitCommands.Settings;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Plugins;
 using GitExtensions.Shims.WinForms;
-using GitExtUtils;
 using GitExtUtils.GitUI.Theming;
 using GitUI.Compat;
 using GitUI.Hotkey;
@@ -34,22 +32,22 @@ namespace GitUI.CommandsDialogs;
 // the remaining upstream menus and toolbars arrive with their corresponding dialogs.
 public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 {
+    private readonly GridLength _detailsSplitterHeight;
     private readonly CancellationTokenSequence _fileDiffRequestSequence = new();
+    private readonly GridLength _leftSplitterWidth;
     private readonly CancellationTokenSequence _recentRepositoriesRequestSequence = new();
     private readonly CancellationTokenSequence _repositoryDataRequestSequence = new();
     private readonly CancellationTokenSequence _revisionFilesRequestSequence = new();
     private readonly CancellationTokenSequence _signatureRequestSequence = new();
     private readonly CancellationTokenSequence _workingTreeDiffRequestSequence = new();
     private readonly CancellationTokenSequence _workingTreeStatusRequestSequence = new();
-    private IReadOnlyList<HotkeyCommand> _browseHotkeys = [];
-    private GridLength _detailsHeight;
-    private GridLength _detailsSplitterHeight;
-    private bool _isClosed;
-    private long _commitTemplateLoadVersion;
-    private GridLength _leftPanelWidth;
-    private GridLength _leftSplitterWidth;
-    private IGitModule? _lastRepositoryModule;
     private IGitModule? _autosquashTargetModule;
+    private IReadOnlyList<HotkeyCommand> _browseHotkeys = [];
+    private long _commitTemplateLoadVersion;
+    private GridLength _detailsHeight;
+    private bool _isClosed;
+    private IGitModule? _lastRepositoryModule;
+    private GridLength _leftPanelWidth;
     private long _repositoryLoadVersion;
     private long _signatureSelectionVersion;
     private GitItemStatus? _workingTreeDiffItem;
@@ -79,7 +77,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         fileStatusList.BlameRequested += (_, _) => OpenSelectedFileHistory(true);
         workingTreePanel.SelectionChanged += WorkingTreePanel_SelectionChanged;
         workingTreePanel.CommitTemplatesRequested += (_, _) =>
-            LoadCommitTemplates(Module, _repositoryLoadVersion, preserveSelection: true);
+            LoadCommitTemplates(Module, _repositoryLoadVersion, true);
         workingTreePanel.CommitTemplateResolver = ExpandCommitTemplate;
         repoObjectsTree.CopyWorktreePathRequested +=
             (_, path) => ThreadHelper.FileAndForget(() => CopyPathToClipboardAsync(path));
@@ -127,9 +125,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         btnDashboardRemove.Content = ResourceManager.TranslatedStrings.RemoveFromRecentList;
         btnDashboardClear.Content = ResourceManager.TranslatedStrings.ClearRecentRepositories;
         btnDashboardReturn.Content = ResourceManager.TranslatedStrings.ReturnToRepository;
-        lstRecentRepositories.ItemTemplate = new FuncDataTemplate<Repository>(
-            (repository, _) => new TextBlock { Text = repository.Path, TextTrimming = TextTrimming.CharacterEllipsis },
-            false);
+        lstRecentRepositories.ItemTemplate = new FuncDataTemplate<Repository>((repository, _) =>
+            new TextBlock { Text = repository.Path, TextTrimming = TextTrimming.CharacterEllipsis });
         lstRecentRepositories.SelectionChanged += (_, _) => UpdateRecentRepositoryActionState();
         lstRecentRepositories.DoubleTapped += (_, _) => OpenSelectedRecentRepository();
         btnDashboardOpen.Click += (_, _) => OpenSelectedRecentRepository();
@@ -189,7 +186,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         revisionFileTree.SelectedFileChanged += (_, _) => ShowRevisionTreeFile();
         revisionFileTree.FileActivated += (_, _) => OpenRevisionTreeFileHistory(false);
         revisionFileTree.BlameRequested += (_, _) => OpenRevisionTreeFileHistory(true);
-        revisionFileTree.CopyPathRequested += (_, path) => ThreadHelper.FileAndForget(() => CopyPathToClipboardAsync(path));
+        revisionFileTree.CopyPathRequested +=
+            (_, path) => ThreadHelper.FileAndForget(() => CopyPathToClipboardAsync(path));
         revisionFileTree.CopyFullPathRequested += (_, path) =>
         {
             string fullPath = FilePathWorkflow.GetFullPath(Module.WorkingDir, path);
@@ -258,8 +256,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         sparseCheckoutMenuItem.Click += (_, _) => ThreadHelper.FileAndForget(ShowSparseCheckoutAsync);
         helpMenuItem.Header = AvaloniaTranslationUtils.ToAvaloniaMnemonics(TranslatedStrings.HelpMenu);
         userManualMenuItem.Header = AvaloniaTranslationUtils.ToAvaloniaMnemonics(TranslatedStrings.UserManualMenu);
-        userManualMenuItem.Click += (_, _) => ThreadHelper.FileAndForget(
-            () => OpenUserManualAsync(Launcher, new Uri(AppSettings.DocumentationBaseUrl)));
+        userManualMenuItem.Click += (_, _) =>
+            ThreadHelper.FileAndForget(() => OpenUserManualAsync(Launcher, new Uri(AppSettings.DocumentationBaseUrl)));
         changeLogMenuItem.Header = TranslatedStrings.ChangeLogTitle;
         changeLogMenuItem.Click += (_, _) => ThreadHelper.FileAndForget(ShowChangeLogAsync);
         donateMenuItem.Header = TranslatedStrings.DonateTitle;
@@ -334,48 +332,6 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         }
     }
 
-    private void ResetSelectedFile(GitItemStatus file, bool toFirstParent)
-    {
-        if (_workingTreeOperationInProgress
-            || RevisionGrid.SelectedRevision is not { } revision
-            || !(toFirstParent
-                ? ResetWorkflow.CanResetFileToParent(revision, file)
-                : ResetWorkflow.CanResetFileToRevision(revision, file)))
-        {
-            return;
-        }
-
-        string destination = toFirstParent
-            ? TranslatedStrings.ResetFileToFirstParentMenu
-            : TranslatedStrings.ResetFileToSelectedRevisionMenu;
-        var confirmation =
-            $"{destination}?{Environment.NewLine}{string.Format(TranslatedStrings.ConfirmDiscardChanges, 1)}";
-        if (MessageBoxes.Show(this, confirmation, TranslatedStrings.ResetChangesCaption, MessageBoxButtons.YesNo,
-                MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes
-            || !ReferenceEquals(RevisionGrid.SelectedRevision, revision)
-            || !ReferenceEquals(fileStatusList.SelectedItem, file))
-        {
-            return;
-        }
-
-        RunWorkingTreeReset(module =>
-        {
-            var resolver = new FullPathResolver(() => module.WorkingDir);
-            bool succeeded;
-            string output;
-            if (toFirstParent)
-            {
-                succeeded = ResetWorkflow.ResetFileToParent(module, revision, file, resolver, out output);
-            }
-            else
-            {
-                succeeded = ResetWorkflow.ResetFileToRevision(module, revision, file, resolver, out output);
-            }
-
-            return succeeded ? string.Empty : string.IsNullOrEmpty(output) ? TranslatedStrings.Error : output;
-        });
-    }
-
     public void SetWorkingDir(string? path, ObjectId selectedId = default, ObjectId firstId = default)
     {
         if (string.IsNullOrWhiteSpace(path))
@@ -398,11 +354,53 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var revisionToSelect = selectedId.IsZero ? firstId : selectedId;
+        ObjectId revisionToSelect = selectedId.IsZero ? firstId : selectedId;
         if (OpenRepository(path) && !revisionToSelect.IsZero)
         {
             RevisionGrid.SelectRevision(revisionToSelect);
         }
+    }
+
+    private void ResetSelectedFile(GitItemStatus file, bool toFirstParent)
+    {
+        if (_workingTreeOperationInProgress
+            || RevisionGrid.SelectedRevision is not { } revision
+            || !(toFirstParent
+                ? ResetWorkflow.CanResetFileToParent(revision, file)
+                : ResetWorkflow.CanResetFileToRevision(revision, file)))
+        {
+            return;
+        }
+
+        string destination = toFirstParent
+            ? TranslatedStrings.ResetFileToFirstParentMenu
+            : TranslatedStrings.ResetFileToSelectedRevisionMenu;
+        string confirmation =
+            $"{destination}?{Environment.NewLine}{string.Format(TranslatedStrings.ConfirmDiscardChanges, 1)}";
+        if (MessageBoxes.Show(this, confirmation, TranslatedStrings.ResetChangesCaption, MessageBoxButtons.YesNo,
+                MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes
+            || !ReferenceEquals(RevisionGrid.SelectedRevision, revision)
+            || !ReferenceEquals(fileStatusList.SelectedItem, file))
+        {
+            return;
+        }
+
+        RunWorkingTreeReset(module =>
+        {
+            FullPathResolver resolver = new(() => module.WorkingDir);
+            bool succeeded;
+            string output;
+            if (toFirstParent)
+            {
+                succeeded = ResetWorkflow.ResetFileToParent(module, revision, file, resolver, out output);
+            }
+            else
+            {
+                succeeded = ResetWorkflow.ResetFileToRevision(module, revision, file, resolver, out output);
+            }
+
+            return succeeded ? string.Empty : string.IsNullOrEmpty(output) ? TranslatedStrings.Error : output;
+        });
     }
 
     private void ReloadUserScriptsMenu()
@@ -413,10 +411,10 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         [
             .. UiCommands.GetRequiredService<IScriptsManager>()
                 .GetScripts()
-                .Where(script => script.Enabled && script.OnEvent == ScriptEvent.ShowInUserMenuBar)
+                .Where(script => script is { Enabled: true, OnEvent: ScriptEvent.ShowInUserMenuBar })
         ];
 
-        foreach (var script in scripts)
+        foreach (ScriptInfo script in scripts)
         {
             MenuItem menuItem = new()
             {
@@ -462,10 +460,10 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         try
         {
             PluginRegistry.InitializeRepositoryCommandPlugins(this);
-            foreach (var plugin in PluginRegistry.RepositoryCommandPlugins)
+            foreach (IRepositoryCommandPlugin plugin in PluginRegistry.RepositoryCommandPlugins)
             {
                 MenuItem pluginMenuItem = new() { Header = plugin.Name };
-                foreach (var command in plugin.Commands)
+                foreach (IRepositoryPluginCommand command in plugin.Commands)
                 {
                     bool canExecute;
                     try
@@ -532,9 +530,9 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var module = Module;
-        var loadVersion = Interlocked.Increment(ref _repositoryLoadVersion);
-        var dataRequestCancellationToken = _repositoryDataRequestSequence.Next();
+        IGitModule module = Module;
+        long loadVersion = Interlocked.Increment(ref _repositoryLoadVersion);
+        CancellationToken dataRequestCancellationToken = _repositoryDataRequestSequence.Next();
         _workingTreeStatusRequestSequence.Next();
         _revisionFilesRequestSequence.Next();
         _signatureRequestSequence.Next();
@@ -544,7 +542,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         _recentRepositoriesRequestSequence.Next();
         SetOperationStatus(default);
 
-        var repositoryChanged = !ReferenceEquals(_lastRepositoryModule, module);
+        bool repositoryChanged = !ReferenceEquals(_lastRepositoryModule, module);
         if (repositoryChanged)
         {
             _lastRepositoryModule = module;
@@ -552,8 +550,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             workingTreePanel.SetOperationInProgress(false);
         }
 
-        var isValidWorkingDir = module.IsValidGitWorkingDir();
-        var appTitleGenerator = UiCommands.GetRequiredService<IAppTitleGenerator>();
+        bool isValidWorkingDir = module.IsValidGitWorkingDir();
+        IAppTitleGenerator appTitleGenerator = UiCommands.GetRequiredService<IAppTitleGenerator>();
         Title = appTitleGenerator.Generate(module.WorkingDir, isValidWorkingDir, string.Empty);
 
         refreshToolStripMenuItem.IsEnabled = isValidWorkingDir;
@@ -601,10 +599,10 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             {
                 try
                 {
-                    var branchName = module.GetSelectedBranch();
-                    var refs = module.GetRefs(RefsFilter.NoFilter);
-                    var stashes = module.GetStashes(true);
-                    var worktrees = module.GetWorktrees();
+                    string branchName = module.GetSelectedBranch();
+                    IReadOnlyList<IGitRef> refs = module.GetRefs(RefsFilter.NoFilter);
+                    IReadOnlyList<GitStash> stashes = module.GetStashes(true);
+                    IReadOnlyList<GitWorktree> worktrees = module.GetWorktrees();
 
                     if (dataRequestCancellationToken.IsCancellationRequested)
                     {
@@ -617,7 +615,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
                         return;
                     }
 
-                    foreach (var gitRef in refs.Where(gitRef => gitRef.IsHead))
+                    foreach (IGitRef gitRef in refs.Where(gitRef => gitRef.IsHead))
                     {
                         gitRef.IsSelected = gitRef.Name == branchName;
                     }
@@ -662,7 +660,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return false;
         }
 
-        var workingDir = GitModule.TryFindGitWorkingDir(path);
+        string? workingDir = GitModule.TryFindGitWorkingDir(path);
         if (workingDir is null)
         {
             MessageBoxes.ShowError(this, TranslatedStrings.DirectoryInvalidRepository);
@@ -690,18 +688,18 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void ToggleDashboard()
     {
-        var isValidWorkingDir = Module.IsValidGitWorkingDir();
+        bool isValidWorkingDir = Module.IsValidGitWorkingDir();
         SetDashboardVisible(!dashboardPanel.IsVisible || !isValidWorkingDir, isValidWorkingDir);
     }
 
     private void BrowseHotkeyKeyDown(object? sender, KeyEventArgs e)
     {
-        if (!AvaloniaHotkeyKeyConverter.TryCreateKeyData(e.Key, e.KeyModifiers, out var keyData))
+        if (!AvaloniaHotkeyKeyConverter.TryCreateKeyData(e.Key, e.KeyModifiers, out Keys keyData))
         {
             return;
         }
 
-        var hotkey = _browseHotkeys.FirstOrDefault(command => command.KeyData == keyData);
+        HotkeyCommand? hotkey = _browseHotkeys.FirstOrDefault(command => command.KeyData == keyData);
         if (hotkey is null || keyData == Keys.None || !ExecuteBrowseHotkey(hotkey.CommandCode))
         {
             return;
@@ -758,10 +756,15 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     }
 
     internal Task OpenUserManualAsync(ILauncher launcher, Uri uri)
-        => OpenExternalLinkAsync(launcher, uri, TranslatedStrings.UserManualOpenFailed);
+    {
+        return OpenExternalLinkAsync(launcher, uri, TranslatedStrings.UserManualOpenFailed);
+    }
 
     internal Task OpenDonationPageAsync(ILauncher launcher)
-        => OpenExternalLinkAsync(launcher, new Uri("https://opencollective.com/gitextensions"), TranslatedStrings.DonateOpenFailed);
+    {
+        return OpenExternalLinkAsync(launcher, new Uri("https://opencollective.com/gitextensions"),
+            TranslatedStrings.DonateOpenFailed);
+    }
 
     private async Task OpenExternalLinkAsync(ILauncher launcher, Uri uri, string errorFormat)
     {
@@ -771,7 +774,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             launched = await launcher.LaunchUriAsync(uri);
         }
         catch (Exception exception) when (exception is IOException or Win32Exception or InvalidOperationException
-                                          or NotSupportedException)
+                                              or NotSupportedException)
         {
             MessageBoxes.ShowError(this, string.Format(errorFormat, uri)
                                          + Environment.NewLine + exception.Message);
@@ -786,9 +789,9 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private async Task ConfigureHotkeysAsync()
     {
-        var settingsManager = UiCommands.GetRequiredService<AvaloniaHotkeySettingsManager>();
+        AvaloniaHotkeySettingsManager settingsManager = UiCommands.GetRequiredService<AvaloniaHotkeySettingsManager>();
         HotkeySettingsWindow dialog = new(settingsManager);
-        var saved = await dialog.ShowDialog<bool>(this);
+        bool saved = await dialog.ShowDialog<bool>(this);
         if (saved)
         {
             _browseHotkeys = settingsManager.LoadHotkeys(AvaloniaHotkeySettingsManager.BrowseSettingsName);
@@ -797,7 +800,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void SetDashboardVisible(bool isVisible, bool isValidWorkingDir)
     {
-        var showDashboard = isVisible || !isValidWorkingDir;
+        bool showDashboard = isVisible || !isValidWorkingDir;
         dashboardPanel.IsVisible = showDashboard;
         repositoryWorkspace.IsVisible = !showDashboard;
         repositoryInfoPanel.IsVisible = !showDashboard;
@@ -829,8 +832,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var module = Module;
-        var loadVersion = _repositoryLoadVersion;
+        IGitModule module = Module;
+        long loadVersion = _repositoryLoadVersion;
         if (UiCommands.StartGitCommandProcessDialog(this, ResetWorkflow.BuildUndoLastCommit())
             && IsCurrentRepositoryLoad(module, loadVersion))
         {
@@ -840,7 +843,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void LoadRecentRepositories()
     {
-        var cancellationToken = _recentRepositoriesRequestSequence.Next();
+        CancellationToken cancellationToken = _recentRepositoriesRequestSequence.Next();
         ThreadHelper.FileAndForget(async () =>
         {
             IList<Repository> repositories;
@@ -871,7 +874,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void UpdateRecentRepositoryActionState()
     {
-        var hasSelection = lstRecentRepositories.SelectedItem is Repository;
+        bool hasSelection = lstRecentRepositories.SelectedItem is Repository;
         btnDashboardOpen.IsEnabled = hasSelection;
         btnDashboardRemove.IsEnabled = hasSelection;
         btnDashboardClear.IsEnabled = lstRecentRepositories.Items.Count > 0;
@@ -962,20 +965,20 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var cancellationToken = _workingTreeStatusRequestSequence.Next();
+        CancellationToken cancellationToken = _workingTreeStatusRequestSequence.Next();
         bool showIndexFlaggedFiles = workingTreePanel.ShowIndexFlaggedFiles;
         bool showIgnoredFiles = workingTreePanel.ShowIgnoredFiles;
         ThreadHelper.FileAndForget(async () =>
         {
             try
             {
-                var status = module.GetAllChangedFilesWithSubmodulesStatus(excludeIgnoredFiles: !showIgnoredFiles,
-                    excludeAssumeUnchangedFiles: !showIndexFlaggedFiles,
-                    excludeSkipWorktreeFiles: !showIndexFlaggedFiles,
-                    untrackedFiles: UntrackedFilesMode.Default,
-                    cancellationToken: cancellationToken);
-                var operationState = GetRepositoryOperationState(module);
-                var statusText = FormatWorkingTreeStatus(status);
+                IReadOnlyList<GitItemStatus> status = module.GetAllChangedFilesWithSubmodulesStatus(!showIgnoredFiles,
+                    !showIndexFlaggedFiles,
+                    !showIndexFlaggedFiles,
+                    UntrackedFilesMode.Default,
+                    cancellationToken);
+                RepositoryOperationState operationState = GetRepositoryOperationState(module);
+                string statusText = FormatWorkingTreeStatus(status);
 
                 if (cancellationToken.IsCancellationRequested)
                 {
@@ -1011,14 +1014,14 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     private static RepositoryOperationState GetRepositoryOperationState(IGitModule module)
     {
         // A stopped rebase may also leave MERGE_HEAD, so classify it before merge.
-        var isRebaseInProgress = module.InTheMiddleOfRebase();
-        var isMergeInProgress = module.InTheMiddleOfMerge();
-        var isPatchInProgress = module.InTheMiddleOfPatch();
-        var isBisectInProgress = module.InTheMiddleOfBisect();
-        var isCherryPickInProgress = File.Exists(module.ResolveGitInternalPath("CHERRY_PICK_HEAD"));
-        var isRevertInProgress = File.Exists(module.ResolveGitInternalPath("REVERT_HEAD"));
-        var hasUnresolvedConflicts = module.InTheMiddleOfConflictedMerge();
-        var operation = isRebaseInProgress ? RepositoryOperation.Rebase
+        bool isRebaseInProgress = module.InTheMiddleOfRebase();
+        bool isMergeInProgress = module.InTheMiddleOfMerge();
+        bool isPatchInProgress = module.InTheMiddleOfPatch();
+        bool isBisectInProgress = module.InTheMiddleOfBisect();
+        bool isCherryPickInProgress = File.Exists(module.ResolveGitInternalPath("CHERRY_PICK_HEAD"));
+        bool isRevertInProgress = File.Exists(module.ResolveGitInternalPath("REVERT_HEAD"));
+        bool hasUnresolvedConflicts = module.InTheMiddleOfConflictedMerge();
+        RepositoryOperation operation = isRebaseInProgress ? RepositoryOperation.Rebase
             : isMergeInProgress ? RepositoryOperation.Merge
             : isPatchInProgress ? RepositoryOperation.Patch
             : isCherryPickInProgress ? RepositoryOperation.CherryPick
@@ -1034,10 +1037,10 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     {
         operationStatusPanel.IsVisible = state.IsActive;
         btnResolveConflicts.IsVisible = state.HasUnresolvedConflicts;
-        btnContinueRebase.IsVisible = state.Operation == RepositoryOperation.Rebase && !state.HasUnresolvedConflicts;
+        btnContinueRebase.IsVisible = state is { Operation: RepositoryOperation.Rebase, HasUnresolvedConflicts: false };
         btnEditRebaseTodo.IsVisible = state.Operation == RepositoryOperation.Rebase;
-        btnContinueMerge.IsVisible = state.Operation == RepositoryOperation.Merge && !state.HasUnresolvedConflicts;
-        btnContinuePatch.IsVisible = state.Operation == RepositoryOperation.Patch && !state.HasUnresolvedConflicts;
+        btnContinueMerge.IsVisible = state is { Operation: RepositoryOperation.Merge, HasUnresolvedConflicts: false };
+        btnContinuePatch.IsVisible = state is { Operation: RepositoryOperation.Patch, HasUnresolvedConflicts: false };
         btnContinueCommitPick.IsVisible =
             state.Operation is RepositoryOperation.CherryPick or RepositoryOperation.Revert
             && !state.HasUnresolvedConflicts;
@@ -1047,7 +1050,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         btnAbortPatch.IsVisible = state.Operation == RepositoryOperation.Patch;
         btnAbortCommitPick.IsVisible = state.Operation is RepositoryOperation.CherryPick or RepositoryOperation.Revert;
 
-        var operationText = state.Operation switch
+        string operationText = state.Operation switch
         {
             RepositoryOperation.Rebase => TranslatedStrings.RebaseInProgress,
             RepositoryOperation.Merge => TranslatedStrings.MergeInProgress,
@@ -1093,7 +1096,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void RunCommitPickRecoveryCommand(bool continueOperation)
     {
-        var module = Module;
+        IGitModule module = Module;
         RepositoryOperationState state;
         try
         {
@@ -1111,7 +1114,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             (RepositoryOperation.Revert, true) when !state.HasUnresolvedConflicts => Commands.ContinueRevert(),
             (RepositoryOperation.CherryPick, false) => Commands.AbortCherryPick(),
             (RepositoryOperation.Revert, false) => Commands.AbortRevert(),
-            _ => (ArgumentString?)null
+            _ => null
         };
         if (command is not { } arguments)
         {
@@ -1126,8 +1129,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     private void RunOperationRecoveryCommand(RepositoryOperation expectedOperation, ArgumentString arguments,
         bool requireResolvedConflicts = false)
     {
-        var module = Module;
-        var loadVersion = _repositoryLoadVersion;
+        IGitModule module = Module;
+        long loadVersion = _repositoryLoadVersion;
         RepositoryOperationState currentState;
         try
         {
@@ -1158,8 +1161,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private async Task PullWithOptionsAsync()
     {
-        var module = Module;
-        var remotes = module.GetRemoteNames();
+        IGitModule module = Module;
+        IReadOnlyList<string> remotes = module.GetRemoteNames();
         if (remotes.Count == 0)
         {
             MessageBoxes.ShowError(this, RemoteWorkflow.Validate(module, false) ?? TranslatedStrings.RemoteLabel);
@@ -1167,13 +1170,13 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         }
 
         PullOptionsWindow dialog = new(remotes, RemoteWorkflow.ResolveRemote(module), false);
-        var options = await dialog.ShowDialog<PullOptions?>(this);
+        PullOptions? options = await dialog.ShowDialog<PullOptions?>(this);
         if (options is null)
         {
             return;
         }
 
-        var fetchOnly = options.Mode == PullMode.FetchOnly;
+        bool fetchOnly = options.Mode == PullMode.FetchOnly;
         RunRemoteCommand(
             RemoteWorkflow.BuildPull(module, options),
             fetchOnly ? ScriptEvent.BeforeFetch : ScriptEvent.BeforePull,
@@ -1186,8 +1189,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private async Task PushWithOptionsAsync()
     {
-        var module = Module;
-        var remotes = module.GetRemoteNames();
+        IGitModule module = Module;
+        IReadOnlyList<string> remotes = module.GetRemoteNames();
         if (remotes.Count == 0)
         {
             MessageBoxes.ShowError(this, RemoteWorkflow.Validate(module, false) ?? TranslatedStrings.RemoteLabel);
@@ -1196,7 +1199,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
         PushOptionsWindow dialog = new(remotes, RemoteWorkflow.ResolveRemote(module), module.GetSelectedBranch(true),
             false);
-        var options = await dialog.ShowDialog<PushOptions?>(this);
+        PushOptions? options = await dialog.ShowDialog<PushOptions?>(this);
         if (options is null)
         {
             return;
@@ -1219,7 +1222,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void HandOffConflicts(IGitModule module, bool rebase)
     {
-        var conflicted = rebase
+        bool conflicted = rebase
             ? module.InTheMiddleOfRebase() && module.InTheMiddleOfConflictedMerge()
             : module.InTheMiddleOfConflictedMerge();
         if (conflicted)
@@ -1230,8 +1233,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void PullCurrentBranch(bool rebase)
     {
-        var module = Module;
-        if (!TryResolveRemote(module, false, out var remote))
+        IGitModule module = Module;
+        if (!TryResolveRemote(module, false, out string remote))
         {
             return;
         }
@@ -1242,8 +1245,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void PushCurrentBranch(ForcePushOptions force)
     {
-        var module = Module;
-        if (!TryResolveRemote(module, true, out var remote))
+        IGitModule module = Module;
+        if (!TryResolveRemote(module, true, out string remote))
         {
             return;
         }
@@ -1272,7 +1275,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     private bool TryResolveRemote(IGitModule module, bool requiresBranch, out string remote)
     {
         remote = RemoteWorkflow.ResolveRemote(module) ?? string.Empty;
-        var error = RemoteWorkflow.Validate(module, requiresBranch);
+        string? error = RemoteWorkflow.Validate(module, requiresBranch);
         if (error is not null)
         {
             lblStatus.Text = error;
@@ -1293,9 +1296,9 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     // After scripts run only on success, matching the WinForms behaviour; a failing before script cancels the command.
     private bool RunWithLifecycleScripts(ScriptEvent beforeEvent, ScriptEvent afterEvent, Func<bool> run)
     {
-        var module = Module;
-        var loadVersion = _repositoryLoadVersion;
-        var scriptsRunner = beforeEvent == ScriptEvent.None && afterEvent == ScriptEvent.None
+        IGitModule module = Module;
+        long loadVersion = _repositoryLoadVersion;
+        IScriptsRunner? scriptsRunner = beforeEvent == ScriptEvent.None && afterEvent == ScriptEvent.None
             ? null
             : UiCommands.GetRequiredService<IScriptsRunner>();
         if (beforeEvent != ScriptEvent.None && scriptsRunner?.RunEventScripts(beforeEvent, this) == false)
@@ -1303,7 +1306,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return false;
         }
 
-        var succeeded = run();
+        bool succeeded = run();
         if (IsCurrentRepositoryLoad(module, loadVersion))
         {
             UiCommands.RepoChangedNotifier.Notify();
@@ -1370,7 +1373,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         AvaloniaTranslationUtils.NormalizeMenuMnemonics(menu);
         menu.Opening += (_, _) =>
         {
-            var selectedRef = repoObjectsTree.SelectedRef;
+            IGitRef? selectedRef = repoObjectsTree.SelectedRef;
             checkoutItem.IsEnabled = BranchWorkflow.CanCheckout(selectedRef);
             checkoutWithMergeItem.IsEnabled = checkoutItem.IsEnabled;
             checkoutWithStashItem.IsEnabled = checkoutItem.IsEnabled;
@@ -1384,7 +1387,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
                                    selectedRef is { IsTag: false };
             createTagItem.IsEnabled = selectedRef is not null && TagWorkflow.CanCreateTag(selectedRef.ObjectId);
             deleteTagItem.IsEnabled = TagWorkflow.CanDeleteTag(selectedRef);
-            var stashSelected = repoObjectsTree.SelectedStash is not null;
+            bool stashSelected = repoObjectsTree.SelectedStash is not null;
             stashApplyItem.IsEnabled = stashSelected;
             stashPopItem.IsEnabled = stashSelected;
             stashDropItem.IsEnabled = stashSelected;
@@ -1398,22 +1401,22 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private async Task MergeSelectedBranchAsync()
     {
-        var source = repoObjectsTree.SelectedRef;
+        IGitRef? source = repoObjectsTree.SelectedRef;
         if (source is null || !MergeWorkflow.CanMerge(source, Module.GetSelectedBranch(true)))
         {
             return;
         }
 
         MergeOptionsWindow dialog = new(source.Name);
-        var options = await dialog.ShowDialog<MergeOptions?>(this);
+        MergeOptions? options = await dialog.ShowDialog<MergeOptions?>(this);
         if (options is not { } mergeOptions)
         {
             return;
         }
 
-        var module = Module;
-        var loadVersion = _repositoryLoadVersion;
-        var messageFile = MergeWorkflow.WriteMessageFile(mergeOptions.Message);
+        IGitModule module = Module;
+        long loadVersion = _repositoryLoadVersion;
+        string? messageFile = MergeWorkflow.WriteMessageFile(mergeOptions.Message);
         try
         {
             RunWithLifecycleScripts(
@@ -1445,9 +1448,9 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private async Task RebaseSelectedBranchAsync()
     {
-        var source = repoObjectsTree.SelectedRef;
-        var module = Module;
-        var validationError = RebaseWorkflow.Validate(module, source?.Name);
+        IGitRef? source = repoObjectsTree.SelectedRef;
+        IGitModule module = Module;
+        string? validationError = RebaseWorkflow.Validate(module, source?.Name);
         if (source is null || source.IsTag || validationError is not null)
         {
             if (validationError is not null)
@@ -1460,7 +1463,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
         RebaseOptionsWindow dialog = new(source.Name, AppSettings.RebaseAutoStash,
             module.GetEffectiveSetting<bool>("rebase.autosquash") is true, module.GitVersion.SupportRebaseMerges);
-        var configuration = await dialog.ShowDialog<RebaseConfiguration?>(this);
+        RebaseConfiguration? configuration = await dialog.ShowDialog<RebaseConfiguration?>(this);
         if (configuration is null)
         {
             return;
@@ -1474,16 +1477,16 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         }
 
         AppSettings.RebaseAutoStash = configuration.AutoStash;
-        var loadVersion = _repositoryLoadVersion;
+        long loadVersion = _repositoryLoadVersion;
         string? todoPath = null;
-        var rebaseCommand = RebaseWorkflow.BuildRebase(configuration);
+        ArgumentString rebaseCommand = RebaseWorkflow.BuildRebase(configuration);
         if (configuration.Interactive)
         {
-            var commits =
+            IReadOnlyList<RebaseTodoEntry> commits =
                 InteractiveRebaseWorkflow.ListCommits(module, InteractiveRebaseWorkflow.GetRange(configuration));
             if (commits.Count > 0)
             {
-                var edited =
+                IReadOnlyList<RebaseTodoEntry>? edited =
                     await new InteractiveRebaseWindow(commits).ShowDialog<IReadOnlyList<RebaseTodoEntry>?>(this);
                 if (edited is null)
                 {
@@ -1543,21 +1546,27 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         MenuItem squashItem = new() { Header = TranslatedStrings.CreateSquashCommitMenu };
         MenuItem amendItem = new() { Header = TranslatedStrings.CreateAmendCommitMenu };
         MenuItem renameRevisionBranchItem = new() { Header = TranslatedStrings.RenameBranchMenu };
-        MenuItem copyMenuItem = new() { Header = TranslatedStrings.CopyMenu };
-        copyMenuItem.ItemsSource = new[]
+        MenuItem copyMenuItem = new()
         {
-            CreateCopyItem(TranslatedStrings.CopyFullHashMenu, RevisionCopyKind.FullHash),
-            CreateCopyItem(TranslatedStrings.CopyShortHashMenu, RevisionCopyKind.ShortHash),
-            CreateCopyItem(TranslatedStrings.CopySubjectMenu, RevisionCopyKind.Subject),
-            CreateCopyItem(TranslatedStrings.CopyHashAndSubjectMenu, RevisionCopyKind.HashAndSubject),
-            CreateCopyItem(TranslatedStrings.CopyAuthorMenu, RevisionCopyKind.Author)
+            Header = TranslatedStrings.CopyMenu,
+            ItemsSource = new[]
+            {
+                CreateCopyItem(TranslatedStrings.CopyFullHashMenu, RevisionCopyKind.FullHash),
+                CreateCopyItem(TranslatedStrings.CopyShortHashMenu, RevisionCopyKind.ShortHash),
+                CreateCopyItem(TranslatedStrings.CopySubjectMenu, RevisionCopyKind.Subject),
+                CreateCopyItem(TranslatedStrings.CopyHashAndSubjectMenu, RevisionCopyKind.HashAndSubject),
+                CreateCopyItem(TranslatedStrings.CopyAuthorMenu, RevisionCopyKind.Author)
+            }
         };
         compareToHeadItem.Click += (_, _) => CompareSelectedWithHead();
         compareToBranchItem.Click += (_, _) => ThreadHelper.FileAndForget(CompareSelectedWithBranchAsync);
         compareToWorkingTreeItem.Click += (_, _) => CompareSelectedWithWorkingTree();
-        fixupItem.Click += (_, _) => ThreadHelper.FileAndForget(() => PrepareAutosquashCommitAsync(AutosquashCommitKind.Fixup));
-        squashItem.Click += (_, _) => ThreadHelper.FileAndForget(() => PrepareAutosquashCommitAsync(AutosquashCommitKind.Squash));
-        amendItem.Click += (_, _) => ThreadHelper.FileAndForget(() => PrepareAutosquashCommitAsync(AutosquashCommitKind.Amend));
+        fixupItem.Click += (_, _) =>
+            ThreadHelper.FileAndForget(() => PrepareAutosquashCommitAsync(AutosquashCommitKind.Fixup));
+        squashItem.Click += (_, _) =>
+            ThreadHelper.FileAndForget(() => PrepareAutosquashCommitAsync(AutosquashCommitKind.Squash));
+        amendItem.Click += (_, _) =>
+            ThreadHelper.FileAndForget(() => PrepareAutosquashCommitAsync(AutosquashCommitKind.Amend));
         MenuItem cherryPickOriginItem = new() { Header = TranslatedStrings.CherryPickRecordOriginMenu };
         MenuItem revertNoCommitItem = new() { Header = TranslatedStrings.RevertNoCommitMenu };
         MenuItem cherryPickSelectedItem = new() { Header = TranslatedStrings.CherryPickSelectedMenu };
@@ -1610,10 +1619,10 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             ItemsSource = new[]
             {
                 checkoutRevisionItem, resetToRevisionItem, resetOtherBranchItem, compareItem, compareToHeadItem,
-                compareToBranchItem, compareToWorkingTreeItem, renameRevisionBranchItem, fixupItem, squashItem, amendItem,
-                diffToolItem, copyMenuItem, cherryPickItem, cherryPickOriginItem, cherryPickSelectedItem, revertItem,
-                revertNoCommitItem, revertSelectedItem, createTagItem, archiveRevisionItem,
-                bisectStartRangeItem, bisectGoodItem, bisectBadItem, bisectSkipItem
+                compareToBranchItem, compareToWorkingTreeItem, renameRevisionBranchItem, fixupItem, squashItem,
+                amendItem, diffToolItem, copyMenuItem, cherryPickItem, cherryPickOriginItem,
+                cherryPickSelectedItem, revertItem, revertNoCommitItem, revertSelectedItem, createTagItem,
+                archiveRevisionItem, bisectStartRangeItem, bisectGoodItem, bisectBadItem, bisectSkipItem
             }
         };
         AvaloniaTranslationUtils.NormalizeMenuMnemonics(menu);
@@ -1622,17 +1631,17 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             checkoutRevisionItem.IsEnabled = BranchWorkflow.CanCheckoutRevision(RevisionGrid.SelectedRevision);
             resetToRevisionItem.IsEnabled = ResetWorkflow.CanResetTo(RevisionGrid.SelectedRevision);
             resetOtherBranchItem.IsEnabled = RevisionGrid.SelectedRevisions.Count == 1
-                && RevisionGrid.SelectedRevision is { ObjectId.IsZeroOrArtificial: false };
-            var canApply = CommitPickWorkflow.CanApply(RevisionGrid.SelectedRevision);
-            var single0 = RevisionGrid.SelectedRevisions.Count == 1;
+                                             && RevisionGrid.SelectedRevision is { ObjectId.IsZeroOrArtificial: false };
+            bool canApply = CommitPickWorkflow.CanApply(RevisionGrid.SelectedRevision);
+            bool single0 = RevisionGrid.SelectedRevisions.Count == 1;
             compareItem.IsEnabled =
                 ExternalToolWorkflow.ResolveComparison([.. RevisionGrid.SelectedRevisions]) is not null;
             compareToHeadItem.IsEnabled = single0 && !RevisionGrid.SelectedRevisions[0].IsArtificial;
             compareToBranchItem.IsEnabled = single0 && !RevisionGrid.SelectedRevisions[0].IsArtificial;
             compareToWorkingTreeItem.IsEnabled = single0 && !RevisionGrid.SelectedRevisions[0].IsArtificial
-                && !Module.IsBareRepository();
+                                                         && !Module.IsBareRepository();
             bool canPrepareCommit = single0 && !RevisionGrid.SelectedRevisions[0].IsArtificial
-                && !Module.IsBareRepository() && !_workingTreeOperationInProgress;
+                                            && !Module.IsBareRepository() && !_workingTreeOperationInProgress;
             fixupItem.IsEnabled = canPrepareCommit;
             squashItem.IsEnabled = canPrepareCommit;
             amendItem.IsEnabled = canPrepareCommit && Module.GitVersion.SupportAmendCommits;
@@ -1648,8 +1657,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             renameRevisionBranchItem.IsEnabled = renameableBranches.Count > 0;
             diffToolItem.IsEnabled =
                 ExternalToolWorkflow.ResolveComparison([.. RevisionGrid.SelectedRevisions]) is not null;
-            var single = RevisionGrid.SelectedRevisions.Count == 1;
-            var canApplySequence =
+            bool single = RevisionGrid.SelectedRevisions.Count == 1;
+            bool canApplySequence =
                 !single && CommitPickWorkflow.CanApplySequence(Module, RevisionGrid.SelectedRevisions);
             cherryPickItem.IsEnabled = canApply && single;
             cherryPickOriginItem.IsEnabled = canApply && single;
@@ -1662,7 +1671,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             archiveRevisionItem.IsEnabled = RevisionGrid.SelectedRevisions.Count > 0;
             bisectStartRangeItem.IsEnabled = CanStartBisectWithSelectedRevisions() && !Module.InTheMiddleOfBisect();
             bool canMarkBisect = single && RevisionGrid.SelectedRevision is { IsArtificial: false }
-                && Module.InTheMiddleOfBisect();
+                                        && Module.InTheMiddleOfBisect();
             bisectGoodItem.IsEnabled = canMarkBisect;
             bisectBadItem.IsEnabled = canMarkBisect;
             bisectSkipItem.IsEnabled = canMarkBisect;
@@ -1674,7 +1683,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     {
         IReadOnlyList<GitRevision> revisions = RevisionGrid.SelectedRevisions;
         return revisions.Count == 2 && revisions.All(revision => !revision.ObjectId.IsZeroOrArtificial)
-            && revisions[0].ObjectId != revisions[1].ObjectId;
+                                    && revisions[0].ObjectId != revisions[1].ObjectId;
     }
 
     private void StartBisectWithSelectedRevisions()
@@ -1728,8 +1737,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void CompareSelectedWithHead()
     {
-        var module = Module;
-        var headId = module.GetCurrentCheckout();
+        IGitModule module = Module;
+        ObjectId headId = module.GetCurrentCheckout();
         if (RevisionGrid.SelectedRevision is not { } selected || headId.IsZero)
         {
             return;
@@ -1746,9 +1755,9 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var module = Module;
-        var loadVersion = _repositoryLoadVersion;
-        var branches = module.GetRefs(RefsFilter.Heads | RefsFilter.Remotes);
+        IGitModule module = Module;
+        long loadVersion = _repositoryLoadVersion;
+        IReadOnlyList<IGitRef> branches = module.GetRefs(RefsFilter.Heads | RefsFilter.Remotes);
         if (branches.Count == 0)
         {
             MessageBoxes.ShowError(this, TranslatedStrings.NoResultsFound);
@@ -1756,13 +1765,13 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         }
 
         CompareBranchWindow dialog = new(branches);
-        var selected = await dialog.ShowDialog<IGitRef?>(this);
+        IGitRef? selected = await dialog.ShowDialog<IGitRef?>(this);
         if (selected is null || !IsCurrentRepositoryLoad(module, loadVersion))
         {
             return;
         }
 
-        var current = module.GetRefs(RefsFilter.Heads | RefsFilter.Remotes)
+        IGitRef? current = module.GetRefs(RefsFilter.Heads | RefsFilter.Remotes)
             .FirstOrDefault(branch => branch.CompleteName == selected.CompleteName);
         if (current is null || current.ObjectId.IsZeroOrArtificial)
         {
@@ -1799,11 +1808,11 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var module = Module;
-        var loadVersion = _repositoryLoadVersion;
+        IGitModule module = Module;
+        long loadVersion = _repositoryLoadVersion;
         try
         {
-            var revision = await Task.Run(() => module.GetRevision(selected.ObjectId));
+            GitRevision revision = await Task.Run(() => module.GetRevision(selected.ObjectId));
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
             if (!IsCurrentRepositoryLoad(module, loadVersion))
             {
@@ -1858,15 +1867,15 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var older = selection.FirstOrDefault(revision => revision.ObjectId.ToString() == first);
-        var newer = selection.First(revision => revision.ObjectId.ToString() == second);
+        GitRevision? older = selection.FirstOrDefault(revision => revision.ObjectId.ToString() == first);
+        GitRevision newer = selection.First(revision => revision.ObjectId.ToString() == second);
         older ??= new GitRevision(newer.FirstParentId);
         new CompareRevisionsWindow(Module, older, newer).Show(this);
     }
 
     private void ArchiveSelectedRevisions()
     {
-        var revisions = GetSelectedRevisions();
+        IReadOnlyList<GitRevision> revisions = GetSelectedRevisions();
         if (revisions.Count > 2)
         {
             MessageBoxes.ShowError(this, TranslatedStrings.SelectOnlyOneOrTwoRevisions);
@@ -1889,8 +1898,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var module = Module;
-        var loadVersion = _repositoryLoadVersion;
+        IGitModule module = Module;
+        long loadVersion = _repositoryLoadVersion;
         if (mode == ResetMode.Hard
             && MessageBoxes.Show(
                 this,
@@ -1917,9 +1926,9 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var module = Module;
-        var loadVersion = _repositoryLoadVersion;
-        var branches = BranchWorkflow.GetResettableBranches(
+        IGitModule module = Module;
+        long loadVersion = _repositoryLoadVersion;
+        IReadOnlyList<IGitRef> branches = BranchWorkflow.GetResettableBranches(
             module.GetRefs(RefsFilter.Heads), module.GetWorktrees(), revision.ObjectId);
         if (branches.Count == 0)
         {
@@ -1928,7 +1937,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         }
 
         ResetOtherBranchWindow dialog = new(branches, revision.ObjectId);
-        var selected = await dialog.ShowDialog<IGitRef?>(this);
+        IGitRef? selected = await dialog.ShowDialog<IGitRef?>(this);
         if (selected is null || !IsCurrentRepositoryLoad(module, loadVersion))
         {
             return;
@@ -1947,7 +1956,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var current = BranchWorkflow.GetResettableBranches(
+        IGitRef? current = BranchWorkflow.GetResettableBranches(
                 module.GetRefs(RefsFilter.Heads), module.GetWorktrees(), revision.ObjectId)
             .FirstOrDefault(branch =>
                 branch.CompleteName == selected.CompleteName && branch.ObjectId == selected.ObjectId);
@@ -1986,22 +1995,22 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         }
 
         TagOptionsWindow dialog = new(target);
-        var configuration = await dialog.ShowDialog<TagConfiguration?>(this);
+        TagConfiguration? configuration = await dialog.ShowDialog<TagConfiguration?>(this);
         if (configuration is null)
         {
             return;
         }
 
-        var tagConfiguration = configuration with { ObjectId = target };
-        var module = Module;
-        var validationError = TagWorkflow.ValidateCreate(module, tagConfiguration);
+        TagConfiguration tagConfiguration = configuration with { ObjectId = target };
+        IGitModule module = Module;
+        string? validationError = TagWorkflow.ValidateCreate(module, tagConfiguration);
         if (validationError is not null)
         {
             MessageBoxes.ShowError(this, validationError);
             return;
         }
 
-        var messageFileName = tagConfiguration.Operation.CanProvideMessage() ? Path.GetTempFileName() : null;
+        string? messageFileName = tagConfiguration.Operation.CanProvideMessage() ? Path.GetTempFileName() : null;
         try
         {
             if (messageFileName is not null)
@@ -2051,9 +2060,9 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var module = Module;
-        var loadVersion = _repositoryLoadVersion;
-        var mainlineParent = 1;
+        IGitModule module = Module;
+        long loadVersion = _repositoryLoadVersion;
+        int mainlineParent = 1;
         int parentCount;
         try
         {
@@ -2071,7 +2080,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
                 TranslatedStrings.MainlineParentPromptTitle,
                 string.Format(TranslatedStrings.MainlineParentPrompt, parentCount),
                 mainlineParent.ToString());
-            var parentText = await prompt.ShowDialog<string?>(this);
+            string? parentText = await prompt.ShowDialog<string?>(this);
             if (parentText is null || !IsCurrentRepositoryLoad(module, loadVersion))
             {
                 return;
@@ -2092,7 +2101,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void OpenDiffTool(string firstRevision, string secondRevision)
     {
-        var module = Module;
+        IGitModule module = Module;
         if (ExternalToolWorkflow.GetConfiguredDiffTool(module) is null)
         {
             MessageBoxes.ShowError(this, TranslatedStrings.NoDiffToolConfiguredError);
@@ -2112,7 +2121,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     private void RunSelectedRevisionsSequence(Func<IReadOnlyList<GitRevision>, ArgumentString> buildCommand)
     {
         IReadOnlyList<GitRevision> revisions = [.. RevisionGrid.SelectedRevisions];
-        var module = Module;
+        IGitModule module = Module;
         if (!CommitPickWorkflow.CanApplySequence(module, revisions))
         {
             return;
@@ -2129,8 +2138,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     {
         if (repoObjectsTree.SelectedStash is { } stash)
         {
-            var module = Module;
-            var loadVersion = _repositoryLoadVersion;
+            IGitModule module = Module;
+            long loadVersion = _repositoryLoadVersion;
             UiCommands.StartGitCommandProcessDialog(this, buildCommand(stash));
             if (!IsCurrentRepositoryLoad(module, loadVersion))
             {
@@ -2157,9 +2166,9 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private async Task ShowStashManagerAsync()
     {
-        var module = Module;
+        IGitModule module = Module;
         StashManagerWindow dialog = new(module, module.GetStashes(true));
-        var result = await dialog.ShowDialog<StashManagerResult?>(this);
+        StashManagerResult? result = await dialog.ShowDialog<StashManagerResult?>(this);
         if (result is null)
         {
             return;
@@ -2216,8 +2225,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     private async Task StashChangesAsync(IReadOnlyList<string>? selectedFiles = null)
     {
         await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-        var changedFileCount = selectedFiles?.Count ?? workingTreePanel.ChangedCount;
-        var error = StashWorkflow.ValidateSave(changedFileCount);
+        int changedFileCount = selectedFiles?.Count ?? workingTreePanel.ChangedCount;
+        string? error = StashWorkflow.ValidateSave(changedFileCount);
         if (error is not null)
         {
             lblStatus.Text = error;
@@ -2226,7 +2235,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         }
 
         TextPromptWindow prompt = new(TranslatedStrings.StashChangesMenu, TranslatedStrings.StashMessagePrompt);
-        var message = await prompt.ShowDialog<string?>(this);
+        string? message = await prompt.ShowDialog<string?>(this);
         if (message is null)
         {
             return;
@@ -2248,7 +2257,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var error = StashWorkflow.ValidateSave(workingTreePanel.StagedCount);
+        string? error = StashWorkflow.ValidateSave(workingTreePanel.StagedCount);
         if (error is not null)
         {
             lblStatus.Text = error;
@@ -2257,7 +2266,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         }
 
         TextPromptWindow prompt = new(TranslatedStrings.StashStagedMenu, TranslatedStrings.StashMessagePrompt);
-        var message = await prompt.ShowDialog<string?>(this);
+        string? message = await prompt.ShowDialog<string?>(this);
         if (message is null)
         {
             return;
@@ -2272,7 +2281,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         StashOptionsWindow dialog = new(
             AppSettings.IncludeUntrackedFilesInManualStash,
             AppSettings.StashKeepIndex);
-        var options = await dialog.ShowDialog<ManualStashOptions?>(this);
+        ManualStashOptions? options = await dialog.ShowDialog<ManualStashOptions?>(this);
         if (options is not null)
         {
             AppSettings.IncludeUntrackedFilesInManualStash = options.IncludeUntrackedFiles;
@@ -2282,7 +2291,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void RunBranchCommand(IGitCommand command)
     {
-        var isCheckout = command.Arguments.Contains("checkout ", StringComparison.Ordinal);
+        bool isCheckout = command.Arguments.Contains("checkout ", StringComparison.Ordinal);
         RunWithLifecycleScripts(
             isCheckout ? ScriptEvent.BeforeCheckout : ScriptEvent.None,
             isCheckout ? ScriptEvent.AfterCheckout : ScriptEvent.None,
@@ -2304,9 +2313,9 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var module = Module;
-        var loadVersion = _repositoryLoadVersion;
-        var hasLocalChanges = module.IsDirtyDir();
+        IGitModule module = Module;
+        long loadVersion = _repositoryLoadVersion;
+        bool hasLocalChanges = module.IsDirtyDir();
         if (hasLocalChanges
             && !UiCommands.StartGitCommandProcessDialog(
                 this,
@@ -2323,7 +2332,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var checkoutSucceeded = UiCommands.StartCommandLineProcessDialog(this, BranchWorkflow.BuildCheckout(gitRef));
+        bool checkoutSucceeded = UiCommands.StartCommandLineProcessDialog(this, BranchWorkflow.BuildCheckout(gitRef));
         if (!IsCurrentRepositoryLoad(module, loadVersion))
         {
             return;
@@ -2367,7 +2376,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var confirmation = string.Format(TranslatedStrings.ConfirmCheckoutDiscardChanges, gitRef.Name);
+        string confirmation = string.Format(TranslatedStrings.ConfirmCheckoutDiscardChanges, gitRef.Name);
         if (MessageBoxes.Show(
                 this,
                 confirmation,
@@ -2407,7 +2416,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var confirmation =
+        string confirmation =
             string.Format(TranslatedStrings.ConfirmDeleteRemoteBranch, gitRef.LocalName, gitRef.Remote);
         if (MessageBoxes.Show(
                 this,
@@ -2417,11 +2426,11 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
                 MessageBoxIcon.Warning,
                 MessageBoxDefaultButton.Button2) == DialogResult.Yes)
         {
-            var module = Module;
-            var trackingBranch = BranchWorkflow.FindTrackingBranch(gitRef, module.GetRefs(RefsFilter.Heads));
-            var trackingBranchCanBeDeleted = trackingBranch is { IsSelected: false }
-                                             && BranchWorkflow.FindWorktreeUsingBranch(trackingBranch,
-                                                 module.GetWorktrees()) is null;
+            IGitModule module = Module;
+            IGitRef? trackingBranch = BranchWorkflow.FindTrackingBranch(gitRef, module.GetRefs(RefsFilter.Heads));
+            bool trackingBranchCanBeDeleted = trackingBranch is { IsSelected: false }
+                                              && BranchWorkflow.FindWorktreeUsingBranch(trackingBranch,
+                                                  module.GetWorktrees()) is null;
             if (!UiCommands.StartCommandLineProcessDialog(this, BranchWorkflow.BuildDeleteRemoteBranch(gitRef))
                 || !ReferenceEquals(Module, module))
             {
@@ -2455,7 +2464,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var confirmation = string.Format(TranslatedStrings.ConfirmForceDeleteBranch, gitRef.Name);
+        string confirmation = string.Format(TranslatedStrings.ConfirmForceDeleteBranch, gitRef.Name);
         if (MessageBoxes.Show(
                 this,
                 confirmation,
@@ -2470,13 +2479,13 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private bool ShowBranchWorktreeWarning(IGitRef gitRef)
     {
-        var worktree = BranchWorkflow.FindWorktreeUsingBranch(gitRef, Module.GetWorktrees());
+        GitWorktree? worktree = BranchWorkflow.FindWorktreeUsingBranch(gitRef, Module.GetWorktrees());
         if (worktree is null)
         {
             return false;
         }
 
-        var message = string.Format(TranslatedStrings.BranchCheckedOutInWorktree, gitRef.Name, worktree.Path);
+        string message = string.Format(TranslatedStrings.BranchCheckedOutInWorktree, gitRef.Name, worktree.Path);
         MessageBoxes.Show(this, message, TranslatedStrings.DeleteBranchMenu, MessageBoxButtons.Ok,
             MessageBoxIcon.Warning);
         return true;
@@ -2499,12 +2508,12 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var module = Module;
-        var loadVersion = _repositoryLoadVersion;
+        IGitModule module = Module;
+        long loadVersion = _repositoryLoadVersion;
         Func<string, string>? normaliseBranchName = null;
         if (AppSettings.AutoNormaliseBranchName)
         {
-            var branchNameNormaliser = UiCommands.GetRequiredService<IGitBranchNameNormaliser>();
+            IGitBranchNameNormaliser branchNameNormaliser = UiCommands.GetRequiredService<IGitBranchNameNormaliser>();
             GitBranchNameOptions options = new(AppSettings.AutoNormaliseSymbol);
             normaliseBranchName = branchName =>
                 BranchWorkflow.NormaliseBranchName(branchName, branchNameNormaliser, options);
@@ -2515,26 +2524,26 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             TranslatedStrings.BranchNamePrompt,
             gitRef.Name,
             normaliseBranchName);
-        var enteredName = await prompt.ShowDialog<string?>(this);
+        string? enteredName = await prompt.ShowDialog<string?>(this);
         if (enteredName is null)
         {
             return;
         }
 
-        var newName = enteredName.Trim();
+        string newName = enteredName.Trim();
         if (newName == gitRef.Name || !IsCurrentRepositoryLoad(module, loadVersion))
         {
             return;
         }
 
-        var error = BranchWorkflow.ValidateNewBranchName(module, newName);
+        string? error = BranchWorkflow.ValidateNewBranchName(module, newName);
         if (error is not null)
         {
             MessageBoxes.ShowError(this, error);
             return;
         }
 
-        var succeeded =
+        bool succeeded =
             UiCommands.StartGitCommandProcessDialog(this, BranchWorkflow.BuildRename(gitRef.Name, newName));
         if (succeeded && IsCurrentRepositoryLoad(module, loadVersion))
         {
@@ -2544,34 +2553,34 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private async Task CreateBranchAtSelectionAsync(bool checkout)
     {
-        var selectedRef = repoObjectsTree.SelectedRef;
-        var selectedRevision = RevisionGrid.SelectedRevision;
-        var startPoint = selectedRef?.ObjectId ?? selectedRevision?.ObjectId;
+        IGitRef? selectedRef = repoObjectsTree.SelectedRef;
+        GitRevision? selectedRevision = RevisionGrid.SelectedRevision;
+        ObjectId? startPoint = selectedRef?.ObjectId ?? selectedRevision?.ObjectId;
         if (startPoint is null)
         {
             return;
         }
 
-        var title = checkout
+        string title = checkout
             ? TranslatedStrings.CreateBranchMenu
             : TranslatedStrings.CreateBranchWithoutCheckoutMenu;
-        var suggestedName = BranchWorkflow.GetSuggestedBranchName(selectedRef, selectedRevision);
+        string suggestedName = BranchWorkflow.GetSuggestedBranchName(selectedRef, selectedRevision);
         TextPromptWindow prompt = new(title, TranslatedStrings.BranchNamePrompt, suggestedName);
-        var name = await prompt.ShowDialog<string?>(this);
+        string? name = await prompt.ShowDialog<string?>(this);
         if (name is null)
         {
             return;
         }
 
-        var module = Module;
-        var error = BranchWorkflow.ValidateNewBranchName(module, name);
+        IGitModule module = Module;
+        string? error = BranchWorkflow.ValidateNewBranchName(module, name);
         if (error is not null)
         {
             MessageBoxes.ShowError(this, error);
             return;
         }
 
-        var succeeded =
+        bool succeeded =
             UiCommands.StartGitCommandProcessDialog(this, BranchWorkflow.BuildCreate(name, startPoint.Value, checkout));
         if (!succeeded)
         {
@@ -2583,34 +2592,34 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private async Task CreateOrphanBranchAtSelectionAsync()
     {
-        var selectedRef = repoObjectsTree.SelectedRef;
-        var selectedRevision = RevisionGrid.SelectedRevision;
-        var startPoint = selectedRef?.ObjectId ?? selectedRevision?.ObjectId;
+        IGitRef? selectedRef = repoObjectsTree.SelectedRef;
+        GitRevision? selectedRevision = RevisionGrid.SelectedRevision;
+        ObjectId? startPoint = selectedRef?.ObjectId ?? selectedRevision?.ObjectId;
         if (startPoint is null)
         {
             return;
         }
 
-        var module = Module;
-        var loadVersion = _repositoryLoadVersion;
+        IGitModule module = Module;
+        long loadVersion = _repositoryLoadVersion;
         TextPromptWindow prompt = new(
             TranslatedStrings.CreateOrphanBranchMenu,
             TranslatedStrings.BranchNamePrompt,
             BranchWorkflow.GetSuggestedBranchName(selectedRef, selectedRevision));
-        var name = await prompt.ShowDialog<string?>(this);
+        string? name = await prompt.ShowDialog<string?>(this);
         if (name is null || !IsCurrentRepositoryLoad(module, loadVersion))
         {
             return;
         }
 
-        var error = BranchWorkflow.ValidateNewBranchName(module, name);
+        string? error = BranchWorkflow.ValidateNewBranchName(module, name);
         if (error is not null)
         {
             MessageBoxes.ShowError(this, error);
             return;
         }
 
-        var succeeded = UiCommands.StartGitCommandProcessDialog(
+        bool succeeded = UiCommands.StartGitCommandProcessDialog(
             this,
             BranchWorkflow.BuildCreateOrphan(name.Trim(), startPoint.Value));
         if (succeeded && IsCurrentRepositoryLoad(module, loadVersion))
@@ -2626,32 +2635,27 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var module = Module;
-        var loadVersion = _repositoryLoadVersion;
-        var stagedCount = workingTreePanel.StagedCount;
+        IGitModule module = Module;
+        long loadVersion = _repositoryLoadVersion;
+        int stagedCount = workingTreePanel.StagedCount;
 
         try
         {
-            if (workingTreePanel.IsAutosquashCommitPrepared && !ReferenceEquals(_autosquashTargetModule, module))
+            switch (workingTreePanel.IsAutosquashCommitPrepared)
             {
-                MessageBoxes.ShowError(this, TranslatedStrings.AutosquashRepositoryChanged);
-                return;
+                case true when !ReferenceEquals(_autosquashTargetModule, module):
+                    MessageBoxes.ShowError(this, TranslatedStrings.AutosquashRepositoryChanged);
+                    return;
+                case true when !request.UseExplicitCommitMessage:
+                    MessageBoxes.ShowError(this, TranslatedStrings.AutosquashRequiresEditor);
+                    return;
+                case true when request.Amend:
+                    MessageBoxes.ShowError(this, TranslatedStrings.AutosquashConflictingAmend);
+                    return;
             }
 
-            if (workingTreePanel.IsAutosquashCommitPrepared && !request.UseExplicitCommitMessage)
-            {
-                MessageBoxes.ShowError(this, TranslatedStrings.AutosquashRequiresEditor);
-                return;
-            }
-
-            if (workingTreePanel.IsAutosquashCommitPrepared && request.Amend)
-            {
-                MessageBoxes.ShowError(this, TranslatedStrings.AutosquashConflictingAmend);
-                return;
-            }
-
-            var state = GetRepositoryOperationState(module);
-            var error = CommitWorkflow.Validate(request, stagedCount, state.Operation == RepositoryOperation.Merge,
+            RepositoryOperationState state = GetRepositoryOperationState(module);
+            string? error = CommitWorkflow.Validate(request, stagedCount, state.Operation == RepositoryOperation.Merge,
                 state.HasUnresolvedConflicts);
             if (error is not null)
             {
@@ -2660,7 +2664,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
                 return;
             }
 
-            foreach (var warning in request.UseExplicitCommitMessage
+            foreach (string warning in request.UseExplicitCommitMessage
                          ? CommitWorkflow.GetMessageValidationWarnings(request.Message)
                          : [])
             {
@@ -2702,7 +2706,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             }
 
             if (request.UseExplicitCommitMessage
-                && !(workingTreePanel.IsAutosquashCommitPrepared && CommitWorkflow.IsFixupOrSquashMessage(request.Message)))
+                && !(workingTreePanel.IsAutosquashCommitPrepared &&
+                     CommitWorkflow.IsFixupOrSquashMessage(request.Message)))
             {
                 AppSettings.LastCommitMessage = request.Message;
             }
@@ -2717,15 +2722,15 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
                     ensureCommitMessageSecondLineEmpty: AppSettings.EnsureCommitMessageSecondLineEmpty));
             }
 
-            var scriptsRunner = UiCommands.GetRequiredService<IScriptsRunner>();
+            IScriptsRunner scriptsRunner = UiCommands.GetRequiredService<IScriptsRunner>();
             if (!scriptsRunner.RunEventScripts(ScriptEvent.BeforeCommit, this))
             {
                 return;
             }
 
-            var arguments = CommitWorkflow.BuildCommand(request, stagedCount,
+            ArgumentString arguments = CommitWorkflow.BuildCommand(request, stagedCount,
                 messageManager.CommitMessagePath, module.GetPathForGitExecution);
-            var succeeded = UiCommands.StartGitCommandProcessDialog(this, arguments);
+            bool succeeded = UiCommands.StartGitCommandProcessDialog(this, arguments);
 
             if (IsCurrentRepositoryLoad(module, loadVersion))
             {
@@ -2756,7 +2761,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         string[] paths =
         [
             .. workingTreePanel.SelectedItems
-                .Where(item => !item.IsTracked && item.IsNew)
+                .Where(item => item is { IsTracked: false, IsNew: true })
                 .Select(item => item.Name)
         ];
         if (paths.Length == 0)
@@ -2782,9 +2787,9 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var module = Module;
+        IGitModule module = Module;
         TextPromptWindow prompt = new(TranslatedStrings.GoToCommitMenu, TranslatedStrings.GoToCommitPrompt, "HEAD");
-        var expression = (await prompt.ShowDialog<string?>(this))?.Trim();
+        string? expression = (await prompt.ShowDialog<string?>(this))?.Trim();
         if (string.IsNullOrEmpty(expression) || !ReferenceEquals(Module, module))
         {
             return;
@@ -2884,11 +2889,11 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var module = Module;
-        var loadVersion = _repositoryLoadVersion;
+        IGitModule module = Module;
+        long loadVersion = _repositoryLoadVersion;
         ThreadHelper.FileAndForget(async () =>
         {
-            var lastMessage = module.GetPreviousCommitMessages(1, "HEAD", string.Empty).FirstOrDefault();
+            string? lastMessage = module.GetPreviousCommitMessages(1, "HEAD", string.Empty).FirstOrDefault();
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
             if (!string.IsNullOrEmpty(lastMessage)
                 && IsCurrentRepositoryLoad(module, loadVersion)
@@ -2903,21 +2908,21 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     {
         if (loadTemplates)
         {
-            LoadCommitTemplates(module, loadVersion, preserveSelection: false);
+            LoadCommitTemplates(module, loadVersion, false);
         }
 
         ThreadHelper.FileAndForget(async () =>
         {
             try
             {
-                var messageCount = AppSettings.CommitDialogNumberOfPreviousMessages;
-                var messages = messageCount > 0
+                int messageCount = AppSettings.CommitDialogNumberOfPreviousMessages;
+                IReadOnlyList<CommitMessageHistoryItem> messages = messageCount > 0
                     ? CommitWorkflow.BuildMessageHistory(
                         module.GetPreviousCommitMessages(messageCount, "HEAD", string.Empty),
                         AppSettings.LastCommitMessage,
                         messageCount)
                     : [];
-                var pendingMessage = string.Empty;
+                string pendingMessage = string.Empty;
                 if (AppSettings.UseFormCommitMessage)
                 {
                     CommitMessageManager pendingMessageManager =
@@ -2968,15 +2973,18 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void LoadCommitTemplates(IGitModule module, long loadVersion, bool preserveSelection)
     {
-        var templateLoadVersion = ++_commitTemplateLoadVersion;
+        long templateLoadVersion = ++_commitTemplateLoadVersion;
         ThreadHelper.FileAndForget(async () =>
         {
             try
             {
                 CommitTemplateManager templateManager = new(() => module);
-                List<CommitTemplateItem> templates = [.. templateManager.RegisteredTemplates];
-                templates.AddRange((CommitTemplateItem.LoadFromSettings() ?? [])
-                    .Where(template => !string.IsNullOrEmpty(template.Name)));
+                List<CommitTemplateItem> templates =
+                [
+                    .. templateManager.RegisteredTemplates,
+                    .. (CommitTemplateItem.LoadFromSettings() ?? [])
+                    .Where(template => !string.IsNullOrEmpty(template.Name))
+                ];
                 Exception? gitTemplateLoadError = null;
                 string? gitTemplate = null;
                 try
@@ -3020,7 +3028,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
     private void DiscardSelectedChanges()
     {
         GitItemStatus[] selectedItems = [.. workingTreePanel.SelectedItems];
-        var confirmation = ResetWorkflow.BuildDiscardConfirmation(selectedItems);
+        string? confirmation = ResetWorkflow.BuildDiscardConfirmation(selectedItems);
         if (_workingTreeOperationInProgress
             || confirmation is null
             || MessageBoxes.Show(this, confirmation, TranslatedStrings.ResetChangesCaption, MessageBoxButtons.YesNo,
@@ -3031,7 +3039,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
         RunWorkingTreeReset(module =>
             ResetWorkflow.Discard(module, selectedItems, new FullPathResolver(() => module.WorkingDir),
-                out var output)
+                out string output)
                 ? string.Empty
                 : output);
     }
@@ -3054,18 +3062,18 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             workingTreePanel.ShowIndexFlaggedFiles = true;
         }
 
-        var module = Module;
-        var loadVersion = _repositoryLoadVersion;
+        IGitModule module = Module;
+        long loadVersion = _repositoryLoadVersion;
         _workingTreeOperationInProgress = true;
         workingTreePanel.SetOperationInProgress(true);
         ThreadHelper.FileAndForget(async () =>
         {
-            var succeeded = false;
+            bool succeeded = false;
             string output;
             try
             {
-                (succeeded, output) = await Task.Run(
-                    () => IndexFileFlagsWorkflow.Apply(module, selectedFiles, flag, enabled));
+                (succeeded, output) =
+                    await Task.Run(() => IndexFileFlagsWorkflow.Apply(module, selectedFiles, flag, enabled));
             }
             catch (Exception exception)
             {
@@ -3090,7 +3098,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
             if (!succeeded || !string.IsNullOrWhiteSpace(output))
             {
-                var errorMessage = string.IsNullOrWhiteSpace(output) ? TranslatedStrings.Error : output;
+                string errorMessage = string.IsNullOrWhiteSpace(output) ? TranslatedStrings.Error : output;
                 lblStatus.Text = errorMessage;
                 MessageBoxes.ShowError(this, errorMessage);
             }
@@ -3111,8 +3119,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void RunWorkingTreeReset(Func<IGitModule, string> reset)
     {
-        var module = Module;
-        var loadVersion = _repositoryLoadVersion;
+        IGitModule module = Module;
+        long loadVersion = _repositoryLoadVersion;
         _workingTreeOperationInProgress = true;
         workingTreePanel.SetOperationInProgress(true);
 
@@ -3154,15 +3162,15 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var module = Module;
+        IGitModule module = Module;
         GitItemStatus[] selectedItems = [.. workingTreePanel.SelectedItems];
-        var loadVersion = _repositoryLoadVersion;
+        long loadVersion = _repositoryLoadVersion;
         _workingTreeOperationInProgress = true;
         workingTreePanel.SetOperationInProgress(true);
 
         ThreadHelper.FileAndForget(async () =>
         {
-            var succeeded = false;
+            bool succeeded = false;
             string output;
             try
             {
@@ -3187,7 +3195,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
             if (!succeeded)
             {
-                var errorMessage = string.IsNullOrWhiteSpace(output) ? TranslatedStrings.Error : output;
+                string errorMessage = string.IsNullOrWhiteSpace(output) ? TranslatedStrings.Error : output;
                 lblStatus.Text = errorMessage;
                 MessageBoxes.ShowError(this, errorMessage);
             }
@@ -3204,8 +3212,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var module = Module;
-        var patch = PartialStageWorkflow.CreateDiscardPatch(
+        IGitModule module = Module;
+        byte[]? patch = PartialStageWorkflow.CreateDiscardPatch(
             module,
             item,
             fileViewer.Text,
@@ -3222,7 +3230,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var staged = item.Staged == StagedStatus.Index;
+        bool staged = item.Staged == StagedStatus.Index;
         RunWorkingTreePatch(module, () => PartialStageWorkflow.ApplyDiscardPatch(module, patch, staged));
     }
 
@@ -3236,13 +3244,13 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var module = Module;
+        IGitModule module = Module;
         if (unstage != PartialStageWorkflow.CanUnstage(item))
         {
             return;
         }
 
-        var patch = PartialStageWorkflow.CreatePatch(
+        byte[]? patch = PartialStageWorkflow.CreatePatch(
             module,
             item,
             fileViewer.Text,
@@ -3258,17 +3266,17 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void RunWorkingTreePatch(IGitModule module, Func<ExecutionResult> apply)
     {
-        var loadVersion = _repositoryLoadVersion;
+        long loadVersion = _repositoryLoadVersion;
         _workingTreeOperationInProgress = true;
         workingTreePanel.SetOperationInProgress(true);
 
         ThreadHelper.FileAndForget(async () =>
         {
-            var succeeded = false;
+            bool succeeded = false;
             string output;
             try
             {
-                var result = apply();
+                ExecutionResult result = apply();
                 succeeded = result.ExitedSuccessfully;
                 output = result.AllOutput.Trim();
             }
@@ -3298,7 +3306,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             }
             else
             {
-                var errorMessage = string.IsNullOrWhiteSpace(output) ? TranslatedStrings.Error : output;
+                string errorMessage = string.IsNullOrWhiteSpace(output) ? TranslatedStrings.Error : output;
                 lblStatus.Text = errorMessage;
                 MessageBoxes.ShowError(this, errorMessage);
             }
@@ -3307,14 +3315,14 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private static string FormatWorkingTreeStatus(IReadOnlyList<GitItemStatus> status)
     {
-        var error = status.FirstOrDefault(item => item.ErrorMessage is not null);
+        GitItemStatus? error = status.FirstOrDefault(item => item.ErrorMessage is not null);
         if (error is not null)
         {
             throw new InvalidOperationException(error.ErrorMessage);
         }
 
         GitItemStatus[] items = [.. status.Where(item => !item.IsStatusOnly)];
-        var untracked = items.Count(item => !item.IsTracked && item.IsNew);
+        int untracked = items.Count(item => item is { IsTracked: false, IsNew: true });
 
         return items.Length > 0
             ? string.Format(TranslatedStrings.WorkingTreeStatusSummary, items.Length - untracked, untracked)
@@ -3342,10 +3350,10 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
         GitRevision? selectedRevision = RevisionGrid.SelectedRevision;
         fileStatusList.CanOpenWithDifftool = selectedRevision is { } selected
-            && ExternalToolWorkflow.ResolveComparison([selected]) is not null;
+                                             && ExternalToolWorkflow.ResolveComparison([selected]) is not null;
         fileStatusList.CanResetFileToSelectedRevision = false;
         fileStatusList.CanResetFileToFirstParent = false;
-        var fileListCancellationToken = _revisionFilesRequestSequence.Next();
+        CancellationToken fileListCancellationToken = _revisionFilesRequestSequence.Next();
         _fileDiffRequestSequence.Next();
         fileStatusList.Clear();
         fileViewer.ViewPatch(string.Empty);
@@ -3359,11 +3367,11 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var module = Module;
-        var parentId = revision.FirstParentId;
+        IGitModule module = Module;
+        ObjectId parentId = revision.FirstParentId;
         ThreadHelper.FileAndForget(async () =>
         {
-            var diffs = module.GetDiffFilesWithSubmodulesStatus(
+            IReadOnlyList<GitItemStatus> diffs = module.GetDiffFilesWithSubmodulesStatus(
                 parentId,
                 revision.ObjectId,
                 parentId,
@@ -3400,13 +3408,13 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var module = Module;
-        var parentId = revision.FirstParentId;
+        IGitModule module = Module;
+        ObjectId parentId = revision.FirstParentId;
         string extraDiffArguments = fileViewer.ExtraDiffArguments;
-        var diffCancellationToken = _fileDiffRequestSequence.Next();
+        CancellationToken diffCancellationToken = _fileDiffRequestSequence.Next();
         ThreadHelper.FileAndForget(async () =>
         {
-            (var patch, var errorMessage) = await module.GetSingleDiffAsync(
+            (Patch? patch, string? errorMessage) = await module.GetSingleDiffAsync(
                 parentId,
                 revision.ObjectId,
                 item.Name,
@@ -3467,8 +3475,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var workingDir = Module.WorkingDir;
-        var fullPath = FilePathWorkflow.GetFullPath(workingDir, file.Name);
+        string workingDir = Module.WorkingDir;
+        string fullPath = FilePathWorkflow.GetFullPath(workingDir, file.Name);
         switch (action)
         {
             case FileListAction.CopyPath or FileListAction.CopyFullPath:
@@ -3498,7 +3506,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
                 ResetSelectedFile(file, true);
                 break;
             case FileListAction.ShowInFolder:
-                var directory = Path.GetDirectoryName(fullPath);
+                string? directory = Path.GetDirectoryName(fullPath);
                 if (directory is not null && Directory.Exists(directory))
                 {
                     OpenWithShell(directory);
@@ -3531,7 +3539,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var module = Module;
+        IGitModule module = Module;
         if (ExternalToolWorkflow.GetConfiguredDiffTool(module) is null)
         {
             MessageBoxes.ShowError(this, TranslatedStrings.NoDiffToolConfiguredError);
@@ -3647,7 +3655,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void LoadCommitSignature()
     {
-        var cancellationToken = _signatureRequestSequence.Next();
+        CancellationToken cancellationToken = _signatureRequestSequence.Next();
         if (_isClosed || !signatureTab.IsVisible || fileListTabs.SelectedItem != signatureTab
             || RevisionGrid.SelectedRevisions.Count != 1
             || RevisionGrid.SelectedRevision is not { ObjectId.IsZeroOrArtificial: false } revision)
@@ -3655,8 +3663,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var module = Module;
-        var loadVersion = _repositoryLoadVersion;
+        IGitModule module = Module;
+        long loadVersion = _repositoryLoadVersion;
         lblSignatureStatus.Text = TranslatedStrings.LoadingData;
         txtSignatureDetails.Text = string.Empty;
         fileViewer.ViewPatch(string.Empty);
@@ -3664,11 +3672,13 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         {
             try
             {
-                var info = await CommitSignatureWorkflow.LoadAsync(module, revision.ObjectId, cancellationToken);
+                CommitSignatureInfo info =
+                    await CommitSignatureWorkflow.LoadAsync(module, revision.ObjectId, cancellationToken);
                 await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
                 if (!cancellationToken.IsCancellationRequested && IsCurrentRepositoryLoad(module, loadVersion)
-                    && fileListTabs.SelectedItem == signatureTab
-                    && ReferenceEquals(RevisionGrid.SelectedRevision, revision))
+                                                               && fileListTabs.SelectedItem == signatureTab
+                                                               && ReferenceEquals(RevisionGrid.SelectedRevision,
+                                                                   revision))
                 {
                     lblSignatureStatus.Text = info.Status;
                     txtSignatureDetails.Text = info.Details;
@@ -3681,8 +3691,9 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             {
                 await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
                 if (!cancellationToken.IsCancellationRequested && IsCurrentRepositoryLoad(module, loadVersion)
-                    && fileListTabs.SelectedItem == signatureTab
-                    && ReferenceEquals(RevisionGrid.SelectedRevision, revision))
+                                                               && fileListTabs.SelectedItem == signatureTab
+                                                               && ReferenceEquals(RevisionGrid.SelectedRevision,
+                                                                   revision))
                 {
                     lblSignatureStatus.Text = TranslatedStrings.SignatureVerificationFailed;
                     txtSignatureDetails.Text = exception.ToStringWithData();
@@ -3717,30 +3728,31 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var cancellationToken = _fileDiffRequestSequence.Next();
+        CancellationToken cancellationToken = _fileDiffRequestSequence.Next();
         fileViewer.ViewPatch(string.Empty);
         if (revisionFileTree.SelectedFile is not { } entry)
         {
             return;
         }
 
-        var module = Module;
+        IGitModule module = Module;
         ThreadHelper.FileAndForget(async () =>
         {
-            Avalonia.Media.Imaging.Bitmap? image = null;
+            Bitmap? image = null;
             try
             {
                 string? text = null;
                 if (FileHelper.IsImage(entry.Path))
                 {
-                    using var stream = await module.GetFileStreamAsync(entry.ObjectId.ToString(), cancellationToken);
+                    using MemoryStream? stream =
+                        await module.GetFileStreamAsync(entry.ObjectId.ToString(), cancellationToken);
                     cancellationToken.ThrowIfCancellationRequested();
                     if (stream is null)
                     {
                         throw new IOException("Git could not load the image blob.");
                     }
 
-                    image = await Task.Run(() => new Avalonia.Media.Imaging.Bitmap(stream), cancellationToken);
+                    image = await Task.Run(() => new Bitmap(stream), cancellationToken);
                 }
                 else
                 {
@@ -3750,7 +3762,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
                 await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
                 if (!cancellationToken.IsCancellationRequested && !_isClosed && ReferenceEquals(Module, module)
-                    && fileListTabs.SelectedItem == revisionTreeTab && ReferenceEquals(revisionFileTree.SelectedFile, entry))
+                    && fileListTabs.SelectedItem == revisionTreeTab &&
+                    ReferenceEquals(revisionFileTree.SelectedFile, entry))
                 {
                     if (image is not null)
                     {
@@ -3770,7 +3783,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             {
                 await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
                 if (!cancellationToken.IsCancellationRequested && !_isClosed && ReferenceEquals(Module, module)
-                    && fileListTabs.SelectedItem == revisionTreeTab && ReferenceEquals(revisionFileTree.SelectedFile, entry))
+                    && fileListTabs.SelectedItem == revisionTreeTab &&
+                    ReferenceEquals(revisionFileTree.SelectedFile, entry))
                 {
                     fileViewer.ViewPatch(string.Format(TranslatedStrings.FilePreviewFailed, exception.Message));
                 }
@@ -3813,14 +3827,14 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         workingTreePanel.SetCanStageSelectedLines(false);
         workingTreePanel.SetCanUnstageSelectedLines(false);
         workingTreePanel.SetCanDiscardSelectedLines(false);
-        var module = Module;
-        var loadVersion = _repositoryLoadVersion;
-        var cancellationToken = _workingTreeDiffRequestSequence.Next();
+        IGitModule module = Module;
+        long loadVersion = _repositoryLoadVersion;
+        CancellationToken cancellationToken = _workingTreeDiffRequestSequence.Next();
         ThreadHelper.FileAndForget(async () =>
         {
-            var firstId = item.Staged == StagedStatus.Index ? module.GetCurrentCheckout() : ObjectId.IndexId;
-            var secondId = item.Staged == StagedStatus.Index ? ObjectId.IndexId : ObjectId.WorkTreeId;
-            (var patch, var errorMessage) = await module.GetSingleDiffAsync(
+            ObjectId firstId = item.Staged == StagedStatus.Index ? module.GetCurrentCheckout() : ObjectId.IndexId;
+            ObjectId secondId = item.Staged == StagedStatus.Index ? ObjectId.IndexId : ObjectId.WorkTreeId;
+            (Patch? patch, string? errorMessage) = await module.GetSingleDiffAsync(
                 firstId,
                 secondId,
                 item.Name,
@@ -3848,18 +3862,18 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void UpdatePartialStageActionState()
     {
-        var item = _workingTreeDiffItem;
-        var hasLineSelection = fileListTabs.SelectedItem == workingTreeTab
-                               && item is not null
-                               && ReferenceEquals(item, workingTreePanel.SelectedItem)
-                               && (PartialStageWorkflow.CanStage(item) || PartialStageWorkflow.CanUnstage(item))
-                               && fileViewer.SelectionLength > 0
-                               && PartialStageWorkflow.CreatePatch(
-                                   Module,
-                                   item,
-                                   fileViewer.Text,
-                                   fileViewer.SelectionPosition,
-                                   fileViewer.SelectionLength) is { Length: > 0 };
+        GitItemStatus? item = _workingTreeDiffItem;
+        bool hasLineSelection = fileListTabs.SelectedItem == workingTreeTab
+                                && item is not null
+                                && ReferenceEquals(item, workingTreePanel.SelectedItem)
+                                && (PartialStageWorkflow.CanStage(item) || PartialStageWorkflow.CanUnstage(item))
+                                && fileViewer.SelectionLength > 0
+                                && PartialStageWorkflow.CreatePatch(
+                                    Module,
+                                    item,
+                                    fileViewer.Text,
+                                    fileViewer.SelectionPosition,
+                                    fileViewer.SelectionLength) is { Length: > 0 };
 
         workingTreePanel.SetCanStageSelectedLines(hasLineSelection && PartialStageWorkflow.CanStage(item));
         workingTreePanel.SetCanUnstageSelectedLines(hasLineSelection && PartialStageWorkflow.CanUnstage(item));
@@ -3933,8 +3947,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private async Task ManageSubmodulesAsync()
     {
-        var module = Module;
-        var loadVersion = _repositoryLoadVersion;
+        IGitModule module = Module;
+        long loadVersion = _repositoryLoadVersion;
         SubmoduleManagementWindow dialog = new(module, UiCommands, OpenRepository);
         await dialog.ShowDialog<bool>(this);
         if (dialog.HasChanges && IsCurrentRepositoryLoad(module, loadVersion))
@@ -3970,7 +3984,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private async Task ApplyPatchAsync()
     {
-        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        IReadOnlyList<IStorageFile> files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             AllowMultiple = false, Title = TranslatedStrings.ApplyPatchMenu
         });
@@ -3980,14 +3994,14 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var module = Module;
-        var loadVersion = _repositoryLoadVersion;
+        IGitModule module = Module;
+        long loadVersion = _repositoryLoadVersion;
         ArgumentString arguments;
         try
         {
-            var patchPath = files[0].Path.LocalPath;
+            string patchPath = files[0].Path.LocalPath;
             PatchOptionsWindow optionsDialog = new(!PatchWorkflow.IsDiffPatch(patchPath));
-            var patchOptions = await optionsDialog.ShowDialog<PatchApplyOptions?>(this);
+            PatchApplyOptions? patchOptions = await optionsDialog.ShowDialog<PatchApplyOptions?>(this);
             if (patchOptions is null)
             {
                 return;
@@ -4015,8 +4029,8 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private async Task FormatPatchAsync()
     {
-        var module = Module;
-        var repositoryLoadVersion = _repositoryLoadVersion;
+        IGitModule module = Module;
+        long repositoryLoadVersion = _repositoryLoadVersion;
         IReadOnlyList<GitRevision> revisions = [.. RevisionGrid.SelectedRevisions.Reverse()];
         if (revisions.Count == 0 || revisions.Any(revision => revision.ObjectId.IsArtificial))
         {
@@ -4024,11 +4038,11 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
             return;
         }
 
-        var previousOutputDirectory = AppSettings.LastFormatPatchDir;
-        var suggestedStartLocation = Directory.Exists(previousOutputDirectory)
+        string previousOutputDirectory = AppSettings.LastFormatPatchDir;
+        IStorageFolder? suggestedStartLocation = Directory.Exists(previousOutputDirectory)
             ? await StorageProvider.TryGetFolderFromPathAsync(previousOutputDirectory)
             : null;
-        var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        IReadOnlyList<IStorageFolder> folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
             AllowMultiple = false,
             SuggestedStartLocation = suggestedStartLocation,
@@ -4060,9 +4074,9 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
         try
         {
             AppSettings.LastFormatPatchDir = outputDirectory;
-            var commands =
+            IReadOnlyList<ArgumentString> commands =
                 PatchWorkflow.BuildFormatPatches(module, revisions, outputDirectory);
-            var result = await Task.Run(() => string.Join(
+            string result = await Task.Run(() => string.Join(
                 Environment.NewLine,
                 commands.Select(command => module.GitExecutable.GetOutput(command))));
 
@@ -4083,7 +4097,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private async Task ViewPatchAsync()
     {
-        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        IReadOnlyList<IStorageFile> files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             AllowMultiple = false, Title = TranslatedStrings.ViewPatchMenu
         });
@@ -4095,7 +4109,7 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
         try
         {
-            var patch = await Task.Run(() => PatchWorkflow.ReadPatchFile(files[0].Path.LocalPath));
+            string patch = await Task.Run(() => PatchWorkflow.ReadPatchFile(files[0].Path.LocalPath));
             fileViewer.ViewPatch(patch);
         }
         catch (IOException)
@@ -4127,9 +4141,9 @@ public sealed partial class FormBrowse : GitModuleForm, IBrowseRepo
 
     private void UpdateThemeMenu()
     {
-        var themeId = AppSettings.ThemeId;
-        var followsSystem = themeId == ThemeId.WindowsAppColorModeId;
-        var isDark = themeId == ThemeId.DefaultDark;
+        ThemeId themeId = AppSettings.ThemeId;
+        bool followsSystem = themeId == ThemeId.WindowsAppColorModeId;
+        bool isDark = themeId == ThemeId.DefaultDark;
         systemThemeMenuItem.IsChecked = followsSystem;
         darkThemeMenuItem.IsChecked = isDark;
         lightThemeMenuItem.IsChecked = !followsSystem && !isDark;

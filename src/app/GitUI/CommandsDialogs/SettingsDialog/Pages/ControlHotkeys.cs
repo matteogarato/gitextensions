@@ -1,5 +1,4 @@
-﻿using GitExtUtils;
-using GitExtUtils.GitUI;
+﻿using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
 using GitUI.Hotkey;
 using ResourceManager;
@@ -12,8 +11,6 @@ namespace GitUI.CommandsDialogs.SettingsDialog.Pages;
 /// </summary>
 internal partial class ControlHotkeys : GitExtensionsControl
 {
-    private IReadOnlyList<HotkeySettings>? _settings;
-
     public ControlHotkeys()
     {
         InitializeComponent();
@@ -25,10 +22,10 @@ internal partial class ControlHotkeys : GitExtensionsControl
 
     private IReadOnlyList<HotkeySettings>? Settings
     {
-        get => _settings;
+        get;
         set
         {
-            _settings = value;
+            field = value;
             UpdateCombobox(value);
         }
     }
@@ -46,6 +43,34 @@ internal partial class ControlHotkeys : GitExtensionsControl
             return settingsPage.ServiceProvider.GetRequiredService<IHotkeySettingsManager>();
         }
     }
+
+    #region SelectedHotkeySettings
+
+    private HotkeySettings? SelectedHotkeySettings
+    {
+        get;
+        set
+        {
+            field = value;
+            UpdateListViewItems(value);
+        }
+    }
+
+    #endregion
+
+    #region SelectedHotkeyCommand
+
+    private HotkeyCommand? SelectedHotkeyCommand
+    {
+        get;
+        set
+        {
+            field = value;
+            UpdateTextBox(value);
+        }
+    }
+
+    #endregion
 
     public void SaveSettings()
     {
@@ -66,7 +91,7 @@ internal partial class ControlHotkeys : GitExtensionsControl
         cmbSettings.Items.Clear();
         if (settings is not null)
         {
-            foreach (var setting in settings)
+            foreach (HotkeySettings setting in settings)
             {
                 cmbSettings.Items.Add(setting);
             }
@@ -113,17 +138,17 @@ internal partial class ControlHotkeys : GitExtensionsControl
 
     private void listMappings_SelectedIndexChanged(object sender, EventArgs e)
     {
-        var lvi = listMappings.SelectedItems.Count > 0 ? listMappings.SelectedItems[0] : null;
+        ListViewItem? lvi = listMappings.SelectedItems.Count > 0 ? listMappings.SelectedItems[0] : null;
         if (lvi is not null)
         {
-            var hotkey = lvi.Tag as HotkeyCommand;
+            HotkeyCommand? hotkey = lvi.Tag as HotkeyCommand;
             SelectedHotkeyCommand = hotkey;
         }
     }
 
     private void bApply_Click(object sender, EventArgs e)
     {
-        var hotkey = SelectedHotkeyCommand;
+        HotkeyCommand? hotkey = SelectedHotkeyCommand;
         if (hotkey is not null)
         {
             // Update the KeyData with the chosen one
@@ -136,7 +161,7 @@ internal partial class ControlHotkeys : GitExtensionsControl
 
     private void bClear_Click(object sender, EventArgs e)
     {
-        var hotkey = SelectedHotkeyCommand;
+        HotkeyCommand? hotkey = SelectedHotkeyCommand;
         if (hotkey is not null)
         {
             // Update the KeyData with the chosen one
@@ -157,36 +182,4 @@ internal partial class ControlHotkeys : GitExtensionsControl
     {
         Settings = HotkeySettingsManager.CreateDefaultSettings();
     }
-
-    #region SelectedHotkeySettings
-
-    private HotkeySettings? _selectedHotkeySettings;
-
-    private HotkeySettings? SelectedHotkeySettings
-    {
-        get => _selectedHotkeySettings;
-        set
-        {
-            _selectedHotkeySettings = value;
-            UpdateListViewItems(value);
-        }
-    }
-
-    #endregion
-
-    #region SelectedHotkeyCommand
-
-    private HotkeyCommand? _selectedHotkeyCommand;
-
-    private HotkeyCommand? SelectedHotkeyCommand
-    {
-        get => _selectedHotkeyCommand;
-        set
-        {
-            _selectedHotkeyCommand = value;
-            UpdateTextBox(value);
-        }
-    }
-
-    #endregion
 }

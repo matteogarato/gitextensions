@@ -33,26 +33,26 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUiCommandsSource uiCom
     private Nodes FillWorktreeTree(CancellationToken token)
     {
         Nodes nodes = new(this);
-        var currentWorkingDir = Module.WorkingDir.TrimEnd(Path.DirectorySeparatorChar);
+        string currentWorkingDir = Module.WorkingDir.TrimEnd(Path.DirectorySeparatorChar);
 
-        var worktrees = Module.GetWorktrees();
+        IReadOnlyList<GitWorktree> worktrees = Module.GetWorktrees();
 
         // Use the main worktree's parent as the reference for relative paths.
         // Git always lists the main worktree first. Using the main worktree's parent
         // ensures linked worktrees in a sibling directory produce paths like
         // "repo.worktrees/feature-a" rather than flat names with no directory component.
-        var mainWorktreePath = worktrees.Count > 0
+        string mainWorktreePath = worktrees.Count > 0
             ? worktrees[0].Path.TrimEnd(Path.DirectorySeparatorChar)
             : currentWorkingDir;
-        var parentDir = Path.GetDirectoryName(mainWorktreePath) ?? mainWorktreePath;
+        string parentDir = Path.GetDirectoryName(mainWorktreePath) ?? mainWorktreePath;
 
         List<(GitWorktree Worktree, bool IsCurrent, string RelativePath)> worktreeInfos = [];
 
-        foreach (var worktree in worktrees)
+        foreach (GitWorktree worktree in worktrees)
         {
             token.ThrowIfCancellationRequested();
 
-            var isCurrent = string.Equals(
+            bool isCurrent = string.Equals(
                 worktree.Path.TrimEnd(Path.DirectorySeparatorChar),
                 currentWorkingDir,
                 StringComparison.OrdinalIgnoreCase);
@@ -72,18 +72,18 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUiCommandsSource uiCom
 
         // Strip the common directory prefix from non-main worktrees to reduce visual noise.
         // The first worktree is always the main worktree and is excluded from prefix calculation.
-        var commonPrefix = GetCommonPrefix(
+        string commonPrefix = GetCommonPrefix(
             worktreeInfos.Skip(1).Select(w => w.RelativePath));
 
-        for (var i = 0; i < worktreeInfos.Count; i++)
+        for (int i = 0; i < worktreeInfos.Count; i++)
         {
             token.ThrowIfCancellationRequested();
 
-            (var worktree, var isCurrent, var relativePath) = worktreeInfos[i];
+            (GitWorktree worktree, bool isCurrent, string relativePath) = worktreeInfos[i];
 
-            var displayPath = i > 0
-                              && commonPrefix.Length > 0
-                              && relativePath.StartsWith(commonPrefix, StringComparison.OrdinalIgnoreCase)
+            string displayPath = i > 0
+                                 && commonPrefix.Length > 0
+                                 && relativePath.StartsWith(commonPrefix, StringComparison.OrdinalIgnoreCase)
                 ? relativePath[commonPrefix.Length..]
                 : relativePath;
 
@@ -107,12 +107,12 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUiCommandsSource uiCom
     internal static string GetCommonPrefix(IEnumerable<string> paths)
     {
         ReadOnlySpan<char> prefix = default;
-        var hasDirectorySeparator = false;
-        var count = 0;
+        bool hasDirectorySeparator = false;
+        int count = 0;
 
-        foreach (var path in paths)
+        foreach (string path in paths)
         {
-            var span = path.AsSpan();
+            ReadOnlySpan<char> span = path.AsSpan();
             count++;
 
             if (count == 1)
@@ -125,9 +125,9 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUiCommandsSource uiCom
             hasDirectorySeparator = hasDirectorySeparator || span.ContainsAny(_directorySeparatorChars);
 
             // Find the longest character-for-character match.
-            var limit = Math.Min(prefix.Length, span.Length);
-            var matchLength = 0;
-            for (var i = 0; i < limit; i++)
+            int limit = Math.Min(prefix.Length, span.Length);
+            int matchLength = 0;
+            for (int i = 0; i < limit; i++)
             {
                 if (char.ToUpperInvariant(prefix[i]) != char.ToUpperInvariant(span[i]))
                 {
@@ -146,7 +146,7 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUiCommandsSource uiCom
         }
 
         // Snap to the last directory separator in the common prefix.
-        var dirSepIndex = prefix.LastIndexOfAny(_directorySeparatorChars);
+        int dirSepIndex = prefix.LastIndexOfAny(_directorySeparatorChars);
         if (dirSepIndex >= 0)
         {
             return prefix[..(dirSepIndex + 1)].ToString();
@@ -160,7 +160,7 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUiCommandsSource uiCom
             return "";
         }
 
-        var boundaryIndex = prefix.LastIndexOfAny(_wordBoundaryChars);
+        int boundaryIndex = prefix.LastIndexOfAny(_wordBoundaryChars);
         if (boundaryIndex < 0)
         {
             return "";
@@ -179,7 +179,7 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUiCommandsSource uiCom
 
     public void CreateWorktree(IWin32Window owner)
     {
-        var mainWorktreePath = GetMainWorktreePath();
+        string mainWorktreePath = GetMainWorktreePath();
         if (UiCommands.WorktreeCreate(owner, mainWorktreePath))
         {
             Refresh();
@@ -206,7 +206,7 @@ internal sealed class WorktreeTree(TreeNode treeNode, IGitUiCommandsSource uiCom
 
     private string GetMainWorktreePath()
     {
-        foreach (var node in Nodes)
+        foreach (Node node in Nodes)
         {
             if (node is WorktreeNode wt)
             {

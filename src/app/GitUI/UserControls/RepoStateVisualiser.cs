@@ -27,18 +27,18 @@ internal sealed class RepoStateVisualiser : IRepoStateVisualiser
             return Unknown;
         }
 
-        var indexCount = 0;
-        var workTreeSubmodulesCount = 0;
-        var notTrackedCount = 0;
+        int indexCount = 0;
+        int workTreeSubmodulesCount = 0;
+        int notTrackedCount = 0;
 
-        foreach (var status in allChangedFiles)
+        foreach (GitItemStatus status in allChangedFiles)
         {
             if (status.Staged == StagedStatus.Index)
             {
                 indexCount++;
             }
 
-            if (status.Staged == StagedStatus.WorkTree && status.IsSubmodule)
+            if (status is { Staged: StagedStatus.WorkTree, IsSubmodule: true })
             {
                 workTreeSubmodulesCount++;
             }
@@ -49,7 +49,7 @@ internal sealed class RepoStateVisualiser : IRepoStateVisualiser
             }
         }
 
-        var workTreeCount = allChangedFiles.Count - indexCount;
+        int workTreeCount = allChangedFiles.Count - indexCount;
 
         return (indexCount, workTreeCount) switch
         {

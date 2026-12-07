@@ -25,8 +25,8 @@ public sealed class PatchProcessorTest
 
         static string LoadPatch(string fileName)
         {
-            var path = Path.Combine(AppContext.BaseDirectory, "Patches/testdata", fileName);
-            var bytes = File.ReadAllBytes(path);
+            string path = Path.Combine(AppContext.BaseDirectory, "Patches/testdata", fileName);
+            byte[] bytes = File.ReadAllBytes(path);
             return GitModule.LosslessEncoding.GetString(bytes);
         }
     }
@@ -34,12 +34,12 @@ public sealed class PatchProcessorTest
     [Fact]
     public void TestCorrectlyLoadPatch()
     {
-        var expectedPatch = CreateSmallPatchExample();
+        TestPatch expectedPatch = CreateSmallPatchExample();
 
-        var patches =
+        IEnumerable<Patch> patches =
             PatchProcessor.CreatePatchesFromString(expectedPatch.PatchOutput, new Lazy<Encoding>(() => Encoding.UTF8));
 
-        var createdPatch = patches.First();
+        Patch createdPatch = patches.First();
 
         createdPatch.Header.Should().Be(expectedPatch.Patch.Header);
         createdPatch.FileNameA.Should().Be(expectedPatch.Patch.FileNameA);
@@ -51,12 +51,12 @@ public sealed class PatchProcessorTest
     [Fact]
     public void TestCorrectlyLoadReversePatch()
     {
-        var expectedPatch = CreateSmallPatchExample(true);
+        TestPatch expectedPatch = CreateSmallPatchExample(true);
 
-        var patches =
+        IEnumerable<Patch> patches =
             PatchProcessor.CreatePatchesFromString(expectedPatch.PatchOutput, new Lazy<Encoding>(() => Encoding.UTF8));
 
-        var createdPatch = patches.First();
+        Patch createdPatch = patches.First();
 
         createdPatch.Header.Should().Be(expectedPatch.Patch.Header, "header");
         createdPatch.FileNameA.Should().Be(expectedPatch.Patch.FileNameB, "fileA");
@@ -68,7 +68,7 @@ public sealed class PatchProcessorTest
     [Fact]
     public void TestCorrectlyLoadsTheRightNumberOfDiffsInAPatchFile()
     {
-        var patches =
+        IEnumerable<Patch> patches =
             PatchProcessor.CreatePatchesFromString(_bigPatch, new Lazy<Encoding>(() => Encoding.UTF8));
 
         patches.Count().Should().Be(17);
@@ -87,7 +87,7 @@ public sealed class PatchProcessorTest
     [Fact]
     public void TestCorrectlyLoadsBinaryPatch()
     {
-        var patches =
+        IEnumerable<Patch> patches =
             PatchProcessor.CreatePatchesFromString(_bigBinPatch, new Lazy<Encoding>(() => Encoding.UTF8));
 
         patches.Count(p => p.FileType == PatchFileType.Binary).Should().Be(248);
@@ -96,7 +96,7 @@ public sealed class PatchProcessorTest
     [Fact]
     public void TestCorrectlyLoadsOneNewFile()
     {
-        var patches =
+        IEnumerable<Patch> patches =
             PatchProcessor.CreatePatchesFromString(_bigPatch, new Lazy<Encoding>(() => Encoding.UTF8));
 
         patches.Count(p => p.ChangeType == PatchChangeType.NewFile).Should().Be(1);
@@ -105,7 +105,7 @@ public sealed class PatchProcessorTest
     [Fact]
     public void TestCorrectlyLoadsOneDeleteFile()
     {
-        var patches =
+        IEnumerable<Patch> patches =
             PatchProcessor.CreatePatchesFromString(_bigPatch, new Lazy<Encoding>(() => Encoding.UTF8));
 
         patches.Count(p => p.ChangeType == PatchChangeType.DeleteFile).Should().Be(1);
@@ -114,11 +114,11 @@ public sealed class PatchProcessorTest
     [Fact]
     public void TestCorrectlyLoadsChangeFiles()
     {
-        var bigPatches =
+        IEnumerable<Patch> bigPatches =
             PatchProcessor.CreatePatchesFromString(_bigPatch, new Lazy<Encoding>(() => Encoding.UTF8));
         bigPatches.Count(p => p.ChangeType == PatchChangeType.ChangeFile).Should().Be(15);
 
-        var smallPatches = PatchProcessor.CreatePatchesFromString(CreateSmallPatchExample().PatchOutput,
+        IEnumerable<Patch> smallPatches = PatchProcessor.CreatePatchesFromString(CreateSmallPatchExample().PatchOutput,
             new Lazy<Encoding>(() => Encoding.UTF8));
         smallPatches.Count(p => p.ChangeType == PatchChangeType.ChangeFile).Should().Be(1);
     }
@@ -158,7 +158,7 @@ index cdf8bebba,55ff37bb9..000000000
             [.. PatchProcessor.CreatePatchesFromString(_colorDiff, new Lazy<Encoding>(() => Encoding.UTF8))];
 
         patches.Count.Should().Be(1);
-        var createdPatch = patches.First();
+        Patch createdPatch = patches.First();
 
         createdPatch.Header.Should()
             .Be(@"diff --git a/GitCommands/Patches/PatchProcessor.cs b/GitCommands/Patches/PatchProcessor.cs",
@@ -177,13 +177,13 @@ index cdf8bebba,55ff37bb9..000000000
     [InlineData("./", "./")]
     public void ColorPrefixDiff(string prefixSrc, string prefixDst)
     {
-        var diffWithCutomPrefixes = _colorPrefixDiff.Replace("[PLACEHOLDER_PREFIX_SRC]", prefixSrc)
+        string diffWithCutomPrefixes = _colorPrefixDiff.Replace("[PLACEHOLDER_PREFIX_SRC]", prefixSrc)
             .Replace("[PLACEHOLDER_PREFIX_DST]", prefixDst);
         List<Patch> patches =
             [.. PatchProcessor.CreatePatchesFromString(diffWithCutomPrefixes, new Lazy<Encoding>(() => Encoding.UTF8))];
 
         patches.Count.Should().Be(1);
-        var createdPatch = patches.First();
+        Patch createdPatch = patches.First();
 
         createdPatch.Header.Should()
             .Be(
@@ -203,7 +203,7 @@ index cdf8bebba,55ff37bb9..000000000
             [.. PatchProcessor.CreatePatchesFromString(_colorBinDiff, new Lazy<Encoding>(() => Encoding.UTF8))];
 
         patches.Count.Should().Be(1);
-        var createdPatch = patches.First();
+        Patch createdPatch = patches.First();
 
         createdPatch.Header.Should().Be(@"diff --git a/syscolor 3 gray.7z b/syscolor 3 gray.7z", "header");
         createdPatch.FileNameA.Should().Be("syscolor 3 gray.7z", "fileA");
@@ -215,7 +215,7 @@ index cdf8bebba,55ff37bb9..000000000
 
     private static TestPatch CreateSmallPatchExample(bool reverse = false)
     {
-        var header = reverse
+        string header = reverse
             ? "diff --git a/thisisatestb.txt b/thisisatesta.txt"
             : "diff --git b/thisisatesta.txt a/thisisatestb.txt";
         const string index = "index 5e4dce2..5eb1e6f 100644";
@@ -267,14 +267,14 @@ index cdf8bebba,55ff37bb9..000000000
     [Fact]
     public async Task CreatePatchFromString_with_spaces()
     {
-        var patchText = """
-                        diff --git a/sub modules/test submodule b/sub modules/test submodule
-                        --- a/sub modules/test submodule    
-                        +++ b/sub modules/test submodule    
-                        @@ -1 +1 @@
-                        -Subproject commit 4c54fbefd8032acb59aa33ade3fb4bdff32bdde7
-                        +Subproject commit 4c54fbefd8032acb59aa33ade3fb4bdff32bdde7-dirty
-                        """;
+        string patchText = """
+                           diff --git a/sub modules/test submodule b/sub modules/test submodule
+                           --- a/sub modules/test submodule
+                           +++ b/sub modules/test submodule
+                           @@ -1 +1 @@
+                           -Subproject commit 4c54fbefd8032acb59aa33ade3fb4bdff32bdde7
+                           +Subproject commit 4c54fbefd8032acb59aa33ade3fb4bdff32bdde7-dirty
+                           """;
         await Verify(PatchProcessor.CreatePatchesFromString(patchText, new Lazy<Encoding>(Encoding.UTF8)));
     }
 
@@ -283,21 +283,21 @@ index cdf8bebba,55ff37bb9..000000000
     public async Task CreatePatchFromString_Text_ChangeFile(Encoding filesContentEncoding)
     {
         const char escape = '\u001b';
-        var patchText = $"""
-                         From 42a3043eafe08409c55b48c36661cf6cf3055c68 Mon Sep 17 00:00:00 2001
-                         From: Some One <else@mail.net>
-                         Date: Mon, 2 Sep 2024 17:42:00 +0200
-                         Subject: Patch for test
+        string patchText = $"""
+                            From 42a3043eafe08409c55b48c36661cf6cf3055c68 Mon Sep 17 00:00:00 2001
+                            From: Some One <else@mail.net>
+                            Date: Mon, 2 Sep 2024 17:42:00 +0200
+                            Subject: Patch for test
 
-                         ---
-                         {escape}[1mdiff --git a/old.txt b/new.txt{escape}[m
-                         {escape}[1mindex cb36533..5550a88 100644{escape}[m
-                         {escape}[1m--- a/old.txt{escape}[m
-                         {escape}[1m+++ b/new.txt{escape}[m
-                         {escape}[7;37m@@ -1 +1 @@{escape}[m
-                         {escape}[7;31m-Ð ÐÐÐÐ{escape}[m
-                         {escape}[7;32m+{escape}[m{escape}[7;32mA ÐÐÐÐ{escape}[m
-                         """.Replace("\r\n", "\n");
+                            ---
+                            {escape}[1mdiff --git a/old.txt b/new.txt{escape}[m
+                            {escape}[1mindex cb36533..5550a88 100644{escape}[m
+                            {escape}[1m--- a/old.txt{escape}[m
+                            {escape}[1m+++ b/new.txt{escape}[m
+                            {escape}[7;37m@@ -1 +1 @@{escape}[m
+                            {escape}[7;31m-Ð ÐÐÐÐ{escape}[m
+                            {escape}[7;32m+{escape}[m{escape}[7;32mA ÐÐÐÐ{escape}[m
+                            """.Replace("\r\n", "\n");
         await Verify(PatchProcessor.CreatePatchesFromString(patchText, new Lazy<Encoding>(filesContentEncoding)));
     }
 
@@ -307,9 +307,9 @@ index cdf8bebba,55ff37bb9..000000000
         {
             get
             {
-                yield return new object?[] { Encoding.UTF8 };
-                yield return new object?[] { Encoding.ASCII };
-                yield return new object?[] { Encoding.Latin1 };
+                yield return [Encoding.UTF8];
+                yield return [Encoding.ASCII];
+                yield return [Encoding.Latin1];
             }
         }
     }

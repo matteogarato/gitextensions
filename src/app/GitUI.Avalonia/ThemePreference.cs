@@ -33,7 +33,7 @@ public static class ThemePreference
             return;
         }
 
-        var isDark = themeId == ThemeId.DefaultDark;
+        bool isDark = themeId == ThemeId.DefaultDark;
         application.RequestedThemeVariant = isDark ? ThemeVariant.Dark : ThemeVariant.Light;
         GitExtensions.Shims.WinForms.Application.SystemColorMode = isDark
             ? SystemColorMode.Dark

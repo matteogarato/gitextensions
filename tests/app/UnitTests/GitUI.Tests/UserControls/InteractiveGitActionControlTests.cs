@@ -13,7 +13,7 @@ public class InteractiveGitActionControlTests : IDisposable
         _accessor = _control.GetTestAccessor();
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _control.Dispose();
     }

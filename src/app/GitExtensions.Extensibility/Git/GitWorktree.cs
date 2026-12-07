@@ -33,7 +33,7 @@ public sealed record GitWorktree(
     ///     first. Git refuses to remove it even with <c>--force</c>, because its directory holds the
     ///     repository itself.
     /// </summary>
-    public bool IsMain { get; init; }
+    public bool IsMain { get; set; }
 
     /// <summary>
     ///     Formats a display name by combining <paramref name="name" /> with the branch, detached HEAD, or bare status.
@@ -42,19 +42,19 @@ public sealed record GitWorktree(
     /// <returns>A string like <c>"my-worktree (main)"</c> or <c>"my-worktree (detached at abc1234)"</c>.</returns>
     public string GetDisplayName(string name)
     {
-        if (HeadType is GitWorktreeHeadType.Bare)
+        switch (HeadType)
         {
-            return $"{name} (bare)";
+            case GitWorktreeHeadType.Bare:
+                return $"{name} (bare)";
+            case GitWorktreeHeadType.Detached:
+                {
+                    string shortSha = Sha1?.Length >= 7 ? Sha1[..7] : Sha1 ?? "???";
+                    return $"{name} (detached at {shortSha})";
+                }
+            default:
+                return Branch is not null
+                    ? $"{name} ({Branch})"
+                    : name;
         }
-
-        if (HeadType is GitWorktreeHeadType.Detached)
-        {
-            var shortSha = Sha1?.Length >= 7 ? Sha1[..7] : Sha1 ?? "???";
-            return $"{name} (detached at {shortSha})";
-        }
-
-        return Branch is not null
-            ? $"{name} ({Branch})"
-            : name;
     }
 }

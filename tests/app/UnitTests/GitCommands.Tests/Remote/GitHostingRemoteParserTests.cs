@@ -20,8 +20,8 @@ public class GitHostingRemoteParserTests
     public void TryExtractGitHubDataFromRemoteUrl(string url, string expectedGitHosting)
     {
         new GitHostingRemoteParser()
-            .TryExtractGitHostingDataFromRemoteUrl(url, out var gitHosting, out var owner,
-                out var repository).Should().BeTrue();
+            .TryExtractGitHostingDataFromRemoteUrl(url, out string? gitHosting, out string? owner,
+                out string? repository).Should().BeTrue();
         gitHosting.Should().Be(expectedGitHosting);
         owner.Should().Be("owner");
         repository.Should().Be("repo");
@@ -31,10 +31,10 @@ public class GitHostingRemoteParserTests
     public void Should_fail_in_parsing_invalid_url()
     {
         GitHostingRemoteParser gitHubRemoteParser = new();
-        var url = "https://owner@dev.bad.com/owner/project/_git/repo";
+        string url = "https://owner@dev.bad.com/owner/project/_git/repo";
         gitHubRemoteParser
-            .TryExtractGitHostingDataFromRemoteUrl(url, out var gitHosting, out var owner,
-                out var repository).Should().BeFalse();
+            .TryExtractGitHostingDataFromRemoteUrl(url, out string? gitHosting, out string? owner,
+                out string? repository).Should().BeFalse();
         gitHosting.Should().BeNull();
         owner.Should().BeNull();
         repository.Should().BeNull();

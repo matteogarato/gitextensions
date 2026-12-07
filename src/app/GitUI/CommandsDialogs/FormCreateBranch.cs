@@ -4,7 +4,6 @@ using GitCommands.Git;
 using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitUI.HelperDialogs;
 using ResourceManager;
@@ -54,9 +53,9 @@ public sealed partial class FormCreateBranch : GitExtensionsDialog
 
             if (string.IsNullOrWhiteSpace(newBranchNamePrefix))
             {
-                var revision = Module.GetRevision(objectId, true, true);
-                var firstRef = revision.Refs.FirstOrDefault(r => !r.IsTag) ??
-                               revision.Refs.FirstOrDefault(r => r.IsTag);
+                GitRevision revision = Module.GetRevision(objectId, true, true);
+                IGitRef? firstRef = revision.Refs.FirstOrDefault(r => !r.IsTag) ??
+                                    revision.Refs.FirstOrDefault(r => r.IsTag);
                 newBranchNamePrefix = firstRef?.LocalName;
 
                 commitSummaryUserControl1.Revision = revision;
@@ -99,8 +98,8 @@ public sealed partial class FormCreateBranch : GitExtensionsDialog
             return;
         }
 
-        var caretPosition = BranchNameTextBox.SelectionStart;
-        var branchName = _branchNameNormaliser.Normalise(BranchNameTextBox.Text, _gitBranchNameOptions);
+        int caretPosition = BranchNameTextBox.SelectionStart;
+        string branchName = _branchNameNormaliser.Normalise(BranchNameTextBox.Text, _gitBranchNameOptions);
         BranchNameTextBox.Text = branchName;
         BranchNameTextBox.SelectionStart = caretPosition;
     }
@@ -111,7 +110,7 @@ public sealed partial class FormCreateBranch : GitExtensionsDialog
 
         // ensure all labels are wrapped if required
         // this must happen only after the label texts have been set
-        foreach (var label in this.FindDescendantsOfType<Label>())
+        foreach (Label label in this.FindDescendantsOfType<Label>())
         {
             label.AutoSize = true;
         }
@@ -142,7 +141,7 @@ public sealed partial class FormCreateBranch : GitExtensionsDialog
             }
         }
 
-        var branchName = BranchNameTextBox.Text.Trim();
+        string branchName = BranchNameTextBox.Text.Trim();
         if (string.IsNullOrWhiteSpace(branchName))
         {
             MessageBoxes.Show(_branchNameIsEmpty.Text, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -160,13 +159,13 @@ public sealed partial class FormCreateBranch : GitExtensionsDialog
 
         try
         {
-            var originalHash = Module.GetCurrentCheckout();
+            ObjectId originalHash = Module.GetCurrentCheckout();
 
-            var command = chkCreateOrphan.Checked
+            ArgumentString command = chkCreateOrphan.Checked
                 ? Commands.CreateOrphan(branchName, objectId)
                 : Commands.Branch(branchName, objectId, chkCheckoutAfterCreate.Checked);
 
-            var success = FormProcess.ShowDialog(this, UiCommands, command, Module.WorkingDir, null, true);
+            bool success = FormProcess.ShowDialog(this, UiCommands, command, Module.WorkingDir, null, true);
             if (chkCreateOrphan.Checked && success && chkClearOrphan.Checked)
             {
                 // orphan AND orphan creation success AND clear
@@ -188,7 +187,7 @@ public sealed partial class FormCreateBranch : GitExtensionsDialog
 
     private void chkCreateOrphan_CheckedChanged(object sender, EventArgs e)
     {
-        var isOrphan = chkCreateOrphan.Checked;
+        bool isOrphan = chkCreateOrphan.Checked;
         chkClearOrphan.Enabled = isOrphan;
 
         chkCheckoutAfterCreate.Enabled = !isOrphan; // auto-checkout for orphan
@@ -202,7 +201,7 @@ public sealed partial class FormCreateBranch : GitExtensionsDialog
 
     private void commitPicker_SelectedObjectIdChanged(object sender, EventArgs e)
     {
-        var revision = Module.GetRevision(commitPicker.SelectedObjectId, true, true);
+        GitRevision revision = Module.GetRevision(commitPicker.SelectedObjectId, true, true);
         commitSummaryUserControl1.Revision = revision;
     }
 }

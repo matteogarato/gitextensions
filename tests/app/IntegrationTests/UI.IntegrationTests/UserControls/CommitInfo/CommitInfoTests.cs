@@ -27,7 +27,7 @@ public class CommitInfoTests : IDisposable
     public CommitInfoTests()
     {
         _mockLinkFactory = new MockLinkFactory();
-        var serviceContainer = GlobalServiceContainer.CreateDefaultMockServiceContainer();
+        ServiceContainer serviceContainer = GlobalServiceContainer.CreateDefaultMockServiceContainer();
         serviceContainer.RemoveService<ILinkFactory>();
         serviceContainer.AddService<ILinkFactory>(_mockLinkFactory);
 
@@ -37,13 +37,13 @@ public class CommitInfoTests : IDisposable
 
         // mock git executable
         _gitExecutable = new MockExecutable();
-        var executorAccessor = _referenceRepository.Module.GetTestAccessor().Executor;
+        GitExecutor.TestAccessor executorAccessor = _referenceRepository.Module.GetTestAccessor().Executor;
         executorAccessor.GitExecutable = _gitExecutable;
         executorAccessor.GitWindowsExecutable = _gitExecutable;
         executorAccessor.GitCommandRunner = new GitCommandRunner(_gitExecutable, () => GitModule.SystemEncoding);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         DisposeTest();
     }
@@ -83,7 +83,7 @@ public class CommitInfoTests : IDisposable
                 ["refs/remotes/origin/master"] = 0, ["refs/heads/master"] = 1, ["refs/heads/warning"] = 2
             };
 
-            var refs = commitInfo.GetTestAccessor().GetSortedTags();
+            IDictionary<string, int> refs = commitInfo.GetTestAccessor().GetSortedTags();
 
             refs.Should().HaveCount(3);
             refs.Should().BeEquivalentTo(expected);
@@ -108,7 +108,7 @@ public class CommitInfoTests : IDisposable
                 ["refs/remotes/origin/bugfix/ys-38651-test-twist-changes-r100-on-s375"] = 3
             };
 
-            var refs = commitInfo.GetTestAccessor().GetSortedTags();
+            IDictionary<string, int> refs = commitInfo.GetTestAccessor().GetSortedTags();
 
             refs.Should().HaveCount(4);
             refs.Should().BeEquivalentTo(expected);
@@ -134,7 +134,7 @@ public class CommitInfoTests : IDisposable
                 [" refs/tags/v3.1"] = 4
             };
 
-            var refs = commitInfo.GetTestAccessor().GetSortedTags();
+            IDictionary<string, int> refs = commitInfo.GetTestAccessor().GetSortedTags();
 
             refs.Should().HaveCount(5);
             refs.Should().BeEquivalentTo(expected);
@@ -159,7 +159,7 @@ public class CommitInfoTests : IDisposable
                 ["refs/remotes/foo/last"] = 3
             };
 
-            var refs = commitInfo.GetTestAccessor().GetSortedTags();
+            IDictionary<string, int> refs = commitInfo.GetTestAccessor().GetSortedTags();
 
             refs.Should().HaveCount(4);
             refs.Should().BeEquivalentTo(expected);
@@ -171,7 +171,7 @@ public class CommitInfoTests : IDisposable
     [WinFormsFact]
     public void ReloadCommitInfo_should_render_links_correctly()
     {
-        var hash = "a48da1aba59a65b2a7f0df7e3512817caf16819f";
+        string hash = "a48da1aba59a65b2a7f0df7e3512817caf16819f";
 
         _gitExecutable.StageOutput("rev-parse --git-common-dir", ".git");
 
@@ -185,7 +185,7 @@ public class CommitInfoTests : IDisposable
 
         _gitExecutable.StageOutput($"describe --tags --first-parent --abbrev=40 {hash}", "");
 
-        var realCommitObjectId = ObjectId.Parse(hash);
+        ObjectId realCommitObjectId = ObjectId.Parse(hash);
         GitRevision revision = new(realCommitObjectId)
         {
             Author = "John Doe",
@@ -212,9 +212,9 @@ public class CommitInfoTests : IDisposable
     [InlineData("v1.9", 745, "gitext://gototag/v1.9")]
     public void ReloadCommitInfo_should_extract_links_correctly(string refText, int linkStart, string expectedUri)
     {
-        var hash = "a48da1aba59a65b2a7f0df7e3512817caf16819f";
-        var hashInBody = "a48da1aba59a65b2a7f0df7e3512817caf16819a";
-        var hashLink = $"gitext://gotocommit/{hashInBody}";
+        string hash = "a48da1aba59a65b2a7f0df7e3512817caf16819f";
+        string hashInBody = "a48da1aba59a65b2a7f0df7e3512817caf16819a";
+        string hashLink = $"gitext://gotocommit/{hashInBody}";
 
         _gitExecutable.StageOutput("rev-parse --git-common-dir", ".git");
 
@@ -228,7 +228,7 @@ public class CommitInfoTests : IDisposable
 
         _gitExecutable.StageOutput($"describe --tags --first-parent --abbrev=40 {hash}", "");
 
-        var realCommitObjectId = ObjectId.Parse(hash);
+        ObjectId realCommitObjectId = ObjectId.Parse(hash);
         GitRevision revision = new(realCommitObjectId)
         {
             Author = "John Doe",
@@ -247,7 +247,7 @@ public class CommitInfoTests : IDisposable
             // Wait for pending operations so the Control is loaded completely before testing it
             await AsyncTestHelper.JoinPendingOperationsAsync(AsyncTestHelper.UnexpectedTimeout);
 
-            var ta = commitInfo.GetTestAccessor();
+            GitUI.CommitInfo.CommitInfo.TestAccessor ta = commitInfo.GetTestAccessor();
 
             // simulate a click on refText link
             ta.LinkClicked(ta.RevisionInfo, new LinkClickedEventArgs(refText, linkStart, refText.Length));
@@ -263,7 +263,7 @@ public class CommitInfoTests : IDisposable
     [WinFormsFact]
     public void ReloadCommitInfo_should_handle_ShowAll_branches_correctly()
     {
-        var hash = "a48da1aba59a65b2a7f0df7e3512817caf16819f";
+        string hash = "a48da1aba59a65b2a7f0df7e3512817caf16819f";
 
         _gitExecutable.StageOutput("rev-parse --git-common-dir", ".git");
 
@@ -277,7 +277,7 @@ public class CommitInfoTests : IDisposable
 
         _gitExecutable.StageOutput($"describe --tags --first-parent --abbrev=40 {hash}", "");
 
-        var realCommitObjectId = ObjectId.Parse(hash);
+        ObjectId realCommitObjectId = ObjectId.Parse(hash);
         GitRevision revision = new(realCommitObjectId)
         {
             Author = "John Doe",
@@ -295,7 +295,7 @@ public class CommitInfoTests : IDisposable
             await AsyncTestHelper.JoinPendingOperationsAsync(AsyncTestHelper.UnexpectedTimeout);
 
             // simulate a click on refText link
-            var ta = commitInfo.GetTestAccessor();
+            GitUI.CommitInfo.CommitInfo.TestAccessor ta = commitInfo.GetTestAccessor();
             ta.LinkClicked(ta.RevisionInfo, new LinkClickedEventArgs("not important", 423, 0));
             _mockLinkFactory.LastExecutedLinkUri.Should().Be("gitext://showall/branches");
 
@@ -306,7 +306,7 @@ public class CommitInfoTests : IDisposable
     [WinFormsFact]
     public void ReloadCommitInfo_should_handle_ShowAll_tags_correctly()
     {
-        var hash = "a48da1aba59a65b2a7f0df7e3512817caf16819f";
+        string hash = "a48da1aba59a65b2a7f0df7e3512817caf16819f";
 
         _gitExecutable.StageOutput("rev-parse --git-common-dir", ".git");
 
@@ -320,7 +320,7 @@ public class CommitInfoTests : IDisposable
 
         _gitExecutable.StageOutput($"describe --tags --first-parent --abbrev=40 {hash}", "");
 
-        var realCommitObjectId = ObjectId.Parse(hash);
+        ObjectId realCommitObjectId = ObjectId.Parse(hash);
         GitRevision revision = new(realCommitObjectId)
         {
             Author = "John Doe",
@@ -338,7 +338,7 @@ public class CommitInfoTests : IDisposable
             await AsyncTestHelper.JoinPendingOperationsAsync(AsyncTestHelper.UnexpectedTimeout);
 
             // simulate a click on refText link
-            var ta = commitInfo.GetTestAccessor();
+            GitUI.CommitInfo.CommitInfo.TestAccessor ta = commitInfo.GetTestAccessor();
             ta.LinkClicked(ta.RevisionInfo, new LinkClickedEventArgs("not important", 774, 0));
             _mockLinkFactory.LastExecutedLinkUri.Should().Be("gitext://showall/tags");
 
@@ -351,7 +351,7 @@ public class CommitInfoTests : IDisposable
         UiTest.RunControl(
             form =>
             {
-                var uiCommandsSource = Substitute.For<IGitUiCommandsSource>();
+                IGitUiCommandsSource uiCommandsSource = Substitute.For<IGitUiCommandsSource>();
                 uiCommandsSource.UiCommands.Returns(x => _commands);
 
                 // the following assignment of CommitInfo.UICommandsSource will already call this command
@@ -383,7 +383,7 @@ public class CommitInfoTests : IDisposable
 
         public string? LastExecutedLinkUri { get; private set; }
 
-        string ILinkFactory.CreateBranchLink(string noPrefixBranch)
+        public string CreateBranchLink(string noPrefixBranch)
         {
             return _linkFactory.CreateBranchLink(noPrefixBranch);
         }
@@ -394,17 +394,17 @@ public class CommitInfoTests : IDisposable
             return _linkFactory.CreateCommitLink(objectId, linkText, preserveGuidInLinkText);
         }
 
-        string ILinkFactory.CreateLink(string? caption, string uri)
+        public string CreateLink(string? caption, string uri)
         {
             return _linkFactory.CreateLink(caption, uri);
         }
 
-        string ILinkFactory.CreateShowAllLink(string what)
+        public string CreateShowAllLink(string what)
         {
             return _linkFactory.CreateShowAllLink(what);
         }
 
-        string ILinkFactory.CreateTagLink(string tag)
+        public string CreateTagLink(string tag)
         {
             return _linkFactory.CreateTagLink(tag);
         }

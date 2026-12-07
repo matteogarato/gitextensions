@@ -60,15 +60,15 @@ public partial class FormDiff : GitModuleForm
         // _mergeBase is not changed if first/second is changed
         // similar, _currentHead is not updated if changed in Browse
         _currentHead = new Lazy<ObjectId>(() => Module.GetCurrentCheckout());
-        var firstMergeId = firstId.IsArtificial ? _currentHead.Value : firstId;
-        var secondMergeId = secondId.IsArtificial ? _currentHead.Value : secondId;
+        ObjectId firstMergeId = firstId.IsArtificial ? _currentHead.Value : firstId;
+        ObjectId secondMergeId = secondId.IsArtificial ? _currentHead.Value : secondId;
         if (firstMergeId.IsZero || secondMergeId.IsZero || firstMergeId == secondMergeId)
         {
             _mergeBase = null;
         }
         else
         {
-            var mergeBase = Module.GetMergeBase(firstMergeId, secondMergeId);
+            ObjectId mergeBase = Module.GetMergeBase(firstMergeId, secondMergeId);
             _mergeBase = mergeBase.IsZero ? null : new GitRevision(mergeBase);
         }
 
@@ -127,7 +127,7 @@ public partial class FormDiff : GitModuleForm
         // I.e., git difftool --gui --no-prompt --dir-diff -R HEAD fails, but
         // git difftool --gui --no-prompt --dir-diff HEAD succeeds
         // Thus, we disable comparing "from" working directory.
-        var enableDifftoolDirDiff = _firstRevision?.ObjectId != ObjectId.WorkTreeId;
+        bool enableDifftoolDirDiff = _firstRevision?.ObjectId != ObjectId.WorkTreeId;
         btnCompareDirectoriesWithDiffTool.Enabled = enableDifftoolDirDiff;
 
         Validates.NotNull(_secondRevision);
@@ -167,7 +167,7 @@ public partial class FormDiff : GitModuleForm
 
     private void btnCompareDirectoriesWithDiffTool_Clicked(object sender, EventArgs e)
     {
-        var firstRevision = ckCompareToMergeBase.Checked ? _mergeBase : _firstRevision;
+        GitRevision? firstRevision = ckCompareToMergeBase.Checked ? _mergeBase : _firstRevision;
         Validates.NotNull(firstRevision);
         Validates.NotNull(_secondRevision);
         Module.OpenWithDifftoolDirDiff(firstRevision.Guid, _secondRevision.Guid, null);
@@ -200,11 +200,11 @@ public partial class FormDiff : GitModuleForm
     private ContextMenuDiffToolInfo GetContextMenuDiffToolInfo()
     {
         List<ObjectId> parentIds = [.. DiffFiles.SelectedItems.FirstIds()];
-        var firstIsParent = _revisionTester.AllFirstAreParentsToSelected(parentIds, _secondRevision);
-        var localExists = _revisionTester.AnyLocalFileExists(DiffFiles.SelectedItems.Select(i => i.Item));
+        bool firstIsParent = _revisionTester.AllFirstAreParentsToSelected(parentIds, _secondRevision);
+        bool localExists = _revisionTester.AnyLocalFileExists(DiffFiles.SelectedItems.Select(i => i.Item));
 
-        var allAreNew = DiffFiles.SelectedItems.All(i => i.Item.IsNew);
-        var allAreDeleted = DiffFiles.SelectedItems.All(i => i.Item.IsDeleted);
+        bool allAreNew = DiffFiles.SelectedItems.All(i => i.Item.IsNew);
+        bool allAreDeleted = DiffFiles.SelectedItems.All(i => i.Item.IsDeleted);
 
         return new ContextMenuDiffToolInfo(
             _secondRevision,
@@ -221,7 +221,7 @@ public partial class FormDiff : GitModuleForm
         if (form.ShowDialog(this) == DialogResult.OK)
         {
             displayStr = form.BranchName;
-            var objectId = Module.RevParse(form.BranchName!);
+            ObjectId objectId = Module.RevParse(form.BranchName!);
             revision = objectId.IsZero ? null : new GitRevision(objectId);
             PopulateDiffFiles();
         }

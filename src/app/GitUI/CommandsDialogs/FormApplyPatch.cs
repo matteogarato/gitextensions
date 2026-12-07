@@ -135,10 +135,10 @@ public partial class FormApplyPatch : GitModuleForm
 
     private void Apply_Click(object sender, EventArgs e)
     {
-        var patchFile = PatchFile.Text;
-        var dirText = PatchDir.Text;
-        var ignoreWhiteSpace = IgnoreWhitespace.Checked;
-        var signOff = SignOff.Checked;
+        string patchFile = PatchFile.Text;
+        string dirText = PatchDir.Text;
+        bool ignoreWhiteSpace = IgnoreWhitespace.Checked;
+        bool signOff = SignOff.Checked;
 
         if (string.IsNullOrEmpty(patchFile) && string.IsNullOrEmpty(dirText))
         {
@@ -153,7 +153,7 @@ public partial class FormApplyPatch : GitModuleForm
 
             if (PatchFileMode.Checked)
             {
-                var arguments = IsDiffFile(patchFile)
+                ArgumentString arguments = IsDiffFile(patchFile)
                     ? Commands.ApplyDiffPatch(ignoreWhiteSpace, patchFile, Module.GetPathForGitExecution)
                     : Commands.ApplyMailboxPatch(signOff, ignoreWhiteSpace, patchFile, Module.GetPathForGitExecution);
 
@@ -162,7 +162,7 @@ public partial class FormApplyPatch : GitModuleForm
             else
             {
                 // No need for PathUtil.GetRepoPath(), file streamed
-                var arguments = Commands.ApplyMailboxPatch(signOff, ignoreWhiteSpace);
+                ArgumentString arguments = Commands.ApplyMailboxPatch(signOff, ignoreWhiteSpace);
 
                 Module.ApplyPatch(dirText, arguments);
             }
@@ -186,7 +186,7 @@ public partial class FormApplyPatch : GitModuleForm
         try
         {
             using StreamReader sr = new(path);
-            var line = sr.ReadLine();
+            string? line = sr.ReadLine();
 
             return line is not null && (line.StartsWith("diff ") || line.StartsWith("Index: "));
         }
@@ -206,7 +206,7 @@ public partial class FormApplyPatch : GitModuleForm
     {
         using (WaitCursorScope.Enter())
         {
-            var applyingPatch = PatchGrid.PatchFiles!.FirstOrDefault(p => p.IsNext);
+            PatchFile? applyingPatch = PatchGrid.PatchFiles!.FirstOrDefault(p => p.IsNext);
             if (applyingPatch is not null)
             {
                 applyingPatch.IsSkipped = true;
@@ -253,7 +253,7 @@ public partial class FormApplyPatch : GitModuleForm
 
     private void BrowseDir_Click(object sender, EventArgs e)
     {
-        var userSelectedPath = OsShellUtil.PickFolder(this);
+        string? userSelectedPath = OsShellUtil.PickFolder(this);
 
         if (userSelectedPath is not null)
         {

@@ -22,14 +22,14 @@ public class GitRefsSortOrderContextMenuItemTests : IDisposable
     {
         get
         {
-            foreach (var order in EnumHelper.GetValues<GitRefsSortOrder>())
+            foreach (GitRefsSortOrder order in EnumHelper.GetValues<GitRefsSortOrder>())
             {
-                yield return new object[] { order };
+                yield return [order];
             }
         }
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _itemUnderTest.Dispose();
     }
@@ -45,7 +45,7 @@ public class GitRefsSortOrderContextMenuItemTests : IDisposable
     [MemberData(nameof(SortOrderOptions))]
     public void Only_the_current_sort_option_is_selected(GitRefsSortOrder order)
     {
-        var original = AppSettings.RefsSortOrder;
+        GitRefsSortOrder original = AppSettings.RefsSortOrder;
         try
         {
             AppSettings.RefsSortOrder = order;
@@ -64,13 +64,13 @@ public class GitRefsSortOrderContextMenuItemTests : IDisposable
     [Fact]
     public void Clicking_an_item_sets_sort_in_service()
     {
-        var original = AppSettings.RefsSortOrder;
+        GitRefsSortOrder original = AppSettings.RefsSortOrder;
         try
         {
             // Reset to the default
             AppSettings.RefsSortOrder = GitRefsSortOrder.Descending;
 
-            foreach (var item in _itemUnderTest.DropDownItems.Cast<ToolStripMenuItem>())
+            foreach (ToolStripMenuItem item in _itemUnderTest.DropDownItems.Cast<ToolStripMenuItem>())
             {
                 item.PerformClick();
                 _onSortOrderChanged.Received(1).Invoke();
@@ -85,11 +85,11 @@ public class GitRefsSortOrderContextMenuItemTests : IDisposable
 
     private void AssertOnlyCheckedItemIs(GitRefsSortOrder sortType)
     {
-        var matchingSubItem =
+        ToolStripMenuItem matchingSubItem =
             _itemUnderTest.DropDownItems.Cast<ToolStripMenuItem>().Single(i => i!.Tag!.Equals(sortType));
         matchingSubItem.Checked.Should().BeTrue();
 
-        foreach (var otherItem in _itemUnderTest.DropDownItems.Cast<ToolStripMenuItem>()
+        foreach (ToolStripMenuItem otherItem in _itemUnderTest.DropDownItems.Cast<ToolStripMenuItem>()
                      .Except(new[] { matchingSubItem }))
         {
             otherItem.Checked.Should().BeFalse();

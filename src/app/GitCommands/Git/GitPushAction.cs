@@ -1,6 +1,4 @@
-﻿using GitExtUtils;
-
-namespace GitCommands.Git;
+﻿namespace GitCommands.Git;
 
 /// <summary>
 ///     Creates a 'git push' command.
@@ -72,7 +70,8 @@ public class GitPush
     /// <summary>Indicates whether to report progress during the push operation.</summary>
     public bool ReportProgress { get; set; }
 
-    /// <summary>Creates the 'push' command string.
+    /// <summary>
+    ///     Creates the 'push' command string.
     ///     <example>"push --progress origin master:master"</example>
     /// </summary>
     public override string ToString()

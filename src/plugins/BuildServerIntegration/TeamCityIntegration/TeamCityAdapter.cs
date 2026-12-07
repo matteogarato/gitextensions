@@ -67,7 +67,7 @@ internal sealed class TeamCityAdapter : IBuildServerAdapter
         ProjectNames = buildServerWatcher.ReplaceVariables(config.GetString("ProjectName", ""))
             .Split(['|'], StringSplitOptions.RemoveEmptyEntries);
 
-        var buildIdFilerSetting = config.GetString("BuildIdFilter", "");
+        string buildIdFilerSetting = config.GetString("BuildIdFilter", "");
         if (!BuildServerSettingsHelper.IsRegexValid(buildIdFilerSetting))
         {
             return;
@@ -83,11 +83,11 @@ internal sealed class TeamCityAdapter : IBuildServerAdapter
             if (ProjectNames.Length > 0)
             {
                 _getBuildTypesTask.Clear();
-                foreach (var name in ProjectNames)
+                foreach (string name in ProjectNames)
                 {
                     _getBuildTypesTask.Add(ThreadHelper.JoinableTaskFactory.RunAsync(async () =>
                     {
-                        var response = await GetProjectFromNameXmlResponseAsync(name, CancellationToken.None)
+                        XDocument response = await GetProjectFromNameXmlResponseAsync(name, CancellationToken.None)
                             .ConfigureAwait(false);
                         return from element in response.XPathSelectElements("/project/buildTypes/buildType")
                             select element.Attribute("id")!.Value;
@@ -131,10 +131,10 @@ internal sealed class TeamCityAdapter : IBuildServerAdapter
             return _teamCityNtlmAuthCookie;
         }
 
-        var url = serverUrl + "ntlmLogin.html";
+        string url = serverUrl + "ntlmLogin.html";
         CookieContainer cookieContainer = new();
 #pragma warning disable SYSLIB0014 // 'WebRequest.Create(string)' is obsolete
-        var request = (HttpWebRequest)WebRequest.Create(url);
+        HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url);
 #pragma warning restore SYSLIB0014 // 'WebRequest.Create(string)' is obsolete
         request.CookieContainer = cookieContainer;
 
@@ -171,7 +171,7 @@ internal sealed class TeamCityAdapter : IBuildServerAdapter
             Timeout = TimeSpan.FromMinutes(2),
             BaseAddress = hostName.Contains("://")
                 ? new Uri(hostName, UriKind.Absolute)
-                : new Uri(string.Format("{0}://{1}", Uri.UriSchemeHttp, hostName), UriKind.Absolute)
+                : new Uri($"{Uri.UriSchemeHttp}://{hostName}", UriKind.Absolute)
         };
         _httpClient.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/xml"));
     }
@@ -199,8 +199,8 @@ internal sealed class TeamCityAdapter : IBuildServerAdapter
 
             Validates.NotNull(BuildIdFilter);
 
-            var localObserver = observer;
-            var buildTypes =
+            IObserver<BuildInfo> localObserver = observer;
+            IEnumerable<string> buildTypes =
                 _getBuildTypesTask.SelectMany(t => t.Join()).Where(id => BuildIdFilter.IsMatch(id));
             Task<XDocument>[] buildIdTasks =
             [
@@ -248,19 +248,19 @@ internal sealed class TeamCityAdapter : IBuildServerAdapter
         CancellationToken cancellationToken)
     {
         List<Task> tasks = new(8);
-        var buildsLeft = buildIds.Length;
+        int buildsLeft = buildIds.Length;
 
-        foreach (var buildId in buildIds.OrderByDescending(int.Parse))
+        foreach (string buildId in buildIds.OrderByDescending(int.Parse))
         {
-            var notifyObserverTask =
+            Task notifyObserverTask =
                 GetBuildFromIdXmlResponseAsync(buildId, cancellationToken)
                     .ContinueWith(
                         task =>
                         {
                             if (task.Status == TaskStatus.RanToCompletion)
                             {
-                                var buildDetails = task.CompletedResult();
-                                var buildInfo = CreateBuildInfo(buildDetails);
+                                XDocument buildDetails = task.CompletedResult();
+                                BuildInfo buildInfo = CreateBuildInfo(buildDetails);
                                 if (buildInfo.CommitHashList.Any())
                                 {
                                     observer.OnNext(buildInfo);
@@ -317,21 +317,21 @@ internal sealed class TeamCityAdapter : IBuildServerAdapter
 
     private BuildInfo CreateBuildInfo(XDocument buildXmlDocument)
     {
-        var buildXElement = buildXmlDocument.Element("build")!;
-        var idValue = buildXElement.Attribute("id")!.Value;
-        var statusValue = buildXElement.Attribute("status")!.Value;
-        var startDateText = buildXElement.Element("startDate")!.Value;
-        var statusText = buildXElement.Element("statusText")!.Value;
-        var webUrl = buildXElement.Attribute("webUrl")!.Value + LogAsGuestUrlParameter;
-        var revisionsElements = buildXElement.XPathSelectElements("revisions/revision");
+        XElement buildXElement = buildXmlDocument.Element("build")!;
+        string idValue = buildXElement.Attribute("id")!.Value;
+        string statusValue = buildXElement.Attribute("status")!.Value;
+        string startDateText = buildXElement.Element("startDate")!.Value;
+        string statusText = buildXElement.Element("statusText")!.Value;
+        string webUrl = buildXElement.Attribute("webUrl")!.Value + LogAsGuestUrlParameter;
+        IEnumerable<XElement> revisionsElements = buildXElement.XPathSelectElements("revisions/revision");
         List<ObjectId> commitHashList =
             [.. revisionsElements.Select(x => ObjectId.Parse(x.Attribute("version")!.Value))];
-        var runningAttribute = buildXElement.Attribute("running");
+        XAttribute? runningAttribute = buildXElement.Attribute("running");
 
         if (runningAttribute is not null && Convert.ToBoolean(runningAttribute.Value))
         {
-            var runningInfoXElement = buildXElement.Element("running-info");
-            var currentStageText = runningInfoXElement?.Attribute("currentStageText")?.Value;
+            XElement? runningInfoXElement = buildXElement.Element("running-info");
+            string? currentStageText = runningInfoXElement?.Attribute("currentStageText")?.Value;
 
             statusText = currentStageText ?? statusText;
         }
@@ -384,53 +384,55 @@ internal sealed class TeamCityAdapter : IBuildServerAdapter
             throw new InvalidOperationException($"Task in state '{task.Status}' was expected to be completed.");
         }
 
-        var retry = task.IsCanceled && !cancellationToken.IsCancellationRequested;
-        var unauthorized = task.Status == TaskStatus.RanToCompletion &&
-                           (task.CompletedResult().StatusCode == HttpStatusCode.Unauthorized ||
-                            task.CompletedResult().StatusCode == HttpStatusCode.Forbidden);
+        bool retry = task.IsCanceled && !cancellationToken.IsCancellationRequested;
+        bool unauthorized = task.Status == TaskStatus.RanToCompletion &&
+                            (task.CompletedResult().StatusCode == HttpStatusCode.Unauthorized ||
+                             task.CompletedResult().StatusCode == HttpStatusCode.Forbidden);
 
-        if (!retry)
+        switch (retry)
         {
-            if (task.CompletedResult().IsSuccessStatusCode)
-            {
-                var httpContent = task.CompletedResult().Content;
-
-                if (httpContent.Headers.ContentType?.MediaType == "text/html")
+            case false:
                 {
-                    // TeamCity responds with an HTML login page when guest access is denied.
-                    unauthorized = true;
-                }
-                else
-                {
-                    return httpContent.ReadAsStreamAsync(cancellationToken);
-                }
-            }
-        }
+                    if (task.CompletedResult().IsSuccessStatusCode)
+                    {
+                        HttpContent httpContent = task.CompletedResult().Content;
 
-        if (retry)
-        {
-            return GetStreamAsync(restServicePath, cancellationToken);
+                        if (httpContent.Headers.ContentType?.MediaType == "text/html")
+                        {
+                            // TeamCity responds with an HTML login page when guest access is denied.
+                            unauthorized = true;
+                        }
+                        else
+                        {
+                            return httpContent.ReadAsStreamAsync(cancellationToken);
+                        }
+                    }
+
+                    break;
+                }
+            case true:
+                return GetStreamAsync(restServicePath, cancellationToken);
         }
 
         if (unauthorized)
         {
             Validates.NotNull(_buildServerWatcher);
 
-            var buildServerCredentials = _buildServerWatcher.GetBuildServerCredentials(this, true);
-            var useBuildServerCredentials = buildServerCredentials is not null
-                                            && buildServerCredentials.BuildServerCredentialsType ==
-                                            BuildServerCredentialsType.UsernameAndPassword
-                                            && !string.IsNullOrWhiteSpace(buildServerCredentials.Username) &&
-                                            !string.IsNullOrWhiteSpace(buildServerCredentials.Password);
+            IBuildServerCredentials? buildServerCredentials = _buildServerWatcher.GetBuildServerCredentials(this, true);
+            bool useBuildServerCredentials = buildServerCredentials is not null
+                                             && buildServerCredentials.BuildServerCredentialsType ==
+                                             BuildServerCredentialsType.UsernameAndPassword
+                                             && !string.IsNullOrWhiteSpace(buildServerCredentials.Username) &&
+                                             !string.IsNullOrWhiteSpace(buildServerCredentials.Password);
             if (useBuildServerCredentials)
             {
                 UpdateHttpClientOptionsCredentialsAuth(buildServerCredentials!);
             }
 
-            var useBuildServerBearerToken = buildServerCredentials is not null
-                                            && buildServerCredentials.BuildServerCredentialsType ==
-                                            BuildServerCredentialsType.BearerToken
-                                            && !string.IsNullOrWhiteSpace(buildServerCredentials.BearerToken);
+            bool useBuildServerBearerToken = buildServerCredentials is not null
+                                             && buildServerCredentials.BuildServerCredentialsType ==
+                                             BuildServerCredentialsType.BearerToken
+                                             && !string.IsNullOrWhiteSpace(buildServerCredentials.BearerToken);
             if (useBuildServerBearerToken)
             {
                 UpdateHttpClientOptionsBearerTokenAuth(buildServerCredentials!);
@@ -507,7 +509,7 @@ internal sealed class TeamCityAdapter : IBuildServerAdapter
 
     private static AuthenticationHeaderValue CreateBasicHeader(string username, string password)
     {
-        var byteArray = Encoding.UTF8.GetBytes($"{username}:{password}");
+        byte[] byteArray = Encoding.UTF8.GetBytes($"{username}:{password}");
         return new AuthenticationHeaderValue("Basic", Convert.ToBase64String(byteArray));
     }
 
@@ -518,12 +520,12 @@ internal sealed class TeamCityAdapter : IBuildServerAdapter
 
     private Task<XDocument> GetXmlResponseAsync(string relativePath, CancellationToken cancellationToken)
     {
-        var getStreamTask = GetStreamAsync(relativePath, cancellationToken);
+        Task<Stream> getStreamTask = GetStreamAsync(relativePath, cancellationToken);
 
         return getStreamTask.ContinueWith(
             task =>
             {
-                using var responseStream = task.Result;
+                using Stream responseStream = task.Result;
                 return XDocument.Load(responseStream);
             },
             cancellationToken,
@@ -533,22 +535,22 @@ internal sealed class TeamCityAdapter : IBuildServerAdapter
 
     private Uri FormatRelativePath(string restServicePath)
     {
-        return new Uri(string.Format("{0}/app/rest/{1}", _httpClientHostSuffix, restServicePath), UriKind.Relative);
+        return new Uri($"{_httpClientHostSuffix}/app/rest/{restServicePath}", UriKind.Relative);
     }
 
     private Task<XDocument> GetBuildFromIdXmlResponseAsync(string buildId, CancellationToken cancellationToken)
     {
-        return GetXmlResponseAsync(string.Format("builds/id:{0}", buildId), cancellationToken);
+        return GetXmlResponseAsync($"builds/id:{buildId}", cancellationToken);
     }
 
     private Task<XDocument> GetBuildTypeFromIdXmlResponseAsync(string buildId, CancellationToken cancellationToken)
     {
-        return GetXmlResponseAsync(string.Format("buildTypes/id:{0}", buildId), cancellationToken);
+        return GetXmlResponseAsync($"buildTypes/id:{buildId}", cancellationToken);
     }
 
     private Task<XDocument> GetProjectFromNameXmlResponseAsync(string projectName, CancellationToken cancellationToken)
     {
-        return GetXmlResponseAsync(string.Format("projects/{0}", projectName), cancellationToken);
+        return GetXmlResponseAsync($"projects/{projectName}", cancellationToken);
     }
 
     private Task<XDocument> GetProjectsResponseAsync(CancellationToken cancellationToken)
@@ -563,24 +565,24 @@ internal sealed class TeamCityAdapter : IBuildServerAdapter
 
         if (sinceDate.HasValue)
         {
-            values.Add(string.Format("sinceDate:{0}", FormatJsonDate(sinceDate.Value)));
+            values.Add($"sinceDate:{FormatJsonDate(sinceDate.Value)}");
         }
 
         if (running.HasValue)
         {
-            values.Add(string.Format("running:{0}", running.Value.ToString(CultureInfo.InvariantCulture)));
+            values.Add($"running:{running.Value.ToString(CultureInfo.InvariantCulture)}");
         }
 
-        var buildLocator = string.Join(",", values);
-        var url = string.Format("buildTypes/id:{0}/builds/?locator={1}", buildTypeId, buildLocator);
-        var filteredBuildsXmlResponseTask = GetXmlResponseAsync(url, cancellationToken);
+        string buildLocator = string.Join(",", values);
+        string url = $"buildTypes/id:{buildTypeId}/builds/?locator={buildLocator}";
+        Task<XDocument> filteredBuildsXmlResponseTask = GetXmlResponseAsync(url, cancellationToken);
 
         return filteredBuildsXmlResponseTask;
     }
 
     private static DateTime DecodeJsonDateTime(string dateTimeString)
     {
-        var dateTime = new DateTime(
+        DateTime dateTime = new DateTime(
                 int.Parse(dateTimeString.AsSpan(0, 4)),
                 int.Parse(dateTimeString.AsSpan(4, 2)),
                 int.Parse(dateTimeString.AsSpan(6, 2)),
@@ -602,7 +604,7 @@ internal sealed class TeamCityAdapter : IBuildServerAdapter
 
     public Project? GetProjectsTree()
     {
-        var projectsRootElement =
+        XDocument projectsRootElement =
             ThreadHelper.JoinableTaskFactory.Run(() => GetProjectsResponseAsync(CancellationToken.None));
         List<Project> projects =
         [
@@ -616,14 +618,14 @@ internal sealed class TeamCityAdapter : IBuildServerAdapter
                 })
         ];
 
-        var projectDictionary = projects.ToDictionary(p => p.Id!, p => p);
+        Dictionary<string, Project> projectDictionary = projects.ToDictionary(p => p.Id!, p => p);
 
         Project? rootProject = null;
-        foreach (var project in projects)
+        foreach (Project project in projects)
         {
             if (project.ParentProject is not null)
             {
-                var parentProject = projectDictionary[project.ParentProject];
+                Project parentProject = projectDictionary[project.ParentProject];
                 Validates.NotNull(parentProject.SubProjects);
                 parentProject.SubProjects.Add(project);
             }
@@ -638,7 +640,7 @@ internal sealed class TeamCityAdapter : IBuildServerAdapter
 
     public List<Build> GetProjectBuilds(string projectId)
     {
-        var projectsRootElement = ThreadHelper.JoinableTaskFactory.Run(() =>
+        XDocument projectsRootElement = ThreadHelper.JoinableTaskFactory.Run(() =>
             GetProjectFromNameXmlResponseAsync(projectId, CancellationToken.None));
         return
         [
@@ -654,10 +656,10 @@ internal sealed class TeamCityAdapter : IBuildServerAdapter
 
     public Build GetBuildType(string buildId)
     {
-        var projectsRootElement =
+        XDocument projectsRootElement =
             ThreadHelper.JoinableTaskFactory.Run(() =>
                 GetBuildTypeFromIdXmlResponseAsync(buildId, CancellationToken.None));
-        var buildType = projectsRootElement.Root;
+        XElement? buildType = projectsRootElement.Root;
         return new Build
         {
             Id = buildId,

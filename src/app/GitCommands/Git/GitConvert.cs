@@ -52,7 +52,7 @@ public static class GitConvert
             }
         }
 
-        for (var index = 1; index < buf.Length; index++)
+        for (int index = 1; index < buf.Length; index++)
         {
             if (buf[index] == _lf)
             {
@@ -110,63 +110,57 @@ public static class GitConvert
 
             for (long i = 0; i < buf.Length; i++)
             {
-                if (buf[i] == _cr)
+                switch (buf[i])
                 {
-                    CntCr++;
-                    if (i + 1 < buf.Length)
-                    {
-                        if (buf[i + 1] == _lf)
+                    case _cr:
                         {
-                            CntCrlf++;
+                            CntCr++;
+                            if (i + 1 < buf.Length)
+                            {
+                                if (buf[i + 1] == _lf)
+                                {
+                                    CntCrlf++;
+                                }
+                            }
+
+                            continue;
                         }
-                    }
+                    case _lf:
+                        CntLf++;
+                        continue;
+                    case 0x7F:
+                        CntNonPrintable++;
+                        break;
+                    case < 0x20:
+                        switch (buf[i])
+                        {
+                            case 0x08:
+                            case 0x09:
+                            case 0x1B:
+                            case 0x0C:
+                                CntPrintable++;
+                                break;
 
-                    continue;
-                }
+                            case 0:
+                                CntNul++;
+                                CntNonPrintable++;
+                                break;
 
-                if (buf[i] == _lf)
-                {
-                    CntLf++;
-                    continue;
-                }
+                            default:
+                                CntNonPrintable++;
+                                break;
+                        }
 
-                if (buf[i] == 0x7F)
-                {
-                    CntNonPrintable++;
-                }
-                else if (buf[i] < 0x20)
-                {
-                    switch (buf[i])
-                    {
-                        case 0x08:
-                        case 0x09:
-                        case 0x1B:
-                        case 0x0C:
-                            CntPrintable++;
-                            break;
-
-                        case 0:
-                            CntNul++;
-                            CntNonPrintable++;
-                            break;
-
-                        default:
-                            CntNonPrintable++;
-                            break;
-                    }
-                }
-                else
-                {
-                    CntPrintable++;
+                        break;
+                    default:
+                        CntPrintable++;
+                        break;
                 }
             }
 
-            if (buf.Length >= 1)
+            if (buf is [.., 0x1A])
             {
-                if (buf[^1] == 0x1A)
-                {
-                    CntNonPrintable--;
-                }
+                CntNonPrintable--;
             }
         }
     }

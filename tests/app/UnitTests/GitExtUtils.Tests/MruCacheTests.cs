@@ -71,7 +71,7 @@ public sealed class MruCacheTests
         cache.Add(2, "two");
         cache.Add(3, "three");
 
-        cache.TryRemove(1, out var removed).Should().BeTrue();
+        cache.TryRemove(1, out string? removed).Should().BeTrue();
         removed.Should().Be("one");
         cache.TryGetValue(1, out _).Should().BeFalse();
 
@@ -86,7 +86,7 @@ public sealed class MruCacheTests
 
         cache.Add(1, "one");
 
-        cache.TryRemove(2, out var removed).Should().BeFalse();
+        cache.TryRemove(2, out string? removed).Should().BeFalse();
         removed.Should().BeNull();
     }
 }

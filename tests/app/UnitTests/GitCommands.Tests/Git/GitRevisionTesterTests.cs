@@ -43,8 +43,8 @@ public class GitRevisionTesterTests
     [Fact]
     public void AllFirstAreParentsToSelected_should_return_true_if_all_parents_contains_all_of_selected_items()
     {
-        var parent1 = ObjectId.Random();
-        var parent2 = ObjectId.Random();
+        ObjectId parent1 = ObjectId.Random();
+        ObjectId parent2 = ObjectId.Random();
 
         ObjectId[] firstSelected2 =
         [
@@ -121,7 +121,7 @@ public class GitRevisionTesterTests
     [InlineData("myName")]
     public void Matches_should_match_name(string? criteria)
     {
-        var gitRef = Substitute.For<IGitRef>();
+        IGitRef gitRef = Substitute.For<IGitRef>();
         gitRef.Name.Returns(x => "Name is MyName");
         GitRevision revision = new(ObjectId.Random()) { Refs = new[] { gitRef } };
 
@@ -135,7 +135,7 @@ public class GitRevisionTesterTests
     [InlineData("012", false)]
     public void Matches_should_match_guid(string? criteria, bool expected)
     {
-        var gitRef = Substitute.For<IGitRef>();
+        IGitRef gitRef = Substitute.For<IGitRef>();
         gitRef.Name.Returns(x => "Name is MyName");
 
         GitRevision revision =

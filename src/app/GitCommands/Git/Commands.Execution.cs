@@ -2,7 +2,6 @@
 using System.Security;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 
 namespace GitCommands.Git;
 
@@ -30,7 +29,7 @@ public static partial class Commands
             "--includes",
             "--null"
         };
-        var result = gitExecutable.Execute(args, throwOnErrorExit: false);
+        ExecutionResult result = gitExecutable.Execute(args, throwOnErrorExit: false);
 
         if (result.ExitedSuccessfully)
         {
@@ -64,7 +63,7 @@ public static partial class Commands
     {
         if (!gitExecutor.IsReftableRepo && !string.IsNullOrEmpty(gitExecutor.WorkingDir))
         {
-            var head = GetSelectedBranchFast(gitExecutor.GetGitDirectory(), emptyIfDetached);
+            string head = GetSelectedBranchFast(gitExecutor.GetGitDirectory(), emptyIfDetached);
 
             if (head == ".invalid")
             {
@@ -81,7 +80,7 @@ public static partial class Commands
 
         try
         {
-            var result = gitExecutor.GitExecutable.Execute(args, throwOnErrorExit: false);
+            ExecutionResult result = gitExecutor.GitExecutable.Execute(args, throwOnErrorExit: false);
 
             if (result.ExitedSuccessfully)
             {
@@ -105,7 +104,7 @@ public static partial class Commands
             try
             {
                 // eg. "/path/to/repo/.git/HEAD"
-                var headFileName = Path.Join(gitDirectory, "HEAD");
+                string headFileName = Path.Join(gitDirectory, "HEAD");
 
                 if (!File.Exists(headFileName))
                 {
@@ -114,8 +113,7 @@ public static partial class Commands
 
                 headFileContents = File.ReadAllText(headFileName, GitExecutor.SystemEncoding);
             }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException ||
-                                       ex is SecurityException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SecurityException)
             {
                 // ignore inaccessible file
                 return string.Empty;
@@ -176,8 +174,8 @@ public static partial class Commands
     public static void SetGitSetting(this IExecutable gitExecutable, GitSettingLevel settingLevel, string setting,
         string? value, bool append)
     {
-        var isSet = !string.IsNullOrEmpty(value);
-        var newSyntax = gitExecutable.SupportNewGitConfigSyntax();
+        bool isSet = !string.IsNullOrEmpty(value);
+        bool newSyntax = gitExecutable.SupportNewGitConfigSyntax();
         GitArgumentBuilder args = new("config")
         {
             { newSyntax, isSet ? "set" : "unset" },
@@ -194,7 +192,7 @@ public static partial class Commands
             setting.Quote(),
             { isSet, QuoteSettingValue(value) }
         };
-        var result = gitExecutable.Execute(args, throwOnErrorExit: false);
+        ExecutionResult result = gitExecutable.Execute(args, throwOnErrorExit: false);
         const int exitCodeOnUnsetNotExistingSetting = 5;
         if (isSet || result.ExitCode != exitCodeOnUnsetNotExistingSetting)
         {

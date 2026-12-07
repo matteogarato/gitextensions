@@ -55,7 +55,7 @@ public class CommitTemplateManagerTests
     public void LoadGitCommitTemplate_should_load_file_content()
     {
         const string relativePath = "./template.txt";
-        var fullPath = Path.GetFullPath(Path.Combine(_workingDir, relativePath));
+        string fullPath = Path.GetFullPath(Path.Combine(_workingDir, relativePath));
 
         _module.WorkingDir.Returns(_workingDir);
         _fullPathResolver.Resolve(relativePath).Returns(fullPath);
@@ -63,7 +63,7 @@ public class CommitTemplateManagerTests
         _file.Exists(fullPath).Returns(true);
         _file.ReadAllText(fullPath).Returns("line1");
 
-        var content = _manager.LoadGitCommitTemplate();
+        string? content = _manager.LoadGitCommitTemplate();
 
         content.Should().NotBeEmpty();
     }
@@ -72,7 +72,7 @@ public class CommitTemplateManagerTests
     public void Register_should_not_add_duplicates()
     {
         const string templateName = "template1";
-        var count = _manager.RegisteredTemplates.Count();
+        int count = _manager.RegisteredTemplates.Count();
         _manager.Register(templateName, () => "text1", null);
         _manager.Register(templateName, () => "text2", null);
         _manager.RegisteredTemplates.Should().HaveCount(count + 1);
@@ -83,8 +83,8 @@ public class CommitTemplateManagerTests
     {
         _manager.Register("template1", () => "text1", null);
         _manager.Register("template2", () => "text2", null);
-        var i = _manager.RegisteredTemplates.Count() + 1;
-        foreach (var managerRegisteredTemplate in _manager.RegisteredTemplates)
+        int i = _manager.RegisteredTemplates.Count() + 1;
+        foreach (CommitTemplateItem managerRegisteredTemplate in _manager.RegisteredTemplates)
         {
             _manager.Unregister(managerRegisteredTemplate.Name);
             _manager.Register($"template{i}", () => "text", null);
@@ -96,7 +96,7 @@ public class CommitTemplateManagerTests
     public void RegisteredTemplates_should_be_immutable()
     {
         _manager.Register("template1", () => "text1", null);
-        var expectedCount = _manager.RegisteredTemplates.Count();
+        int expectedCount = _manager.RegisteredTemplates.Count();
         expectedCount.Should().BeGreaterThan(0);
         ((IList)_manager.RegisteredTemplates).Clear();
         _manager.RegisteredTemplates.Should().HaveCount(expectedCount);
@@ -105,7 +105,7 @@ public class CommitTemplateManagerTests
     [Fact]
     public void RegisteredTemplates_should_be_store_IsRegex()
     {
-        var count = _manager.RegisteredTemplates.Count();
+        int count = _manager.RegisteredTemplates.Count();
         _manager.Register("regexTest", () => "text1", icon: null, isRegex: true);
         _manager.RegisteredTemplates.ElementAt(count).IsRegex.Should().BeTrue();
     }
@@ -113,7 +113,7 @@ public class CommitTemplateManagerTests
     [Fact]
     public void RegisteredTemplates_default_IsRegex_should_be_False()
     {
-        var count = _manager.RegisteredTemplates.Count();
+        int count = _manager.RegisteredTemplates.Count();
         _manager.Register("regexTest2", () => "text1", icon: null);
         _manager.RegisteredTemplates.ElementAt(count).IsRegex.Should().BeFalse();
     }
@@ -131,7 +131,7 @@ public class CommitTemplateManagerTests
             helper.Module.SetSetting("commit.template", "template.txt");
             helper.CreateRepoFile("template.txt", content);
 
-            var body = manager.LoadGitCommitTemplate();
+            string? body = manager.LoadGitCommitTemplate();
 
             body.Should().Be(content);
         }

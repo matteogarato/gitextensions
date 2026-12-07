@@ -20,7 +20,7 @@ public class FormBrowseLeftPanelTests : IDisposable, IClassFixture<FormBrowseLef
         InitializeTest();
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         DisposeTest();
     }
@@ -59,10 +59,10 @@ public class FormBrowseLeftPanelTests : IDisposable, IClassFixture<FormBrowseLef
         {
             contextMenu.Items.Count.Should().BeGreaterThan(5);
 
-            var count = contextMenu.Items.Count;
+            int count = contextMenu.Items.Count;
 
             // Assert items from bottom to the top
-            var item = contextMenu.Items[--count];
+            ToolStripItem item = contextMenu.Items[--count];
             item.Text.Should().Be("Run script");
             item.Enabled.Should().BeFalse("because this test includes no user scripts");
 
@@ -83,18 +83,18 @@ public class FormBrowseLeftPanelTests : IDisposable, IClassFixture<FormBrowseLef
 
     private void RunRepoObjectsTreeTest(Action<ContextMenuStrip> testDriver)
     {
-        var branchName = _referenceRepository.Module.GetCurrentBranchName();
+        string branchName = _referenceRepository.Module.GetCurrentBranchName();
 
         RunFormTest(async form =>
         {
             await AsyncTestHelper.JoinPendingOperationsAsync(AsyncTestHelper.UnexpectedTimeout);
 
-            var ta = form.GetTestAccessor().RepoObjectsTree.GetTestAccessor();
+            RepoObjectsTree.TestAccessor ta = form.GetTestAccessor().RepoObjectsTree.GetTestAccessor();
 
             // We are running several tests one after another to speed up the test execution
             // as we don't need to re-create the host form
 
-            var contextMenu = ta.ContextMenu;
+            ContextMenuStrip contextMenu = ta.ContextMenu;
 
             ta.SelectNode<LocalBranchNode>([TranslatedStrings.Branches, branchName]);
             ta.OpenContextMenu();
@@ -140,7 +140,7 @@ public sealed class FormBrowseLeftPanelTestsFixture : IDisposable
         AppSettings.RepoObjectsTreeShowStashes = true;
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         AppSettings.ShowAuthorAvatarColumn = _originalShowAuthorAvatarColumn;
         AppSettings.ShowAvailableDiffTools = _showAvailableDiffTools;

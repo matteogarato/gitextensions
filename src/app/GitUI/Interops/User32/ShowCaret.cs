@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using static GitUI.Interops.Interop;
 
-namespace GitUI.Interops;
+namespace GitUI.Interops.User32;
 
 internal static partial class NativeMethods
 {

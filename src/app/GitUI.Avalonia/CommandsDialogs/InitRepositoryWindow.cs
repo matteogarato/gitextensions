@@ -82,7 +82,7 @@ public sealed class InitRepositoryWindow : GitExtensionsFormBase
 
     private async Task BrowseForDirectoryAsync()
     {
-        var folders =
+        IReadOnlyList<IStorageFolder> folders =
             await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { AllowMultiple = false });
 
         if (folders.Count > 0 && folders[0].TryGetLocalPath() is { } path)
@@ -93,7 +93,7 @@ public sealed class InitRepositoryWindow : GitExtensionsFormBase
 
     private void Initialize()
     {
-        var path = _directoryPath.Text ?? string.Empty;
+        string path = _directoryPath.Text ?? string.Empty;
         if (string.IsNullOrWhiteSpace(path) || !Path.IsPathRooted(path))
         {
             MessageBoxes.ShowError(this, TranslatedStrings.ChooseDirectory);

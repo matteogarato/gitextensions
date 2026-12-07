@@ -5,9 +5,7 @@ using Avalonia.Input.Platform;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
-using GitCommands;
-using GitCommands.Git;
-using GitCommands.Settings;
+using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitUI.Compat;
 
@@ -16,6 +14,8 @@ namespace GitUI.CommandsDialogs;
 internal sealed class AboutWindow : GitExtensionsFormBase
 {
     private readonly CancellationTokenSource _cancellation = new();
+    private readonly Button _copy = new() { Name = "btnCopyEnvironment", IsEnabled = false };
+
     private readonly TextBox _information = new()
     {
         Name = "txtAboutInformation",
@@ -24,9 +24,10 @@ internal sealed class AboutWindow : GitExtensionsFormBase
         MinHeight = 130,
         TextWrapping = TextWrapping.Wrap
     };
-    private readonly TextBlock _status = new() { Name = "lblAboutStatus", TextWrapping = TextWrapping.Wrap };
-    private readonly Button _copy = new() { Name = "btnCopyEnvironment", IsEnabled = false };
+
     private readonly IGitModule _module;
+
+    private readonly TextBlock _status = new() { Name = "lblAboutStatus", TextWrapping = TextWrapping.Wrap };
 
     public AboutWindow(IGitModule module)
     {
@@ -86,7 +87,7 @@ internal sealed class AboutWindow : GitExtensionsFormBase
         string version;
         try
         {
-            var result = await _module.GitExecutable.ExecuteAsync(new GitArgumentBuilder("--version"),
+            ExecutionResult result = await _module.GitExecutable.ExecuteAsync(new GitArgumentBuilder("--version"),
                 cancellationToken: cancellationToken);
             result.ThrowIfErrorExit();
             version = result.StandardOutput.Trim();
@@ -118,7 +119,8 @@ internal sealed class AboutWindow : GitExtensionsFormBase
     {
         try
         {
-            IClipboard clipboard = Clipboard ?? throw new InvalidOperationException(TranslatedStrings.AboutClipboardUnavailable);
+            IClipboard clipboard = Clipboard ??
+                                   throw new InvalidOperationException(TranslatedStrings.AboutClipboardUnavailable);
             await clipboard.SetTextAsync(_information.Text ?? string.Empty);
             _status.Text = TranslatedStrings.AboutCopied;
         }

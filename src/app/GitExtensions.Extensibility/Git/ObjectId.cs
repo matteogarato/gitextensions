@@ -67,7 +67,7 @@ public readonly struct ObjectId : IEquatable<ObjectId>, IComparable<ObjectId>, I
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         get
         {
-            ref var start = ref Unsafe.As<Sha1, byte>(ref Unsafe.AsRef(in _data));
+            ref byte start = ref Unsafe.As<Sha1, byte>(ref Unsafe.AsRef(in _data));
             return Vector128.LoadUnsafe(ref start) == Vector128<byte>.Zero
                    && Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref start, 16)) == 0;
         }
@@ -82,8 +82,8 @@ public readonly struct ObjectId : IEquatable<ObjectId>, IComparable<ObjectId>, I
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         get
         {
-            ref var start = ref Unsafe.As<Sha1, byte>(ref Unsafe.AsRef(in _data));
-            var last4Bytes = Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref start, 16));
+            ref byte start = ref Unsafe.As<Sha1, byte>(ref Unsafe.AsRef(in _data));
+            uint last4Bytes = Unsafe.ReadUnaligned<uint>(ref Unsafe.Add(ref start, 16));
 
             // Artificial IDs are 0x11, 0x22, or 0x33 repeated across all 20 bytes.
             // The last-uint check eliminates real hashes before the SIMD comparison for the first 16 bytes.
@@ -92,8 +92,8 @@ public readonly struct ObjectId : IEquatable<ObjectId>, IComparable<ObjectId>, I
                 return false;
             }
 
-            var splat = Vector128.Create(last4Bytes);
-            ref var startAsUint = ref Unsafe.As<byte, uint>(ref start);
+            Vector128<uint> splat = Vector128.Create(last4Bytes);
+            ref uint startAsUint = ref Unsafe.As<byte, uint>(ref start);
             return Vector128.LoadUnsafe(ref startAsUint) == splat;
         }
     }
@@ -159,7 +159,7 @@ public readonly struct ObjectId : IEquatable<ObjectId>, IComparable<ObjectId>, I
     [OverloadResolutionPriority(1)]
     public static ObjectId Parse(ReadOnlySpan<char> s)
     {
-        if (s.Length is not Sha1CharCount || !TryParse(s, out var id))
+        if (s.Length is not Sha1CharCount || !TryParse(s, out ObjectId id))
         {
             throw new FormatException($"Unable to parse object ID \"{s}\".");
         }
@@ -186,7 +186,7 @@ public readonly struct ObjectId : IEquatable<ObjectId>, IComparable<ObjectId>, I
     public static ObjectId Parse(string s, Capture capture)
     {
         if (s is null || capture?.Length is not Sha1CharCount ||
-            !TryParse(s.AsSpan(capture.Index, capture.Length), out var id))
+            !TryParse(s.AsSpan(capture.Index, capture.Length), out ObjectId id))
         {
             throw new FormatException($"Unable to parse object ID \"{s}\".");
         }
@@ -259,7 +259,7 @@ public readonly struct ObjectId : IEquatable<ObjectId>, IComparable<ObjectId>, I
         }
 
         Sha1 data = default;
-        if (Convert.FromHexString(hex, data, out _, out var bytesWritten) != OperationStatus.Done ||
+        if (Convert.FromHexString(hex, data, out _, out int bytesWritten) != OperationStatus.Done ||
             bytesWritten != _sha1ByteCount)
         {
             objectId = default;
@@ -289,7 +289,7 @@ public readonly struct ObjectId : IEquatable<ObjectId>, IComparable<ObjectId>, I
         }
 
         Sha1 data = default;
-        if (Convert.FromHexString(hex, data, out _, out var bytesWritten) != OperationStatus.Done ||
+        if (Convert.FromHexString(hex, data, out _, out int bytesWritten) != OperationStatus.Done ||
             bytesWritten != _sha1ByteCount)
         {
             objectId = default;
@@ -360,14 +360,13 @@ public readonly struct ObjectId : IEquatable<ObjectId>, IComparable<ObjectId>, I
     [SuppressMessage("Style", "IDE0057:Use range operator", Justification = "Performance")]
     public string ToShortString(int length = 8)
     {
-        if (length < 1)
+        switch (length)
         {
-            throw new ArgumentOutOfRangeException(nameof(length), length, "Cannot be less than one.");
-        }
-
-        if (length > Sha1CharCount)
-        {
-            throw new ArgumentOutOfRangeException(nameof(length), length, $"Cannot be greater than {Sha1CharCount}.");
+            case < 1:
+                throw new ArgumentOutOfRangeException(nameof(length), length, "Cannot be less than one.");
+            case > Sha1CharCount:
+                throw new ArgumentOutOfRangeException(nameof(length), length,
+                    $"Cannot be greater than {Sha1CharCount}.");
         }
 
         // Even lengths: write hex directly into the string buffer — single allocation, no Substring.
@@ -375,16 +374,16 @@ public readonly struct ObjectId : IEquatable<ObjectId>, IComparable<ObjectId>, I
         {
             return string.Create(length, this, static (chars, self) =>
             {
-                var neededBytes = chars.Length / 2;
-                var src = ((ReadOnlySpan<byte>)self._data).Slice(0, neededBytes);
+                int neededBytes = chars.Length / 2;
+                ReadOnlySpan<byte> src = ((ReadOnlySpan<byte>)self._data)[..neededBytes];
                 Convert.TryToHexStringLower(src, chars, out _);
             });
         }
 
         // Odd lengths: decode one extra byte then trim.
-        var neededBytesCount = (length + 1) / 2;
-        var bytes = ((ReadOnlySpan<byte>)_data).Slice(0, neededBytesCount);
-        return Convert.ToHexStringLower(bytes).Substring(0, length);
+        int neededBytesCount = (length + 1) / 2;
+        ReadOnlySpan<byte> bytes = ((ReadOnlySpan<byte>)_data)[..neededBytesCount];
+        return Convert.ToHexStringLower(bytes)[..length];
     }
 
     /// <summary>
@@ -406,12 +405,12 @@ public readonly struct ObjectId : IEquatable<ObjectId>, IComparable<ObjectId>, I
 
     #region ISpanFormattable
 
-    string IFormattable.ToString(string? format, IFormatProvider? formatProvider)
+    public string ToString(string? format, IFormatProvider? formatProvider)
     {
         return ToString();
     }
 
-    bool ISpanFormattable.TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format,
+    public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format,
         IFormatProvider? provider)
     {
         if (destination.Length < Sha1CharCount)
@@ -420,7 +419,7 @@ public readonly struct ObjectId : IEquatable<ObjectId>, IComparable<ObjectId>, I
             return false;
         }
 
-        var result = Convert.TryToHexStringLower(_data, destination, out charsWritten);
+        bool result = Convert.TryToHexStringLower(_data, destination, out charsWritten);
         return result;
     }
 

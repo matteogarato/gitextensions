@@ -15,7 +15,7 @@ public static class StringExtensions
     /// <returns>The zero-based index of the first line-ending character, or <see cref="string.Length" /> if none was found.</returns>
     public static int GetLineEnd(this string s, int startIndex = 0, SearchValues<char>? lineEndings = null)
     {
-        var relativeIndex = s.AsSpan(startIndex)
+        int relativeIndex = s.AsSpan(startIndex)
             .IndexOfAny(lineEndings ?? Delimiters.LineFeedAndCarriageReturnSearchValues);
         return relativeIndex < 0 ? s.Length : startIndex + relativeIndex;
     }
@@ -32,7 +32,7 @@ public static class StringExtensions
     /// </returns>
     public static int IndexOfAny(this string s, SearchValues<char> values, int startIndex)
     {
-        var relativeIndex = s.AsSpan(startIndex).IndexOfAny(values);
+        int relativeIndex = s.AsSpan(startIndex).IndexOfAny(values);
         return relativeIndex < 0 ? -1 : startIndex + relativeIndex;
     }
 }

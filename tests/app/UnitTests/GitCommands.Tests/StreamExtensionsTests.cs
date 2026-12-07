@@ -44,16 +44,16 @@ public sealed class StreamExtensionsTests
         MemoryStream stream = new(input);
 
         // Run the test at multiple buffer sizes to test boundary conditions thoroughly
-        for (var bufferSize = 1; bufferSize < input.Length + 2; bufferSize++)
+        for (int bufferSize = 1; bufferSize < input.Length + 2; bufferSize++)
         {
             stream.Position = 0;
 
-            using var e = stream.SplitLogOutput(bufferSize).GetEnumerator();
-            for (var chunkIndex = 0; chunkIndex < expectedChunks.Length; chunkIndex++)
+            using IEnumerator<ReadOnlyMemory<byte>> e = stream.SplitLogOutput(bufferSize).GetEnumerator();
+            for (int chunkIndex = 0; chunkIndex < expectedChunks.Length; chunkIndex++)
             {
-                var expected = expectedChunks[chunkIndex];
+                byte[] expected = expectedChunks[chunkIndex];
                 e.MoveNext().Should().BeTrue();
-                e.Current.ToArray().Should().Equal(expected,
+                e._current.ToArray().Should().Equal(expected,
                     $"input=[{string.Join(", ", expected)}] chunkIndex={chunkIndex} bufferSize={{bufferSize}}");
             }
 

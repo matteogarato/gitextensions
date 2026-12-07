@@ -57,8 +57,8 @@ public static class GitRefName
             return string.Empty;
         }
 
-        var afterPrefix = refName.AsSpan(RefsRemotesPrefix.Length);
-        var slash = afterPrefix.IndexOf('/');
+        ReadOnlySpan<char> afterPrefix = refName.AsSpan(RefsRemotesPrefix.Length);
+        int slash = afterPrefix.IndexOf('/');
         return (slash < 0 ? afterPrefix : afterPrefix[..slash]).ToString();
     }
 
@@ -70,7 +70,7 @@ public static class GitRefName
             return GetRemoteName(refName);
         }
 
-        foreach (var remote in remotes)
+        foreach (string remote in remotes)
         {
             if (refName.StartsWith(remote) && refName.Length > remote.Length && refName[remote.Length] == '/')
             {
@@ -89,7 +89,7 @@ public static class GitRefName
             return string.Empty;
         }
 
-        var startBranch = refName.IndexOf('/', RefsRemotesPrefix.Length);
+        int startBranch = refName.IndexOf('/', RefsRemotesPrefix.Length);
         if (startBranch < 0)
         {
             return string.Empty;
@@ -160,8 +160,8 @@ public static class GitRefName
         }
 
         // The remote name segment between "refs/remotes/" and "/HEAD" must be non-empty and contain no '/'
-        var remoteStart = RefsRemotesPrefix.Length;
-        var remoteEnd = refName.Length - headSuffix.Length;
+        int remoteStart = RefsRemotesPrefix.Length;
+        int remoteEnd = refName.Length - headSuffix.Length;
         if (remoteEnd <= remoteStart)
         {
             return false;

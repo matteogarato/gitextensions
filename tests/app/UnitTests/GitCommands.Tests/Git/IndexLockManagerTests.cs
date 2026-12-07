@@ -89,8 +89,8 @@ public class IndexLockManagerTests
         _file.Exists(_indexLockFile).Returns(true);
         _file.When(x => x.Delete(_indexLockFile)).Throw(new DivideByZeroException("boom"));
 
-        var act = () => _manager.UnlockIndex(false);
-        var ex = act.Should().Throw<FileDeleteException>().Which;
+        Action act = () => _manager.UnlockIndex(false);
+        FileDeleteException ex = act.Should().Throw<FileDeleteException>().Which;
 
         ex!.FileName.Should().Be(_indexLockFile);
         _module.DidNotReceive().GetSubmodulesLocalPaths();
@@ -103,12 +103,12 @@ public class IndexLockManagerTests
     {
         _file.Exists(_indexLockFile).Returns(true);
 
-        var submoduleGitHubWorkingDir = $@"{_workingDir}\Externals\Git.hub\";
-        var submoduleNbugWorkingDir = $@"{_workingDir}\Externals\NBug\";
-        var submoduleGitHubWorkingDirGitDir = $@"{_gitWorkingDir}\modules\Externals\Git.hub\";
-        var submoduleNBugWorkingDirGitDir = $@"{_gitWorkingDir}\modules\Externals\NBug\";
-        var submoduleGitHubIndexLock = $@"{_gitWorkingDir}\modules\Externals\Git.hub\{_indexLock}";
-        var submoduleNBugIndexLock = $@"{_gitWorkingDir}\modules\Externals\NBug\{_indexLock}";
+        string submoduleGitHubWorkingDir = $@"{_workingDir}\Externals\Git.hub\";
+        string submoduleNbugWorkingDir = $@"{_workingDir}\Externals\NBug\";
+        string submoduleGitHubWorkingDirGitDir = $@"{_gitWorkingDir}\modules\Externals\Git.hub\";
+        string submoduleNBugWorkingDirGitDir = $@"{_gitWorkingDir}\modules\Externals\NBug\";
+        string submoduleGitHubIndexLock = $@"{_gitWorkingDir}\modules\Externals\Git.hub\{_indexLock}";
+        string submoduleNBugIndexLock = $@"{_gitWorkingDir}\modules\Externals\NBug\{_indexLock}";
 
         _module.GetSubmodulesLocalPaths().Returns(new[] { "Externals/Git.hub", "Externals/NBug" });
         _module.GetSubmoduleFullPath(Arg.Any<string>())
@@ -135,11 +135,11 @@ public class IndexLockManagerTests
     path = Externals/Git.hub
     url = https://github.com/gitextensions/Git.hub.gitk");
 
-        var submoduleGitHub = Path.Combine(helper.Module.WorkingDir, "Externals", "Git.hub");
-        var submoduleNBug = Path.Combine(helper.Module.WorkingDir, "Externals", "NBug");
-        var submoduleGitHubWorkingDirGitDir =
+        string submoduleGitHub = Path.Combine(helper.Module.WorkingDir, "Externals", "Git.hub");
+        string submoduleNBug = Path.Combine(helper.Module.WorkingDir, "Externals", "NBug");
+        string submoduleGitHubWorkingDirGitDir =
             Path.Combine(helper.Module.WorkingDirGitDir, "modules", "Externals", "Git.hub");
-        var submoduleNbugWorkingDirGitDir =
+        string submoduleNbugWorkingDirGitDir =
             Path.Combine(helper.Module.WorkingDirGitDir, "modules", "Externals", "NBug");
         helper.CreateFile(submoduleGitHub, ".git", "gitdir: ../../.git/modules/Externals/Git.hub");
         helper.CreateFile(submoduleNBug, ".git", "gitdir: ../../.git/modules/Externals/NBug");
@@ -148,11 +148,11 @@ public class IndexLockManagerTests
 
         _manager = new IndexLockManager(helper.Module);
 
-        var indexLock = Path.Combine(helper.Module.WorkingDirGitDir, _indexLock);
+        string indexLock = Path.Combine(helper.Module.WorkingDirGitDir, _indexLock);
         File.Exists(indexLock).Should().BeTrue();
-        var gitHubIndexLock = Path.Combine(submoduleGitHubWorkingDirGitDir, _indexLock);
+        string gitHubIndexLock = Path.Combine(submoduleGitHubWorkingDirGitDir, _indexLock);
         File.Exists(gitHubIndexLock).Should().BeTrue();
-        var nbugIndexLock = Path.Combine(submoduleNbugWorkingDirGitDir, _indexLock);
+        string nbugIndexLock = Path.Combine(submoduleNbugWorkingDirGitDir, _indexLock);
         File.Exists(nbugIndexLock).Should().BeFalse();
 
         _manager.UnlockIndex();

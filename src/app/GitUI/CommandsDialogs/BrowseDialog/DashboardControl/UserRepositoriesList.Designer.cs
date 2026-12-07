@@ -1,6 +1,6 @@
 ﻿namespace GitUI.CommandsDialogs.BrowseDialog.DashboardControl;
 
-partial class UserRepositoriesList
+sealed partial class UserRepositoriesList
 {
     /// <summary> 
     /// Required designer variable.

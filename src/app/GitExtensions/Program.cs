@@ -54,7 +54,7 @@ internal static class Program
         Application.SetCompatibleTextRenderingDefault(false);
         Application.SetHighDpiMode(HighDpiMode.SystemAware);
 
-        var checkForIllegalCrossThreadCalls = false;
+        bool checkForIllegalCrossThreadCalls = false;
 #if !DEBUG
         if (ThisAssembly.Git.IsDirty)
 #endif
@@ -106,7 +106,7 @@ internal static class Program
 
     private static void RunApplication()
     {
-        var args = Environment.GetCommandLineArgs();
+        string[] args = Environment.GetCommandLineArgs();
 
         // This form created to obtain UI synchronization context only
         using (new Form())
@@ -143,7 +143,7 @@ internal static class Program
             // Ensure we can find the git command to execute,
             // unless we are being instructed to uninstall,
             // or AppSettings.CheckSettings is set to false.
-            if (!(args.Length >= 2 && args[1] == "uninstall"))
+            if (!(args is [_, "uninstall", ..]))
             {
                 if (!CheckSettingsLogic.SolveGitCommand())
                 {
@@ -161,7 +161,7 @@ internal static class Program
                 {
                     CheckSettingsLogic checkSettingsLogic = new(commonLogic);
                     SettingsPageHostMock fakePageHost = new(checkSettingsLogic);
-                    using var checklistSettingsPage =
+                    using ChecklistSettingsPage checklistSettingsPage =
                         SettingsPageBase.Create<ChecklistSettingsPage>(fakePageHost, _serviceContainer);
                     if (!checklistSettingsPage.CheckSettings())
                     {
@@ -229,7 +229,7 @@ internal static class Program
             // there is bug in .net
             // while parsing command line arguments, it unescapes " incorrectly
             // https://github.com/gitextensions/gitextensions/issues/3489
-            var dirArg = args[2].TrimEnd('"');
+            string dirArg = args[2].TrimEnd('"');
             if (!string.IsNullOrWhiteSpace(dirArg))
             {
                 if (!Directory.Exists(dirArg))
@@ -251,20 +251,23 @@ internal static class Program
             }
         }
 
-        if (args.Length <= 1 && workingDir is null && AppSettings.StartWithRecentWorkingDir)
+        switch (args.Length)
         {
-            if (GitModule.IsValidGitWorkingDir(AppSettings.RecentWorkingDir))
-            {
-                workingDir = AppSettings.RecentWorkingDir;
-            }
-        }
+            case <= 1 when workingDir is null && AppSettings.StartWithRecentWorkingDir:
+                {
+                    if (GitModule.IsValidGitWorkingDir(AppSettings.RecentWorkingDir))
+                    {
+                        workingDir = AppSettings.RecentWorkingDir;
+                    }
 
-        if (args.Length > 1 && workingDir is null)
-        {
-            // If no working dir is yet found, try to find one relative to the current working directory.
-            // This allows the `fileeditor` command to discover repository configuration which is
-            // required for core.commentchar support.
-            workingDir = GitModule.TryFindGitWorkingDir(Environment.CurrentDirectory);
+                    break;
+                }
+            case > 1 when workingDir is null:
+                // If no working dir is yet found, try to find one relative to the current working directory.
+                // This allows the `fileeditor` command to discover repository configuration which is
+                // required for core.commentchar support.
+                workingDir = GitModule.TryFindGitWorkingDir(Environment.CurrentDirectory);
+                break;
         }
 
         return workingDir;
@@ -275,23 +278,23 @@ internal static class Program
     /// </summary>
     private static void HandleConfigurationException(ConfigurationException ce)
     {
-        var exceptionHandled = false;
+        bool exceptionHandled = false;
         try
         {
             // perhaps this should be checked for if it is null
-            var in3 = ce.InnerException?.InnerException;
+            Exception? in3 = ce.InnerException?.InnerException;
 
             // saves having to have a reference to System.Xml just to check that we have an XmlException
             if (in3?.GetType().Name == "XmlException")
             {
-                var localSettingsPath =
+                string localSettingsPath =
                     Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                         "GitExtensions");
 
                 // assume that if we are having this error and the installation is not a portable one then the folder will exist.
                 if (Directory.Exists(localSettingsPath))
                 {
-                    var messageContent = string.Format(
+                    string messageContent = string.Format(
                         "There is a problem with the user.xml configuration file.{0}{0}The error message was: {1}{0}{0}The configuration file is usually found in: {2}{0}{0}Problems with configuration can usually be solved by deleting the configuration file. Would you like to delete the file?",
                         Environment.NewLine, in3.Message, localSettingsPath);
 
@@ -299,7 +302,7 @@ internal static class Program
                             MessageBoxButtons.YesNo, MessageBoxIcon.Error, MessageBoxDefaultButton.Button2) ==
                         DialogResult.Yes)
                     {
-                        if (localSettingsPath.TryDeleteDirectory(out var errorMessage))
+                        if (localSettingsPath.TryDeleteDirectory(out string? errorMessage))
                         {
                             // Restart Git Extensions with the same arguments after old config is deleted?
                             if (DialogResult.OK.Equals(MessageBoxes.Show(
@@ -308,7 +311,7 @@ internal static class Program
                                         Environment.NewLine), "Configuration Error", MessageBoxButtons.OKCancel,
                                     MessageBoxIcon.Question)))
                             {
-                                var args = Environment.GetCommandLineArgs();
+                                string[] args = Environment.GetCommandLineArgs();
                                 Process p = new() { StartInfo = { FileName = args[0] } };
                                 if (args.Length > 1)
                                 {
@@ -322,7 +325,7 @@ internal static class Program
                         else
                         {
                             MessageBoxes.Show(
-                                string.Format("Could not delete all files and folders in {0}!", localSettingsPath),
+                                $"Could not delete all files and folders in {localSettingsPath}!",
                                 "Configuration Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                         }
                     }
@@ -331,7 +334,7 @@ internal static class Program
                 // assuming that there is no localSettingsPath directory in existence we probably have a portable installation.
                 else
                 {
-                    var messageContent = string.Format(
+                    string messageContent = string.Format(
                         "There is a problem with the application settings XML configuration file.{0}{0}The error message was: {1}{0}{0}Problems with configuration can usually be solved by deleting the configuration file.",
                         Environment.NewLine, in3.Message);
                     MessageBoxes.Show(messageContent, "Configuration Error", MessageBoxButtons.OK,
@@ -368,7 +371,7 @@ internal static class Program
         page.Buttons.Add(btnFindGitExecutable);
         page.Buttons.Add(btnInstallGitInstructions);
 
-        var result = TaskDialog.ShowDialog(page);
+        TaskDialogButton result = TaskDialog.ShowDialog(page);
         if (result == btnFindGitExecutable)
         {
             using OpenFileDialog dialog = new() { Filter = @"git.exe|git.exe|git.cmd|git.cmd" };

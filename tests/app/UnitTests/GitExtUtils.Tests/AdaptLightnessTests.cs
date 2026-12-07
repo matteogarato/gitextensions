@@ -14,7 +14,7 @@ public class AdaptLightnessTests : IDisposable
         ColorHelper.ThemeSettings = new ThemeSettings(darkTheme, Theme.Default, ThemeVariations.None, false);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         ColorHelper.ThemeSettings = ThemeSettings.Default;
     }
@@ -24,8 +24,8 @@ public class AdaptLightnessTests : IDisposable
     {
         // Icon.ToBitmap() returns such a bitmap for a PNG compressed icon frame, which is what a
         // user script icon typically is
-        using var icon = CreateIconWithPngFrame(40);
-        using var streamBacked = icon.ToBitmap();
+        using Icon icon = CreateIconWithPngFrame(40);
+        using Bitmap streamBacked = icon.ToBitmap();
 
         Bitmap? adapted = null;
 
@@ -49,7 +49,7 @@ public class AdaptLightnessTests : IDisposable
         using Bitmap original = new(4, 4, PixelFormat.Format32bppArgb);
         original.SetPixel(0, 0, Color.FromArgb(255, 30, 90, 150));
 
-        using var adapted = original.AdaptLightness();
+        using Bitmap adapted = original.AdaptLightness();
 
         original.GetPixel(0, 0).Should().Be(Color.FromArgb(255, 30, 90, 150));
         adapted.Should().NotBeSameAs(original);
@@ -60,7 +60,7 @@ public class AdaptLightnessTests : IDisposable
         byte[] png;
         using (Bitmap frame = new(size, size, PixelFormat.Format32bppArgb))
         {
-            using (var graphics = Graphics.FromImage(frame))
+            using (Graphics graphics = Graphics.FromImage(frame))
             {
                 graphics.Clear(Color.FromArgb(255, 30, 90, 150));
             }

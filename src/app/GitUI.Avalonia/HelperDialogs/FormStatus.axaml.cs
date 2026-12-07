@@ -1,6 +1,5 @@
 ﻿using System.Diagnostics;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitUI.Compat;
 using GitUI.ConsoleEmulation;
 using GitUI.ConsoleEmulation.PlainText;
@@ -70,7 +69,7 @@ public partial class FormStatus : GitExtensionsDialog
         InitializeComplete();
     }
 
-    public string? ProcessString { get; protected init; }
+    public string? ProcessString { get; protected set; }
     public string? ProcessArguments { get; set; }
 
     private protected IConsoleCommandRunner ConsoleCommandRunner { get; }
@@ -104,8 +103,8 @@ public partial class FormStatus : GitExtensionsDialog
         form.Text = text;
         if (output?.Length > 0)
         {
-            var commandRunner = (IPlainTextConsoleCommandRunner)form.ConsoleCommandRunner;
-            foreach (var line in output)
+            IPlainTextConsoleCommandRunner commandRunner = (IPlainTextConsoleCommandRunner)form.ConsoleCommandRunner;
+            foreach (string line in output)
             {
                 commandRunner.WriteOutputText(line);
             }
@@ -185,8 +184,8 @@ public partial class FormStatus : GitExtensionsDialog
         // This has to happen on the UI thread
         await this.SwitchToMainThreadAsync();
 
-        var index = text.LastIndexOf('%');
-        if (index > 4 && int.TryParse(text.AsSpan(index - 3, 3), out var progressValue) && progressValue >= 0)
+        int index = text.LastIndexOf('%');
+        if (index > 4 && int.TryParse(text.AsSpan(index - 3, 3), out int progressValue) && progressValue >= 0)
         {
             ProgressBar.IsIndeterminate = false;
             ProgressBar.Value = Math.Min(100, progressValue);

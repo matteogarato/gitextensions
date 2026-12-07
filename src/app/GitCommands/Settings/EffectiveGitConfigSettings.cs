@@ -20,10 +20,10 @@ public sealed class EffectiveGitConfigSettings(IExecutable gitExecutable)
     {
         name = NormalizeSettingName(name);
         Update();
-        return UniqueValueSettings.TryGetValue(name, out var value) ? value : null;
+        return UniqueValueSettings.GetValueOrDefault(name);
     }
 
-    void IConfigValueStore.SetValue(string setting, string? value)
+    public void SetValue(string setting, string? value)
     {
         throw new InvalidOperationException("Effective Git settings are read-only.");
     }

@@ -16,7 +16,7 @@ public static class ToolStripUtil
 
         while (queue.Count != 0)
         {
-            var item = queue.Dequeue();
+            ToolStripItem item = queue.Dequeue();
 
             yield return item;
 

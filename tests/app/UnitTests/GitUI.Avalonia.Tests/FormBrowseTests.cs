@@ -1,7 +1,9 @@
+using System.Collections;
 using System.ComponentModel;
 using System.ComponentModel.Design;
 using System.Diagnostics;
 using System.IO.Abstractions;
+using System.Runtime.InteropServices;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -13,7 +15,6 @@ using AvaloniaEdit;
 using GitCommands;
 using GitCommands.Git;
 using GitCommands.Remotes;
-using GitCommands.Settings;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
@@ -28,10 +29,10 @@ using GitUI.UserControls.RevisionGrid;
 using Microsoft.VisualStudio.Threading;
 using NSubstitute;
 using ResourceManager;
-using Keys = GitExtensions.Shims.WinForms.Keys;
 using DialogResult = GitExtensions.Shims.WinForms.DialogResult;
 using IMessageBoxHost = GitExtensions.Shims.WinForms.IMessageBoxHost;
 using IWin32Window = GitExtensions.Shims.WinForms.IWin32Window;
+using Keys = GitExtensions.Shims.WinForms.Keys;
 using MessageBoxButtons = GitExtensions.Shims.WinForms.MessageBoxButtons;
 using MessageBoxDefaultButton = GitExtensions.Shims.WinForms.MessageBoxDefaultButton;
 using MessageBoxIcon = GitExtensions.Shims.WinForms.MessageBoxIcon;
@@ -67,7 +68,7 @@ public sealed class FormBrowseTests : IDisposable
         Directory.CreateDirectory(_workingDirectory);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _serviceContainer.Dispose();
         Directory.Delete(_workingDirectory, true);
@@ -76,22 +77,22 @@ public sealed class FormBrowseTests : IDisposable
     [Fact]
     public void InitRepositoryWorkflow_Initialize_should_create_a_working_repository()
     {
-        var repositoryPath = Path.Combine(_workingDirectory, "new repository");
+        string repositoryPath = Path.Combine(_workingDirectory, "new repository");
 
-        var repository = InitRepositoryWorkflow.Initialize(
+        GitModule repository = InitRepositoryWorkflow.Initialize(
             _serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             repositoryPath,
             false);
 
-        ((bool)repository.IsValidGitWorkingDir()).Should().BeTrue();
-        ((string?)GitCommands.Git.GitModule.TryFindGitWorkingDir(repositoryPath)).Should().NotBeNull();
+        repository.IsValidGitWorkingDir().Should().BeTrue();
+        ((string?)GitModule.TryFindGitWorkingDir(repositoryPath)).Should().NotBeNull();
         File.Exists(Path.Combine(repositoryPath, ".git", "HEAD")).Should().BeTrue();
     }
 
     [AvaloniaFact]
     public async Task FormBrowse_should_load_and_select_a_registered_commit_template()
     {
-        var module = CreateRepositoryWithRemote();
+        GitModule module = CreateRepositoryWithRemote();
         GitUiCommands commands = new(_serviceContainer, module);
         string key = $"template-{Guid.NewGuid():N}";
         string secondKey = $"template-{Guid.NewGuid():N}";
@@ -110,27 +111,27 @@ public sealed class FormBrowseTests : IDisposable
             originalMessageBoxHost = Substitute.For<IMessageBoxHost>();
         }
 
-        var messageBoxHost = Substitute.For<IMessageBoxHost>();
+        IMessageBoxHost messageBoxHost = Substitute.For<IMessageBoxHost>();
         ShimHost.MessageBoxHost = messageBoxHost;
         FormBrowse form = new(commands);
         try
         {
             form.Show();
-            var fileListTabs = form.FindControl<TabControl>("fileListTabs")
-                               ?? throw new InvalidOperationException("File list tabs were not created.");
+            TabControl fileListTabs = form.FindControl<TabControl>("fileListTabs")
+                                      ?? throw new InvalidOperationException("File list tabs were not created.");
             fileListTabs.SelectedItem = form.FindControl<TabItem>("workingTreeTab")
                                         ?? throw new InvalidOperationException("Working tree tab was not created.");
-            var panel = form.FindControl<WorkingTreePanel>("workingTreePanel")
-                        ?? throw new InvalidOperationException("Working tree panel was not created.");
-            var selector = panel.FindControl<ComboBox>("cbxCommitTemplates")
-                           ?? throw new InvalidOperationException("Template selector was not created.");
+            WorkingTreePanel panel = form.FindControl<WorkingTreePanel>("workingTreePanel")
+                                     ?? throw new InvalidOperationException("Working tree panel was not created.");
+            ComboBox selector = panel.FindControl<ComboBox>("cbxCommitTemplates")
+                                ?? throw new InvalidOperationException("Template selector was not created.");
 
             await WaitUntilAsync(() => selector.Items.OfType<CommitTemplateItem>().Any(item => item.Name == key));
             selector.SelectedItem = selector.Items.OfType<CommitTemplateItem>().Single(item => item.Name == key);
 
             panel.CommitMessage.Should().Be("registered message");
-            var message = panel.FindControl<TextBox>("txtCommitMessage")
-                          ?? throw new InvalidOperationException("Commit message editor was not created.");
+            TextBox message = panel.FindControl<TextBox>("txtCommitMessage")
+                              ?? throw new InvalidOperationException("Commit message editor was not created.");
             message.Text = "edited message";
             commands.AddCommitTemplate(secondKey, () => "second template", null);
             selector.IsDropDownOpen = true;
@@ -171,28 +172,31 @@ public sealed class FormBrowseTests : IDisposable
     public async Task FormBrowse_should_refresh_saved_commit_templates_without_showing_empty_slots()
     {
         string originalTemplates = AppSettings.CommitTemplates;
-        var module = CreateRepositoryWithRemote();
+        GitModule module = CreateRepositoryWithRemote();
         GitUiCommands commands = new(_serviceContainer, module);
         CommitTemplateItem.SaveToSettings(
-            [new("saved", "initial", null, false), new("", "", null, false)]);
+            [new CommitTemplateItem("saved", "initial", null, false), new CommitTemplateItem("", "", null, false)]);
         FormBrowse form = new(commands);
         try
         {
             form.Show();
-            var fileListTabs = form.FindControl<TabControl>("fileListTabs")
-                               ?? throw new InvalidOperationException("File list tabs were not created.");
+            TabControl fileListTabs = form.FindControl<TabControl>("fileListTabs")
+                                      ?? throw new InvalidOperationException("File list tabs were not created.");
             fileListTabs.SelectedItem = form.FindControl<TabItem>("workingTreeTab")
                                         ?? throw new InvalidOperationException("Working tree tab was not created.");
-            var panel = form.FindControl<WorkingTreePanel>("workingTreePanel")
-                        ?? throw new InvalidOperationException("Working tree panel was not created.");
-            var selector = panel.FindControl<ComboBox>("cbxCommitTemplates")
-                           ?? throw new InvalidOperationException("Template selector was not created.");
+            WorkingTreePanel panel = form.FindControl<WorkingTreePanel>("workingTreePanel")
+                                     ?? throw new InvalidOperationException("Working tree panel was not created.");
+            ComboBox selector = panel.FindControl<ComboBox>("cbxCommitTemplates")
+                                ?? throw new InvalidOperationException("Template selector was not created.");
             await WaitUntilAsync(() => selector.Items.OfType<CommitTemplateItem>().Any(item => item.Name == "saved"));
             selector.Items.OfType<CommitTemplateItem>().Should().NotContain(item => string.IsNullOrEmpty(item.Name));
             selector.SelectedItem = selector.Items.OfType<CommitTemplateItem>().Single(item => item.Name == "saved");
             panel.CommitMessage.Should().Be("initial");
             CommitTemplateItem.SaveToSettings(
-                [new("updated", "branch {{(.*)}}", null, true), new("", "", null, false)]);
+            [
+                new CommitTemplateItem("updated", "branch {{(.*)}}", null, true),
+                new CommitTemplateItem("", "", null, false)
+            ]);
             selector.IsDropDownOpen = true;
             await WaitUntilAsync(() => selector.Items.OfType<CommitTemplateItem>().Any(item => item.Name == "updated"));
             panel.CommitMessage.Should().Be("initial");
@@ -213,7 +217,7 @@ public sealed class FormBrowseTests : IDisposable
     [InlineData(2)]
     public async Task FormBrowse_OpenUserManualAsync_should_launch_or_report_failure(int outcome)
     {
-        var launcher = Substitute.For<ILauncher>();
+        ILauncher launcher = Substitute.For<ILauncher>();
         Uri uri = new("https://example.test/manual/");
         launcher.LaunchUriAsync(uri).Returns(outcome switch
         {
@@ -231,15 +235,15 @@ public sealed class FormBrowseTests : IDisposable
             originalMessageBoxHost = Substitute.For<IMessageBoxHost>();
         }
 
-        var messageBoxHost = Substitute.For<IMessageBoxHost>();
+        IMessageBoxHost messageBoxHost = Substitute.For<IMessageBoxHost>();
         ShimHost.MessageBoxHost = messageBoxHost;
         FormBrowse form = new(CreateCommands(CreateRepositoryWithRemote(), true));
         try
         {
-            var help = form.FindControl<MenuItem>("helpMenuItem")
-                       ?? throw new InvalidOperationException("The help menu was not created.");
-            var manual = form.FindControl<MenuItem>("userManualMenuItem")
-                         ?? throw new InvalidOperationException("The manual menu item was not created.");
+            MenuItem help = form.FindControl<MenuItem>("helpMenuItem")
+                            ?? throw new InvalidOperationException("The help menu was not created.");
+            MenuItem manual = form.FindControl<MenuItem>("userManualMenuItem")
+                              ?? throw new InvalidOperationException("The manual menu item was not created.");
             help.IsEnabled.Should().BeTrue();
             manual.IsEnabled.Should().BeTrue();
             await form.OpenUserManualAsync(launcher, uri);
@@ -266,12 +270,12 @@ public sealed class FormBrowseTests : IDisposable
         try
         {
             form.Show();
-            var menu = form.FindControl<MenuItem>("changeLogMenuItem")
-                       ?? throw new InvalidOperationException("The change log menu was not created.");
+            MenuItem menu = form.FindControl<MenuItem>("changeLogMenuItem")
+                            ?? throw new InvalidOperationException("The change log menu was not created.");
             menu.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             await WaitUntilAsync(() => form.OwnedWindows.OfType<ChangeLogWindow>().Any());
-            var window = form.OwnedWindows.OfType<ChangeLogWindow>().Single();
-            var text = (TextBox)window.Content!;
+            ChangeLogWindow window = form.OwnedWindows.OfType<ChangeLogWindow>().Single();
+            TextBox text = (TextBox)window.Content!;
             text.IsReadOnly.Should().BeTrue();
             text.Text.Should().StartWith("Changelog").And.Contain("### Version");
             window.Close();
@@ -288,7 +292,7 @@ public sealed class FormBrowseTests : IDisposable
     [InlineData(2)]
     public async Task FormBrowse_OpenDonationPageAsync_should_launch_or_report_failure(int outcome)
     {
-        var launcher = Substitute.For<ILauncher>();
+        ILauncher launcher = Substitute.For<ILauncher>();
         Uri uri = new("https://opencollective.com/gitextensions");
         launcher.LaunchUriAsync(uri).Returns(outcome switch
         {
@@ -306,13 +310,13 @@ public sealed class FormBrowseTests : IDisposable
             originalMessageBoxHost = Substitute.For<IMessageBoxHost>();
         }
 
-        var messageBoxHost = Substitute.For<IMessageBoxHost>();
+        IMessageBoxHost messageBoxHost = Substitute.For<IMessageBoxHost>();
         ShimHost.MessageBoxHost = messageBoxHost;
         FormBrowse form = new(CreateCommands(CreateRepositoryWithRemote(), true));
         try
         {
-            var menu = form.FindControl<MenuItem>("donateMenuItem")
-                       ?? throw new InvalidOperationException("The donate menu was not created.");
+            MenuItem menu = form.FindControl<MenuItem>("donateMenuItem")
+                            ?? throw new InvalidOperationException("The donate menu was not created.");
             menu.IsEnabled.Should().BeTrue();
             await form.OpenDonationPageAsync(launcher);
             await launcher.Received(1).LaunchUriAsync(uri);
@@ -334,29 +338,30 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task FormBrowse_should_open_about_and_copy_environment_information()
     {
-        var module = CreateRepositoryWithRemote();
+        GitModule module = CreateRepositoryWithRemote();
         string gitVersion = module.GitExecutable.Execute(new GitArgumentBuilder("--version")).StandardOutput.Trim();
         FormBrowse form = new(CreateCommands(module, true));
         try
         {
             form.Show();
-            var about = form.FindControl<MenuItem>("aboutMenuItem")
-                        ?? throw new InvalidOperationException("The About menu was not created.");
+            MenuItem about = form.FindControl<MenuItem>("aboutMenuItem")
+                             ?? throw new InvalidOperationException("The About menu was not created.");
             about.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             await WaitUntilAsync(() => form.OwnedWindows.OfType<AboutWindow>().Any());
-            var dialog = form.OwnedWindows.OfType<AboutWindow>().Single();
-            var content = (StackPanel)dialog.Content!;
-            var information = content.Children.OfType<TextBox>().Single();
+            AboutWindow dialog = form.OwnedWindows.OfType<AboutWindow>().Single();
+            StackPanel content = (StackPanel)dialog.Content!;
+            TextBox information = content.Children.OfType<TextBox>().Single();
             await WaitUntilAsync(() => information.Text?.Contains(gitVersion, StringComparison.Ordinal) == true);
             information.Text.Should().Contain(AppSettings.ProductVersion);
-            information.Text.Should().Contain(System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription);
-            information.Text.Should().Contain(System.Runtime.InteropServices.RuntimeInformation.OSDescription);
+            information.Text.Should().Contain(RuntimeInformation.FrameworkDescription);
+            information.Text.Should().Contain(RuntimeInformation.OSDescription);
 
-            var buttons = content.Children.OfType<StackPanel>().Single().Children.OfType<Button>().ToArray();
+            Button[] buttons = content.Children.OfType<StackPanel>().Single().Children.OfType<Button>().ToArray();
             buttons[0].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            var status = content.Children.OfType<TextBlock>().Last();
+            TextBlock status = content.Children.OfType<TextBlock>().Last();
             await WaitUntilAsync(() => status.Text == TranslatedStrings.AboutCopied);
-            var clipboard = dialog.Clipboard ?? throw new InvalidOperationException("Clipboard is not available.");
+            IClipboard clipboard =
+                dialog.Clipboard ?? throw new InvalidOperationException("Clipboard is not available.");
             (await clipboard.TryGetTextAsync()).Should().Be(information.Text);
             buttons[1].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await WaitUntilAsync(() => !form.OwnedWindows.OfType<AboutWindow>().Any());
@@ -370,15 +375,17 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task AboutWindow_should_report_git_version_failure()
     {
-        var module = Substitute.For<IGitModule>();
+        IGitModule module = Substitute.For<IGitModule>();
         module.GitExecutable.Returns(_ => throw new InvalidOperationException("Git is unavailable"));
         AboutWindow window = new(module);
         try
         {
             window.Show();
-            var information = ((StackPanel)window.Content!).Children.OfType<TextBox>().Single();
-            await WaitUntilAsync(() => information.Text?.Contains("Git is unavailable", StringComparison.Ordinal) == true);
-            information.Text.Should().Contain(string.Format(TranslatedStrings.AboutGitVersionFailed, "Git is unavailable"));
+            TextBox information = ((StackPanel)window.Content!).Children.OfType<TextBox>().Single();
+            await WaitUntilAsync(() =>
+                information.Text?.Contains("Git is unavailable", StringComparison.Ordinal) == true);
+            information.Text.Should()
+                .Contain(string.Format(TranslatedStrings.AboutGitVersionFailed, "Git is unavailable"));
         }
         finally
         {
@@ -402,7 +409,7 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task SparseCheckout_should_apply_and_disable_cone_mode_without_losing_local_files()
     {
-        var module = CreateRepositoryWithRemote();
+        GitModule module = CreateRepositoryWithRemote();
         foreach (string directory in new[] { "keep space", "-dash", "excluded", "dirty" })
         {
             Directory.CreateDirectory(Path.Combine(_workingDirectory, directory));
@@ -411,7 +418,13 @@ public sealed class FormBrowseTests : IDisposable
 
         module.GitExecutable.Execute(new GitArgumentBuilder("add") { "--all" }).ThrowIfErrorExit();
         module.GitExecutable.Execute(new GitArgumentBuilder("-c")
-            { "commit.gpgsign=false", "commit", "--quiet", "-m", "directories" }).ThrowIfErrorExit();
+        {
+            "commit.gpgsign=false",
+            "commit",
+            "--quiet",
+            "-m",
+            "directories"
+        }).ThrowIfErrorExit();
         File.WriteAllText(Path.Combine(_workingDirectory, "dirty", "file.txt"), "modified\n");
         File.WriteAllText(Path.Combine(_workingDirectory, "excluded", "untracked.txt"), "untracked\n");
         (await SparseCheckoutWorkflow.IsEnabledAsync(module, TestContext.Current.CancellationToken)).Should().BeFalse();
@@ -440,18 +453,27 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task SparseCheckout_should_apply_to_the_linked_worktree_without_sparsifying_the_main_worktree()
     {
-        var module = CreateRepositoryWithRemote();
+        GitModule module = CreateRepositoryWithRemote();
         Directory.CreateDirectory(Path.Combine(_workingDirectory, "included"));
         Directory.CreateDirectory(Path.Combine(_workingDirectory, "excluded"));
         File.WriteAllText(Path.Combine(_workingDirectory, "included", "file.txt"), "included\n");
         File.WriteAllText(Path.Combine(_workingDirectory, "excluded", "file.txt"), "excluded\n");
         module.GitExecutable.Execute(new GitArgumentBuilder("add") { "--all" }).ThrowIfErrorExit();
         module.GitExecutable.Execute(new GitArgumentBuilder("-c")
-            { "commit.gpgsign=false", "commit", "--quiet", "-m", "directories" }).ThrowIfErrorExit();
+        {
+            "commit.gpgsign=false",
+            "commit",
+            "--quiet",
+            "-m",
+            "directories"
+        }).ThrowIfErrorExit();
         string worktreePath = Path.Combine(_workingDirectory, "linked worktree");
         module.GitExecutable.Execute(new GitArgumentBuilder("worktree")
-            { "add", "--quiet", "--detach", worktreePath.Quote() }).ThrowIfErrorExit();
-        GitCommands.Git.GitModule linked = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), worktreePath);
+        {
+            "add", "--quiet", "--detach", worktreePath.Quote()
+        }).ThrowIfErrorExit();
+        GitModule linked = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+            worktreePath);
         linked.GitExecutable.Execute(Commands.SetSparseCheckout(["included"]).Arguments).ThrowIfErrorExit();
 
         (await SparseCheckoutWorkflow.IsEnabledAsync(linked, TestContext.Current.CancellationToken)).Should().BeTrue();
@@ -464,8 +486,8 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task SparseCheckoutWindow_should_confirm_and_recheck_state_before_enabling()
     {
-        var module = CreateRepositoryWithRemote();
-        var commands = CreateCommands(module, true);
+        GitModule module = CreateRepositoryWithRemote();
+        IGitUiCommands commands = CreateCommands(module, true);
         IMessageBoxHost originalMessageBoxHost;
         try
         {
@@ -476,8 +498,9 @@ public sealed class FormBrowseTests : IDisposable
             originalMessageBoxHost = Substitute.For<IMessageBoxHost>();
         }
 
-        var messageBoxHost = Substitute.For<IMessageBoxHost>();
-        messageBoxHost.Show(Arg.Any<IWin32Window>(), TranslatedStrings.SparseEnableConfirm, TranslatedStrings.SparseTitle,
+        IMessageBoxHost messageBoxHost = Substitute.For<IMessageBoxHost>();
+        messageBoxHost.Show(Arg.Any<IWin32Window>(), TranslatedStrings.SparseEnableConfirm,
+                TranslatedStrings.SparseTitle,
                 MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2)
             .Returns(DialogResult.No, DialogResult.Yes, DialogResult.Yes);
         ShimHost.MessageBoxHost = messageBoxHost;
@@ -485,24 +508,24 @@ public sealed class FormBrowseTests : IDisposable
         try
         {
             form.Show();
-            var menu = form.FindControl<MenuItem>("sparseCheckoutMenuItem")
-                       ?? throw new InvalidOperationException("The sparse checkout menu was not created.");
+            MenuItem menu = form.FindControl<MenuItem>("sparseCheckoutMenuItem")
+                            ?? throw new InvalidOperationException("The sparse checkout menu was not created.");
             await WaitUntilAsync(() => menu.IsEnabled);
             menu.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             await WaitUntilAsync(() => form.OwnedWindows.OfType<SparseCheckoutWindow>().Any());
-            var dialog = form.OwnedWindows.OfType<SparseCheckoutWindow>().Single();
-            var panel = (StackPanel)dialog.Content!;
-            var directories = panel.Children.OfType<TextBox>().Single();
-            var state = panel.Children.OfType<TextBlock>().Single(item => item.Name == "lblSparseState");
-            var status = panel.Children.OfType<TextBlock>().Single(item => item.Name == "lblSparseStatus");
-            var buttons = panel.Children.OfType<StackPanel>().Single().Children.OfType<Button>().ToArray();
+            SparseCheckoutWindow dialog = form.OwnedWindows.OfType<SparseCheckoutWindow>().Single();
+            StackPanel panel = (StackPanel)dialog.Content!;
+            TextBox directories = panel.Children.OfType<TextBox>().Single();
+            TextBlock state = panel.Children.OfType<TextBlock>().Single(item => item.Name == "lblSparseState");
+            TextBlock status = panel.Children.OfType<TextBlock>().Single(item => item.Name == "lblSparseStatus");
+            Button[] buttons = panel.Children.OfType<StackPanel>().Single().Children.OfType<Button>().ToArray();
             await WaitUntilAsync(() => state.Text == TranslatedStrings.SparseDisabled);
             directories.Text = "keep space\n-dash";
             buttons[1].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             commands.DidNotReceive().StartCommandLineProcessDialog(Arg.Any<IWin32Window>(), Arg.Any<IGitCommand>());
 
-            module.GitExecutable.Execute(new GitArgumentBuilder("config")
-                { "--local", "core.sparseCheckout", "true" }).ThrowIfErrorExit();
+            module.GitExecutable.Execute(new GitArgumentBuilder("config") { "--local", "core.sparseCheckout", "true" })
+                .ThrowIfErrorExit();
             buttons[1].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await WaitUntilAsync(() => status.Text == TranslatedStrings.SparseStateChanged);
             state.Text.Should().Be(TranslatedStrings.SparseEnabled);
@@ -510,15 +533,16 @@ public sealed class FormBrowseTests : IDisposable
             buttons[2].IsEnabled.Should().BeTrue();
             commands.DidNotReceive().StartCommandLineProcessDialog(Arg.Any<IWin32Window>(), Arg.Any<IGitCommand>());
 
-            module.GitExecutable.Execute(new GitArgumentBuilder("config")
-                { "--local", "core.sparseCheckout", "false" }).ThrowIfErrorExit();
+            module.GitExecutable.Execute(new GitArgumentBuilder("config") { "--local", "core.sparseCheckout", "false" })
+                .ThrowIfErrorExit();
             buttons[0].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await WaitUntilAsync(() => state.Text == TranslatedStrings.SparseDisabled);
             buttons[1].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await WaitUntilAsync(() => !form.OwnedWindows.OfType<SparseCheckoutWindow>().Any());
             commands.Received(1).StartCommandLineProcessDialog(dialog,
-                Arg.Is<IGitCommand>(command => command.Arguments == "sparse-checkout set --cone -- \"keep space\" \"-dash\""
-                                                && command.ChangesRepoState && !command.AccessesRemote));
+                Arg.Is<IGitCommand>(command =>
+                    command.Arguments == "sparse-checkout set --cone -- \"keep space\" \"-dash\""
+                    && command.ChangesRepoState && !command.AccessesRemote));
         }
         finally
         {
@@ -530,10 +554,12 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task SparseCheckoutWindow_should_protect_existing_non_cone_rules_and_confirm_disabling()
     {
-        var module = CreateRepositoryWithRemote();
+        GitModule module = CreateRepositoryWithRemote();
         module.GitExecutable.Execute(new GitArgumentBuilder("sparse-checkout")
-            { "set", "--no-cone", "--", "\"/tracked.txt\"" }).ThrowIfErrorExit();
-        var commands = CreateCommands(module, true);
+        {
+            "set", "--no-cone", "--", "\"/tracked.txt\""
+        }).ThrowIfErrorExit();
+        IGitUiCommands commands = CreateCommands(module, true);
         IMessageBoxHost originalMessageBoxHost;
         try
         {
@@ -544,8 +570,9 @@ public sealed class FormBrowseTests : IDisposable
             originalMessageBoxHost = Substitute.For<IMessageBoxHost>();
         }
 
-        var messageBoxHost = Substitute.For<IMessageBoxHost>();
-        messageBoxHost.Show(Arg.Any<IWin32Window>(), TranslatedStrings.SparseDisableConfirm, TranslatedStrings.SparseTitle,
+        IMessageBoxHost messageBoxHost = Substitute.For<IMessageBoxHost>();
+        messageBoxHost.Show(Arg.Any<IWin32Window>(), TranslatedStrings.SparseDisableConfirm,
+                TranslatedStrings.SparseTitle,
                 MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2)
             .Returns(DialogResult.No, DialogResult.Yes);
         ShimHost.MessageBoxHost = messageBoxHost;
@@ -553,10 +580,10 @@ public sealed class FormBrowseTests : IDisposable
         try
         {
             window.Show();
-            var panel = (StackPanel)window.Content!;
-            var state = panel.Children.OfType<TextBlock>().Single(item => item.Name == "lblSparseState");
-            var directories = panel.Children.OfType<TextBox>().Single();
-            var buttons = panel.Children.OfType<StackPanel>().Single().Children.OfType<Button>().ToArray();
+            StackPanel panel = (StackPanel)window.Content!;
+            TextBlock state = panel.Children.OfType<TextBlock>().Single(item => item.Name == "lblSparseState");
+            TextBox directories = panel.Children.OfType<TextBox>().Single();
+            Button[] buttons = panel.Children.OfType<StackPanel>().Single().Children.OfType<Button>().ToArray();
             await WaitUntilAsync(() => state.Text == TranslatedStrings.SparseEnabled);
             directories.IsEnabled.Should().BeFalse();
             buttons[1].IsEnabled.Should().BeFalse();
@@ -566,7 +593,8 @@ public sealed class FormBrowseTests : IDisposable
             buttons[2].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await WaitUntilAsync(() => !window.IsVisible);
             commands.Received(1).StartCommandLineProcessDialog(window,
-                Arg.Is<IGitCommand>(command => command.Arguments == "sparse-checkout disable" && command.ChangesRepoState));
+                Arg.Is<IGitCommand>(command =>
+                    command.Arguments == "sparse-checkout disable" && command.ChangesRepoState));
         }
         finally
         {
@@ -578,8 +606,8 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task SparseCheckoutWindow_should_require_refresh_after_a_failed_operation()
     {
-        var module = CreateRepositoryWithRemote();
-        var commands = CreateCommands(module, false);
+        GitModule module = CreateRepositoryWithRemote();
+        IGitUiCommands commands = CreateCommands(module, false);
         IMessageBoxHost originalMessageBoxHost;
         try
         {
@@ -590,8 +618,9 @@ public sealed class FormBrowseTests : IDisposable
             originalMessageBoxHost = Substitute.For<IMessageBoxHost>();
         }
 
-        var messageBoxHost = Substitute.For<IMessageBoxHost>();
-        messageBoxHost.Show(Arg.Any<IWin32Window>(), TranslatedStrings.SparseEnableConfirm, TranslatedStrings.SparseTitle,
+        IMessageBoxHost messageBoxHost = Substitute.For<IMessageBoxHost>();
+        messageBoxHost.Show(Arg.Any<IWin32Window>(), TranslatedStrings.SparseEnableConfirm,
+                TranslatedStrings.SparseTitle,
                 MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2)
             .Returns(DialogResult.Yes);
         ShimHost.MessageBoxHost = messageBoxHost;
@@ -599,10 +628,10 @@ public sealed class FormBrowseTests : IDisposable
         try
         {
             window.Show();
-            var panel = (StackPanel)window.Content!;
-            var state = panel.Children.OfType<TextBlock>().Single(item => item.Name == "lblSparseState");
-            var status = panel.Children.OfType<TextBlock>().Single(item => item.Name == "lblSparseStatus");
-            var buttons = panel.Children.OfType<StackPanel>().Single().Children.OfType<Button>().ToArray();
+            StackPanel panel = (StackPanel)window.Content!;
+            TextBlock state = panel.Children.OfType<TextBlock>().Single(item => item.Name == "lblSparseState");
+            TextBlock status = panel.Children.OfType<TextBlock>().Single(item => item.Name == "lblSparseStatus");
+            Button[] buttons = panel.Children.OfType<StackPanel>().Single().Children.OfType<Button>().ToArray();
             await WaitUntilAsync(() => state.Text == TranslatedStrings.SparseDisabled);
             panel.Children.OfType<TextBox>().Single().Text = "directory";
             buttons[1].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -625,25 +654,26 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task SparseCheckoutWorkflow_should_report_invalid_configuration()
     {
-        var module = CreateRepositoryWithRemote();
-        module.GitExecutable.Execute(new GitArgumentBuilder("config")
-            { "--local", "core.sparseCheckout", "invalid" }).ThrowIfErrorExit();
-        Func<Task> load = async () => await SparseCheckoutWorkflow.IsEnabledAsync(module, TestContext.Current.CancellationToken);
+        GitModule module = CreateRepositoryWithRemote();
+        module.GitExecutable.Execute(new GitArgumentBuilder("config") { "--local", "core.sparseCheckout", "invalid" })
+            .ThrowIfErrorExit();
+        Func<Task> load = async () =>
+            await SparseCheckoutWorkflow.IsEnabledAsync(module, TestContext.Current.CancellationToken);
         await load.Should().ThrowAsync<ExternalOperationException>();
     }
 
     [Fact]
     public void InitRepositoryWorkflow_Initialize_should_create_a_bare_repository()
     {
-        var repositoryPath = Path.Combine(_workingDirectory, "bare repository");
+        string repositoryPath = Path.Combine(_workingDirectory, "bare repository");
 
-        var repository = InitRepositoryWorkflow.Initialize(
+        GitModule repository = InitRepositoryWorkflow.Initialize(
             _serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             repositoryPath,
             true);
 
-        ((bool)repository.IsValidGitWorkingDir()).Should().BeTrue();
-        ((string?)GitCommands.Git.GitModule.TryFindGitWorkingDir(repositoryPath)).Should().NotBeNull();
+        repository.IsValidGitWorkingDir().Should().BeTrue();
+        ((string?)GitModule.TryFindGitWorkingDir(repositoryPath)).Should().NotBeNull();
         File.Exists(Path.Combine(repositoryPath, "HEAD")).Should().BeTrue();
         Directory.Exists(Path.Combine(repositoryPath, ".git")).Should().BeFalse();
     }
@@ -661,10 +691,10 @@ public sealed class FormBrowseTests : IDisposable
     [Fact]
     public void ReflogWorkflow_Parse_should_preserve_action_colons_and_skip_invalid_lines()
     {
-        var sha = ObjectId.Parse(new string('a', 40));
-        var output = $"{sha} HEAD@{{0}}: commit: initial: message{Environment.NewLine}invalid line";
+        ObjectId sha = ObjectId.Parse(new string('a', 40));
+        string output = $"{sha} HEAD@{{0}}: commit: initial: message{Environment.NewLine}invalid line";
 
-        var entries = ReflogWorkflow.Parse(output);
+        IReadOnlyList<ReflogEntry> entries = ReflogWorkflow.Parse(output);
 
         entries.Should().ContainSingle();
         entries[0].Sha.Should().Be(sha);
@@ -675,7 +705,7 @@ public sealed class FormBrowseTests : IDisposable
     [Fact]
     public void ReflogWorkflow_Read_should_return_entries_from_a_real_repository()
     {
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             _workingDirectory);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" });
         module.SetSetting("user.name", "Avalonia Test");
@@ -683,9 +713,9 @@ public sealed class FormBrowseTests : IDisposable
         File.WriteAllText(Path.Combine(_workingDirectory, "tracked.txt"), "content");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", "tracked.txt" });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "initial" });
-        var head = module.GetCurrentCheckout();
+        ObjectId head = module.GetCurrentCheckout();
 
-        var entries = ReflogWorkflow.Read(module, "HEAD");
+        IReadOnlyList<ReflogEntry> entries = ReflogWorkflow.Read(module, "HEAD");
 
         entries.Select(entry => entry.Sha).Should().Contain(head);
         entries.Any(entry =>
@@ -696,53 +726,53 @@ public sealed class FormBrowseTests : IDisposable
     [Fact]
     public void PatchWorkflow_should_create_a_patch_for_a_selected_revision()
     {
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             _workingDirectory);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" });
         module.SetSetting("user.name", "Avalonia Test");
         module.SetSetting("user.email", "avalonia@example.com");
         const string fileName = "patch-target.txt";
-        var filePath = Path.Combine(_workingDirectory, fileName);
+        string filePath = Path.Combine(_workingDirectory, fileName);
         File.WriteAllText(filePath, "base\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", fileName });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "base" });
-        var parent = module.GetCurrentCheckout();
+        ObjectId parent = module.GetCurrentCheckout();
 
         File.WriteAllText(filePath, "patched\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", fileName });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "patch-source" });
-        var revision = module.GetCurrentCheckout();
-        var outputDirectory = Path.Combine(_workingDirectory, "patch output");
+        ObjectId revision = module.GetCurrentCheckout();
+        string outputDirectory = Path.Combine(_workingDirectory, "patch output");
         Directory.CreateDirectory(outputDirectory);
 
-        var output = module.GitExecutable.GetOutput(PatchWorkflow.BuildFormatPatch(
+        string output = module.GitExecutable.GetOutput(PatchWorkflow.BuildFormatPatch(
             module,
             parent.ToString(),
             revision.ToString(),
             outputDirectory));
 
-        var patchFiles = Directory.GetFiles(outputDirectory, "*.patch");
+        string[] patchFiles = Directory.GetFiles(outputDirectory, "*.patch");
         patchFiles.Should().ContainSingle();
-        ((string)output).Should().Contain(Path.GetFileName(patchFiles[0]));
+        output.Should().Contain(Path.GetFileName(patchFiles[0]));
         File.ReadAllText(patchFiles[0]).Should().Contain("Subject: [PATCH] patch-source");
         module.GetCurrentCheckout().Should().Be(revision);
 
-        var rootOutputDirectory = Path.Combine(_workingDirectory, "root patch output");
+        string rootOutputDirectory = Path.Combine(_workingDirectory, "root patch output");
         Directory.CreateDirectory(rootOutputDirectory);
-        var rootOutput = module.GitExecutable.GetOutput(PatchWorkflow.BuildFormatPatch(
+        string rootOutput = module.GitExecutable.GetOutput(PatchWorkflow.BuildFormatPatch(
             module,
             string.Empty,
             parent.ToString(),
             rootOutputDirectory));
 
-        var rootPatchFiles = Directory.GetFiles(rootOutputDirectory, "*.patch");
+        string[] rootPatchFiles = Directory.GetFiles(rootOutputDirectory, "*.patch");
         rootPatchFiles.Should().ContainSingle();
-        ((string)rootOutput).Should().Contain(Path.GetFileName(rootPatchFiles[0]));
+        rootOutput.Should().Contain(Path.GetFileName(rootPatchFiles[0]));
         File.ReadAllText(rootPatchFiles[0]).Should().Contain("Subject: [PATCH] base");
         module.GetCurrentCheckout().Should().Be(revision);
 
         ObjectId[] selectedRevisions = [];
-        for (var commitNumber = 1; commitNumber <= 3; commitNumber++)
+        for (int commitNumber = 1; commitNumber <= 3; commitNumber++)
         {
             File.AppendAllText(filePath, $"change-{commitNumber}\n");
             module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", fileName });
@@ -754,22 +784,22 @@ public sealed class FormBrowseTests : IDisposable
         }
 
         ObjectId[] selectedRevisionsOldestFirst = [.. selectedRevisions];
-        var revisions = selectedRevisionsOldestFirst
-            .Select((objectId, index) => new GitExtensions.Extensibility.Git.GitRevision(objectId)
+        GitRevision[] revisions = selectedRevisionsOldestFirst
+            .Select((objectId, index) => new GitRevision(objectId)
             {
                 ParentIds = [index == 0 ? revision : selectedRevisionsOldestFirst[index - 1]]
             })
             .ToArray();
-        var multiPatchOutputDirectory = Path.Combine(_workingDirectory, "multi patch output");
+        string multiPatchOutputDirectory = Path.Combine(_workingDirectory, "multi patch output");
         Directory.CreateDirectory(multiPatchOutputDirectory);
 
-        var multiPatchCommands =
+        IReadOnlyList<ArgumentString> multiPatchCommands =
             PatchWorkflow.BuildFormatPatches(module, revisions, multiPatchOutputDirectory);
-        var multiPatchOutput = string.Join(
+        string multiPatchOutput = string.Join(
             Environment.NewLine,
             multiPatchCommands.Select<ArgumentString, string>(command => module.GitExecutable.GetOutput(command)));
 
-        var multiPatchFiles = Directory.GetFiles(multiPatchOutputDirectory, "*.patch")
+        string[] multiPatchFiles = Directory.GetFiles(multiPatchOutputDirectory, "*.patch")
             .OrderBy(file => file, StringComparer.Ordinal)
             .ToArray();
         multiPatchFiles.Should().HaveCount(3);
@@ -777,7 +807,7 @@ public sealed class FormBrowseTests : IDisposable
         Path.GetFileName(multiPatchFiles[0]).Should().StartWith("0001-");
         Path.GetFileName(multiPatchFiles[1]).Should().StartWith("0002-");
         Path.GetFileName(multiPatchFiles[2]).Should().StartWith("0003-");
-        var patchContents = multiPatchFiles.Select(File.ReadAllText).ToArray();
+        string[] patchContents = multiPatchFiles.Select(File.ReadAllText).ToArray();
         patchContents.Should().Contain(file => file.Contains("Subject: [PATCH] patch-1", StringComparison.Ordinal));
         patchContents.Should().Contain(file => file.Contains("Subject: [PATCH] patch-2", StringComparison.Ordinal));
         patchContents.Should().Contain(file => file.Contains("Subject: [PATCH] patch-3", StringComparison.Ordinal));
@@ -797,29 +827,29 @@ public sealed class FormBrowseTests : IDisposable
             new() { Enabled = false, Name = "Disabled", Command = "disabled", OnEvent = ScriptEvent.ShowInUserMenuBar },
             new() { Enabled = true, Name = "Lifecycle", Command = "lifecycle", OnEvent = ScriptEvent.AfterPull }
         ];
-        var scriptsManager = Substitute.For<IScriptsManager>();
+        IScriptsManager scriptsManager = Substitute.For<IScriptsManager>();
         scriptsManager.GetScripts().Returns(scripts);
         _serviceContainer.RemoveService(typeof(IScriptsManager));
         _serviceContainer.AddService(scriptsManager);
 
-        var scriptsRunner = Substitute.For<IScriptsRunner>();
+        IScriptsRunner scriptsRunner = Substitute.For<IScriptsRunner>();
         _serviceContainer.RemoveService(typeof(IScriptsRunner));
         _serviceContainer.AddService(scriptsRunner);
 
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             _workingDirectory);
         FormBrowse form = new(new GitUiCommands(_serviceContainer, module));
         try
         {
-            var undoLastCommit = form.FindControl<MenuItem>("undoLastCommitMenuItem")
-                                 ?? throw new InvalidOperationException(
-                                     "Undo-last-commit menu item was not created.");
+            MenuItem undoLastCommit = form.FindControl<MenuItem>("undoLastCommitMenuItem")
+                                      ?? throw new InvalidOperationException(
+                                          "Undo-last-commit menu item was not created.");
             undoLastCommit.Header.Should().Be("_Undo last commit...");
 
-            var scriptsMenu = form.FindControl<MenuItem>("userScriptsMenuItem")
-                              ?? throw new InvalidOperationException("User scripts menu was not created.");
+            MenuItem scriptsMenu = form.FindControl<MenuItem>("userScriptsMenuItem")
+                                   ?? throw new InvalidOperationException("User scripts menu was not created.");
             scriptsMenu.Items.Should().HaveCount(1);
-            var scriptMenuItem = (MenuItem)scriptsMenu.Items[0]!;
+            MenuItem scriptMenuItem = (MenuItem)scriptsMenu.Items[0]!;
             scriptMenuItem.Header.Should().Be("Run helper");
 
             scriptMenuItem.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
@@ -839,13 +869,13 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public void FormBrowse_force_push_should_default_to_no_and_not_run_when_cancelled()
     {
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             _workingDirectory);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet", "-b", "main" });
         module.GitExecutable.RunCommand(
             new GitArgumentBuilder("remote") { "add", "origin", "https://example.test/repository.git" });
 
-        var commands = Substitute.For<IGitUiCommands>();
+        IGitUiCommands commands = Substitute.For<IGitUiCommands>();
         commands.Module.Returns(module);
         commands.GetService(Arg.Any<Type>()).Returns(call => _serviceContainer.GetService((Type)call[0]));
         commands.RepoChangedNotifier.Returns(Substitute.For<ILockableNotifier>());
@@ -860,7 +890,7 @@ public sealed class FormBrowseTests : IDisposable
             originalMessageBoxHost = Substitute.For<IMessageBoxHost>();
         }
 
-        var messageBoxHost = Substitute.For<IMessageBoxHost>();
+        IMessageBoxHost messageBoxHost = Substitute.For<IMessageBoxHost>();
         messageBoxHost.Show(
                 Arg.Any<IWin32Window>(),
                 string.Format(TranslatedStrings.ConfirmForcePush, "main", "origin"),
@@ -874,8 +904,8 @@ public sealed class FormBrowseTests : IDisposable
         FormBrowse form = new(commands);
         try
         {
-            var forcePush = form.FindControl<MenuItem>("forcePushMenuItem")
-                            ?? throw new InvalidOperationException("The force-push menu item was not created.");
+            MenuItem forcePush = form.FindControl<MenuItem>("forcePushMenuItem")
+                                 ?? throw new InvalidOperationException("The force-push menu item was not created.");
 
             forcePush.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
 
@@ -898,23 +928,23 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public void FormBrowse_should_expose_database_maintenance_commands()
     {
-        var module = CreateRepositoryWithRemote();
-        var commands = CreateCommands(module, true);
+        GitModule module = CreateRepositoryWithRemote();
+        IGitUiCommands commands = CreateCommands(module, true);
         FormBrowse form = new(commands);
         try
         {
-            var maintenanceMenu = form.FindControl<MenuItem>("gitMaintenanceToolStripMenuItem")
-                                  ?? throw new InvalidOperationException(
-                                      "The Git maintenance menu was not created.");
-            var compressDatabase = form.FindControl<MenuItem>("compressGitDatabaseToolStripMenuItem")
-                                   ?? throw new InvalidOperationException(
-                                       "The database compression menu item was not created.");
-            var verifyRepository = form.FindControl<MenuItem>("verifyRepositoryMenuItem")
-                                   ?? throw new InvalidOperationException(
-                                       "The repository verification menu item was not created.");
-            var deleteIndexLock = form.FindControl<MenuItem>("deleteIndexLockToolStripMenuItem")
-                                  ?? throw new InvalidOperationException(
-                                      "The index-lock menu item was not created.");
+            MenuItem maintenanceMenu = form.FindControl<MenuItem>("gitMaintenanceToolStripMenuItem")
+                                       ?? throw new InvalidOperationException(
+                                           "The Git maintenance menu was not created.");
+            MenuItem compressDatabase = form.FindControl<MenuItem>("compressGitDatabaseToolStripMenuItem")
+                                        ?? throw new InvalidOperationException(
+                                            "The database compression menu item was not created.");
+            MenuItem verifyRepository = form.FindControl<MenuItem>("verifyRepositoryMenuItem")
+                                        ?? throw new InvalidOperationException(
+                                            "The repository verification menu item was not created.");
+            MenuItem deleteIndexLock = form.FindControl<MenuItem>("deleteIndexLockToolStripMenuItem")
+                                       ?? throw new InvalidOperationException(
+                                           "The index-lock menu item was not created.");
 
             maintenanceMenu.Header.Should().Be(TranslatedStrings.GitMaintenanceMenu);
             compressDatabase.Header.Should().Be(TranslatedStrings.CompressGitDatabaseMenu);
@@ -930,7 +960,7 @@ public sealed class FormBrowseTests : IDisposable
                     && !command.AccessesRemote
                     && command.ChangesRepoState));
 
-            var indexLockPath = module.ResolveGitInternalPath("index.lock");
+            string indexLockPath = module.ResolveGitInternalPath("index.lock");
             File.WriteAllText(indexLockPath, string.Empty);
             deleteIndexLock.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
 
@@ -945,12 +975,12 @@ public sealed class FormBrowseTests : IDisposable
     [Fact]
     public void Bisect_commands_should_find_a_range_skip_and_restore_the_original_checkout()
     {
-        var module = CreateRepositoryWithRemote();
+        GitModule module = CreateRepositoryWithRemote();
         ObjectId good = module.GetCurrentCheckout();
         for (int i = 0; i < 5; i++)
         {
-            module.GitExecutable.Execute(new GitArgumentBuilder("commit")
-                { "--quiet", "--allow-empty", "-m", $"commit-{i}" },
+            module.GitExecutable.Execute(
+                new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", $"commit-{i}" },
                 cancellationToken: TestContext.Current.CancellationToken).ThrowIfErrorExit();
         }
 
@@ -966,13 +996,18 @@ public sealed class FormBrowseTests : IDisposable
             command.ChangesRepoState.Should().BeTrue();
         }
 
-        module.GitExecutable.Execute(start.Arguments, cancellationToken: TestContext.Current.CancellationToken).ThrowIfErrorExit();
+        module.GitExecutable.Execute(start.Arguments, cancellationToken: TestContext.Current.CancellationToken)
+            .ThrowIfErrorExit();
         module.InTheMiddleOfBisect().Should().BeTrue();
-        module.GitExecutable.Execute(bad.Arguments, cancellationToken: TestContext.Current.CancellationToken).ThrowIfErrorExit();
-        module.GitExecutable.Execute(goodCommand.Arguments, cancellationToken: TestContext.Current.CancellationToken).ThrowIfErrorExit();
+        module.GitExecutable.Execute(bad.Arguments, cancellationToken: TestContext.Current.CancellationToken)
+            .ThrowIfErrorExit();
+        module.GitExecutable.Execute(goodCommand.Arguments, cancellationToken: TestContext.Current.CancellationToken)
+            .ThrowIfErrorExit();
         module.GetCurrentCheckout().Should().NotBe(original);
-        module.GitExecutable.Execute(skip.Arguments, cancellationToken: TestContext.Current.CancellationToken).ThrowIfErrorExit();
-        module.GitExecutable.Execute(stop.Arguments, cancellationToken: TestContext.Current.CancellationToken).ThrowIfErrorExit();
+        module.GitExecutable.Execute(skip.Arguments, cancellationToken: TestContext.Current.CancellationToken)
+            .ThrowIfErrorExit();
+        module.GitExecutable.Execute(stop.Arguments, cancellationToken: TestContext.Current.CancellationToken)
+            .ThrowIfErrorExit();
         module.InTheMiddleOfBisect().Should().BeFalse();
         module.GetCurrentCheckout().Should().Be(original);
         IGitCommand range = Commands.BeginBisect(original, good);
@@ -996,7 +1031,7 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task FormBrowse_should_compare_selected_revision_with_current_branch_tip()
     {
-        var module = CreateRepositoryWithRemote();
+        GitModule module = CreateRepositoryWithRemote();
         ObjectId oldRevision = module.GetCurrentCheckout();
         module.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { "feature" });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "next" });
@@ -1005,32 +1040,35 @@ public sealed class FormBrowseTests : IDisposable
         try
         {
             form.Show();
-            var grid = form.FindControl<RevisionGridControl>("RevisionGrid")
-                       ?? throw new InvalidOperationException("Revision grid was not created.");
+            RevisionGridControl grid = form.FindControl<RevisionGridControl>("RevisionGrid")
+                                       ?? throw new InvalidOperationException("Revision grid was not created.");
             await WaitUntilAsync(() => grid.FindControl<TextBlock>("lblLoadingStatus")?.Text == "2 revisions");
             grid.SelectRevision(oldRevision);
-            var context = grid.ContextMenu ?? throw new InvalidOperationException("Revision menu was not created.");
-            var items = context.ItemsSource as IEnumerable<MenuItem>
-                        ?? throw new InvalidOperationException("Revision menu items were not created.");
-            var action = items.Single(item => Equals(item.Header, TranslatedStrings.CompareToBranchMenu));
+            ContextMenu context =
+                grid.ContextMenu ?? throw new InvalidOperationException("Revision menu was not created.");
+            IEnumerable<MenuItem> items = context.ItemsSource as IEnumerable<MenuItem>
+                                          ?? throw new InvalidOperationException(
+                                              "Revision menu items were not created.");
+            MenuItem action = items.Single(item => Equals(item.Header, TranslatedStrings.CompareToBranchMenu));
             action.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             await WaitUntilAsync(() => form.OwnedWindows.OfType<CompareBranchWindow>().Any());
-            var dialog = form.OwnedWindows.OfType<CompareBranchWindow>().Single();
-            var panel = dialog.Content as StackPanel
-                        ?? throw new InvalidOperationException("Branch comparison content was not created.");
-            var branches = panel.Children.OfType<ComboBox>().Single();
+            CompareBranchWindow dialog = form.OwnedWindows.OfType<CompareBranchWindow>().Single();
+            StackPanel panel = dialog.Content as StackPanel
+                               ?? throw new InvalidOperationException("Branch comparison content was not created.");
+            ComboBox branches = panel.Children.OfType<ComboBox>().Single();
             branches.SelectedItem = branches.Items.OfType<IGitRef>().Single(branch => branch.Name == "feature");
             module.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { "--force", "feature", newRevision });
             panel.Children.OfType<StackPanel>().Single().Children.OfType<Button>().First()
                 .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             await WaitUntilAsync(() => form.OwnedWindows.OfType<CompareRevisionsWindow>().Any());
-            var comparison = form.OwnedWindows.OfType<CompareRevisionsWindow>().Single();
+            CompareRevisionsWindow comparison = form.OwnedWindows.OfType<CompareRevisionsWindow>().Single();
             comparison.Title.Should().Be(string.Format(TranslatedStrings.CompareRevisionsWindowTitle,
                 newRevision.ToShortString(), oldRevision.ToShortString()));
             comparison.Close();
 
-            var workingTree = items.Single(item => Equals(item.Header, TranslatedStrings.CompareToWorkingTreeMenu));
+            MenuItem workingTree =
+                items.Single(item => Equals(item.Header, TranslatedStrings.CompareToWorkingTreeMenu));
             workingTree.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             await WaitUntilAsync(() => form.OwnedWindows.OfType<CompareRevisionsWindow>().Any());
             comparison = form.OwnedWindows.OfType<CompareRevisionsWindow>().Single();
@@ -1047,12 +1085,12 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task FormBrowse_should_confirm_and_dispatch_reset_of_another_branch()
     {
-        var module = CreateRepositoryWithRemote();
+        GitModule module = CreateRepositoryWithRemote();
         ObjectId oldRevision = module.GetCurrentCheckout();
         module.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { "feature" });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "next" });
         ObjectId destination = module.GetCurrentCheckout();
-        var commands = CreateCommands(module, true);
+        IGitUiCommands commands = CreateCommands(module, true);
         IMessageBoxHost originalMessageBoxHost;
         try
         {
@@ -1063,7 +1101,7 @@ public sealed class FormBrowseTests : IDisposable
             originalMessageBoxHost = Substitute.For<IMessageBoxHost>();
         }
 
-        var messageBoxHost = Substitute.For<IMessageBoxHost>();
+        IMessageBoxHost messageBoxHost = Substitute.For<IMessageBoxHost>();
         messageBoxHost.Show(Arg.Any<IWin32Window>(), Arg.Any<string>(), TranslatedStrings.ResetOtherBranchMenu,
                 MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2)
             .Returns(DialogResult.No, DialogResult.Yes, DialogResult.Yes);
@@ -1072,14 +1110,15 @@ public sealed class FormBrowseTests : IDisposable
         try
         {
             form.Show();
-            var grid = form.FindControl<RevisionGridControl>("RevisionGrid")
-                       ?? throw new InvalidOperationException("The revision grid was not created.");
-            var loading = grid.FindControl<TextBlock>("lblLoadingStatus")
-                          ?? throw new InvalidOperationException("The loading status was not created.");
+            RevisionGridControl grid = form.FindControl<RevisionGridControl>("RevisionGrid")
+                                       ?? throw new InvalidOperationException("The revision grid was not created.");
+            TextBlock loading = grid.FindControl<TextBlock>("lblLoadingStatus")
+                                ?? throw new InvalidOperationException("The loading status was not created.");
             await WaitUntilAsync(() => loading.Text == "2 revisions");
             grid.SelectRevision(destination);
-            var context = grid.ContextMenu ?? throw new InvalidOperationException("Revision menu was not created.");
-            var action = ((IEnumerable<MenuItem>)context.ItemsSource!)
+            ContextMenu context =
+                grid.ContextMenu ?? throw new InvalidOperationException("Revision menu was not created.");
+            MenuItem action = ((IEnumerable<MenuItem>)context.ItemsSource!)
                 .Single(item => Equals(item.Header, TranslatedStrings.ResetOtherBranchMenu));
             grid.RaiseEvent(new ContextRequestedEventArgs { RoutedEvent = InputElement.ContextRequestedEvent });
             Dispatcher.UIThread.RunJobs();
@@ -1090,11 +1129,11 @@ public sealed class FormBrowseTests : IDisposable
             {
                 action.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                 await WaitUntilAsync(() => form.OwnedWindows.OfType<ResetOtherBranchWindow>().Any());
-                var dialog = form.OwnedWindows.OfType<ResetOtherBranchWindow>().Single();
-                var panel = (StackPanel)dialog.Content!;
-                var branches = panel.Children.OfType<ComboBox>().Single();
+                ResetOtherBranchWindow dialog = form.OwnedWindows.OfType<ResetOtherBranchWindow>().Single();
+                StackPanel panel = (StackPanel)dialog.Content!;
+                ComboBox branches = panel.Children.OfType<ComboBox>().Single();
                 branches.Items.OfType<IGitRef>().Select(branch => branch.Name).Should().Equal("feature");
-                var buttons = panel.Children.OfType<StackPanel>().Single();
+                StackPanel buttons = panel.Children.OfType<StackPanel>().Single();
                 buttons.Children.OfType<Button>().First().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 await WaitUntilAsync(() => !form.OwnedWindows.OfType<ResetOtherBranchWindow>().Any());
                 await WaitUntilAsync(() => messageBoxHost.ReceivedCalls().Count() == attempt + 1);
@@ -1102,23 +1141,24 @@ public sealed class FormBrowseTests : IDisposable
 
             messageBoxHost.Received(2).Show(form,
                 Arg.Is<string>(text => text.Contains("feature") && text.Contains(oldRevision.ToString())
-                                       && text.Contains(destination.ToString())),
+                                                                && text.Contains(destination.ToString())),
                 TranslatedStrings.ResetOtherBranchMenu, MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
                 MessageBoxDefaultButton.Button2);
             commands.Received(1).StartCommandLineProcessDialog(form,
                 Arg.Is<IGitCommand>(command => command.Arguments == $"branch --force -- \"feature\" {destination}"
-                                                && command.ChangesRepoState && !command.AccessesRemote));
+                                               && command.ChangesRepoState && !command.AccessesRemote));
 
             action.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             await WaitUntilAsync(() => form.OwnedWindows.OfType<ResetOtherBranchWindow>().Any());
-            var staleDialog = form.OwnedWindows.OfType<ResetOtherBranchWindow>().Single();
+            ResetOtherBranchWindow staleDialog = form.OwnedWindows.OfType<ResetOtherBranchWindow>().Single();
             module.GitExecutable.Execute(Commands.ResetOtherBranch("feature", destination).Arguments,
                 cancellationToken: TestContext.Current.CancellationToken).ThrowIfErrorExit();
-            var stalePanel = (StackPanel)staleDialog.Content!;
+            StackPanel stalePanel = (StackPanel)staleDialog.Content!;
             stalePanel.Children.OfType<StackPanel>().Single().Children.OfType<Button>().First()
                 .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await WaitUntilAsync(() => messageBoxHost.ReceivedCalls()
-                .Any(call => call.GetArguments().Any(value => Equals(value, TranslatedStrings.ResetOtherBranchChanged))));
+                .Any(call =>
+                    call.GetArguments().Any(value => Equals(value, TranslatedStrings.ResetOtherBranchChanged))));
             commands.Received(1).StartCommandLineProcessDialog(form, Arg.Any<IGitCommand>());
         }
         finally
@@ -1131,28 +1171,30 @@ public sealed class FormBrowseTests : IDisposable
     [Fact]
     public void ResetOtherBranch_should_preserve_checked_out_worktrees_and_move_only_the_selected_branch()
     {
-        var module = CreateRepositoryWithRemote();
+        GitModule module = CreateRepositoryWithRemote();
         ObjectId original = module.GetCurrentCheckout();
         module.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { "feature" });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { "linked" });
         string worktreePath = Path.Combine(_workingDirectory, "linked-worktree");
-        module.GitExecutable.RunCommand(new GitArgumentBuilder("worktree") { "add", "--quiet", worktreePath.Quote(), "linked" });
+        module.GitExecutable.RunCommand(
+            new GitArgumentBuilder("worktree") { "add", "--quiet", worktreePath.Quote(), "linked" });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "next" });
         ObjectId destination = module.GetCurrentCheckout();
 
-        var branches = BranchWorkflow.GetResettableBranches(
+        IReadOnlyList<IGitRef> branches = BranchWorkflow.GetResettableBranches(
             module.GetRefs(RefsFilter.Heads), module.GetWorktrees(), destination);
         branches.Select(branch => branch.Name).Should().Equal("feature");
         BranchWorkflow.GetResettableBranches(module.GetRefs(RefsFilter.Heads), module.GetWorktrees(), original)
             .Should().NotContain(branch => branch.IsSelected);
-        var command = Commands.ResetOtherBranch("feature", destination);
+        IGitCommand command = Commands.ResetOtherBranch("feature", destination);
         command.ChangesRepoState.Should().BeTrue();
         command.AccessesRemote.Should().BeFalse();
         module.GitExecutable.Execute(command.Arguments, cancellationToken: TestContext.Current.CancellationToken)
             .ThrowIfErrorExit();
         module.GetRefs(RefsFilter.Heads).Single(branch => branch.Name == "feature").ObjectId.Should().Be(destination);
         module.GetRefs(RefsFilter.Heads).Single(branch => branch.Name == "linked").ObjectId.Should().Be(original);
-        var blocked = module.GitExecutable.Execute(Commands.ResetOtherBranch("linked", destination).Arguments,
+        ExecutionResult blocked = module.GitExecutable.Execute(
+            Commands.ResetOtherBranch("linked", destination).Arguments,
             throwOnErrorExit: false, cancellationToken: TestContext.Current.CancellationToken);
         blocked.ExitedSuccessfully.Should().BeFalse();
         module.GetRefs(RefsFilter.Heads).Single(branch => branch.Name == "linked").ObjectId.Should().Be(original);
@@ -1162,12 +1204,12 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task FormBrowse_should_confirm_bisect_range_before_starting_it()
     {
-        var module = CreateRepositoryWithRemote();
+        GitModule module = CreateRepositoryWithRemote();
         ObjectId good = module.GetCurrentCheckout();
-        module.GitExecutable.Execute(new GitArgumentBuilder("commit")
-            { "--quiet", "--allow-empty", "-m", "second" }).ThrowIfErrorExit();
+        module.GitExecutable.Execute(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "second" })
+            .ThrowIfErrorExit();
         ObjectId bad = module.GetCurrentCheckout();
-        var commands = CreateCommands(module, true);
+        IGitUiCommands commands = CreateCommands(module, true);
         IMessageBoxHost originalMessageBoxHost;
         try
         {
@@ -1178,7 +1220,7 @@ public sealed class FormBrowseTests : IDisposable
             originalMessageBoxHost = Substitute.For<IMessageBoxHost>();
         }
 
-        var messageBoxHost = Substitute.For<IMessageBoxHost>();
+        IMessageBoxHost messageBoxHost = Substitute.For<IMessageBoxHost>();
         messageBoxHost.Show(Arg.Any<IWin32Window>(), Arg.Any<string>(), TranslatedStrings.BisectStartMenu,
                 MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2)
             .Returns(DialogResult.No, DialogResult.Yes);
@@ -1187,17 +1229,17 @@ public sealed class FormBrowseTests : IDisposable
         try
         {
             form.Show();
-            var grid = form.FindControl<RevisionGridControl>("RevisionGrid")
-                       ?? throw new InvalidOperationException("The revision grid was not created.");
-            var loading = grid.FindControl<TextBlock>("lblLoadingStatus")
-                          ?? throw new InvalidOperationException("The revision loading status was not created.");
+            RevisionGridControl grid = form.FindControl<RevisionGridControl>("RevisionGrid")
+                                       ?? throw new InvalidOperationException("The revision grid was not created.");
+            TextBlock loading = grid.FindControl<TextBlock>("lblLoadingStatus")
+                                ?? throw new InvalidOperationException("The revision loading status was not created.");
             await WaitUntilAsync(() => loading.Text == "2 revisions");
-            var revisions = grid.FindControl<ListBox>("lstRevisions")
-                            ?? throw new InvalidOperationException("The revision list was not created.");
+            ListBox revisions = grid.FindControl<ListBox>("lstRevisions")
+                                ?? throw new InvalidOperationException("The revision list was not created.");
             revisions.SelectedIndex = 0;
             ContextMenu context = grid.ContextMenu
                                   ?? throw new InvalidOperationException("The revision context menu was not created.");
-            var range = ((IEnumerable<MenuItem>)context.ItemsSource!)
+            MenuItem range = ((IEnumerable<MenuItem>)context.ItemsSource!)
                 .Single(item => Equals(item.Header, TranslatedStrings.BisectStartRangeMenu));
             grid.RaiseEvent(new ContextRequestedEventArgs { RoutedEvent = InputElement.ContextRequestedEvent });
             Dispatcher.UIThread.RunJobs();
@@ -1217,7 +1259,7 @@ public sealed class FormBrowseTests : IDisposable
                 MessageBoxDefaultButton.Button2);
             commands.Received(1).StartCommandLineProcessDialog(form,
                 Arg.Is<IGitCommand>(command => command.Arguments == $"bisect start {bad} {good}"
-                                                && command.ChangesRepoState));
+                                               && command.ChangesRepoState));
             context.Close();
             module.GitExecutable.Execute(Commands.BeginBisect().Arguments).ThrowIfErrorExit();
             grid.RaiseEvent(new ContextRequestedEventArgs { RoutedEvent = InputElement.ContextRequestedEvent });
@@ -1242,26 +1284,26 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task FormBrowse_should_expose_bisect_actions_for_current_and_selected_revisions()
     {
-        var module = CreateRepositoryWithRemote();
-        module.GitExecutable.Execute(new GitArgumentBuilder("commit")
-            { "--quiet", "--allow-empty", "-m", "second" }).ThrowIfErrorExit();
-        var commands = CreateCommands(module, true);
+        GitModule module = CreateRepositoryWithRemote();
+        module.GitExecutable.Execute(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "second" })
+            .ThrowIfErrorExit();
+        IGitUiCommands commands = CreateCommands(module, true);
         FormBrowse form = new(commands);
         try
         {
             form.Show();
-            var menu = form.FindControl<MenuItem>("bisectMenuItem")
-                       ?? throw new InvalidOperationException("The bisect menu was not created.");
-            var start = form.FindControl<MenuItem>("bisectStartMenuItem")
-                        ?? throw new InvalidOperationException("The bisect start item was not created.");
-            var good = form.FindControl<MenuItem>("bisectGoodMenuItem")
-                       ?? throw new InvalidOperationException("The bisect good item was not created.");
-            var bad = form.FindControl<MenuItem>("bisectBadMenuItem")
-                      ?? throw new InvalidOperationException("The bisect bad item was not created.");
-            var skip = form.FindControl<MenuItem>("bisectSkipMenuItem")
-                       ?? throw new InvalidOperationException("The bisect skip item was not created.");
-            var stop = form.FindControl<MenuItem>("bisectStopMenuItem")
-                       ?? throw new InvalidOperationException("The bisect stop item was not created.");
+            MenuItem menu = form.FindControl<MenuItem>("bisectMenuItem")
+                            ?? throw new InvalidOperationException("The bisect menu was not created.");
+            MenuItem start = form.FindControl<MenuItem>("bisectStartMenuItem")
+                             ?? throw new InvalidOperationException("The bisect start item was not created.");
+            MenuItem good = form.FindControl<MenuItem>("bisectGoodMenuItem")
+                            ?? throw new InvalidOperationException("The bisect good item was not created.");
+            MenuItem bad = form.FindControl<MenuItem>("bisectBadMenuItem")
+                           ?? throw new InvalidOperationException("The bisect bad item was not created.");
+            MenuItem skip = form.FindControl<MenuItem>("bisectSkipMenuItem")
+                            ?? throw new InvalidOperationException("The bisect skip item was not created.");
+            MenuItem stop = form.FindControl<MenuItem>("bisectStopMenuItem")
+                            ?? throw new InvalidOperationException("The bisect stop item was not created.");
 
             menu.RaiseEvent(new RoutedEventArgs(MenuItem.SubmenuOpenedEvent));
             start.IsEnabled.Should().BeTrue();
@@ -1284,18 +1326,19 @@ public sealed class FormBrowseTests : IDisposable
                 Arg.Is<IGitCommand>(command => command.Arguments == "bisect bad"));
             commands.Received(1).StartCommandLineProcessDialog(form,
                 Arg.Is<IGitCommand>(command => command.Arguments == "bisect skip"));
-            commands.StartCommandLineProcessDialog(form, Arg.Is<IGitCommand>(command => command.Arguments == "bisect reset"))
+            commands.StartCommandLineProcessDialog(form,
+                    Arg.Is<IGitCommand>(command => command.Arguments == "bisect reset"))
                 .Returns(false);
             stop.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             commands.RepoChangedNotifier.Received(1).Notify();
 
-            var grid = form.FindControl<RevisionGridControl>("RevisionGrid")
-                       ?? throw new InvalidOperationException("The revision grid was not created.");
-            var loading = grid.FindControl<TextBlock>("lblLoadingStatus")
-                          ?? throw new InvalidOperationException("The revision loading status was not created.");
+            RevisionGridControl grid = form.FindControl<RevisionGridControl>("RevisionGrid")
+                                       ?? throw new InvalidOperationException("The revision grid was not created.");
+            TextBlock loading = grid.FindControl<TextBlock>("lblLoadingStatus")
+                                ?? throw new InvalidOperationException("The revision loading status was not created.");
             await WaitUntilAsync(() => loading.Text == "2 revisions");
-            var revisions = grid.FindControl<ListBox>("lstRevisions")
-                            ?? throw new InvalidOperationException("The revision list was not created.");
+            ListBox revisions = grid.FindControl<ListBox>("lstRevisions")
+                                ?? throw new InvalidOperationException("The revision list was not created.");
             revisions.SelectedIndex = 0;
             ContextMenu context = grid.ContextMenu
                                   ?? throw new InvalidOperationException("The revision context menu was not created.");
@@ -1304,7 +1347,7 @@ public sealed class FormBrowseTests : IDisposable
             grid.RaiseEvent(new ContextRequestedEventArgs { RoutedEvent = InputElement.ContextRequestedEvent });
             Dispatcher.UIThread.RunJobs();
             openings.Should().Be(1);
-            var selectedBad = ((IEnumerable<MenuItem>)context.ItemsSource!)
+            MenuItem selectedBad = ((IEnumerable<MenuItem>)context.ItemsSource!)
                 .Single(item => Equals(item.Header, TranslatedStrings.BisectBadSelectedMenu));
             selectedBad.IsEnabled.Should().BeTrue();
             selectedBad.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
@@ -1335,7 +1378,7 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public void FormBrowse_undo_last_commit_should_run_soft_reset_and_notify()
     {
-        var originalDontConfirm = AppSettings.DontConfirmUndoLastCommit.Value;
+        bool originalDontConfirm = AppSettings.DontConfirmUndoLastCommit.Value;
         IMessageBoxHost originalMessageBoxHost;
         try
         {
@@ -1349,7 +1392,7 @@ public sealed class FormBrowseTests : IDisposable
         try
         {
             AppSettings.DontConfirmUndoLastCommit.Value = false;
-            var messageBoxHost = Substitute.For<IMessageBoxHost>();
+            IMessageBoxHost messageBoxHost = Substitute.For<IMessageBoxHost>();
             messageBoxHost.Show(
                     Arg.Any<IWin32Window>(),
                     TranslatedStrings.UndoLastCommitConfirmation,
@@ -1360,17 +1403,17 @@ public sealed class FormBrowseTests : IDisposable
                 .Returns(DialogResult.Yes);
             ShimHost.MessageBoxHost = messageBoxHost;
 
-            var module = Substitute.For<IGitModule>();
+            IGitModule module = Substitute.For<IGitModule>();
             module.WorkingDir.Returns(_workingDirectory);
             module.IsValidGitWorkingDir().Returns(false);
-            var notifier = Substitute.For<ILockableNotifier>();
-            var appTitleGenerator = Substitute.For<IAppTitleGenerator>();
+            ILockableNotifier notifier = Substitute.For<ILockableNotifier>();
+            IAppTitleGenerator appTitleGenerator = Substitute.For<IAppTitleGenerator>();
             appTitleGenerator.Generate(Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<string>()).Returns("Git Extensions");
             AvaloniaHotkeySettingsManager hotkeySettingsManager = new();
-            var scriptsManager = Substitute.For<IScriptsManager>();
+            IScriptsManager scriptsManager = Substitute.For<IScriptsManager>();
             scriptsManager.GetScripts().Returns([]);
 
-            var commands = Substitute.For<IGitUiCommands>();
+            IGitUiCommands commands = Substitute.For<IGitUiCommands>();
             commands.Module.Returns(module);
             commands.RepoChangedNotifier.Returns(notifier);
             commands.GetService(typeof(IAppTitleGenerator)).Returns(appTitleGenerator);
@@ -1381,9 +1424,9 @@ public sealed class FormBrowseTests : IDisposable
             FormBrowse form = new(commands);
             try
             {
-                var undoLastCommit = form.FindControl<MenuItem>("undoLastCommitMenuItem")
-                                     ?? throw new InvalidOperationException(
-                                         "Undo-last-commit menu item was not created.");
+                MenuItem undoLastCommit = form.FindControl<MenuItem>("undoLastCommitMenuItem")
+                                          ?? throw new InvalidOperationException(
+                                              "Undo-last-commit menu item was not created.");
                 undoLastCommit.IsEnabled = true;
                 undoLastCommit.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
 
@@ -1415,7 +1458,7 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task FormBrowse_should_reload_after_repository_changed_notification()
     {
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             _workingDirectory);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" });
         module.SetSetting("user.name", "Avalonia Test");
@@ -1429,22 +1472,22 @@ public sealed class FormBrowseTests : IDisposable
         try
         {
             form.Show();
-            var revisionGrid = form.FindControl<RevisionGridControl>("RevisionGrid")
-                               ?? throw new InvalidOperationException("Revision grid was not created.");
-            var loadingStatus = revisionGrid.FindControl<TextBlock>("lblLoadingStatus")
-                                ?? throw new InvalidOperationException(
-                                    "Revision loading status was not created.");
+            RevisionGridControl revisionGrid = form.FindControl<RevisionGridControl>("RevisionGrid")
+                                               ?? throw new InvalidOperationException("Revision grid was not created.");
+            TextBlock loadingStatus = revisionGrid.FindControl<TextBlock>("lblLoadingStatus")
+                                      ?? throw new InvalidOperationException(
+                                          "Revision loading status was not created.");
 
             await WaitUntilAsync(() => loadingStatus.Text == "1 revisions");
 
             File.AppendAllText(Path.Combine(_workingDirectory, "tracked.txt"), "updated");
             module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "second" });
-            var remoteCommit = module.GetCurrentCheckout();
+            ObjectId remoteCommit = module.GetCurrentCheckout();
             module.GitExecutable.RunCommand(new GitArgumentBuilder("reset") { "--quiet", "--hard", "HEAD~" });
             module.GitExecutable.RunCommand(
                 new GitArgumentBuilder("update-ref") { "refs/remotes/origin/main", remoteCommit });
 
-            var reloadStarted = false;
+            bool reloadStarted = false;
             loadingStatus.PropertyChanged += (_, e) =>
                 reloadStarted |= e.Property == TextBlock.TextProperty && loadingStatus.Text == "Loading…";
             commands.RepoChangedNotifier.Notify();
@@ -1460,14 +1503,24 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public void CommitWorkflow_should_create_real_autosquash_commits_without_amending_head()
     {
-        var module = CreateRepositoryWithRemote();
+        GitModule module = CreateRepositoryWithRemote();
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit")
-            { "--quiet", "--allow-empty", "-m", "topic", "-m", "body-line" });
+        {
+            "--quiet",
+            "--allow-empty",
+            "-m",
+            "topic",
+            "-m",
+            "body-line"
+        });
         GitRevision target = module.GetRevision(module.GetCurrentCheckout());
         string file = Path.Combine(_workingDirectory, "tracked.txt");
         string messagePath = Path.Combine(module.WorkingDirGitDir, "autosquash-test-message");
 
-        foreach (var kind in new[] { AutosquashCommitKind.Fixup, AutosquashCommitKind.Squash, AutosquashCommitKind.Amend })
+        foreach (AutosquashCommitKind kind in new[]
+                 {
+                     AutosquashCommitKind.Fixup, AutosquashCommitKind.Squash, AutosquashCommitKind.Amend
+                 })
         {
             ObjectId previousHead = module.GetCurrentCheckout();
             File.AppendAllText(file, $"\n{kind}");
@@ -1478,7 +1531,7 @@ public sealed class FormBrowseTests : IDisposable
             module.GitExecutable.RunCommand(CommitWorkflow.BuildCommand(request, 1, messagePath,
                 module.GetPathForGitExecution));
 
-            var created = module.GetRevision(module.GetCurrentCheckout());
+            GitRevision created = module.GetRevision(module.GetCurrentCheckout());
             created.FirstParentId.Should().Be(previousHead);
             created.Subject.Should().Be(message.Split('\r', '\n')[0]);
             if (kind == AutosquashCommitKind.Amend)
@@ -1503,11 +1556,18 @@ public sealed class FormBrowseTests : IDisposable
             originalMessageBoxHost = Substitute.For<IMessageBoxHost>();
         }
 
-        var module = CreateRepositoryWithRemote();
+        GitModule module = CreateRepositoryWithRemote();
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit")
-            { "--quiet", "--allow-empty", "-m", "topic", "-m", "body-line" });
+        {
+            "--quiet",
+            "--allow-empty",
+            "-m",
+            "topic",
+            "-m",
+            "body-line"
+        });
         ObjectId target = module.GetCurrentCheckout();
-        var host = Substitute.For<IMessageBoxHost>();
+        IMessageBoxHost host = Substitute.For<IMessageBoxHost>();
         host.Show(Arg.Any<IWin32Window>(), TranslatedStrings.AutosquashReplaceMessage,
                 TranslatedStrings.CommitButton, MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
                 MessageBoxDefaultButton.Button2)
@@ -1519,25 +1579,28 @@ public sealed class FormBrowseTests : IDisposable
         try
         {
             form.Show();
-            var grid = form.FindControl<RevisionGridControl>("RevisionGrid")
-                       ?? throw new InvalidOperationException("Revision grid was not created.");
+            RevisionGridControl grid = form.FindControl<RevisionGridControl>("RevisionGrid")
+                                       ?? throw new InvalidOperationException("Revision grid was not created.");
             await WaitUntilAsync(() => grid.FindControl<TextBlock>("lblLoadingStatus")?.Text == "2 revisions");
             grid.SelectRevision(target);
-            var panel = form.FindControl<WorkingTreePanel>("workingTreePanel")
-                        ?? throw new InvalidOperationException("Working tree was not created.");
+            WorkingTreePanel panel = form.FindControl<WorkingTreePanel>("workingTreePanel")
+                                     ?? throw new InvalidOperationException("Working tree was not created.");
             panel.SetCommitMessage("draft");
-            var amend = panel.FindControl<CheckBox>("chkAmend")
-                        ?? throw new InvalidOperationException("Amend option was not created.");
+            CheckBox amend = panel.FindControl<CheckBox>("chkAmend")
+                             ?? throw new InvalidOperationException("Amend option was not created.");
             amend.IsChecked = true;
-            var context = grid.ContextMenu ?? throw new InvalidOperationException("Revision menu was not created.");
-            var actions = context.ItemsSource as IEnumerable<MenuItem>
-                          ?? throw new InvalidOperationException("Revision menu items were not created.");
-            var fixup = actions.Single(item => Equals(item.Header, TranslatedStrings.CreateFixupCommitMenu));
-            var squash = actions.Single(item => Equals(item.Header, TranslatedStrings.CreateSquashCommitMenu));
-            var amendCommit = actions.Single(item => Equals(item.Header, TranslatedStrings.CreateAmendCommitMenu));
+            ContextMenu context =
+                grid.ContextMenu ?? throw new InvalidOperationException("Revision menu was not created.");
+            IEnumerable<MenuItem> actions = context.ItemsSource as IEnumerable<MenuItem>
+                                            ?? throw new InvalidOperationException(
+                                                "Revision menu items were not created.");
+            MenuItem fixup = actions.Single(item => Equals(item.Header, TranslatedStrings.CreateFixupCommitMenu));
+            MenuItem squash = actions.Single(item => Equals(item.Header, TranslatedStrings.CreateSquashCommitMenu));
+            MenuItem amendCommit = actions.Single(item => Equals(item.Header, TranslatedStrings.CreateAmendCommitMenu));
             fixup.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             await WaitUntilAsync(() => host.ReceivedCalls()
-                .Any(call => call.GetArguments().Any(value => Equals(value, TranslatedStrings.AutosquashReplaceMessage))));
+                .Any(call =>
+                    call.GetArguments().Any(value => Equals(value, TranslatedStrings.AutosquashReplaceMessage))));
             panel.CommitMessage.Should().Be("draft");
             amend.IsChecked.Should().BeTrue();
 
@@ -1551,8 +1614,8 @@ public sealed class FormBrowseTests : IDisposable
             panel.CommitMessage.Should().Contain("body-line");
             panel.GetCommitRequest().Amend.Should().BeFalse();
             amend.IsChecked = true;
-            var commit = panel.FindControl<Button>("btnCommit")
-                         ?? throw new InvalidOperationException("Commit button was not created.");
+            Button commit = panel.FindControl<Button>("btnCommit")
+                            ?? throw new InvalidOperationException("Commit button was not created.");
             commit.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             host.ReceivedCalls().Should().Contain(call =>
                 call.GetArguments().Any(value => Equals(value, TranslatedStrings.AutosquashConflictingAmend)));
@@ -1577,8 +1640,8 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task FormBrowse_should_cancel_commit_when_before_commit_script_cancels()
     {
-        var originalLastCommitMessage = AppSettings.LastCommitMessage;
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        string originalLastCommitMessage = AppSettings.LastCommitMessage;
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             _workingDirectory);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" });
         module.SetSetting("user.name", "Avalonia Test");
@@ -1586,33 +1649,33 @@ public sealed class FormBrowseTests : IDisposable
         File.WriteAllText(Path.Combine(_workingDirectory, "tracked.txt"), "initial");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", "tracked.txt" });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "initial" });
-        var initialHead = module.GetCurrentCheckout();
+        ObjectId initialHead = module.GetCurrentCheckout();
         File.AppendAllText(Path.Combine(_workingDirectory, "tracked.txt"), " staged");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", "tracked.txt" });
 
-        var scriptsRunner = Substitute.For<IScriptsRunner>();
+        IScriptsRunner scriptsRunner = Substitute.For<IScriptsRunner>();
         scriptsRunner.RunEventScripts(ScriptEvent.BeforeCommit, Arg.Any<FormBrowse>()).Returns(false);
         _serviceContainer.RemoveService(typeof(IScriptsRunner));
-        _serviceContainer.AddService<IScriptsRunner>(scriptsRunner);
+        _serviceContainer.AddService(scriptsRunner);
 
         FormBrowse form = new(new GitUiCommands(_serviceContainer, module));
         try
         {
             form.Show();
-            var panel = form.FindControl<WorkingTreePanel>("workingTreePanel")
-                        ?? throw new InvalidOperationException("The working-tree panel was not created.");
+            WorkingTreePanel panel = form.FindControl<WorkingTreePanel>("workingTreePanel")
+                                     ?? throw new InvalidOperationException("The working-tree panel was not created.");
             await WaitUntilAsync(() => panel.StagedCount == 1);
 
-            var commitMessage = panel.FindControl<TextBox>("txtCommitMessage")
-                                ?? throw new InvalidOperationException("The commit message field was not created.");
-            var commitButton = panel.FindControl<Button>("btnCommit")
-                               ?? throw new InvalidOperationException("The commit button was not created.");
+            TextBox commitMessage = panel.FindControl<TextBox>("txtCommitMessage")
+                                    ?? throw new InvalidOperationException("The commit message field was not created.");
+            Button commitButton = panel.FindControl<Button>("btnCommit")
+                                  ?? throw new InvalidOperationException("The commit button was not created.");
             commitMessage.Text = "cancelled commit";
             commitButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             scriptsRunner.Received(1).RunEventScripts(ScriptEvent.BeforeCommit, form);
             scriptsRunner.DidNotReceive().RunEventScripts(ScriptEvent.AfterCommit, Arg.Any<FormBrowse>());
-            ((string)AppSettings.LastCommitMessage).Should().Be("cancelled commit");
+            AppSettings.LastCommitMessage.Should().Be("cancelled commit");
             module.GetCurrentCheckout().Should().Be(initialHead);
             ((string)module.GitExecutable.GetOutput(new GitArgumentBuilder("log") { "-1", "--format=%s" }).Trim())
                 .Should().Be("initial");
@@ -1627,8 +1690,8 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task FormBrowse_should_run_after_commit_script_after_successful_commit()
     {
-        var originalLastCommitMessage = AppSettings.LastCommitMessage;
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        string originalLastCommitMessage = AppSettings.LastCommitMessage;
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             _workingDirectory);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" });
         module.SetSetting("user.name", "Avalonia Test");
@@ -1639,13 +1702,13 @@ public sealed class FormBrowseTests : IDisposable
         File.AppendAllText(Path.Combine(_workingDirectory, "tracked.txt"), " staged");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", "tracked.txt" });
 
-        var scriptsRunner = Substitute.For<IScriptsRunner>();
+        IScriptsRunner scriptsRunner = Substitute.For<IScriptsRunner>();
         scriptsRunner.RunEventScripts(ScriptEvent.BeforeCommit, Arg.Any<FormBrowse>()).Returns(true);
-        scriptsRunner.RunEventScripts<FormBrowse>(ScriptEvent.AfterCommit, Arg.Any<FormBrowse>()).Returns(true);
+        scriptsRunner.RunEventScripts(ScriptEvent.AfterCommit, Arg.Any<FormBrowse>()).Returns(true);
         _serviceContainer.RemoveService(typeof(IScriptsRunner));
         _serviceContainer.AddService(scriptsRunner);
 
-        var commands = Substitute.For<IGitUiCommands>();
+        IGitUiCommands commands = Substitute.For<IGitUiCommands>();
         commands.Module.Returns(module);
         commands.GetService(Arg.Any<Type>()).Returns(call => _serviceContainer.GetService((Type)call[0]));
         commands.RepoChangedNotifier.Returns(Substitute.For<ILockableNotifier>());
@@ -1656,14 +1719,14 @@ public sealed class FormBrowseTests : IDisposable
         try
         {
             form.Show();
-            var panel = form.FindControl<WorkingTreePanel>("workingTreePanel")
-                        ?? throw new InvalidOperationException("The working-tree panel was not created.");
+            WorkingTreePanel panel = form.FindControl<WorkingTreePanel>("workingTreePanel")
+                                     ?? throw new InvalidOperationException("The working-tree panel was not created.");
             await WaitUntilAsync(() => panel.StagedCount == 1);
 
-            var commitMessage = panel.FindControl<TextBox>("txtCommitMessage")
-                                ?? throw new InvalidOperationException("The commit message field was not created.");
-            var commitButton = panel.FindControl<Button>("btnCommit")
-                               ?? throw new InvalidOperationException("The commit button was not created.");
+            TextBox commitMessage = panel.FindControl<TextBox>("txtCommitMessage")
+                                    ?? throw new InvalidOperationException("The commit message field was not created.");
+            Button commitButton = panel.FindControl<Button>("btnCommit")
+                                  ?? throw new InvalidOperationException("The commit button was not created.");
             commitMessage.Text = "hooked commit";
             commitButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
@@ -1671,7 +1734,7 @@ public sealed class FormBrowseTests : IDisposable
             {
                 scriptsRunner.RunEventScripts(ScriptEvent.BeforeCommit, form);
                 commands.StartGitCommandProcessDialog(form, Arg.Any<ArgumentString>());
-                scriptsRunner.RunEventScripts<FormBrowse>(ScriptEvent.AfterCommit, form);
+                scriptsRunner.RunEventScripts(ScriptEvent.AfterCommit, form);
             });
         }
         finally
@@ -1687,12 +1750,12 @@ public sealed class FormBrowseTests : IDisposable
     public void FormBrowse_should_run_remote_lifecycle_scripts_around_the_command(string menuItemName,
         ScriptEvent beforeEvent, ScriptEvent afterEvent)
     {
-        var module = CreateRepositoryWithRemote();
-        var scriptsRunner = Substitute.For<IScriptsRunner>();
+        GitModule module = CreateRepositoryWithRemote();
+        IScriptsRunner scriptsRunner = Substitute.For<IScriptsRunner>();
         scriptsRunner.RunEventScripts(Arg.Any<ScriptEvent>(), Arg.Any<FormBrowse>()).Returns(true);
         _serviceContainer.RemoveService(typeof(IScriptsRunner));
-        _serviceContainer.AddService<IScriptsRunner>(scriptsRunner);
-        var commands = CreateCommands(module, true);
+        _serviceContainer.AddService(scriptsRunner);
+        IGitUiCommands commands = CreateCommands(module, true);
 
         FormBrowse form = new(commands);
         try
@@ -1704,7 +1767,7 @@ public sealed class FormBrowseTests : IDisposable
             {
                 scriptsRunner.RunEventScripts(beforeEvent, form);
                 commands.StartGitCommandProcessDialog(form, Arg.Any<ArgumentString>());
-                scriptsRunner.RunEventScripts<FormBrowse>(afterEvent, form);
+                scriptsRunner.RunEventScripts(afterEvent, form);
             });
         }
         finally
@@ -1718,32 +1781,32 @@ public sealed class FormBrowseTests : IDisposable
     {
         bool originalSplitView = AppSettings.ShowSplitViewLayout;
         AppSettings.ShowSplitViewLayout = true;
-        var module = CreateRepositoryWithRemote();
+        GitModule module = CreateRepositoryWithRemote();
         FormBrowse form = new(CreateCommands(module, true));
         try
         {
             form.Show();
-            var leftToggle = form.FindControl<MenuItem>("showLeftPanelMenuItem")
-                             ?? throw new InvalidOperationException("The left panel toggle was not created.");
-            var splitToggle = form.FindControl<MenuItem>("showSplitViewMenuItem")
-                              ?? throw new InvalidOperationException("The split view toggle was not created.");
-            var viewMenu = form.FindControl<MenuItem>("viewToolStripMenuItem")
-                           ?? throw new InvalidOperationException("The view menu was not created.");
-            var workspace = form.FindControl<Grid>("repositoryWorkspace")
-                            ?? throw new InvalidOperationException("The repository workspace was not created.");
-            var revisionWorkspace = form.FindControl<Grid>("revisionWorkspace")
-                                    ?? throw new InvalidOperationException("The revision workspace was not created.");
-            var leftPanel = form.FindControl<RepoObjectsTree>("repoObjectsTree")
-                            ?? throw new InvalidOperationException("The left panel was not created.");
-            var details = form.FindControl<Grid>("detailsPanel")
-                          ?? throw new InvalidOperationException("The details panel was not created.");
+            MenuItem leftToggle = form.FindControl<MenuItem>("showLeftPanelMenuItem")
+                                  ?? throw new InvalidOperationException("The left panel toggle was not created.");
+            MenuItem splitToggle = form.FindControl<MenuItem>("showSplitViewMenuItem")
+                                   ?? throw new InvalidOperationException("The split view toggle was not created.");
+            MenuItem viewMenu = form.FindControl<MenuItem>("viewToolStripMenuItem")
+                                ?? throw new InvalidOperationException("The view menu was not created.");
+            Grid workspace = form.FindControl<Grid>("repositoryWorkspace")
+                             ?? throw new InvalidOperationException("The repository workspace was not created.");
+            Grid revisionWorkspace = form.FindControl<Grid>("revisionWorkspace")
+                                     ?? throw new InvalidOperationException("The revision workspace was not created.");
+            RepoObjectsTree leftPanel = form.FindControl<RepoObjectsTree>("repoObjectsTree")
+                                        ?? throw new InvalidOperationException("The left panel was not created.");
+            Grid details = form.FindControl<Grid>("detailsPanel")
+                           ?? throw new InvalidOperationException("The details panel was not created.");
 
             GridLength leftWidth = new(310);
             GridLength detailsHeight = new(3, GridUnitType.Star);
             workspace.ColumnDefinitions[0].Width = leftWidth;
             revisionWorkspace.RowDefinitions[2].Height = detailsHeight;
-            var commit = form.FindControl<MenuItem>("commitMenuItem")
-                         ?? throw new InvalidOperationException("The commit menu was not created.");
+            MenuItem commit = form.FindControl<MenuItem>("commitMenuItem")
+                              ?? throw new InvalidOperationException("The commit menu was not created.");
             commit.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             revisionWorkspace.RowDefinitions[2].Height.Should().Be(detailsHeight);
             viewMenu.Open();
@@ -1788,12 +1851,12 @@ public sealed class FormBrowseTests : IDisposable
         try
         {
             form.Show();
-            var splitToggle = form.FindControl<MenuItem>("showSplitViewMenuItem")
-                              ?? throw new InvalidOperationException("The split view toggle was not created.");
-            var details = form.FindControl<Grid>("detailsPanel")
-                          ?? throw new InvalidOperationException("The details panel was not created.");
-            var viewMenu = form.FindControl<MenuItem>("viewToolStripMenuItem")
-                           ?? throw new InvalidOperationException("The view menu was not created.");
+            MenuItem splitToggle = form.FindControl<MenuItem>("showSplitViewMenuItem")
+                                   ?? throw new InvalidOperationException("The split view toggle was not created.");
+            Grid details = form.FindControl<Grid>("detailsPanel")
+                           ?? throw new InvalidOperationException("The details panel was not created.");
+            MenuItem viewMenu = form.FindControl<MenuItem>("viewToolStripMenuItem")
+                                ?? throw new InvalidOperationException("The view menu was not created.");
             splitToggle.IsChecked.Should().BeFalse();
             details.IsVisible.Should().BeFalse();
             viewMenu.Open();
@@ -1814,7 +1877,7 @@ public sealed class FormBrowseTests : IDisposable
     {
         const string ignoreFileName = ".gitignore";
         const string ignoredFileName = "ignored.txt";
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             _workingDirectory);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" });
         module.SetSetting("user.name", "Avalonia Test");
@@ -1829,17 +1892,18 @@ public sealed class FormBrowseTests : IDisposable
         try
         {
             form.Show();
-            var panel = form.FindControl<WorkingTreePanel>("workingTreePanel")
-                        ?? throw new InvalidOperationException("The working-tree panel was not created.");
-            var showIgnoredFiles = panel.FindControl<CheckBox>("chkShowIgnoredFiles")
-                                  ?? throw new InvalidOperationException("The ignored-files toggle was not created.");
-            var unstagedList = panel.FindControl<ListBox>("lstUnstaged")
-                               ?? throw new InvalidOperationException("The unstaged file list was not created.");
+            WorkingTreePanel panel = form.FindControl<WorkingTreePanel>("workingTreePanel")
+                                     ?? throw new InvalidOperationException("The working-tree panel was not created.");
+            CheckBox showIgnoredFiles = panel.FindControl<CheckBox>("chkShowIgnoredFiles")
+                                        ?? throw new InvalidOperationException(
+                                            "The ignored-files toggle was not created.");
+            ListBox unstagedList = panel.FindControl<ListBox>("lstUnstaged")
+                                   ?? throw new InvalidOperationException("The unstaged file list was not created.");
 
             panel.ShowIgnoredFiles.Should().BeFalse();
             showIgnoredFiles.IsChecked = true;
             await WaitUntilAsync(() => unstagedList.Items.OfType<GitItemStatus>()
-                .Any(item => item.Name == ignoredFileName && item.IsIgnored));
+                .Any(item => item is { Name: ignoredFileName, IsIgnored: true }));
 
             showIgnoredFiles.IsChecked = false;
             await WaitUntilAsync(() =>
@@ -1857,12 +1921,12 @@ public sealed class FormBrowseTests : IDisposable
     public void FormBrowse_should_not_run_remote_command_when_before_script_cancels(string menuItemName,
         ScriptEvent beforeEvent, ScriptEvent afterEvent)
     {
-        var module = CreateRepositoryWithRemote();
-        var scriptsRunner = Substitute.For<IScriptsRunner>();
+        GitModule module = CreateRepositoryWithRemote();
+        IScriptsRunner scriptsRunner = Substitute.For<IScriptsRunner>();
         scriptsRunner.RunEventScripts(beforeEvent, Arg.Any<FormBrowse>()).Returns(false);
         _serviceContainer.RemoveService(typeof(IScriptsRunner));
-        _serviceContainer.AddService<IScriptsRunner>(scriptsRunner);
-        var commands = CreateCommands(module, true);
+        _serviceContainer.AddService(scriptsRunner);
+        IGitUiCommands commands = CreateCommands(module, true);
 
         FormBrowse form = new(commands);
         try
@@ -1879,9 +1943,9 @@ public sealed class FormBrowseTests : IDisposable
         }
     }
 
-    private GitCommands.Git.GitModule CreateRepositoryWithRemote()
+    private GitModule CreateRepositoryWithRemote()
     {
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             _workingDirectory);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" });
         module.SetSetting("user.name", "Avalonia Test");
@@ -1895,9 +1959,9 @@ public sealed class FormBrowseTests : IDisposable
         return module;
     }
 
-    private IGitUiCommands CreateCommands(GitCommands.Git.GitModule module, bool startSucceeds)
+    private IGitUiCommands CreateCommands(GitModule module, bool startSucceeds)
     {
-        var commands = Substitute.For<IGitUiCommands>();
+        IGitUiCommands commands = Substitute.For<IGitUiCommands>();
         commands.Module.Returns(module);
         commands.GetService(Arg.Any<Type>()).Returns(call => _serviceContainer.GetService((Type)call[0]));
         commands.RepoChangedNotifier.Returns(Substitute.For<ILockableNotifier>());
@@ -1912,36 +1976,36 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task FormBrowse_should_show_and_open_a_recent_repository_from_the_dashboard()
     {
-        var repositoryPath = Path.Combine(_workingDirectory, "recent repository");
+        string repositoryPath = Path.Combine(_workingDirectory, "recent repository");
         Directory.CreateDirectory(repositoryPath);
-        GitCommands.Git.GitModule repositoryModule =
+        GitModule repositoryModule =
             new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), repositoryPath);
         repositoryModule.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" });
         repositoryModule.SetSetting("user.name", "Avalonia Test");
         repositoryModule.SetSetting("user.email", "avalonia@example.com");
         repositoryModule.GitExecutable.RunCommand(
             new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "initial" });
-        var recentRepositories =
+        IList<Repository> recentRepositories =
             await RepositoryHistoryManager.Locals.AddAsMostRecentAsync(repositoryPath);
-        var recordedPath = recentRepositories[0].Path;
+        string recordedPath = recentRepositories[0].Path;
 
-        GitCommands.Git.GitModule emptyModule =
+        GitModule emptyModule =
             new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), _workingDirectory);
         FormBrowse form = new(new GitUiCommands(_serviceContainer, emptyModule));
         try
         {
             form.Show();
-            var recentRepositoriesList = form.FindControl<ListBox>("lstRecentRepositories")
-                                         ?? throw new InvalidOperationException(
-                                             "The recent repositories list was not created.");
-            var openSelectedButton = form.FindControl<Button>("btnDashboardOpen")
-                                     ?? throw new InvalidOperationException(
-                                         "The dashboard open button was not created.");
-            var repositoryPathLabel = form.FindControl<TextBlock>("lblRepoPath")
-                                      ?? throw new InvalidOperationException(
-                                          "The repository path label was not created.");
-            var dashboardPanel = form.FindControl<Border>("dashboardPanel")
-                                 ?? throw new InvalidOperationException("The dashboard was not created.");
+            ListBox recentRepositoriesList = form.FindControl<ListBox>("lstRecentRepositories")
+                                             ?? throw new InvalidOperationException(
+                                                 "The recent repositories list was not created.");
+            Button openSelectedButton = form.FindControl<Button>("btnDashboardOpen")
+                                        ?? throw new InvalidOperationException(
+                                            "The dashboard open button was not created.");
+            TextBlock repositoryPathLabel = form.FindControl<TextBlock>("lblRepoPath")
+                                            ?? throw new InvalidOperationException(
+                                                "The repository path label was not created.");
+            Border dashboardPanel = form.FindControl<Border>("dashboardPanel")
+                                    ?? throw new InvalidOperationException("The dashboard was not created.");
 
             await WaitUntilAsync(() =>
                 dashboardPanel.IsVisible
@@ -1967,7 +2031,7 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public void FormBrowse_should_dispatch_a_configured_refresh_hotkey()
     {
-        var originalSerializedHotkeys = AppSettings.SerializedHotkeys ?? string.Empty;
+        string originalSerializedHotkeys = AppSettings.SerializedHotkeys ?? string.Empty;
         try
         {
             AppSettings.SerializedHotkeys = string.Empty;
@@ -1976,21 +2040,21 @@ public sealed class FormBrowseTests : IDisposable
                 [.. settingsManager.LoadHotkeys(AvaloniaHotkeySettingsManager.BrowseSettingsName)];
             hotkeys.Single(command => command.CommandCode == (int)AvaloniaBrowseHotkeyCommand.Refresh).KeyData =
                 Keys.F6;
-            settingsManager.SaveBrowseHotkeys(hotkeys);
+            AvaloniaHotkeySettingsManager.SaveBrowseHotkeys(hotkeys);
 
-            var module = Substitute.For<IGitModule>();
+            IGitModule module = Substitute.For<IGitModule>();
             module.WorkingDir.Returns(_workingDirectory);
             module.IsValidGitWorkingDir().Returns(false);
-            var notifier = Substitute.For<ILockableNotifier>();
-            var appTitleGenerator = Substitute.For<IAppTitleGenerator>();
+            ILockableNotifier notifier = Substitute.For<ILockableNotifier>();
+            IAppTitleGenerator appTitleGenerator = Substitute.For<IAppTitleGenerator>();
             appTitleGenerator.Generate(Arg.Any<string>(), Arg.Any<bool>(), Arg.Any<string>()).Returns("Git Extensions");
 
-            var commands = Substitute.For<IGitUiCommands>();
+            IGitUiCommands commands = Substitute.For<IGitUiCommands>();
             commands.Module.Returns(module);
             commands.RepoChangedNotifier.Returns(notifier);
             commands.GetService(typeof(IAppTitleGenerator)).Returns(appTitleGenerator);
             commands.GetService(typeof(IHotkeySettingsLoader)).Returns(settingsManager);
-            var scriptsManager = Substitute.For<IScriptsManager>();
+            IScriptsManager scriptsManager = Substitute.For<IScriptsManager>();
             scriptsManager.GetScripts().Returns([]);
             commands.GetService(typeof(IScriptsManager)).Returns(scriptsManager);
 
@@ -2013,7 +2077,7 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task PartialStageWorkflow_should_stage_only_selected_changed_lines()
     {
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             _workingDirectory);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" });
         module.SetSetting("user.name", "Avalonia Test");
@@ -2024,7 +2088,7 @@ public sealed class FormBrowseTests : IDisposable
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "initial" });
         File.WriteAllText(Path.Combine(_workingDirectory, fileName), "first updated\nkeep\nsecond updated\n");
 
-        var (diff, errorMessage) = await module.GetSingleDiffAsync(
+        (Patch? diff, string? errorMessage) = await module.GetSingleDiffAsync(
             ObjectId.IndexId,
             ObjectId.WorkTreeId,
             fileName,
@@ -2036,29 +2100,29 @@ public sealed class FormBrowseTests : IDisposable
             useGitColoring: false,
             GitCommandConfiguration.Default,
             CancellationToken.None);
-        ((string?)errorMessage).Should().BeNull();
-        var diffText = diff?.Text ?? throw new InvalidOperationException("The working-tree diff was not created.");
-        var selectionStart = diffText.IndexOf("-first original", StringComparison.Ordinal);
-        var selectionEnd = diffText.IndexOf("+first updated", StringComparison.Ordinal) + "+first updated".Length;
-        ((int)selectionStart).Should().BeGreaterThanOrEqualTo(0);
+        errorMessage.Should().BeNull();
+        string diffText = diff?.Text ?? throw new InvalidOperationException("The working-tree diff was not created.");
+        int selectionStart = diffText.IndexOf("-first original", StringComparison.Ordinal);
+        int selectionEnd = diffText.IndexOf("+first updated", StringComparison.Ordinal) + "+first updated".Length;
+        selectionStart.Should().BeGreaterThanOrEqualTo(0);
         selectionEnd.Should().BeGreaterThan(selectionStart);
-        var item = Enumerable
+        GitItemStatus item = Enumerable
             .Single<GitItemStatus>(module.GetAllChangedFilesWithSubmodulesStatus(CancellationToken.None),
                 status => status.Name == fileName);
 
         PartialStageWorkflow.CanStage(item).Should().BeTrue();
-        var patch = PartialStageWorkflow.CreatePatch(
-                        module,
-                        item,
-                        diffText,
-                        selectionStart,
-                        selectionEnd - selectionStart)
-                    ?? throw new InvalidOperationException("The selected changes did not produce a patch.");
+        byte[] patch = PartialStageWorkflow.CreatePatch(
+                           module,
+                           item,
+                           diffText,
+                           selectionStart,
+                           selectionEnd - selectionStart)
+                       ?? throw new InvalidOperationException("The selected changes did not produce a patch.");
 
-        var applyResult = PartialStageWorkflow.ApplyPatch(module, patch);
+        ExecutionResult applyResult = PartialStageWorkflow.ApplyPatch(module, patch);
         applyResult.ExitedSuccessfully.Should().BeTrue(applyResult.AllOutput);
 
-        var (stagedDiff, _) = await module.GetSingleDiffAsync(
+        (Patch? stagedDiff, _) = await module.GetSingleDiffAsync(
             module.GetCurrentCheckout(),
             ObjectId.IndexId,
             fileName,
@@ -2070,7 +2134,7 @@ public sealed class FormBrowseTests : IDisposable
             useGitColoring: false,
             GitCommandConfiguration.Default,
             CancellationToken.None);
-        var (unstagedDiff, _) = await module.GetSingleDiffAsync(
+        (Patch? unstagedDiff, _) = await module.GetSingleDiffAsync(
             ObjectId.IndexId,
             ObjectId.WorkTreeId,
             fileName,
@@ -2083,7 +2147,7 @@ public sealed class FormBrowseTests : IDisposable
             GitCommandConfiguration.Default,
             CancellationToken.None);
 
-        ((string?)stagedDiff?.Text).Should().Contain("\n+first updated");
+        (stagedDiff?.Text).Should().Contain("\n+first updated");
         ((string?)stagedDiff?.Text).Should().NotContain("\n+second updated");
         ((string?)unstagedDiff?.Text).Should().Contain("\n+second updated");
         ((string?)unstagedDiff?.Text).Should().NotContain("\n+first updated");
@@ -2092,52 +2156,53 @@ public sealed class FormBrowseTests : IDisposable
     [Fact]
     public void BuildApply_should_apply_raw_diff_to_the_working_tree_without_committing()
     {
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             _workingDirectory);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" });
         module.SetSetting("user.name", "Avalonia Test");
         module.SetSetting("user.email", "avalonia@example.com");
         const string fileName = "patch-target.txt";
-        var filePath = Path.Combine(_workingDirectory, fileName);
+        string filePath = Path.Combine(_workingDirectory, fileName);
         File.WriteAllText(filePath, "base\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", fileName });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "base" });
-        var baseCommit = module.GitExecutable.GetOutput(new GitArgumentBuilder("rev-parse") { "HEAD" }).Trim();
+        string baseCommit = module.GitExecutable.GetOutput(new GitArgumentBuilder("rev-parse") { "HEAD" }).Trim();
 
         File.WriteAllText(filePath, "patched\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", fileName });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "patch-source" });
-        var patch = module.GitExecutable.GetOutput(new GitArgumentBuilder("show") { "--format=", "--binary", "HEAD" });
-        var patchFile = Path.Combine(_workingDirectory, "change.diff");
+        string patch =
+            module.GitExecutable.GetOutput(new GitArgumentBuilder("show") { "--format=", "--binary", "HEAD" });
+        string patchFile = Path.Combine(_workingDirectory, "change.diff");
         File.WriteAllText(patchFile, (string?)patch);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("reset") { "--quiet", "--hard", "HEAD~" });
 
-        var result = module.GitExecutable.Execute(
+        ExecutionResult result = module.GitExecutable.Execute(
             PatchWorkflow.BuildApply(module, patchFile),
             throwOnErrorExit: false,
             cancellationToken: TestContext.Current.CancellationToken);
         File.Delete(patchFile);
 
-        ((bool)result.ExitedSuccessfully).Should().BeTrue(result.AllOutput);
+        result.ExitedSuccessfully.Should().BeTrue(result.AllOutput);
         File.ReadAllText(filePath).Should().Be("patched\n");
         ((string)module.GitExecutable.GetOutput(new GitArgumentBuilder("rev-parse") { "HEAD" }).Trim()).Should()
             .Be(baseCommit);
-        ((string)module.GitExecutable.GetOutput(new GitArgumentBuilder("diff") { "--name-only" }).Trim()).Should()
+        module.GitExecutable.GetOutput(new GitArgumentBuilder("diff") { "--name-only" }).Trim().Should()
             .Be(fileName);
-        ((string)module.GitExecutable.GetOutput(new GitArgumentBuilder("diff") { "--cached", "--name-only" }).Trim())
+        module.GitExecutable.GetOutput(new GitArgumentBuilder("diff") { "--cached", "--name-only" }).Trim()
             .Should().BeEmpty();
     }
 
     [Fact]
     public void BuildApply_should_apply_mailbox_patch_as_a_commit()
     {
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             _workingDirectory);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" });
         module.SetSetting("user.name", "Avalonia Test");
         module.SetSetting("user.email", "avalonia@example.com");
         const string fileName = "patch-target.txt";
-        var filePath = Path.Combine(_workingDirectory, fileName);
+        string filePath = Path.Combine(_workingDirectory, fileName);
         File.WriteAllText(filePath, "base\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", fileName });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "base" });
@@ -2145,54 +2210,54 @@ public sealed class FormBrowseTests : IDisposable
         File.WriteAllText(filePath, "patched\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", fileName });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "patch-source" });
-        var patch = module.GitExecutable.GetOutput(new GitArgumentBuilder("format-patch") { "--stdout", "-1" });
-        var patchFile = Path.Combine(_workingDirectory, "change.patch");
+        string patch = module.GitExecutable.GetOutput(new GitArgumentBuilder("format-patch") { "--stdout", "-1" });
+        string patchFile = Path.Combine(_workingDirectory, "change.patch");
         File.WriteAllText(patchFile, (string?)patch);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("reset") { "--quiet", "--hard", "HEAD~" });
 
-        var result = module.GitExecutable.Execute(
+        ExecutionResult result = module.GitExecutable.Execute(
             PatchWorkflow.BuildApply(module, patchFile),
             throwOnErrorExit: false,
             cancellationToken: TestContext.Current.CancellationToken);
         File.Delete(patchFile);
 
-        ((bool)result.ExitedSuccessfully).Should().BeTrue(result.AllOutput);
+        result.ExitedSuccessfully.Should().BeTrue(result.AllOutput);
         File.ReadAllText(filePath).Should().Be("patched\n");
         ((string)module.GitExecutable.GetOutput(new GitArgumentBuilder("log") { "-1", "--format=%s" }).Trim()).Should()
             .Be("patch-source");
-        ((string)module.GitExecutable.GetOutput(new GitArgumentBuilder("status") { "--porcelain=v1" }).Trim()).Should()
+        module.GitExecutable.GetOutput(new GitArgumentBuilder("status") { "--porcelain=v1" }).Trim().Should()
             .BeEmpty();
     }
 
     [Fact]
     public void BuildApply_should_sign_off_mailbox_patch_and_report_the_patch_kind()
     {
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             _workingDirectory);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" });
         module.SetSetting("user.name", "Avalonia Test");
         module.SetSetting("user.email", "avalonia@example.com");
         const string fileName = "patch-target.txt";
-        var filePath = Path.Combine(_workingDirectory, fileName);
+        string filePath = Path.Combine(_workingDirectory, fileName);
         File.WriteAllText(filePath, "base\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", fileName });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "base" });
         File.WriteAllText(filePath, "patched\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", fileName });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "patch-source" });
-        var patchFile = Path.Combine(_workingDirectory, "signoff.patch");
+        string patchFile = Path.Combine(_workingDirectory, "signoff.patch");
         File.WriteAllText(patchFile,
             (string?)module.GitExecutable.GetOutput(new GitArgumentBuilder("format-patch") { "--stdout", "-1" }));
         module.GitExecutable.RunCommand(new GitArgumentBuilder("reset") { "--quiet", "--hard", "HEAD~" });
 
         PatchWorkflow.IsDiffPatch(patchFile).Should().BeFalse();
-        var result = module.GitExecutable.Execute(
+        ExecutionResult result = module.GitExecutable.Execute(
             PatchWorkflow.BuildApply(module, patchFile, new PatchApplyOptions(true, true)),
             throwOnErrorExit: false,
             cancellationToken: TestContext.Current.CancellationToken);
         File.Delete(patchFile);
 
-        ((bool)result.ExitedSuccessfully).Should().BeTrue(result.AllOutput);
+        result.ExitedSuccessfully.Should().BeTrue(result.AllOutput);
         ((string)module.GitExecutable.GetOutput(new GitArgumentBuilder("log") { "-1", "--format=%B" })).Should()
             .Contain("Signed-off-by: Avalonia Test");
     }
@@ -2200,20 +2265,20 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task PartialStageWorkflow_should_unstage_only_selected_changed_lines()
     {
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             _workingDirectory);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" });
         module.SetSetting("user.name", "Avalonia Test");
         module.SetSetting("user.email", "avalonia@example.com");
         const string fileName = "partial-unstage.txt";
-        var filePath = Path.Combine(_workingDirectory, fileName);
+        string filePath = Path.Combine(_workingDirectory, fileName);
         File.WriteAllText(filePath, "first original\nkeep\nsecond original\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", fileName });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "initial" });
         File.WriteAllText(filePath, "first updated\nkeep\nsecond updated\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", fileName });
 
-        var (diff, errorMessage) = await module.GetSingleDiffAsync(
+        (Patch? diff, string? errorMessage) = await module.GetSingleDiffAsync(
             module.GetCurrentCheckout(),
             ObjectId.IndexId,
             fileName,
@@ -2225,24 +2290,24 @@ public sealed class FormBrowseTests : IDisposable
             useGitColoring: false,
             GitCommandConfiguration.Default,
             CancellationToken.None);
-        ((string?)errorMessage).Should().BeNull();
-        var diffText = diff?.Text ?? throw new InvalidOperationException("The staged diff was not created.");
-        var selectionStart = diffText.IndexOf("-first original", StringComparison.Ordinal);
-        var selectionEnd = diffText.IndexOf("+first updated", StringComparison.Ordinal) + "+first updated".Length;
-        var item = Enumerable
+        errorMessage.Should().BeNull();
+        string diffText = diff?.Text ?? throw new InvalidOperationException("The staged diff was not created.");
+        int selectionStart = diffText.IndexOf("-first original", StringComparison.Ordinal);
+        int selectionEnd = diffText.IndexOf("+first updated", StringComparison.Ordinal) + "+first updated".Length;
+        GitItemStatus item = Enumerable
             .Single<GitItemStatus>(module.GetAllChangedFilesWithSubmodulesStatus(CancellationToken.None),
-                status => status.Name == fileName && status.Staged == StagedStatus.Index);
+                status => status is { Name: fileName, Staged: StagedStatus.Index });
 
         PartialStageWorkflow.CanUnstage(item).Should().BeTrue();
         PartialStageWorkflow.CanStage(item).Should().BeFalse();
-        var patch =
+        byte[] patch =
             PartialStageWorkflow.CreatePatch(module, item, diffText, selectionStart, selectionEnd - selectionStart)
             ?? throw new InvalidOperationException("The selected changes did not produce a patch.");
-        var result = PartialStageWorkflow.ApplyPatch(module, patch, unstage: true);
+        ExecutionResult result = PartialStageWorkflow.ApplyPatch(module, patch, true);
 
         result.ExitedSuccessfully.Should().BeTrue(result.AllOutput);
-        var staged = module.GitExecutable.GetOutput(new GitArgumentBuilder("diff") { "--cached" });
-        ((string)staged).Should().Contain("+second updated").And.NotContain("+first updated");
+        string staged = module.GitExecutable.GetOutput(new GitArgumentBuilder("diff") { "--cached" });
+        staged.Should().Contain("+second updated").And.NotContain("+first updated");
         File.ReadAllText(filePath).Should().Be("first updated\nkeep\nsecond updated\n");
         ((string)module.GitExecutable.GetOutput(new GitArgumentBuilder("diff"))).Should().Contain("+first updated");
     }
@@ -2252,13 +2317,13 @@ public sealed class FormBrowseTests : IDisposable
     [InlineData(true)]
     public async Task PartialStageWorkflow_should_discard_only_selected_changed_lines(bool staged)
     {
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             _workingDirectory);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" });
         module.SetSetting("user.name", "Avalonia Test");
         module.SetSetting("user.email", "avalonia@example.com");
         const string fileName = "partial-discard.txt";
-        var filePath = Path.Combine(_workingDirectory, fileName);
+        string filePath = Path.Combine(_workingDirectory, fileName);
         File.WriteAllText(filePath, "first original\nkeep\nsecond original\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", fileName });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "initial" });
@@ -2268,7 +2333,7 @@ public sealed class FormBrowseTests : IDisposable
             module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", fileName });
         }
 
-        var (diff, errorMessage) = await module.GetSingleDiffAsync(
+        (Patch? diff, string? errorMessage) = await module.GetSingleDiffAsync(
             staged ? module.GetCurrentCheckout() : ObjectId.IndexId,
             staged ? ObjectId.IndexId : ObjectId.WorkTreeId,
             fileName,
@@ -2280,20 +2345,20 @@ public sealed class FormBrowseTests : IDisposable
             useGitColoring: false,
             GitCommandConfiguration.Default,
             CancellationToken.None);
-        ((string?)errorMessage).Should().BeNull();
-        var diffText = diff?.Text ?? throw new InvalidOperationException("The diff was not created.");
-        var selectionStart = diffText.IndexOf("-first original", StringComparison.Ordinal);
-        var selectionEnd = diffText.IndexOf("+first updated", StringComparison.Ordinal) + "+first updated".Length;
-        var item = Enumerable
+        errorMessage.Should().BeNull();
+        string diffText = diff?.Text ?? throw new InvalidOperationException("The diff was not created.");
+        int selectionStart = diffText.IndexOf("-first original", StringComparison.Ordinal);
+        int selectionEnd = diffText.IndexOf("+first updated", StringComparison.Ordinal) + "+first updated".Length;
+        GitItemStatus item = Enumerable
             .Single<GitItemStatus>(module.GetAllChangedFilesWithSubmodulesStatus(CancellationToken.None),
                 status => status.Name == fileName &&
                           status.Staged == (staged ? StagedStatus.Index : StagedStatus.WorkTree));
 
-        var patch =
+        byte[] patch =
             PartialStageWorkflow.CreateDiscardPatch(module, item, diffText, selectionStart,
                 selectionEnd - selectionStart)
             ?? throw new InvalidOperationException("The selected changes did not produce a patch.");
-        var result = PartialStageWorkflow.ApplyDiscardPatch(module, patch, staged);
+        ExecutionResult result = PartialStageWorkflow.ApplyDiscardPatch(module, patch, staged);
 
         result.ExitedSuccessfully.Should().BeTrue(result.AllOutput);
         File.ReadAllText(filePath).Should().Be("first original\nkeep\nsecond updated\n");
@@ -2321,7 +2386,7 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task RevisionGridControl_should_filter_by_message_author_committer_and_clear()
     {
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             _workingDirectory);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" });
         module.SetSetting("user.name", "Search Author");
@@ -2337,36 +2402,37 @@ public sealed class FormBrowseTests : IDisposable
         try
         {
             form.Show();
-            var revisionGrid = form.FindControl<RevisionGridControl>("RevisionGrid")
-                               ?? throw new InvalidOperationException("Revision grid was not created.");
-            var searchBox = revisionGrid.FindControl<TextBox>("txtRevisionFilter")
-                            ?? throw new InvalidOperationException("Revision search box was not created.");
-            var fieldPicker = revisionGrid.FindControl<ComboBox>("cbxRevisionFilterField")
-                              ?? throw new InvalidOperationException(
-                                  "Revision search field picker was not created.");
-            var applyButton = revisionGrid.FindControl<Button>("btnApplyRevisionFilter")
-                              ?? throw new InvalidOperationException("Revision filter button was not created.");
-            var clearButton = revisionGrid.FindControl<Button>("btnClearRevisionFilter")
-                              ?? throw new InvalidOperationException(
-                                  "Clear revision filter button was not created.");
-            var loadingStatus = revisionGrid.FindControl<TextBlock>("lblLoadingStatus")
-                                ?? throw new InvalidOperationException(
-                                    "Revision loading status was not created.");
+            RevisionGridControl revisionGrid = form.FindControl<RevisionGridControl>("RevisionGrid")
+                                               ?? throw new InvalidOperationException("Revision grid was not created.");
+            TextBox searchBox = revisionGrid.FindControl<TextBox>("txtRevisionFilter")
+                                ?? throw new InvalidOperationException("Revision search box was not created.");
+            ComboBox fieldPicker = revisionGrid.FindControl<ComboBox>("cbxRevisionFilterField")
+                                   ?? throw new InvalidOperationException(
+                                       "Revision search field picker was not created.");
+            Button applyButton = revisionGrid.FindControl<Button>("btnApplyRevisionFilter")
+                                 ?? throw new InvalidOperationException("Revision filter button was not created.");
+            Button clearButton = revisionGrid.FindControl<Button>("btnClearRevisionFilter")
+                                 ?? throw new InvalidOperationException(
+                                     "Clear revision filter button was not created.");
+            TextBlock loadingStatus = revisionGrid.FindControl<TextBlock>("lblLoadingStatus")
+                                      ?? throw new InvalidOperationException(
+                                          "Revision loading status was not created.");
 
             await WaitUntilAsync(() => loadingStatus.Text == "2 revisions");
 
-            var revisionList = revisionGrid.FindControl<ListBox>("lstRevisions")
-                               ?? throw new InvalidOperationException("Revision list was not created.");
+            ListBox revisionList = revisionGrid.FindControl<ListBox>("lstRevisions")
+                                   ?? throw new InvalidOperationException("Revision list was not created.");
             revisionList.SelectedIndex = 0;
-            revisionList.SelectedItems?.Add(revisionList.Items.OfType<GitExtensions.Extensibility.Git.GitRevision>()
+            revisionList.SelectedItems?.Add(revisionList.Items.OfType<GitRevision>()
                 .ElementAt(1));
-            form.GetSelectedRevisions().Select<GitExtensions.Extensibility.Git.GitRevision, string>(revision => revision.Subject)
+            form.GetSelectedRevisions()
+                .Select<GitRevision, string>(revision => revision.Subject)
                 .Should().Equal("ordinary-result", "needle-result");
 
             searchBox.Text = "needle";
             applyButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await WaitUntilAsync(() => loadingStatus.Text == "1 revisions");
-            ((string?)revisionGrid.SelectedRevision?.Subject).Should().Be("needle-result");
+            (revisionGrid.SelectedRevision?.Subject).Should().Be("needle-result");
 
             fieldPicker.SelectedItem = fieldPicker.Items
                 .OfType<ComboBoxItem>()
@@ -2374,7 +2440,7 @@ public sealed class FormBrowseTests : IDisposable
             searchBox.Text = "Search Author";
             applyButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await WaitUntilAsync(() => loadingStatus.Text == "1 revisions");
-            ((string?)revisionGrid.SelectedRevision?.Subject).Should().Be("needle-result");
+            (revisionGrid.SelectedRevision?.Subject).Should().Be("needle-result");
 
             fieldPicker.SelectedItem = fieldPicker.Items
                 .OfType<ComboBoxItem>()
@@ -2382,7 +2448,7 @@ public sealed class FormBrowseTests : IDisposable
             searchBox.Text = "Other Author";
             applyButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await WaitUntilAsync(() => loadingStatus.Text == "1 revisions");
-            ((string?)revisionGrid.SelectedRevision?.Subject).Should().Be("ordinary-result");
+            (revisionGrid.SelectedRevision?.Subject).Should().Be("ordinary-result");
 
             clearButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await WaitUntilAsync(() => loadingStatus.Text == "2 revisions");
@@ -2396,7 +2462,7 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task RevisionGridControl_should_filter_diff_content_and_clear()
     {
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             _workingDirectory);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" });
         module.SetSetting("user.name", "Search Author");
@@ -2414,18 +2480,21 @@ public sealed class FormBrowseTests : IDisposable
         try
         {
             form.Show();
-            var revisionGrid = form.FindControl<RevisionGridControl>("RevisionGrid")
-                               ?? throw new InvalidOperationException("Revision grid was not created.");
-            var searchBox = revisionGrid.FindControl<TextBox>("txtRevisionFilter")
-                            ?? throw new InvalidOperationException("Revision search box was not created.");
-            var fieldPicker = revisionGrid.FindControl<ComboBox>("cbxRevisionFilterField")
-                              ?? throw new InvalidOperationException("Revision search field picker was not created.");
-            var applyButton = revisionGrid.FindControl<Button>("btnApplyRevisionFilter")
-                              ?? throw new InvalidOperationException("Revision filter button was not created.");
-            var clearButton = revisionGrid.FindControl<Button>("btnClearRevisionFilter")
-                              ?? throw new InvalidOperationException("Clear revision filter button was not created.");
-            var loadingStatus = revisionGrid.FindControl<TextBlock>("lblLoadingStatus")
-                                ?? throw new InvalidOperationException("Revision loading status was not created.");
+            RevisionGridControl revisionGrid = form.FindControl<RevisionGridControl>("RevisionGrid")
+                                               ?? throw new InvalidOperationException("Revision grid was not created.");
+            TextBox searchBox = revisionGrid.FindControl<TextBox>("txtRevisionFilter")
+                                ?? throw new InvalidOperationException("Revision search box was not created.");
+            ComboBox fieldPicker = revisionGrid.FindControl<ComboBox>("cbxRevisionFilterField")
+                                   ?? throw new InvalidOperationException(
+                                       "Revision search field picker was not created.");
+            Button applyButton = revisionGrid.FindControl<Button>("btnApplyRevisionFilter")
+                                 ?? throw new InvalidOperationException("Revision filter button was not created.");
+            Button clearButton = revisionGrid.FindControl<Button>("btnClearRevisionFilter")
+                                 ?? throw new InvalidOperationException(
+                                     "Clear revision filter button was not created.");
+            TextBlock loadingStatus = revisionGrid.FindControl<TextBlock>("lblLoadingStatus")
+                                      ?? throw new InvalidOperationException(
+                                          "Revision loading status was not created.");
             await WaitUntilAsync(() => loadingStatus.Text == "3 revisions");
 
             fieldPicker.SelectedItem = fieldPicker.Items.OfType<ComboBoxItem>()
@@ -2433,29 +2502,29 @@ public sealed class FormBrowseTests : IDisposable
             searchBox.Text = "\"quoted\" phrase";
             applyButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await WaitUntilAsync(() => loadingStatus.Text == "1 revisions");
-            ((string?)revisionGrid.SelectedRevision?.Subject).Should().Be("matching-change");
+            (revisionGrid.SelectedRevision?.Subject).Should().Be("matching-change");
 
             searchBox.Text = @"target \Wquoted\W phrase";
             applyButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await WaitUntilAsync(() => loadingStatus.Text == "1 revisions");
-            ((string?)revisionGrid.SelectedRevision?.Subject).Should().Be("matching-change");
+            (revisionGrid.SelectedRevision?.Subject).Should().Be("matching-change");
 
             searchBox.Text = "target \\\"quoted\\\" phrase";
             applyButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await WaitUntilAsync(() => loadingStatus.Text == "1 revisions");
-            ((string?)revisionGrid.SelectedRevision?.Subject).Should().Be("matching-change");
+            (revisionGrid.SelectedRevision?.Subject).Should().Be("matching-change");
 
             searchBox.Text = @"path\\";
             applyButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await WaitUntilAsync(() => loadingStatus.Text == "1 revisions");
-            ((string?)revisionGrid.SelectedRevision?.Subject).Should().Be("matching-change");
+            (revisionGrid.SelectedRevision?.Subject).Should().Be("matching-change");
 
             fieldPicker.SelectedItem = fieldPicker.Items.OfType<ComboBoxItem>()
                 .Single(item => item.Content?.ToString() == TranslatedStrings.RevisionFilterMessage);
             searchBox.Text = "unrelated-change";
             applyButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await WaitUntilAsync(() => loadingStatus.Text == "1 revisions");
-            ((string?)revisionGrid.SelectedRevision?.Subject).Should().Be("unrelated-change");
+            (revisionGrid.SelectedRevision?.Subject).Should().Be("unrelated-change");
 
             clearButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await WaitUntilAsync(() => loadingStatus.Text == "3 revisions");
@@ -2469,7 +2538,7 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task RevisionGridControl_should_apply_cancel_and_reset_case_sensitivity()
     {
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             _workingDirectory);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" });
         module.SetSetting("user.name", "Search Author");
@@ -2490,29 +2559,30 @@ public sealed class FormBrowseTests : IDisposable
             AppSettings.ShowReflogReferences.Value = false;
             form = new FormBrowse(new GitUiCommands(_serviceContainer, module));
             form.Show();
-            var grid = form.FindControl<RevisionGridControl>("RevisionGrid")
-                       ?? throw new InvalidOperationException("Revision grid was not created.");
-            var search = grid.FindControl<TextBox>("txtRevisionFilter")
-                         ?? throw new InvalidOperationException("Revision search box was not created.");
-            var apply = grid.FindControl<Button>("btnApplyRevisionFilter")
-                        ?? throw new InvalidOperationException("Revision filter button was not created.");
-            var more = grid.FindControl<Button>("btnMoreRevisionFilters")
-                       ?? throw new InvalidOperationException("More filters button was not created.");
-            var status = grid.FindControl<TextBlock>("lblLoadingStatus")
-                         ?? throw new InvalidOperationException("Revision loading status was not created.");
+            RevisionGridControl grid = form.FindControl<RevisionGridControl>("RevisionGrid")
+                                       ?? throw new InvalidOperationException("Revision grid was not created.");
+            TextBox search = grid.FindControl<TextBox>("txtRevisionFilter")
+                             ?? throw new InvalidOperationException("Revision search box was not created.");
+            Button apply = grid.FindControl<Button>("btnApplyRevisionFilter")
+                           ?? throw new InvalidOperationException("Revision filter button was not created.");
+            Button more = grid.FindControl<Button>("btnMoreRevisionFilters")
+                          ?? throw new InvalidOperationException("More filters button was not created.");
+            TextBlock status = grid.FindControl<TextBlock>("lblLoadingStatus")
+                               ?? throw new InvalidOperationException("Revision loading status was not created.");
             await WaitUntilAsync(() => status.Text == "2 revisions");
 
             search.Text = "NEEDLE";
             apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await WaitUntilAsync(() => status.Text == "1 revisions");
-            ((string?)grid.SelectedRevision?.Subject).Should().Be("needle-result");
+            (grid.SelectedRevision?.Subject).Should().Be("needle-result");
 
             more.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await WaitUntilAsync(() => form.OwnedWindows.OfType<RevisionFilterWindow>().Any());
-            var dialog = form.OwnedWindows.OfType<RevisionFilterWindow>().Single();
-            var content = dialog.Content as StackPanel
-                          ?? throw new InvalidOperationException("Revision filter content was not created.");
-            var ignoreCase = content.Children.OfType<CheckBox>().Single(item => item.Name == "chkFilterIgnoreCase");
+            RevisionFilterWindow dialog = form.OwnedWindows.OfType<RevisionFilterWindow>().Single();
+            StackPanel content = dialog.Content as StackPanel
+                                 ?? throw new InvalidOperationException("Revision filter content was not created.");
+            CheckBox ignoreCase =
+                content.Children.OfType<CheckBox>().Single(item => item.Name == "chkFilterIgnoreCase");
             ignoreCase.IsChecked.Should().BeTrue();
             ignoreCase.IsChecked = false;
             content.Children.OfType<StackPanel>().Last().Children.OfType<Button>().First()
@@ -2542,7 +2612,7 @@ public sealed class FormBrowseTests : IDisposable
             content.Children.OfType<StackPanel>().Last().Children.OfType<Button>().Skip(1).First()
                 .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await WaitUntilAsync(() => status.Text == "1 revisions");
-            ((string?)grid.SelectedRevision?.Subject).Should().Be("needle-result");
+            (grid.SelectedRevision?.Subject).Should().Be("needle-result");
         }
         finally
         {
@@ -2556,13 +2626,14 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task RevisionGridControl_should_apply_validate_and_clear_commit_limit()
     {
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             _workingDirectory);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" });
         module.SetSetting("user.name", "Limit Author");
         module.SetSetting("user.email", "limit@example.com");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "first" });
-        module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "second" });
+        module.GitExecutable.RunCommand(
+            new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "second" });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "third" });
 
         int previousLimit = AppSettings.MaxRevisionGraphCommits;
@@ -2578,30 +2649,31 @@ public sealed class FormBrowseTests : IDisposable
             AppSettings.ShowReflogReferences.Value = false;
             form = new FormBrowse(new GitUiCommands(_serviceContainer, module));
             form.Show();
-            var grid = form.FindControl<RevisionGridControl>("RevisionGrid")
-                       ?? throw new InvalidOperationException("Revision grid was not created.");
-            var more = grid.FindControl<Button>("btnMoreRevisionFilters")
-                       ?? throw new InvalidOperationException("More filters button was not created.");
-            var status = grid.FindControl<TextBlock>("lblLoadingStatus")
-                         ?? throw new InvalidOperationException("Revision loading status was not created.");
+            RevisionGridControl grid = form.FindControl<RevisionGridControl>("RevisionGrid")
+                                       ?? throw new InvalidOperationException("Revision grid was not created.");
+            Button more = grid.FindControl<Button>("btnMoreRevisionFilters")
+                          ?? throw new InvalidOperationException("More filters button was not created.");
+            TextBlock status = grid.FindControl<TextBlock>("lblLoadingStatus")
+                               ?? throw new InvalidOperationException("Revision loading status was not created.");
             await WaitUntilAsync(() => status.Text == "2 revisions");
 
             more.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await WaitUntilAsync(() => form.OwnedWindows.OfType<RevisionFilterWindow>().Any());
-            var dialog = form.OwnedWindows.OfType<RevisionFilterWindow>().Single();
-            var content = dialog.Content as StackPanel
-                          ?? throw new InvalidOperationException("Revision filter content was not created.");
-            var limitPanel = content.Children.OfType<StackPanel>()
+            RevisionFilterWindow dialog = form.OwnedWindows.OfType<RevisionFilterWindow>().Single();
+            StackPanel content = dialog.Content as StackPanel
+                                 ?? throw new InvalidOperationException("Revision filter content was not created.");
+            StackPanel limitPanel = content.Children.OfType<StackPanel>()
                 .Single(panel => panel.Children.OfType<CheckBox>().Any(item => item.Name == "chkFilterCommitLimit"));
-            var enabled = limitPanel.Children.OfType<CheckBox>().Single();
-            var limit = limitPanel.Children.OfType<TextBox>().Single();
-            var error = content.Children.OfType<TextBlock>().Single(item => item.Name == "lblFilterCommitLimitError");
+            CheckBox enabled = limitPanel.Children.OfType<CheckBox>().Single();
+            TextBox limit = limitPanel.Children.OfType<TextBox>().Single();
+            TextBlock error = content.Children.OfType<TextBlock>()
+                .Single(item => item.Name == "lblFilterCommitLimitError");
             enabled.IsChecked.Should().BeFalse();
             limit.IsEnabled.Should().BeFalse();
             limit.Text.Should().Be("2");
             enabled.IsChecked = true;
             limit.IsEnabled.Should().BeTrue();
-            var buttons = content.Children.OfType<StackPanel>().Last().Children.OfType<Button>().ToArray();
+            Button[] buttons = content.Children.OfType<StackPanel>().Last().Children.OfType<Button>().ToArray();
             foreach (string invalid in new[] { "", "-1", "1.5", "2147483648" })
             {
                 limit.Text = invalid;
@@ -2699,7 +2771,7 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task RevisionGridControl_should_filter_branch_wildcards_and_revision_ranges()
     {
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             _workingDirectory);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet", "-b", "main" });
         module.SetSetting("user.name", "Branch Tester");
@@ -2724,27 +2796,28 @@ public sealed class FormBrowseTests : IDisposable
             AppSettings.ShowReflogReferences.Value = false;
             form = new FormBrowse(new GitUiCommands(_serviceContainer, module));
             form.Show();
-            var grid = form.FindControl<RevisionGridControl>("RevisionGrid")
-                       ?? throw new InvalidOperationException("Revision grid was not created.");
-            var more = grid.FindControl<Button>("btnMoreRevisionFilters")
-                       ?? throw new InvalidOperationException("More filters button was not created.");
-            var status = grid.FindControl<TextBlock>("lblLoadingStatus")
-                         ?? throw new InvalidOperationException("Revision loading status was not created.");
-            var revisions = grid.FindControl<ListBox>("lstRevisions")
-                            ?? throw new InvalidOperationException("Revision list was not created.");
+            RevisionGridControl grid = form.FindControl<RevisionGridControl>("RevisionGrid")
+                                       ?? throw new InvalidOperationException("Revision grid was not created.");
+            Button more = grid.FindControl<Button>("btnMoreRevisionFilters")
+                          ?? throw new InvalidOperationException("More filters button was not created.");
+            TextBlock status = grid.FindControl<TextBlock>("lblLoadingStatus")
+                               ?? throw new InvalidOperationException("Revision loading status was not created.");
+            ListBox revisions = grid.FindControl<ListBox>("lstRevisions")
+                                ?? throw new InvalidOperationException("Revision list was not created.");
             await WaitUntilAsync(() => status.Text == "3 revisions");
 
             more.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await WaitUntilAsync(() => form.OwnedWindows.OfType<RevisionFilterWindow>().Any());
-            var dialog = form.OwnedWindows.OfType<RevisionFilterWindow>().Single();
-            var content = dialog.Content as StackPanel
-                          ?? throw new InvalidOperationException("Revision filter content was not created.");
-            var branches = content.Children.OfType<ListBox>().Single();
-            var selection = branches.SelectedItems
-                            ?? throw new InvalidOperationException("Branch selection was not created.");
+            RevisionFilterWindow dialog = form.OwnedWindows.OfType<RevisionFilterWindow>().Single();
+            StackPanel content = dialog.Content as StackPanel
+                                 ?? throw new InvalidOperationException("Revision filter content was not created.");
+            ListBox branches = content.Children.OfType<ListBox>().Single();
+            IList selection = branches.SelectedItems
+                              ?? throw new InvalidOperationException("Branch selection was not created.");
             selection.Add("refs/heads/feature/alpha");
-            var manual = content.Children.OfType<CheckBox>().Single(item => item.Name == "chkFilterBranchExpressions");
-            var expressions = content.Children.OfType<TextBox>()
+            CheckBox manual = content.Children.OfType<CheckBox>()
+                .Single(item => item.Name == "chkFilterBranchExpressions");
+            TextBox expressions = content.Children.OfType<TextBox>()
                 .Single(item => item.Name == "txtFilterBranchExpressions");
             manual.IsChecked = true;
             branches.IsEnabled.Should().BeFalse();
@@ -2755,7 +2828,7 @@ public sealed class FormBrowseTests : IDisposable
                 .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await WaitUntilAsync(() => status.Text == "2 revisions");
             revisions.Items.OfType<GitRevision>().Select(revision => revision.Subject)
-                .Should().BeEquivalentTo(["root", "alpha"]);
+                .Should().BeEquivalentTo("root", "alpha");
 
             more.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await WaitUntilAsync(() => form.OwnedWindows.OfType<RevisionFilterWindow>().Any());
@@ -2779,7 +2852,8 @@ public sealed class FormBrowseTests : IDisposable
             manual = content.Children.OfType<CheckBox>().Single(item => item.Name == "chkFilterBranchExpressions");
             expressions = content.Children.OfType<TextBox>().Single(item => item.Name == "txtFilterBranchExpressions");
             expressions.Text.Should().Be("feature/a*");
-            var currentBranch = content.Children.OfType<CheckBox>().Single(item => item.Name == "chkFilterCurrentBranch");
+            CheckBox currentBranch = content.Children.OfType<CheckBox>()
+                .Single(item => item.Name == "chkFilterCurrentBranch");
             currentBranch.IsChecked = true;
             manual.IsEnabled.Should().BeFalse();
             expressions.IsEnabled.Should().BeFalse();
@@ -2815,16 +2889,18 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task RevisionGridControl_should_filter_selected_branches_and_restore_all()
     {
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             _workingDirectory);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet", "-b", "first" });
         module.SetSetting("user.name", "Branch Tester");
         module.SetSetting("user.email", "branch@example.com");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "root" });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { "second" });
-        module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "first-only" });
+        module.GitExecutable.RunCommand(
+            new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "first-only" });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("checkout") { "--quiet", "second" });
-        module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "second-only" });
+        module.GitExecutable.RunCommand(
+            new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "second-only" });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("update-ref") { "refs/remotes/origin/first", "second" });
 
         bool previousBranchFilter = AppSettings.BranchFilterEnabled;
@@ -2838,26 +2914,27 @@ public sealed class FormBrowseTests : IDisposable
             AppSettings.ShowReflogReferences.Value = false;
             form = new FormBrowse(new GitUiCommands(_serviceContainer, module));
             form.Show();
-            var revisionGrid = form.FindControl<RevisionGridControl>("RevisionGrid")
-                               ?? throw new InvalidOperationException("Revision grid was not created.");
-            var loadingStatus = revisionGrid.FindControl<TextBlock>("lblLoadingStatus")
-                                ?? throw new InvalidOperationException("Revision loading status was not created.");
-            var moreFilters = revisionGrid.FindControl<Button>("btnMoreRevisionFilters")
-                              ?? throw new InvalidOperationException("More filters button was not created.");
-            var revisions = revisionGrid.FindControl<ListBox>("lstRevisions")
-                            ?? throw new InvalidOperationException("Revision list was not created.");
+            RevisionGridControl revisionGrid = form.FindControl<RevisionGridControl>("RevisionGrid")
+                                               ?? throw new InvalidOperationException("Revision grid was not created.");
+            TextBlock loadingStatus = revisionGrid.FindControl<TextBlock>("lblLoadingStatus")
+                                      ?? throw new InvalidOperationException(
+                                          "Revision loading status was not created.");
+            Button moreFilters = revisionGrid.FindControl<Button>("btnMoreRevisionFilters")
+                                 ?? throw new InvalidOperationException("More filters button was not created.");
+            ListBox revisions = revisionGrid.FindControl<ListBox>("lstRevisions")
+                                ?? throw new InvalidOperationException("Revision list was not created.");
             await WaitUntilAsync(() => loadingStatus.Text == "3 revisions");
 
             moreFilters.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await WaitUntilAsync(() => form.OwnedWindows.OfType<RevisionFilterWindow>().Any());
-            var dialog = form.OwnedWindows.OfType<RevisionFilterWindow>().Single();
-            var content = dialog.Content as StackPanel
-                          ?? throw new InvalidOperationException("Revision filter content was not created.");
-            var branches = content.Children.OfType<ListBox>().Single();
+            RevisionFilterWindow dialog = form.OwnedWindows.OfType<RevisionFilterWindow>().Single();
+            StackPanel content = dialog.Content as StackPanel
+                                 ?? throw new InvalidOperationException("Revision filter content was not created.");
+            ListBox branches = content.Children.OfType<ListBox>().Single();
             branches.Items.OfType<string>().Should()
                 .Contain(["refs/heads/first", "refs/heads/second", "refs/remotes/origin/first"]);
-            var selectedBranches = branches.SelectedItems
-                                   ?? throw new InvalidOperationException("Branch selection was not created.");
+            IList selectedBranches = branches.SelectedItems
+                                     ?? throw new InvalidOperationException("Branch selection was not created.");
             selectedBranches.Add("refs/heads/first");
             content.Children.OfType<StackPanel>().Last().Children.OfType<Button>().First()
                 .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -2899,8 +2976,9 @@ public sealed class FormBrowseTests : IDisposable
             content = dialog.Content as StackPanel
                       ?? throw new InvalidOperationException("Revision filter content was not created.");
             branches = content.Children.OfType<ListBox>().Single();
-            var currentBranch = content.Children.OfType<CheckBox>().Single(item => item.Name == "chkFilterCurrentBranch");
-            var reflog = content.Children.OfType<CheckBox>().Single(item => item.Name == "chkFilterReflog");
+            CheckBox currentBranch = content.Children.OfType<CheckBox>()
+                .Single(item => item.Name == "chkFilterCurrentBranch");
+            CheckBox reflog = content.Children.OfType<CheckBox>().Single(item => item.Name == "chkFilterReflog");
             currentBranch.IsChecked = true;
             branches.IsEnabled.Should().BeFalse();
             currentBranch.IsChecked = false;
@@ -2925,7 +3003,7 @@ public sealed class FormBrowseTests : IDisposable
     public async Task FileHistoryWindow_should_apply_exact_rename_preference_to_history_and_details()
     {
         bool originalExact = AppSettings.FollowRenamesInFileHistoryExactOnly;
-        var module = CreateRepositoryWithRemote();
+        GitModule module = CreateRepositoryWithRemote();
         FileHistoryWindow? window = null;
         try
         {
@@ -2942,12 +3020,12 @@ public sealed class FormBrowseTests : IDisposable
             AppSettings.FollowRenamesInFileHistoryExactOnly = false;
             window = new FileHistoryWindow(module, "final.txt");
             window.Show();
-            var content = window.Content as Grid
-                          ?? throw new InvalidOperationException("File history content was not created.");
-            var history = content.Children[0] as ListBox
-                          ?? throw new InvalidOperationException("File history list was not created.");
-            var status = content.Children[1] as TextBlock
-                         ?? throw new InvalidOperationException("File history status was not created.");
+            Grid content = window.Content as Grid
+                           ?? throw new InvalidOperationException("File history content was not created.");
+            ListBox history = content.Children[0] as ListBox
+                              ?? throw new InvalidOperationException("File history list was not created.");
+            TextBlock status = content.Children[1] as TextBlock
+                               ?? throw new InvalidOperationException("File history status was not created.");
             await WaitUntilAsync(() => status.Text == TranslatedStrings.FileHistoryLoaded);
             history.Items.OfType<GitRevision>().Select(revision => revision.Subject).Should().Contain("base-content");
             window.Close();
@@ -2963,17 +3041,18 @@ public sealed class FormBrowseTests : IDisposable
             status = content.Children[1] as TextBlock
                      ?? throw new InvalidOperationException("File history status was not created.");
             await WaitUntilAsync(() => status.Text == TranslatedStrings.FileHistoryLoaded);
-            history.Items.OfType<GitRevision>().Select(revision => revision.Subject).Should().Equal("exact-rename", "modified-rename");
+            history.Items.OfType<GitRevision>().Select(revision => revision.Subject).Should()
+                .Equal("exact-rename", "modified-rename");
             history.SelectedIndex = 1;
-            var actions = content.Children[3] as StackPanel
-                          ?? throw new InvalidOperationException("File history actions were not created.");
+            StackPanel actions = content.Children[3] as StackPanel
+                                 ?? throw new InvalidOperationException("File history actions were not created.");
             actions.Children.OfType<Button>().ElementAt(1).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await WaitUntilAsync(() => status.Text == TranslatedStrings.DiffLoaded
                                        || (status.Text != TranslatedStrings.LoadingData
                                            && status.Text != TranslatedStrings.FileHistoryLoaded));
             status.Text.Should().Be(TranslatedStrings.DiffLoaded);
-            var details = content.Children[2] as TextBox
-                          ?? throw new InvalidOperationException("File history details view was not created.");
+            TextBox details = content.Children[2] as TextBox
+                              ?? throw new InvalidOperationException("File history details view was not created.");
             details.Text.Should().Contain("+additional line");
         }
         finally
@@ -2986,7 +3065,7 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task FileHistoryWindow_should_follow_renames_and_blame_the_selected_revision()
     {
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             _workingDirectory);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" });
         module.SetSetting("user.name", "Original Author");
@@ -3005,20 +3084,20 @@ public sealed class FormBrowseTests : IDisposable
         try
         {
             window.Show();
-            var content = window.Content as Grid
-                          ?? throw new InvalidOperationException("File history content was not created.");
-            var history = content.Children[0] as ListBox
-                          ?? throw new InvalidOperationException("File history list was not created.");
-            var status = content.Children[1] as TextBlock
-                         ?? throw new InvalidOperationException("File history status was not created.");
-            var details = content.Children[2] as TextBox
-                          ?? throw new InvalidOperationException("File history details view was not created.");
-            var actions = content.Children[3] as StackPanel
-                          ?? throw new InvalidOperationException("File history actions were not created.");
-            var showBlame = actions.Children[0] as Button
-                            ?? throw new InvalidOperationException("File blame button was not created.");
-            var showDiff = actions.Children[1] as Button
-                           ?? throw new InvalidOperationException("File history diff button was not created.");
+            Grid content = window.Content as Grid
+                           ?? throw new InvalidOperationException("File history content was not created.");
+            ListBox history = content.Children[0] as ListBox
+                              ?? throw new InvalidOperationException("File history list was not created.");
+            TextBlock status = content.Children[1] as TextBlock
+                               ?? throw new InvalidOperationException("File history status was not created.");
+            TextBox details = content.Children[2] as TextBox
+                              ?? throw new InvalidOperationException("File history details view was not created.");
+            StackPanel actions = content.Children[3] as StackPanel
+                                 ?? throw new InvalidOperationException("File history actions were not created.");
+            Button showBlame = actions.Children[0] as Button
+                               ?? throw new InvalidOperationException("File blame button was not created.");
+            Button showDiff = actions.Children[1] as Button
+                              ?? throw new InvalidOperationException("File history diff button was not created.");
 
             await WaitUntilAsync(() => status.Text == TranslatedStrings.FileHistoryLoaded);
             history.Items.Count.Should().Be(2);
@@ -3034,7 +3113,7 @@ public sealed class FormBrowseTests : IDisposable
             showBlame.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await WaitUntilAsync(() => status.Text == TranslatedStrings.BlameLoaded);
 
-            var blameLines = details.Text.Split(Environment.NewLine);
+            string[] blameLines = details.Text.Split(Environment.NewLine);
             blameLines.Should().Contain(line =>
                 line.Contains("Original Author", StringComparison.Ordinal) &&
                 line.Contains("original line", StringComparison.Ordinal));
@@ -3043,7 +3122,7 @@ public sealed class FormBrowseTests : IDisposable
                 line.Contains("new line", StringComparison.Ordinal));
 
             history.SelectedIndex = history.Items
-                .OfType<GitExtensions.Extensibility.Git.GitRevision>()
+                .OfType<GitRevision>()
                 .Select((revision, index) => (revision, index))
                 .Single(item => item.revision.Subject == "initial-file")
                 .index;
@@ -3067,8 +3146,8 @@ public sealed class FormBrowseTests : IDisposable
                 line.Contains("Original Author", StringComparison.Ordinal) &&
                 line.Contains("original line", StringComparison.Ordinal));
 
-            var currentRevisionIndex = history.Items
-                .OfType<GitExtensions.Extensibility.Git.GitRevision>()
+            int currentRevisionIndex = history.Items
+                .OfType<GitRevision>()
                 .Select((revision, index) => (revision, index))
                 .Single(item => item.revision.Subject == "rename-update")
                 .index;
@@ -3087,7 +3166,7 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task FormBrowse_should_verify_only_the_selected_commit_when_the_signature_tab_is_open()
     {
-        var module = CreateRepositoryWithRemote();
+        GitModule module = CreateRepositoryWithRemote();
         ObjectId first = module.GetCurrentCheckout();
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "next" });
         ObjectId second = module.GetCurrentCheckout();
@@ -3097,19 +3176,19 @@ public sealed class FormBrowseTests : IDisposable
         try
         {
             form.Show();
-            var grid = form.FindControl<RevisionGridControl>("RevisionGrid")
-                       ?? throw new InvalidOperationException("The revision grid was not created.");
-            var loading = grid.FindControl<TextBlock>("lblLoadingStatus")
-                          ?? throw new InvalidOperationException("The loading status was not created.");
+            RevisionGridControl grid = form.FindControl<RevisionGridControl>("RevisionGrid")
+                                       ?? throw new InvalidOperationException("The revision grid was not created.");
+            TextBlock loading = grid.FindControl<TextBlock>("lblLoadingStatus")
+                                ?? throw new InvalidOperationException("The loading status was not created.");
             await WaitUntilAsync(() => loading.Text == "2 revisions");
-            var tabs = form.FindControl<TabControl>("fileListTabs")
-                       ?? throw new InvalidOperationException("The file tabs were not created.");
-            var signature = form.FindControl<TabItem>("signatureTab")
-                            ?? throw new InvalidOperationException("The signature tab was not created.");
-            var status = form.FindControl<TextBlock>("lblSignatureStatus")
-                         ?? throw new InvalidOperationException("The signature status was not created.");
-            var details = form.FindControl<TextBox>("txtSignatureDetails")
-                          ?? throw new InvalidOperationException("The signature details were not created.");
+            TabControl tabs = form.FindControl<TabControl>("fileListTabs")
+                              ?? throw new InvalidOperationException("The file tabs were not created.");
+            TabItem signature = form.FindControl<TabItem>("signatureTab")
+                                ?? throw new InvalidOperationException("The signature tab was not created.");
+            TextBlock status = form.FindControl<TextBlock>("lblSignatureStatus")
+                               ?? throw new InvalidOperationException("The signature status was not created.");
+            TextBox details = form.FindControl<TextBox>("txtSignatureDetails")
+                              ?? throw new InvalidOperationException("The signature details were not created.");
             grid.SelectRevision(first);
             await WaitUntilAsync(() => signature.IsVisible);
             status.Text.Should().BeEmpty();
@@ -3133,8 +3212,8 @@ public sealed class FormBrowseTests : IDisposable
             tabs.SelectedItem = signature;
             await WaitUntilAsync(() => status.Text == TranslatedStrings.SignatureNone);
 
-            var revisions = grid.FindControl<ListBox>("lstRevisions")
-                            ?? throw new InvalidOperationException("The revision list was not created.");
+            ListBox revisions = grid.FindControl<ListBox>("lstRevisions")
+                                ?? throw new InvalidOperationException("The revision list was not created.");
             revisions.SelectedItems?.Add(revisions.Items.OfType<GitRevision>().Single(item => item.ObjectId == first));
             await WaitUntilAsync(() => !signature.IsVisible);
             status.Text.Should().BeEmpty();
@@ -3150,7 +3229,7 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task CommitSignatureWorkflow_should_report_git_failure_instead_of_claiming_no_signature()
     {
-        var module = CreateRepositoryWithRemote();
+        GitModule module = CreateRepositoryWithRemote();
         Func<Task> load = () => CommitSignatureWorkflow.LoadAsync(module,
             ObjectId.Parse("0123456789012345678901234567890123456789"),
             TestContext.Current.CancellationToken);
@@ -3160,9 +3239,10 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task FormBrowse_should_preview_images_from_the_selected_revision_and_restore_text_view()
     {
-        var module = CreateRepositoryWithRemote();
+        GitModule module = CreateRepositoryWithRemote();
         File.WriteAllBytes(Path.Combine(_workingDirectory, "image.png"),
-            Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg=="));
+            Convert.FromBase64String(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg=="));
         File.WriteAllText(Path.Combine(_workingDirectory, "broken.png"), "not an image");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", "image.png", "broken.png" });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "images" });
@@ -3171,24 +3251,24 @@ public sealed class FormBrowseTests : IDisposable
         try
         {
             form.Show();
-            var grid = form.FindControl<RevisionGridControl>("RevisionGrid")
-                       ?? throw new InvalidOperationException("Revision grid was not created.");
-            var loading = grid.FindControl<TextBlock>("lblLoadingStatus")
-                          ?? throw new InvalidOperationException("Revision loading status was not created.");
+            RevisionGridControl grid = form.FindControl<RevisionGridControl>("RevisionGrid")
+                                       ?? throw new InvalidOperationException("Revision grid was not created.");
+            TextBlock loading = grid.FindControl<TextBlock>("lblLoadingStatus")
+                                ?? throw new InvalidOperationException("Revision loading status was not created.");
             await WaitUntilAsync(() => loading.Text == "2 revisions");
-            var tabs = form.FindControl<TabControl>("fileListTabs")
-                       ?? throw new InvalidOperationException("File list tabs were not created.");
+            TabControl tabs = form.FindControl<TabControl>("fileListTabs")
+                              ?? throw new InvalidOperationException("File list tabs were not created.");
             tabs.SelectedItem = form.FindControl<TabItem>("revisionTreeTab")
                                 ?? throw new InvalidOperationException("Revision tree tab was not created.");
-            var panel = form.FindControl<RevisionFileTreePanel>("revisionFileTree")
-                        ?? throw new InvalidOperationException("Revision tree was not created.");
-            var tree = ((DockPanel)panel.Content!).Children.OfType<ListBox>().Single();
-            var viewer = form.FindControl<FileViewer>("fileViewer")
-                         ?? throw new InvalidOperationException("File viewer was not created.");
-            var image = viewer.FindControl<Image>("imagePreview")
-                        ?? throw new InvalidOperationException("Image preview was not created.");
-            var imageScroll = viewer.FindControl<ScrollViewer>("imageScrollViewer")
-                              ?? throw new InvalidOperationException("Image scroll viewer was not created.");
+            RevisionFileTreePanel panel = form.FindControl<RevisionFileTreePanel>("revisionFileTree")
+                                          ?? throw new InvalidOperationException("Revision tree was not created.");
+            ListBox tree = ((DockPanel)panel.Content!).Children.OfType<ListBox>().Single();
+            FileViewer viewer = form.FindControl<FileViewer>("fileViewer")
+                                ?? throw new InvalidOperationException("File viewer was not created.");
+            Image image = viewer.FindControl<Image>("imagePreview")
+                          ?? throw new InvalidOperationException("Image preview was not created.");
+            ScrollViewer imageScroll = viewer.FindControl<ScrollViewer>("imageScrollViewer")
+                                       ?? throw new InvalidOperationException("Image scroll viewer was not created.");
             grid.SelectRevision(module.GetCurrentCheckout());
             await WaitUntilAsync(() => tree.Items.OfType<RevisionTreeEntry>().Any(item => item.Path == "image.png"));
             tree.SelectedItem = tree.Items.OfType<RevisionTreeEntry>().Single(item => item.Path == "image.png");
@@ -3222,7 +3302,7 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task CompareRevisionsWindow_and_StashManagerWindow_should_show_searchable_git_diffs()
     {
-        var module = CreateRepositoryWithRemote();
+        GitModule module = CreateRepositoryWithRemote();
         ObjectId firstId = module.GetCurrentCheckout();
         File.WriteAllText(Path.Combine(_workingDirectory, "tracked.txt"), "committed change\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", "tracked.txt" });
@@ -3240,16 +3320,16 @@ public sealed class FormBrowseTests : IDisposable
         {
             compare.Show();
             stash.Show();
-            var compareViewer = ((Grid)compare.Content!).Children.OfType<FileViewer>().Single();
-            var stashViewer = ((Grid)stash.Content!).Children.OfType<FileViewer>().Single();
+            FileViewer compareViewer = ((Grid)compare.Content!).Children.OfType<FileViewer>().Single();
+            FileViewer stashViewer = ((Grid)stash.Content!).Children.OfType<FileViewer>().Single();
             await WaitUntilAsync(() => compareViewer.Text.Contains("+committed change", StringComparison.Ordinal));
             await WaitUntilAsync(() => stashViewer.Text.Contains("+stashed change", StringComparison.Ordinal));
             foreach (FileViewer viewer in new[] { compareViewer, stashViewer })
             {
-                var editor = viewer.FindControl<TextEditor>("TextEditor")
-                             ?? throw new InvalidOperationException("The viewer editor was not created.");
-                var find = viewer.FindControl<Button>("btnFind")
-                           ?? throw new InvalidOperationException("The viewer search button was not created.");
+                TextEditor editor = viewer.FindControl<TextEditor>("TextEditor")
+                                    ?? throw new InvalidOperationException("The viewer editor was not created.");
+                Button find = viewer.FindControl<Button>("btnFind")
+                              ?? throw new InvalidOperationException("The viewer search button was not created.");
                 editor.IsReadOnly.Should().BeTrue();
                 find.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 editor.SearchPanel.IsOpened.Should().BeTrue();
@@ -3266,7 +3346,7 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task Diff_viewers_should_reload_with_whitespace_options_without_altering_working_tree_staging()
     {
-        var module = CreateRepositoryWithRemote();
+        GitModule module = CreateRepositoryWithRemote();
         string path = Path.Combine(_workingDirectory, "tracked.txt");
         module.SetSetting("diff.context", "1");
         File.WriteAllText(path, "before-1\nbefore-2\nbefore-3\nsame line\nold value\nafter-1\nafter-2\nafter-3\n");
@@ -3279,7 +3359,8 @@ public sealed class FormBrowseTests : IDisposable
         ObjectId secondId = module.GetCurrentCheckout();
         File.WriteAllText(path, "before-1\nbefore-2\nbefore-3\nsame    line\nstash value\nafter-1\nafter-2\nafter-3\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("stash") { "push", "--quiet" });
-        File.WriteAllText(path, "before-1\nbefore-2\nbefore-3\nsame      line\nworking value\nafter-1\nafter-2\nafter-3\n");
+        File.WriteAllText(path,
+            "before-1\nbefore-2\nbefore-3\nsame      line\nworking value\nafter-1\nafter-2\nafter-3\n");
         GitRevision first = new(firstId);
         GitRevision second = new(secondId) { ParentIds = [firstId] };
         CompareRevisionsWindow compare = new(module, first, second);
@@ -3290,15 +3371,17 @@ public sealed class FormBrowseTests : IDisposable
             compare.Show();
             stash.Show();
             form.Show();
-            var compareViewer = ((Grid)compare.Content!).Children.OfType<FileViewer>().Single();
-            var stashViewer = ((Grid)stash.Content!).Children.OfType<FileViewer>().Single();
-            var browseViewer = form.FindControl<FileViewer>("fileViewer")
-                               ?? throw new InvalidOperationException("The diff viewer was not created.");
-            var revisionGrid = form.FindControl<RevisionGridControl>("RevisionGrid")
-                               ?? throw new InvalidOperationException("The revision grid was not created.");
-            var revisions = revisionGrid.FindControl<ListBox>("lstRevisions")
-                            ?? throw new InvalidOperationException("The revision list was not created.");
-            await WaitUntilAsync(() => revisions.Items.OfType<GitRevision>().Any(revision => revision.ObjectId == secondId));
+            FileViewer compareViewer = ((Grid)compare.Content!).Children.OfType<FileViewer>().Single();
+            FileViewer stashViewer = ((Grid)stash.Content!).Children.OfType<FileViewer>().Single();
+            FileViewer browseViewer = form.FindControl<FileViewer>("fileViewer")
+                                      ?? throw new InvalidOperationException("The diff viewer was not created.");
+            RevisionGridControl revisionGrid = form.FindControl<RevisionGridControl>("RevisionGrid")
+                                               ?? throw new InvalidOperationException(
+                                                   "The revision grid was not created.");
+            ListBox revisions = revisionGrid.FindControl<ListBox>("lstRevisions")
+                                ?? throw new InvalidOperationException("The revision list was not created.");
+            await WaitUntilAsync(() =>
+                revisions.Items.OfType<GitRevision>().Any(revision => revision.ObjectId == secondId));
             revisionGrid.SelectRevision(secondId);
             await WaitUntilAsync(() => compareViewer.Text.Contains("+same   line", StringComparison.Ordinal));
             compareViewer.Text.Should().Contain("\n before-3\n").And.NotContain("\n before-2\n");
@@ -3306,11 +3389,11 @@ public sealed class FormBrowseTests : IDisposable
             await WaitUntilAsync(() => browseViewer.Text.Contains("+same   line", StringComparison.Ordinal));
             foreach (FileViewer viewer in new[] { compareViewer, stashViewer, browseViewer })
             {
-                var copy = viewer.FindControl<Button>("btnCopyPatch")
-                           ?? throw new InvalidOperationException("The copy patch button was not created.");
+                Button copy = viewer.FindControl<Button>("btnCopyPatch")
+                              ?? throw new InvalidOperationException("The copy patch button was not created.");
                 copy.IsVisible.Should().BeTrue();
-                var options = viewer.FindControl<ComboBox>("cbxDiffWhitespace")
-                              ?? throw new InvalidOperationException("Diff options were not created.");
+                ComboBox options = viewer.FindControl<ComboBox>("cbxDiffWhitespace")
+                                   ?? throw new InvalidOperationException("Diff options were not created.");
                 options.SelectedIndex = 2;
             }
 
@@ -3322,10 +3405,10 @@ public sealed class FormBrowseTests : IDisposable
                                        && !browseViewer.Text.Contains("+same   line", StringComparison.Ordinal));
             foreach (FileViewer viewer in new[] { compareViewer, stashViewer, browseViewer })
             {
-                var context = viewer.FindControl<TextBox>("txtDiffContext")
-                              ?? throw new InvalidOperationException("The context editor was not created.");
-                var apply = viewer.FindControl<Button>("btnApplyDiffContext")
-                            ?? throw new InvalidOperationException("The context apply button was not created.");
+                TextBox context = viewer.FindControl<TextBox>("txtDiffContext")
+                                  ?? throw new InvalidOperationException("The context editor was not created.");
+                Button apply = viewer.FindControl<Button>("btnApplyDiffContext")
+                               ?? throw new InvalidOperationException("The context apply button was not created.");
                 context.Text = "0";
                 apply.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             }
@@ -3333,28 +3416,28 @@ public sealed class FormBrowseTests : IDisposable
             await WaitUntilAsync(() => compareViewer.Text.Contains("@@ -5 +5 @@", StringComparison.Ordinal));
             await WaitUntilAsync(() => stashViewer.Text.Contains("@@ -5 +5 @@", StringComparison.Ordinal));
             await WaitUntilAsync(() => browseViewer.Text.Contains("@@ -5 +5 @@", StringComparison.Ordinal));
-            var compareContext = compareViewer.FindControl<TextBox>("txtDiffContext")
-                                 ?? throw new InvalidOperationException("The context editor was not created.");
-            var applyContext = compareViewer.FindControl<Button>("btnApplyDiffContext")
-                               ?? throw new InvalidOperationException("The context apply button was not created.");
+            TextBox compareContext = compareViewer.FindControl<TextBox>("txtDiffContext")
+                                     ?? throw new InvalidOperationException("The context editor was not created.");
+            Button applyContext = compareViewer.FindControl<Button>("btnApplyDiffContext")
+                                  ?? throw new InvalidOperationException("The context apply button was not created.");
             compareContext.Text = string.Empty;
             applyContext.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await WaitUntilAsync(() => compareViewer.Text.Contains("\n same   line\n", StringComparison.Ordinal));
             compareViewer.Text.Should().NotContain("\n before-3\n");
-            var compareOptions = compareViewer.FindControl<ComboBox>("cbxDiffWhitespace")
-                                 ?? throw new InvalidOperationException("Diff options were not created.");
+            ComboBox compareOptions = compareViewer.FindControl<ComboBox>("cbxDiffWhitespace")
+                                      ?? throw new InvalidOperationException("Diff options were not created.");
             compareOptions.SelectedIndex = 0;
             await WaitUntilAsync(() => compareViewer.Text.Contains("+same   line", StringComparison.Ordinal));
-            var tabs = form.FindControl<TabControl>("fileListTabs")
-                       ?? throw new InvalidOperationException("The file tabs were not created.");
+            TabControl tabs = form.FindControl<TabControl>("fileListTabs")
+                              ?? throw new InvalidOperationException("The file tabs were not created.");
             tabs.SelectedItem = form.FindControl<TabItem>("workingTreeTab");
-            var diffOptions = browseViewer.FindControl<StackPanel>("diffOptions")
-                              ?? throw new InvalidOperationException("Diff options were not created.");
+            StackPanel diffOptions = browseViewer.FindControl<StackPanel>("diffOptions")
+                                     ?? throw new InvalidOperationException("Diff options were not created.");
             diffOptions.IsVisible.Should().BeFalse();
-            var workingTree = form.FindControl<WorkingTreePanel>("workingTreePanel")
-                              ?? throw new InvalidOperationException("The working tree was not created.");
-            var unstaged = workingTree.FindControl<ListBox>("lstUnstaged")
-                           ?? throw new InvalidOperationException("The unstaged list was not created.");
+            WorkingTreePanel workingTree = form.FindControl<WorkingTreePanel>("workingTreePanel")
+                                           ?? throw new InvalidOperationException("The working tree was not created.");
+            ListBox unstaged = workingTree.FindControl<ListBox>("lstUnstaged")
+                               ?? throw new InvalidOperationException("The unstaged list was not created.");
             await WaitUntilAsync(() => unstaged.Items.OfType<GitItemStatus>().Any(item => item.Name == "tracked.txt"));
             unstaged.SelectedItem = unstaged.Items.OfType<GitItemStatus>().Single(item => item.Name == "tracked.txt");
             await WaitUntilAsync(() => browseViewer.Text.Contains("+same      line", StringComparison.Ordinal));
@@ -3371,26 +3454,29 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task FormBrowse_should_copy_relative_and_full_paths_from_the_revision_tree()
     {
-        var module = CreateRepositoryWithRemote();
+        GitModule module = CreateRepositoryWithRemote();
         FormBrowse form = new(new GitUiCommands(_serviceContainer, module));
         try
         {
             form.Show();
-            var grid = form.FindControl<RevisionGridControl>("RevisionGrid")
-                       ?? throw new InvalidOperationException("The revision grid was not created.");
+            RevisionGridControl grid = form.FindControl<RevisionGridControl>("RevisionGrid")
+                                       ?? throw new InvalidOperationException("The revision grid was not created.");
             await WaitUntilAsync(() => grid.FindControl<TextBlock>("lblLoadingStatus")?.Text == "1 revisions");
-            var tabs = form.FindControl<TabControl>("fileListTabs")
-                       ?? throw new InvalidOperationException("The file tabs were not created.");
+            TabControl tabs = form.FindControl<TabControl>("fileListTabs")
+                              ?? throw new InvalidOperationException("The file tabs were not created.");
             tabs.SelectedItem = form.FindControl<TabItem>("revisionTreeTab");
-            var panel = form.FindControl<RevisionFileTreePanel>("revisionFileTree")
-                        ?? throw new InvalidOperationException("The revision tree was not created.");
-            var list = ((DockPanel)panel.Content!).Children.OfType<ListBox>().Single();
+            RevisionFileTreePanel panel = form.FindControl<RevisionFileTreePanel>("revisionFileTree")
+                                          ?? throw new InvalidOperationException("The revision tree was not created.");
+            ListBox list = ((DockPanel)panel.Content!).Children.OfType<ListBox>().Single();
             grid.SelectRevision(module.GetCurrentCheckout());
-            await WaitUntilAsync(() => list.Items.OfType<RevisionTreeEntry>().Any(entry => entry.Path == "tracked.txt"));
+            await WaitUntilAsync(() =>
+                list.Items.OfType<RevisionTreeEntry>().Any(entry => entry.Path == "tracked.txt"));
             list.SelectedItem = list.Items.OfType<RevisionTreeEntry>().Single(entry => entry.Path == "tracked.txt");
-            var menu = list.ContextMenu ?? throw new InvalidOperationException("The tree menu was not created.");
-            MenuItem[] actions = ((IEnumerable<MenuItem>)menu.ItemsSource!).ToArray();
-            var clipboard = form.Clipboard ?? throw new InvalidOperationException("The clipboard was not created.");
+            ContextMenu menu =
+                list.ContextMenu ?? throw new InvalidOperationException("The tree menu was not created.");
+            MenuItem[] actions = [.. (IEnumerable<MenuItem>)menu.ItemsSource!];
+            IClipboard clipboard =
+                form.Clipboard ?? throw new InvalidOperationException("The clipboard was not created.");
             await clipboard.SetTextAsync(string.Empty);
             actions.Single(item => item.Name == "mnuTreeCopyPath").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             for (int i = 0; i < 500 && await clipboard.TryGetTextAsync() != "tracked.txt"; i++)
@@ -3400,7 +3486,8 @@ public sealed class FormBrowseTests : IDisposable
 
             (await clipboard.TryGetTextAsync()).Should().Be("tracked.txt");
             string fullPath = Path.GetFullPath(Path.Combine(_workingDirectory, "tracked.txt"));
-            actions.Single(item => item.Name == "mnuTreeCopyFullPath").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            actions.Single(item => item.Name == "mnuTreeCopyFullPath")
+                .RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             for (int i = 0; i < 500 && await clipboard.TryGetTextAsync() != fullPath; i++)
             {
                 await Task.Delay(10);
@@ -3417,38 +3504,39 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task FormBrowse_should_open_blame_for_the_revision_tree_file()
     {
-        var module = CreateRepositoryWithRemote();
+        GitModule module = CreateRepositoryWithRemote();
         FormBrowse form = new(new GitUiCommands(_serviceContainer, module));
         try
         {
             form.Show();
-            var revisionGrid = form.FindControl<RevisionGridControl>("RevisionGrid")
-                               ?? throw new InvalidOperationException("Revision grid was not created.");
-            var loadingStatus = revisionGrid.FindControl<TextBlock>("lblLoadingStatus")
-                                ?? throw new InvalidOperationException("Revision loading status was not created.");
+            RevisionGridControl revisionGrid = form.FindControl<RevisionGridControl>("RevisionGrid")
+                                               ?? throw new InvalidOperationException("Revision grid was not created.");
+            TextBlock loadingStatus = revisionGrid.FindControl<TextBlock>("lblLoadingStatus")
+                                      ?? throw new InvalidOperationException(
+                                          "Revision loading status was not created.");
             await WaitUntilAsync(() => loadingStatus.Text == "1 revisions");
-            var fileListTabs = form.FindControl<TabControl>("fileListTabs")
-                               ?? throw new InvalidOperationException("File list tabs were not created.");
+            TabControl fileListTabs = form.FindControl<TabControl>("fileListTabs")
+                                      ?? throw new InvalidOperationException("File list tabs were not created.");
             fileListTabs.SelectedItem = form.FindControl<TabItem>("revisionTreeTab")
                                         ?? throw new InvalidOperationException("Revision tree tab was not created.");
-            var panel = form.FindControl<RevisionFileTreePanel>("revisionFileTree")
-                        ?? throw new InvalidOperationException("Revision tree was not created.");
-            var tree = ((DockPanel)panel.Content!).Children.OfType<ListBox>().Single();
+            RevisionFileTreePanel panel = form.FindControl<RevisionFileTreePanel>("revisionFileTree")
+                                          ?? throw new InvalidOperationException("Revision tree was not created.");
+            ListBox tree = ((DockPanel)panel.Content!).Children.OfType<ListBox>().Single();
             revisionGrid.SelectRevision(module.GetCurrentCheckout());
             await WaitUntilAsync(() => tree.Items.OfType<RevisionTreeEntry>().Any(item => item.Path == "tracked.txt"));
             tree.SelectedItem = tree.Items.OfType<RevisionTreeEntry>().Single(item => item.Path == "tracked.txt");
-            var menu = tree.ContextMenu ?? throw new InvalidOperationException("Tree menu was not created.");
-            var blame = ((IEnumerable<MenuItem>)menu.ItemsSource!)
+            ContextMenu menu = tree.ContextMenu ?? throw new InvalidOperationException("Tree menu was not created.");
+            MenuItem blame = ((IEnumerable<MenuItem>)menu.ItemsSource!)
                 .Single(item => Equals(item.Header, TranslatedStrings.BlameFile));
             panel.SelectedFile?.Path.Should().Be("tracked.txt");
             menu.Open(tree);
             blame.IsEnabled.Should().BeTrue();
             blame.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             await WaitUntilAsync(() => form.OwnedWindows.OfType<FileHistoryWindow>().Any());
-            var window = form.OwnedWindows.OfType<FileHistoryWindow>().Single();
-            var content = (Grid)window.Content!;
-            var status = (TextBlock)content.Children[1];
-            var details = (TextBox)content.Children[2];
+            FileHistoryWindow window = form.OwnedWindows.OfType<FileHistoryWindow>().Single();
+            Grid content = (Grid)window.Content!;
+            TextBlock status = (TextBlock)content.Children[1];
+            TextBox details = (TextBox)content.Children[2];
             await WaitUntilAsync(() => status.Text == TranslatedStrings.BlameLoaded);
             details.Text.Should().Contain("initial");
             window.Close();
@@ -3462,15 +3550,15 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task FileHistoryWindow_should_use_file_history_for_blame_of_an_artificial_revision()
     {
-        var module = CreateRepositoryWithRemote();
-        FileHistoryWindow window = new(module, "tracked.txt", ObjectId.IndexId, showBlame: true);
+        GitModule module = CreateRepositoryWithRemote();
+        FileHistoryWindow window = new(module, "tracked.txt", ObjectId.IndexId, true);
         try
         {
             window.Show();
-            var content = (Grid)window.Content!;
-            var history = (ListBox)content.Children[0];
-            var status = (TextBlock)content.Children[1];
-            var details = (TextBox)content.Children[2];
+            Grid content = (Grid)window.Content!;
+            ListBox history = (ListBox)content.Children[0];
+            TextBlock status = (TextBlock)content.Children[1];
+            TextBox details = (TextBox)content.Children[2];
             await WaitUntilAsync(() => status.Text == TranslatedStrings.BlameLoaded);
             history.SelectedIndex.Should().Be(0);
             details.Text.Should().Contain("initial");
@@ -3484,29 +3572,30 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task FileHistoryWindow_should_blame_literal_paths_and_report_files_absent_at_the_initial_revision()
     {
-        var module = CreateRepositoryWithRemote();
-        var beforeFile = module.GetCurrentCheckout();
+        GitModule module = CreateRepositoryWithRemote();
+        ObjectId beforeFile = module.GetCurrentCheckout();
         const string fileName = "[literal].txt";
         File.WriteAllText(Path.Combine(_workingDirectory, fileName), "literal content\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", ":(literal)" + fileName });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "add-literal-file" });
-        FileHistoryWindow window = new(module, fileName, module.GetCurrentCheckout(), showBlame: true);
-        FileHistoryWindow missingWindow = new(module, fileName, beforeFile, showBlame: true);
+        FileHistoryWindow window = new(module, fileName, module.GetCurrentCheckout(), true);
+        FileHistoryWindow missingWindow = new(module, fileName, beforeFile, true);
         try
         {
             window.Show();
-            var content = (Grid)window.Content!;
-            var status = (TextBlock)content.Children[1];
-            var details = (TextBox)content.Children[2];
+            Grid content = (Grid)window.Content!;
+            TextBlock status = (TextBlock)content.Children[1];
+            TextBox details = (TextBox)content.Children[2];
             await WaitUntilAsync(() => status.Text == TranslatedStrings.BlameLoaded
                                        || status.Text?.Contains("Could not find", StringComparison.Ordinal) is true);
             status.Text.Should().Be(TranslatedStrings.BlameLoaded);
             details.Text.Should().Contain("literal content");
 
             missingWindow.Show();
-            var missingContent = (Grid)missingWindow.Content!;
-            var missingStatus = (TextBlock)missingContent.Children[1];
-            await WaitUntilAsync(() => missingStatus.Text?.Contains("Could not find", StringComparison.Ordinal) is true);
+            Grid missingContent = (Grid)missingWindow.Content!;
+            TextBlock missingStatus = (TextBlock)missingContent.Children[1];
+            await WaitUntilAsync(() =>
+                missingStatus.Text?.Contains("Could not find", StringComparison.Ordinal) is true);
             missingStatus.Text.Should().Contain(fileName);
         }
         finally
@@ -3519,7 +3608,7 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task FileHistoryWindow_should_blame_the_exact_initial_revision_even_when_it_did_not_change_the_file()
     {
-        var module = CreateRepositoryWithRemote();
+        GitModule module = CreateRepositoryWithRemote();
         module.GitExecutable.RunCommand(new GitArgumentBuilder("branch") { "other" });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("checkout") { "--quiet", "other" });
         File.WriteAllText(Path.Combine(_workingDirectory, "tracked.txt"), "other branch\n");
@@ -3528,14 +3617,14 @@ public sealed class FormBrowseTests : IDisposable
         File.WriteAllText(Path.Combine(_workingDirectory, "unrelated.txt"), "new\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", "unrelated.txt" });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "unrelated" });
-        FileHistoryWindow window = new(module, "tracked.txt", module.GetCurrentCheckout(), showBlame: true);
+        FileHistoryWindow window = new(module, "tracked.txt", module.GetCurrentCheckout(), true);
         try
         {
             window.Show();
-            var content = (Grid)window.Content!;
-            var history = (ListBox)content.Children[0];
-            var status = (TextBlock)content.Children[1];
-            var details = (TextBox)content.Children[2];
+            Grid content = (Grid)window.Content!;
+            ListBox history = (ListBox)content.Children[0];
+            TextBlock status = (TextBlock)content.Children[1];
+            TextBox details = (TextBox)content.Children[2];
             await WaitUntilAsync(() => status.Text == TranslatedStrings.BlameLoaded);
             history.SelectedIndex.Should().Be(-1);
             details.Text.Should().Contain("initial").And.NotContain("other branch");
@@ -3551,7 +3640,7 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task FormBrowse_should_detach_repository_notifications_when_closed()
     {
-        var module = Substitute.For<IGitModule>();
+        IGitModule module = Substitute.For<IGitModule>();
         module.WorkingDir.Returns(_workingDirectory);
         module.IsValidGitWorkingDir().Returns(false);
         GitUiCommands commands = new(_serviceContainer, module);
@@ -3569,12 +3658,12 @@ public sealed class FormBrowseTests : IDisposable
     [Fact]
     public void RemoteConfiguration_should_add_rename_toggle_and_remove_remotes_in_a_real_repository()
     {
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             _workingDirectory);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" });
         ConfigFileRemoteSettingsManager manager = new(() => module);
 
-        var createResult = manager.SaveRemote(
+        ConfigFileRemoteSaveResult createResult = manager.SaveRemote(
             remote: null,
             remoteName: "origin",
             remoteUrl: "https://example.test/repository.git",
@@ -3585,8 +3674,8 @@ public sealed class FormBrowseTests : IDisposable
         createResult.UserMessage.Should().BeNullOrEmpty();
         createResult.ShouldUpdateRemote.Should().BeTrue();
 
-        var existing = manager.LoadRemotes(loadDisabled: true).Single();
-        var renameResult = manager.SaveRemote(
+        ConfigFileRemote existing = manager.LoadRemotes(loadDisabled: true).Single();
+        ConfigFileRemoteSaveResult renameResult = manager.SaveRemote(
             existing,
             remoteName: "upstream",
             remoteUrl: "ssh://example.test/repository.git",
@@ -3601,15 +3690,15 @@ public sealed class FormBrowseTests : IDisposable
         manager.LoadRemotes(loadDisabled: true).Single().Disabled.Should().BeTrue();
 
         manager.ToggleRemoteState("upstream", disabled: false);
-        var activeRemote = manager.LoadRemotes(loadDisabled: true).Single();
+        ConfigFileRemote activeRemote = manager.LoadRemotes(loadDisabled: true).Single();
         manager.RemoveRemote(activeRemote).Should().BeEmpty();
-        ((IEnumerable<string>)module.GetRemoteNames()).Should().BeEmpty();
+        module.GetRemoteNames().Should().BeEmpty();
     }
 
     [AvaloniaFact]
     public async Task FormBrowse_should_offer_conflict_resolution_after_stash_apply_conflicts()
     {
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             _workingDirectory);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" });
         module.SetSetting("user.name", "Avalonia Test");
@@ -3623,7 +3712,7 @@ public sealed class FormBrowseTests : IDisposable
         File.WriteAllText(Path.Combine(_workingDirectory, "conflict.txt"), "committed change\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "head" });
 
-        var commands = Substitute.For<IGitUiCommands>();
+        IGitUiCommands commands = Substitute.For<IGitUiCommands>();
         commands.Module.Returns(module);
         commands.GetService(Arg.Any<Type>()).Returns(call => _serviceContainer.GetService((Type)call[0]));
         commands.RepoChangedNotifier.Returns(Substitute.For<ILockableNotifier>());
@@ -3641,7 +3730,7 @@ public sealed class FormBrowseTests : IDisposable
             originalMessageBoxHost = Substitute.For<IMessageBoxHost>();
         }
 
-        var messageBoxHost = Substitute.For<IMessageBoxHost>();
+        IMessageBoxHost messageBoxHost = Substitute.For<IMessageBoxHost>();
         messageBoxHost.Show(
                 Arg.Any<IWin32Window>(),
                 TranslatedStrings.OfferResolveStashConflicts,
@@ -3655,23 +3744,23 @@ public sealed class FormBrowseTests : IDisposable
         try
         {
             form.Show();
-            var repoObjectsTree = form.FindControl<RepoObjectsTree>("repoObjectsTree")
-                                  ?? throw new InvalidOperationException(
-                                      "The repository objects tree was not created.");
-            var tree = repoObjectsTree.FindControl<TreeView>("treeMain")
-                       ?? throw new InvalidOperationException("The repository tree was not created.");
+            RepoObjectsTree repoObjectsTree = form.FindControl<RepoObjectsTree>("repoObjectsTree")
+                                              ?? throw new InvalidOperationException(
+                                                  "The repository objects tree was not created.");
+            TreeView tree = repoObjectsTree.FindControl<TreeView>("treeMain")
+                            ?? throw new InvalidOperationException("The repository tree was not created.");
             await WaitUntilAsync(() => tree.ItemsSource is IEnumerable<TreeViewItem> roots
                                        && roots.Last().ItemsSource is IEnumerable<TreeViewItem> stashItems
                                        && stashItems.Any());
 
-            var stashesNode = ((IEnumerable<TreeViewItem>)tree.ItemsSource!).Last();
-            var stashItem = ((IEnumerable<TreeViewItem>)stashesNode.ItemsSource!).Single();
+            TreeViewItem stashesNode = ((IEnumerable<TreeViewItem>)tree.ItemsSource!).Last();
+            TreeViewItem stashItem = ((IEnumerable<TreeViewItem>)stashesNode.ItemsSource!).Single();
             tree.SelectedItem = stashItem;
-            var applyStash = ((IEnumerable<MenuItem>)repoObjectsTree.ContextMenu!.ItemsSource!)
+            MenuItem applyStash = ((IEnumerable<MenuItem>)repoObjectsTree.ContextMenu!.ItemsSource!)
                 .Single(item => Equals(item.Header, "_Apply stash"));
             applyStash.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
 
-            ((bool)module.InTheMiddleOfConflictedMerge()).Should().BeTrue();
+            module.InTheMiddleOfConflictedMerge().Should().BeTrue();
             IReadOnlyList<ConflictData> conflicts = await module.GetConflictsAsync();
             conflicts.Select(conflict => conflict.Filename).Should().ContainSingle().Which.Should().Be("conflict.txt");
             messageBoxHost.Received(1).Show(
@@ -3693,39 +3782,39 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task FormBrowse_should_offer_patch_recovery_after_mailbox_conflict()
     {
-        var repositoryPath = Path.Combine(_workingDirectory, "repo");
+        string repositoryPath = Path.Combine(_workingDirectory, "repo");
         Directory.CreateDirectory(repositoryPath);
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             repositoryPath);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" });
         module.SetSetting("user.name", "Avalonia Test");
         module.SetSetting("user.email", "avalonia@example.com");
         const string fileName = "conflict.txt";
-        var filePath = Path.Combine(repositoryPath, fileName);
+        string filePath = Path.Combine(repositoryPath, fileName);
         File.WriteAllText(filePath, "base\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", fileName });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "base" });
 
         File.WriteAllText(filePath, "patch change\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "patch-change" });
-        var patch = module.GitExecutable.GetOutput(new GitArgumentBuilder("format-patch") { "--stdout", "-1" });
-        var patchFile = Path.Combine(_workingDirectory, "conflict.patch");
+        string patch = module.GitExecutable.GetOutput(new GitArgumentBuilder("format-patch") { "--stdout", "-1" });
+        string patchFile = Path.Combine(_workingDirectory, "conflict.patch");
         File.WriteAllText(patchFile, (string?)patch);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("reset") { "--quiet", "--hard", "HEAD~" });
 
         File.WriteAllText(filePath, "local change\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "local-change" });
-        var localCommit = module.GitExecutable.GetOutput(new GitArgumentBuilder("rev-parse") { "HEAD" }).Trim();
-        var applyResult = module.GitExecutable.Execute(
+        string localCommit = module.GitExecutable.GetOutput(new GitArgumentBuilder("rev-parse") { "HEAD" }).Trim();
+        ExecutionResult applyResult = module.GitExecutable.Execute(
             PatchWorkflow.BuildApply(module, patchFile),
             throwOnErrorExit: false,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        ((bool)applyResult.ExitedSuccessfully).Should().BeFalse();
-        ((bool)module.InTheMiddleOfPatch()).Should().BeTrue();
-        ((bool)module.InTheMiddleOfConflictedMerge()).Should().BeTrue();
+        applyResult.ExitedSuccessfully.Should().BeFalse();
+        module.InTheMiddleOfPatch().Should().BeTrue();
+        module.InTheMiddleOfConflictedMerge().Should().BeTrue();
 
-        var commands = Substitute.For<IGitUiCommands>();
+        IGitUiCommands commands = Substitute.For<IGitUiCommands>();
         commands.Module.Returns(module);
         commands.GetService(Arg.Any<Type>()).Returns(call => _serviceContainer.GetService((Type)call[0]));
         commands.RepoChangedNotifier.Returns(Substitute.For<ILockableNotifier>());
@@ -3736,13 +3825,13 @@ public sealed class FormBrowseTests : IDisposable
         try
         {
             form.Show();
-            var operationStatusPanel = form.FindControl<Border>("operationStatusPanel")
-                                       ?? throw new InvalidOperationException("Operation status was not created.");
-            var operationStatus = form.FindControl<TextBlock>("lblOperationStatus")
-                                  ?? throw new InvalidOperationException(
-                                      "Operation status text was not created.");
-            var abortPatchButton = form.FindControl<Button>("btnAbortPatch")
-                                   ?? throw new InvalidOperationException("Patch recovery action was not created.");
+            Border operationStatusPanel = form.FindControl<Border>("operationStatusPanel")
+                                          ?? throw new InvalidOperationException("Operation status was not created.");
+            TextBlock operationStatus = form.FindControl<TextBlock>("lblOperationStatus")
+                                        ?? throw new InvalidOperationException(
+                                            "Operation status text was not created.");
+            Button abortPatchButton = form.FindControl<Button>("btnAbortPatch")
+                                      ?? throw new InvalidOperationException("Patch recovery action was not created.");
             await WaitUntilAsync(() => operationStatusPanel.IsVisible && abortPatchButton.IsVisible);
 
             operationStatus.Text.Should().Contain(TranslatedStrings.PatchInProgress);
@@ -3750,8 +3839,8 @@ public sealed class FormBrowseTests : IDisposable
             abortPatchButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             commands.Received(1).StartGitCommandProcessDialog(form, Commands.Abort());
-            ((bool)module.InTheMiddleOfPatch()).Should().BeFalse();
-            ((bool)module.InTheMiddleOfConflictedMerge()).Should().BeFalse();
+            module.InTheMiddleOfPatch().Should().BeFalse();
+            module.InTheMiddleOfConflictedMerge().Should().BeFalse();
             ((string)module.GitExecutable.GetOutput(new GitArgumentBuilder("rev-parse") { "HEAD" }).Trim()).Should()
                 .Be(localCommit);
             File.ReadAllText(filePath).Should().Be("local change\n");
@@ -3765,36 +3854,36 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task FormBrowse_should_continue_mailbox_after_staging_conflict_resolution()
     {
-        var repositoryPath = Path.Combine(_workingDirectory, "repo");
+        string repositoryPath = Path.Combine(_workingDirectory, "repo");
         Directory.CreateDirectory(repositoryPath);
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             repositoryPath);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" });
         module.SetSetting("user.name", "Avalonia Test");
         module.SetSetting("user.email", "avalonia@example.com");
         const string fileName = "conflict.txt";
-        var filePath = Path.Combine(repositoryPath, fileName);
+        string filePath = Path.Combine(repositoryPath, fileName);
         File.WriteAllText(filePath, "base\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", fileName });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "base" });
 
         File.WriteAllText(filePath, "patch change\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "patch-change" });
-        var patch = module.GitExecutable.GetOutput(new GitArgumentBuilder("format-patch") { "--stdout", "-1" });
-        var patchFile = Path.Combine(_workingDirectory, "conflict.patch");
+        string patch = module.GitExecutable.GetOutput(new GitArgumentBuilder("format-patch") { "--stdout", "-1" });
+        string patchFile = Path.Combine(_workingDirectory, "conflict.patch");
         File.WriteAllText(patchFile, (string?)patch);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("reset") { "--quiet", "--hard", "HEAD~" });
 
         File.WriteAllText(filePath, "local change\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "local-change" });
-        var localCommit = module.GitExecutable.GetOutput(new GitArgumentBuilder("rev-parse") { "HEAD" }).Trim();
-        var applyResult = module.GitExecutable.Execute(
+        string localCommit = module.GitExecutable.GetOutput(new GitArgumentBuilder("rev-parse") { "HEAD" }).Trim();
+        ExecutionResult applyResult = module.GitExecutable.Execute(
             PatchWorkflow.BuildApply(module, patchFile),
             throwOnErrorExit: false,
             cancellationToken: TestContext.Current.CancellationToken);
-        ((bool)applyResult.ExitedSuccessfully).Should().BeFalse();
+        applyResult.ExitedSuccessfully.Should().BeFalse();
 
-        var commands = Substitute.For<IGitUiCommands>();
+        IGitUiCommands commands = Substitute.For<IGitUiCommands>();
         commands.Module.Returns(module);
         commands.GetService(Arg.Any<Type>()).Returns(call => _serviceContainer.GetService((Type)call[0]));
         commands.RepoChangedNotifier.Returns(Substitute.For<ILockableNotifier>());
@@ -3805,12 +3894,12 @@ public sealed class FormBrowseTests : IDisposable
         try
         {
             form.Show();
-            var resolveConflictsButton = form.FindControl<Button>("btnResolveConflicts")
+            Button resolveConflictsButton = form.FindControl<Button>("btnResolveConflicts")
+                                            ?? throw new InvalidOperationException(
+                                                "Conflict resolution action was not created.");
+            Button continuePatchButton = form.FindControl<Button>("btnContinuePatch")
                                          ?? throw new InvalidOperationException(
-                                             "Conflict resolution action was not created.");
-            var continuePatchButton = form.FindControl<Button>("btnContinuePatch")
-                                      ?? throw new InvalidOperationException(
-                                          "Patch continue action was not created.");
+                                             "Patch continue action was not created.");
             await WaitUntilAsync(() => resolveConflictsButton.IsVisible);
             continuePatchButton.IsVisible.Should().BeFalse();
 
@@ -3825,14 +3914,14 @@ public sealed class FormBrowseTests : IDisposable
             continuePatchButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
             commands.Received(1).StartGitCommandProcessDialog(form, Commands.Resolved());
-            ((bool)module.InTheMiddleOfPatch()).Should().BeFalse();
-            ((bool)module.InTheMiddleOfConflictedMerge()).Should().BeFalse();
+            module.InTheMiddleOfPatch().Should().BeFalse();
+            module.InTheMiddleOfConflictedMerge().Should().BeFalse();
             ((string)module.GitExecutable.GetOutput(new GitArgumentBuilder("log") { "-1", "--format=%s" }).Trim())
                 .Should().Be("patch-change");
-            ((string)module.GitExecutable.GetOutput(new GitArgumentBuilder("rev-parse") { "HEAD^" }).Trim()).Should()
+            module.GitExecutable.GetOutput(new GitArgumentBuilder("rev-parse") { "HEAD^" }).Trim().Should()
                 .Be(localCommit);
             File.ReadAllText(filePath).Should().Be("resolved change\n");
-            ((string)module.GitExecutable.GetOutput(new GitArgumentBuilder("status") { "--porcelain=v1" }).Trim())
+            module.GitExecutable.GetOutput(new GitArgumentBuilder("status") { "--porcelain=v1" }).Trim()
                 .Should().BeEmpty();
         }
         finally
@@ -3844,9 +3933,9 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task FormBrowse_should_continue_a_conflicted_cherry_pick_after_staging_resolution()
     {
-        var repositoryPath = Path.Combine(_workingDirectory, "cherry-pick-repository");
+        string repositoryPath = Path.Combine(_workingDirectory, "cherry-pick-repository");
         Directory.CreateDirectory(repositoryPath);
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             repositoryPath);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet", "--initial-branch=main" });
         module.SetSetting("user.name", "Avalonia Test");
@@ -3854,27 +3943,27 @@ public sealed class FormBrowseTests : IDisposable
         module.SetSetting("core.editor", "true");
 
         const string fileName = "conflict.txt";
-        var filePath = Path.Combine(repositoryPath, fileName);
+        string filePath = Path.Combine(repositoryPath, fileName);
         File.WriteAllText(filePath, "base\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", fileName });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "base" });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("checkout") { "-b", "topic" });
         File.WriteAllText(filePath, "topic\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "topic-change" });
-        var topicCommit = module.GetCurrentCheckout();
+        ObjectId topicCommit = module.GetCurrentCheckout();
         module.GitExecutable.RunCommand(new GitArgumentBuilder("checkout") { "main" });
         File.WriteAllText(filePath, "main\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "main-change" });
-        var mainCommit = module.GetCurrentCheckout();
+        ObjectId mainCommit = module.GetCurrentCheckout();
 
-        var cherryPickResult = module.GitExecutable.Execute(
-            CommitPickWorkflow.BuildCherryPick(module, new GitExtensions.Extensibility.Git.GitRevision(topicCommit)),
+        ExecutionResult cherryPickResult = module.GitExecutable.Execute(
+            CommitPickWorkflow.BuildCherryPick(module, new GitRevision(topicCommit)),
             throwOnErrorExit: false,
             cancellationToken: TestContext.Current.CancellationToken);
-        ((bool)cherryPickResult.ExitedSuccessfully).Should().BeFalse();
+        cherryPickResult.ExitedSuccessfully.Should().BeFalse();
         File.Exists(module.ResolveGitInternalPath("CHERRY_PICK_HEAD")).Should().BeTrue();
 
-        var commands = Substitute.For<IGitUiCommands>();
+        IGitUiCommands commands = Substitute.For<IGitUiCommands>();
         commands.Module.Returns(module);
         commands.GetService(Arg.Any<Type>()).Returns(call => _serviceContainer.GetService((Type)call[0]));
         commands.RepoChangedNotifier.Returns(Substitute.For<ILockableNotifier>());
@@ -3885,17 +3974,17 @@ public sealed class FormBrowseTests : IDisposable
         try
         {
             form.Show();
-            var operationStatus = form.FindControl<TextBlock>("lblOperationStatus")
-                                  ?? throw new InvalidOperationException(
-                                      "Operation status text was not created.");
-            var resolveConflictsButton = form.FindControl<Button>("btnResolveConflicts")
-                                         ?? throw new InvalidOperationException(
-                                             "Conflict resolution action was not created.");
-            var continueButton = form.FindControl<Button>("btnContinueCommitPick")
-                                 ?? throw new InvalidOperationException(
-                                     "Commit-pick continue action was not created.");
-            var abortButton = form.FindControl<Button>("btnAbortCommitPick")
-                              ?? throw new InvalidOperationException("Commit-pick abort action was not created.");
+            TextBlock operationStatus = form.FindControl<TextBlock>("lblOperationStatus")
+                                        ?? throw new InvalidOperationException(
+                                            "Operation status text was not created.");
+            Button resolveConflictsButton = form.FindControl<Button>("btnResolveConflicts")
+                                            ?? throw new InvalidOperationException(
+                                                "Conflict resolution action was not created.");
+            Button continueButton = form.FindControl<Button>("btnContinueCommitPick")
+                                    ?? throw new InvalidOperationException(
+                                        "Commit-pick continue action was not created.");
+            Button abortButton = form.FindControl<Button>("btnAbortCommitPick")
+                                 ?? throw new InvalidOperationException("Commit-pick abort action was not created.");
             await WaitUntilAsync(() => resolveConflictsButton.IsVisible && abortButton.IsVisible);
 
             operationStatus.Text.Should().Contain(TranslatedStrings.CherryPickInProgress);
@@ -3911,7 +4000,7 @@ public sealed class FormBrowseTests : IDisposable
             continueButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             File.Exists(module.ResolveGitInternalPath("CHERRY_PICK_HEAD")).Should().BeFalse();
             module.GetCurrentCheckout().Should().NotBe(topicCommit);
-            ((string)module.GitExecutable.GetOutput(new GitArgumentBuilder("rev-parse") { "HEAD^" }).Trim()).Should()
+            module.GitExecutable.GetOutput(new GitArgumentBuilder("rev-parse") { "HEAD^" }).Trim().Should()
                 .Be(mainCommit.ToString());
             File.ReadAllText(filePath).Should().Be("resolved\n");
             commands.Received(1).StartGitCommandProcessDialog(form, Commands.ContinueCherryPick());
@@ -3925,33 +4014,33 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task FormBrowse_should_abort_a_conflicted_revert_without_changing_head()
     {
-        var repositoryPath = Path.Combine(_workingDirectory, "revert-repository");
+        string repositoryPath = Path.Combine(_workingDirectory, "revert-repository");
         Directory.CreateDirectory(repositoryPath);
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             repositoryPath);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" });
         module.SetSetting("user.name", "Avalonia Test");
         module.SetSetting("user.email", "avalonia@example.com");
         const string fileName = "conflict.txt";
-        var filePath = Path.Combine(repositoryPath, fileName);
+        string filePath = Path.Combine(repositoryPath, fileName);
         File.WriteAllText(filePath, "base\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", fileName });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "base" });
         File.WriteAllText(filePath, "target\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "target-change" });
-        var targetCommit = module.GetCurrentCheckout();
+        ObjectId targetCommit = module.GetCurrentCheckout();
         File.WriteAllText(filePath, "newer\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "newer-change" });
-        var currentCommit = module.GetCurrentCheckout();
+        ObjectId currentCommit = module.GetCurrentCheckout();
 
-        var revertResult = module.GitExecutable.Execute(
-            CommitPickWorkflow.BuildRevert(module, new GitExtensions.Extensibility.Git.GitRevision(targetCommit)),
+        ExecutionResult revertResult = module.GitExecutable.Execute(
+            CommitPickWorkflow.BuildRevert(module, new GitRevision(targetCommit)),
             throwOnErrorExit: false,
             cancellationToken: TestContext.Current.CancellationToken);
-        ((bool)revertResult.ExitedSuccessfully).Should().BeFalse();
+        revertResult.ExitedSuccessfully.Should().BeFalse();
         File.Exists(module.ResolveGitInternalPath("REVERT_HEAD")).Should().BeTrue();
 
-        var commands = Substitute.For<IGitUiCommands>();
+        IGitUiCommands commands = Substitute.For<IGitUiCommands>();
         commands.Module.Returns(module);
         commands.GetService(Arg.Any<Type>()).Returns(call => _serviceContainer.GetService((Type)call[0]));
         commands.RepoChangedNotifier.Returns(Substitute.For<ILockableNotifier>());
@@ -3962,11 +4051,11 @@ public sealed class FormBrowseTests : IDisposable
         try
         {
             form.Show();
-            var operationStatus = form.FindControl<TextBlock>("lblOperationStatus")
-                                  ?? throw new InvalidOperationException(
-                                      "Operation status text was not created.");
-            var abortButton = form.FindControl<Button>("btnAbortCommitPick")
-                              ?? throw new InvalidOperationException("Commit-pick abort action was not created.");
+            TextBlock operationStatus = form.FindControl<TextBlock>("lblOperationStatus")
+                                        ?? throw new InvalidOperationException(
+                                            "Operation status text was not created.");
+            Button abortButton = form.FindControl<Button>("btnAbortCommitPick")
+                                 ?? throw new InvalidOperationException("Commit-pick abort action was not created.");
             await WaitUntilAsync(() => abortButton.IsVisible);
 
             operationStatus.Text.Should().Contain(TranslatedStrings.RevertInProgress);
@@ -3986,21 +4075,22 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task FormBrowse_should_continue_a_conflicted_merge_after_staging_resolution()
     {
-        var (module, filePath, mainCommit, sideCommit) = CreateConflictedMerge("merge-continue");
+        (GitModule module, string filePath, ObjectId mainCommit, ObjectId sideCommit) =
+            CreateConflictedMerge("merge-continue");
         File.Exists(module.ResolveGitInternalPath("MERGE_HEAD")).Should().BeTrue();
 
-        var commands = CreateRecoveryCommands(module);
+        IGitUiCommands commands = CreateRecoveryCommands(module);
         FormBrowse form = new(commands);
         try
         {
             form.Show();
-            var operationStatus = form.FindControl<TextBlock>("lblOperationStatus")
-                                  ?? throw new InvalidOperationException(
-                                      "Operation status text was not created.");
-            var continueButton = form.FindControl<Button>("btnContinueMerge")
-                                 ?? throw new InvalidOperationException("Merge continue action was not created.");
-            var abortButton = form.FindControl<Button>("btnAbortMerge")
-                              ?? throw new InvalidOperationException("Merge abort action was not created.");
+            TextBlock operationStatus = form.FindControl<TextBlock>("lblOperationStatus")
+                                        ?? throw new InvalidOperationException(
+                                            "Operation status text was not created.");
+            Button continueButton = form.FindControl<Button>("btnContinueMerge")
+                                    ?? throw new InvalidOperationException("Merge continue action was not created.");
+            Button abortButton = form.FindControl<Button>("btnAbortMerge")
+                                 ?? throw new InvalidOperationException("Merge abort action was not created.");
             await WaitUntilAsync(() =>
                 operationStatus.Text?.Contains(TranslatedStrings.MergeInProgress, StringComparison.Ordinal) is true
                 && abortButton.IsVisible);
@@ -4017,13 +4107,13 @@ public sealed class FormBrowseTests : IDisposable
 
             File.Exists(module.ResolveGitInternalPath("MERGE_HEAD")).Should().BeFalse();
             module.GetCurrentCheckout().Should().NotBe(mainCommit);
-            var parents = module.GitExecutable
+            string[] parents = module.GitExecutable
                 .GetOutput(new GitArgumentBuilder("rev-list") { "--parents", "-n", "1", "HEAD" })
                 .Trim()
                 .Split(' ');
-            ((IEnumerable<string>)parents).Should().HaveCount(3);
-            ((IEnumerable<string>)parents).Should().Contain(mainCommit.ToString());
-            ((IEnumerable<string>)parents).Should().Contain(sideCommit.ToString());
+            parents.Should().HaveCount(3);
+            parents.Should().Contain(mainCommit.ToString());
+            parents.Should().Contain(sideCommit.ToString());
             File.ReadAllText(filePath).Should().Be("resolved\n");
             commands.Received(1).StartGitCommandProcessDialog(form, Commands.ContinueMerge());
         }
@@ -4036,16 +4126,16 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task FormBrowse_should_abort_a_conflicted_merge_without_changing_head_or_worktree()
     {
-        var (module, filePath, mainCommit, _) = CreateConflictedMerge("merge-abort");
+        (GitModule module, string filePath, ObjectId mainCommit, _) = CreateConflictedMerge("merge-abort");
         File.Exists(module.ResolveGitInternalPath("MERGE_HEAD")).Should().BeTrue();
 
-        var commands = CreateRecoveryCommands(module);
+        IGitUiCommands commands = CreateRecoveryCommands(module);
         FormBrowse form = new(commands);
         try
         {
             form.Show();
-            var abortButton = form.FindControl<Button>("btnAbortMerge")
-                              ?? throw new InvalidOperationException("Merge abort action was not created.");
+            Button abortButton = form.FindControl<Button>("btnAbortMerge")
+                                 ?? throw new InvalidOperationException("Merge abort action was not created.");
             await WaitUntilAsync(() => abortButton.IsVisible);
 
             abortButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -4053,7 +4143,7 @@ public sealed class FormBrowseTests : IDisposable
             File.Exists(module.ResolveGitInternalPath("MERGE_HEAD")).Should().BeFalse();
             module.GetCurrentCheckout().Should().Be(mainCommit);
             File.ReadAllText(filePath).Should().Be("main\n");
-            ((string)module.GitExecutable.GetOutput(new GitArgumentBuilder("status") { "--porcelain=v1" }).Trim())
+            module.GitExecutable.GetOutput(new GitArgumentBuilder("status") { "--porcelain=v1" }).Trim()
                 .Should().BeEmpty();
             commands.Received(1).StartGitCommandProcessDialog(form, Commands.AbortMerge());
         }
@@ -4066,23 +4156,24 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task FormBrowse_should_continue_a_conflicted_rebase_after_staging_resolution()
     {
-        var (module, filePath, mainCommit, topicCommit) = CreateConflictedRebase("rebase-continue");
-        ((bool)module.InTheMiddleOfRebase()).Should().BeTrue();
+        (GitModule module, string filePath, ObjectId mainCommit, ObjectId topicCommit) =
+            CreateConflictedRebase("rebase-continue");
+        module.InTheMiddleOfRebase().Should().BeTrue();
 
-        var commands = CreateRecoveryCommands(module);
+        IGitUiCommands commands = CreateRecoveryCommands(module);
         FormBrowse form = new(commands);
         try
         {
             form.Show();
-            var operationStatus = form.FindControl<TextBlock>("lblOperationStatus")
-                                  ?? throw new InvalidOperationException(
-                                      "Operation status text was not created.");
-            var continueButton = form.FindControl<Button>("btnContinueRebase")
-                                 ?? throw new InvalidOperationException("Rebase continue action was not created.");
-            var skipButton = form.FindControl<Button>("btnSkipRebase")
-                             ?? throw new InvalidOperationException("Rebase skip action was not created.");
-            var abortButton = form.FindControl<Button>("btnAbortRebase")
-                              ?? throw new InvalidOperationException("Rebase abort action was not created.");
+            TextBlock operationStatus = form.FindControl<TextBlock>("lblOperationStatus")
+                                        ?? throw new InvalidOperationException(
+                                            "Operation status text was not created.");
+            Button continueButton = form.FindControl<Button>("btnContinueRebase")
+                                    ?? throw new InvalidOperationException("Rebase continue action was not created.");
+            Button skipButton = form.FindControl<Button>("btnSkipRebase")
+                                ?? throw new InvalidOperationException("Rebase skip action was not created.");
+            Button abortButton = form.FindControl<Button>("btnAbortRebase")
+                                 ?? throw new InvalidOperationException("Rebase abort action was not created.");
             await WaitUntilAsync(() =>
                 operationStatus.Text?.Contains(TranslatedStrings.RebaseInProgress, StringComparison.Ordinal) is true
                 && skipButton.IsVisible
@@ -4098,9 +4189,10 @@ public sealed class FormBrowseTests : IDisposable
 
             continueButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
-            ((bool)module.InTheMiddleOfRebase()).Should().BeFalse();
-            var currentCommit = module.GitExecutable.GetOutput(new GitArgumentBuilder("rev-parse") { "HEAD" }).Trim();
-            ((string)currentCommit).Should().NotBe(topicCommit.ToString());
+            module.InTheMiddleOfRebase().Should().BeFalse();
+            string currentCommit =
+                module.GitExecutable.GetOutput(new GitArgumentBuilder("rev-parse") { "HEAD" }).Trim();
+            currentCommit.Should().NotBe(topicCommit.ToString());
             ((string)module.GitExecutable.GetOutput(new GitArgumentBuilder("rev-parse") { "HEAD^" }).Trim()).Should()
                 .Be(mainCommit.ToString());
             File.ReadAllText(filePath).Should().Be("resolved\n");
@@ -4115,30 +4207,28 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task FormBrowse_should_skip_a_conflicted_rebase_commit()
     {
-        var (module, filePath, mainCommit, _) = CreateConflictedRebase("rebase-skip");
-        ((bool)module.InTheMiddleOfRebase()).Should().BeTrue();
+        (GitModule module, string filePath, ObjectId mainCommit, _) = CreateConflictedRebase("rebase-skip");
+        module.InTheMiddleOfRebase().Should().BeTrue();
 
-        var commands = CreateRecoveryCommands(module);
+        IGitUiCommands commands = CreateRecoveryCommands(module);
         FormBrowse form = new(commands);
         try
         {
             form.Show();
-            var skipButton = form.FindControl<Button>("btnSkipRebase")
-                             ?? throw new InvalidOperationException("Rebase skip action was not created.");
+            Button skipButton = form.FindControl<Button>("btnSkipRebase")
+                                ?? throw new InvalidOperationException("Rebase skip action was not created.");
             await WaitUntilAsync(() => skipButton.IsVisible);
 
             skipButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            ((bool)module.InTheMiddleOfRebase()).Should().BeFalse();
-            ((bool)module.InTheMiddleOfRebase()).Should().BeFalse();
+            module.InTheMiddleOfRebase().Should().BeFalse();
+            module.InTheMiddleOfRebase().Should().BeFalse();
             ((string)module.GitExecutable.GetOutput(new GitArgumentBuilder("rev-parse") { "HEAD" }).Trim()).Should()
                 .Be(mainCommit.ToString());
-            ((string)module.GitExecutable.GetOutput(new GitArgumentBuilder("status") { "--porcelain=v1" }).Trim())
+            module.GitExecutable.GetOutput(new GitArgumentBuilder("status") { "--porcelain=v1" }).Trim()
                 .Should().BeEmpty();
             File.ReadAllText(filePath).Should().Be("main\n");
-            ((string)module.GitExecutable.GetOutput(new GitArgumentBuilder("log")
-            {
-                "--format=%s", $"{mainCommit}..HEAD"
-            })).Should().BeEmpty();
+            module.GitExecutable.GetOutput(new GitArgumentBuilder("log") { "--format=%s", $"{mainCommit}..HEAD" })
+                .Should().BeEmpty();
             commands.Received(1).StartGitCommandProcessDialog(form, Commands.SkipRebase());
         }
         finally
@@ -4153,14 +4243,20 @@ public sealed class FormBrowseTests : IDisposable
         string repositoryPath = Path.Combine(_workingDirectory, "repository");
         string worktreePath = Path.Combine(_workingDirectory, "linked worktree");
         Directory.CreateDirectory(repositoryPath);
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             repositoryPath);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet", "-b", "main" });
         module.SetSetting("user.name", "Worktree Tester");
         module.SetSetting("user.email", "worktree@example.com");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "root" });
         module.GitExecutable.Execute(new GitArgumentBuilder("worktree")
-            { "add", "--quiet", "-b", "feature", worktreePath.Quote() }).ThrowIfErrorExit();
+        {
+            "add",
+            "--quiet",
+            "-b",
+            "feature",
+            worktreePath.Quote()
+        }).ThrowIfErrorExit();
 
         IMessageBoxHost originalMessageBoxHost;
         try
@@ -4175,7 +4271,7 @@ public sealed class FormBrowseTests : IDisposable
         FormBrowse? form = null;
         try
         {
-            var messageBoxHost = Substitute.For<IMessageBoxHost>();
+            IMessageBoxHost messageBoxHost = Substitute.For<IMessageBoxHost>();
             messageBoxHost.Show(Arg.Any<IWin32Window>(), Arg.Any<string>(), TranslatedStrings.DeleteWorktreeCaption,
                     MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2)
                 .Returns(DialogResult.No);
@@ -4185,7 +4281,7 @@ public sealed class FormBrowseTests : IDisposable
             form.Show();
             commands.WorktreeDelete(form, repositoryPath).Should().BeFalse();
             commands.WorktreeDelete(form, Path.Combine(_workingDirectory, "missing")).Should().BeFalse();
-            GitCommands.Git.GitModule linkedModule = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+            GitModule linkedModule = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
                 worktreePath);
             GitUiCommands linkedCommands = new(_serviceContainer, linkedModule);
             linkedCommands.WorktreeDelete(form, worktreePath).Should().BeFalse();
@@ -4193,7 +4289,8 @@ public sealed class FormBrowseTests : IDisposable
             {
                 string aliasPath = Path.Combine(_workingDirectory, "worktree-alias");
                 Directory.CreateSymbolicLink(aliasPath, worktreePath);
-                GitCommands.Git.GitModule aliasModule = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+                GitModule aliasModule = new(
+                    _serviceContainer.GetRequiredService<IGitExecutorProvider>(),
                     aliasPath);
                 GitUiCommands aliasCommands = new(_serviceContainer, aliasModule);
                 aliasCommands.WorktreeDelete(form, worktreePath).Should().BeFalse();
@@ -4201,17 +4298,18 @@ public sealed class FormBrowseTests : IDisposable
                     MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
             }
 
-            var treeControl = form.FindControl<RepoObjectsTree>("repoObjectsTree")
-                              ?? throw new InvalidOperationException("The repository tree was not created.");
+            RepoObjectsTree treeControl = form.FindControl<RepoObjectsTree>("repoObjectsTree")
+                                          ?? throw new InvalidOperationException(
+                                              "The repository tree was not created.");
             treeControl.SetRefs([], worktrees: module.GetWorktrees(), currentWorkingDir: repositoryPath);
-            var tree = treeControl.FindControl<TreeView>("treeMain")
-                       ?? throw new InvalidOperationException("The tree view was not created.");
-            var worktreeNode = ((IEnumerable<TreeViewItem>)tree.ItemsSource!)
+            TreeView tree = treeControl.FindControl<TreeView>("treeMain")
+                            ?? throw new InvalidOperationException("The tree view was not created.");
+            TreeViewItem worktreeNode = ((IEnumerable<TreeViewItem>)tree.ItemsSource!)
                 .SelectMany(root => root.ItemsSource as IEnumerable<TreeViewItem> ?? [])
                 .Single(child => child.Tag is GitWorktree worktree && worktree.Path == worktreePath);
-            var menu = worktreeNode.ContextMenu
-                       ?? throw new InvalidOperationException("The worktree context menu was not created.");
-            var delete = ((IEnumerable<MenuItem>)menu.ItemsSource!)
+            ContextMenu menu = worktreeNode.ContextMenu
+                               ?? throw new InvalidOperationException("The worktree context menu was not created.");
+            MenuItem delete = ((IEnumerable<MenuItem>)menu.ItemsSource!)
                 .Single(item => Equals(item.Header, TranslatedStrings.DeleteWorktreeMenu));
             delete.IsEnabled.Should().BeTrue();
             delete.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
@@ -4219,17 +4317,19 @@ public sealed class FormBrowseTests : IDisposable
                 MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
             Directory.Exists(worktreePath).Should().BeTrue();
 
-            var remove = Commands.RemoveWorktree(worktreePath);
+            IGitCommand remove = Commands.RemoveWorktree(worktreePath);
             remove.AccessesRemote.Should().BeFalse();
             remove.ChangesRepoState.Should().BeTrue();
             string untrackedFile = Path.Combine(worktreePath, "untracked.txt");
             File.WriteAllText(untrackedFile, "preserve");
-            module.GitExecutable.Execute(remove.Arguments, throwOnErrorExit: false).ExitedSuccessfully.Should().BeFalse();
+            module.GitExecutable.Execute(remove.Arguments, throwOnErrorExit: false).ExitedSuccessfully.Should()
+                .BeFalse();
             File.Exists(untrackedFile).Should().BeTrue();
             File.Delete(untrackedFile);
             module.GitExecutable.Execute(new GitArgumentBuilder("worktree") { "lock", worktreePath.Quote() })
                 .ThrowIfErrorExit();
-            module.GitExecutable.Execute(remove.Arguments, throwOnErrorExit: false).ExitedSuccessfully.Should().BeFalse();
+            module.GitExecutable.Execute(remove.Arguments, throwOnErrorExit: false).ExitedSuccessfully.Should()
+                .BeFalse();
             Directory.Exists(worktreePath).Should().BeTrue();
             module.GitExecutable.Execute(new GitArgumentBuilder("worktree") { "unlock", worktreePath.Quote() })
                 .ThrowIfErrorExit();
@@ -4251,18 +4351,24 @@ public sealed class FormBrowseTests : IDisposable
         string repositoryPath = Path.Combine(_workingDirectory, "repository");
         string worktreePath = Path.Combine(_workingDirectory, "linked worktree");
         Directory.CreateDirectory(repositoryPath);
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             repositoryPath);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet", "-b", "main" });
         module.SetSetting("user.name", "Worktree Tester");
         module.SetSetting("user.email", "worktree@example.com");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "--allow-empty", "-m", "root" });
         module.GitExecutable.Execute(new GitArgumentBuilder("worktree")
-            { "add", "--quiet", "-b", "feature", worktreePath.Quote() }).ThrowIfErrorExit();
+        {
+            "add",
+            "--quiet",
+            "-b",
+            "feature",
+            worktreePath.Quote()
+        }).ThrowIfErrorExit();
 
         bool originalConfirm = AppSettings.DontConfirmSwitchWorktree.Value;
         string? originalRecent = AppSettings.RecentWorkingDir;
-        var originalHistory = (await RepositoryHistoryManager.Locals.LoadRecentHistoryAsync()).ToArray();
+        Repository[] originalHistory = (await RepositoryHistoryManager.Locals.LoadRecentHistoryAsync()).ToArray();
         IMessageBoxHost originalMessageBoxHost;
         try
         {
@@ -4277,7 +4383,7 @@ public sealed class FormBrowseTests : IDisposable
         try
         {
             AppSettings.DontConfirmSwitchWorktree.Value = false;
-            var messageBoxHost = Substitute.For<IMessageBoxHost>();
+            IMessageBoxHost messageBoxHost = Substitute.For<IMessageBoxHost>();
             messageBoxHost.Show(Arg.Any<IWin32Window>(),
                     string.Format(TranslatedStrings.SwitchWorktreeConfirmation, worktreePath),
                     TranslatedStrings.SwitchWorktreeCaption, MessageBoxButtons.YesNo, MessageBoxIcon.Warning,
@@ -4288,19 +4394,22 @@ public sealed class FormBrowseTests : IDisposable
             GitUiCommands commands = new(_serviceContainer, module);
             form = new FormBrowse(commands);
             form.Show();
-            var treeControl = form.FindControl<RepoObjectsTree>("repoObjectsTree")
-                              ?? throw new InvalidOperationException("The repository tree was not created.");
-            var tree = treeControl.FindControl<TreeView>("treeMain")
-                       ?? throw new InvalidOperationException("The tree view was not created.");
+            RepoObjectsTree treeControl = form.FindControl<RepoObjectsTree>("repoObjectsTree")
+                                          ?? throw new InvalidOperationException(
+                                              "The repository tree was not created.");
+            TreeView tree = treeControl.FindControl<TreeView>("treeMain")
+                            ?? throw new InvalidOperationException("The tree view was not created.");
             await WaitUntilAsync(() => tree.ItemsSource is IEnumerable<TreeViewItem> roots
-                && roots.Any(root => root.ItemsSource is IEnumerable<TreeViewItem> children
-                    && children.Any(child => child.Tag is GitWorktree worktree && worktree.Path == worktreePath)));
-            var worktreeNode = ((IEnumerable<TreeViewItem>)tree.ItemsSource!)
+                                       && roots.Any(root => root.ItemsSource is IEnumerable<TreeViewItem> children
+                                                            && children.Any(child =>
+                                                                child.Tag is GitWorktree worktree &&
+                                                                worktree.Path == worktreePath)));
+            TreeViewItem worktreeNode = ((IEnumerable<TreeViewItem>)tree.ItemsSource!)
                 .SelectMany(root => root.ItemsSource as IEnumerable<TreeViewItem> ?? [])
                 .Single(child => child.Tag is GitWorktree worktree && worktree.Path == worktreePath);
-            var menu = worktreeNode.ContextMenu
-                       ?? throw new InvalidOperationException("The worktree context menu was not created.");
-            var open = ((IEnumerable<MenuItem>)menu.ItemsSource!)
+            ContextMenu menu = worktreeNode.ContextMenu
+                               ?? throw new InvalidOperationException("The worktree context menu was not created.");
+            MenuItem open = ((IEnumerable<MenuItem>)menu.ItemsSource!)
                 .Single(item => Equals(item.Header, TranslatedStrings.SwitchWorktreeCaption));
             open.IsEnabled.Should().BeTrue();
             open.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
@@ -4313,10 +4422,12 @@ public sealed class FormBrowseTests : IDisposable
                 MessageBoxDefaultButton.Button2);
 
             await WaitUntilAsync(() => tree.ItemsSource is IEnumerable<TreeViewItem> roots
-                && roots.SelectMany(root => root.ItemsSource as IEnumerable<TreeViewItem> ?? [])
-                    .Any(child => child.Tag is GitWorktree worktree && worktree.Path == repositoryPath
-                        && child.Header?.ToString()?.StartsWith("* ", StringComparison.Ordinal) == false));
-            var mainNode = ((IEnumerable<TreeViewItem>)tree.ItemsSource!)
+                                       && roots.SelectMany(root => root.ItemsSource as IEnumerable<TreeViewItem> ?? [])
+                                           .Any(child => child.Tag is GitWorktree worktree &&
+                                                         worktree.Path == repositoryPath
+                                                         && child.Header?.ToString()
+                                                             ?.StartsWith("* ", StringComparison.Ordinal) == false));
+            TreeViewItem mainNode = ((IEnumerable<TreeViewItem>)tree.ItemsSource!)
                 .SelectMany(root => root.ItemsSource as IEnumerable<TreeViewItem> ?? [])
                 .Single(child => child.Tag is GitWorktree worktree && worktree.Path == repositoryPath);
             menu = mainNode.ContextMenu
@@ -4350,11 +4461,11 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task OpenRepository_should_switch_to_parent_repository_and_show_working_tree_status()
     {
-        var repositoryPath = Path.Combine(_workingDirectory, "repo-ü");
+        string repositoryPath = Path.Combine(_workingDirectory, "repo-ü");
         Directory.CreateDirectory(repositoryPath);
         Directory.CreateDirectory(Path.Combine(repositoryPath, "nested", "directory"));
 
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             repositoryPath);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" });
         module.SetSetting("user.name", "Avalonia Test");
@@ -4366,7 +4477,7 @@ public sealed class FormBrowseTests : IDisposable
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", "." });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "initial" });
 
-        var initialBranch = module.GetCurrentBranchName();
+        string initialBranch = module.GetCurrentBranchName();
         module.GitExecutable.RunCommand(new GitArgumentBuilder("checkout") { "--quiet", "-b", "side" });
         File.WriteAllText(Path.Combine(repositoryPath, "tracked.txt"), "side");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "side" });
@@ -4374,19 +4485,19 @@ public sealed class FormBrowseTests : IDisposable
         File.WriteAllText(Path.Combine(repositoryPath, "tracked.txt"), "main");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "main" });
 
-        var mergeResult = module.GitExecutable.Execute(
+        ExecutionResult mergeResult = module.GitExecutable.Execute(
             new GitArgumentBuilder("merge") { "--no-edit", "side" },
             throwOnErrorExit: false);
-        ((bool)mergeResult.ExitedSuccessfully).Should().BeFalse();
+        mergeResult.ExitedSuccessfully.Should().BeFalse();
 
-        var headId = module.GetCurrentCheckout();
+        ObjectId headId = module.GetCurrentCheckout();
         File.WriteAllText(Path.Combine(repositoryPath, "staged.txt"), "staged");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", "staged.txt" });
         File.WriteAllText(Path.Combine(repositoryPath, "clean.txt"), "working tree change");
         File.WriteAllText(Path.Combine(repositoryPath, unicodeFileName), "unicode working tree change");
         File.WriteAllText(Path.Combine(repositoryPath, "untracked.txt"), "untracked");
 
-        GitCommands.Git.GitModule initialModule =
+        GitModule initialModule =
             new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(), _workingDirectory);
         GitUiCommands commands = new(_serviceContainer, initialModule);
         FormBrowse form = new(commands);
@@ -4395,98 +4506,97 @@ public sealed class FormBrowseTests : IDisposable
             form.Show();
             form.OpenRepository(Path.Combine(repositoryPath, "nested", "directory")).Should().BeTrue();
 
-            var status = form.FindControl<TextBlock>("lblStatus")
-                         ?? throw new InvalidOperationException("Repository status was not created.");
-            var revisionGrid = form.FindControl<RevisionGridControl>("RevisionGrid")
-                               ?? throw new InvalidOperationException("Revision grid was not created.");
-            var loadingStatus = revisionGrid.FindControl<TextBlock>("lblLoadingStatus")
-                                ?? throw new InvalidOperationException(
-                                    "Revision loading status was not created.");
+            TextBlock status = form.FindControl<TextBlock>("lblStatus")
+                               ?? throw new InvalidOperationException("Repository status was not created.");
+            RevisionGridControl revisionGrid = form.FindControl<RevisionGridControl>("RevisionGrid")
+                                               ?? throw new InvalidOperationException("Revision grid was not created.");
+            TextBlock loadingStatus = revisionGrid.FindControl<TextBlock>("lblLoadingStatus")
+                                      ?? throw new InvalidOperationException(
+                                          "Revision loading status was not created.");
 
             await WaitUntilAsync(() =>
                 loadingStatus.Text == "3 revisions"
                 && status.Text?.Contains("1 untracked", StringComparison.Ordinal) is true);
             status.Text.Should().NotContain("untracked.txt");
 
-            var operationStatusPanel = form.FindControl<Border>("operationStatusPanel")
-                                       ?? throw new InvalidOperationException("Operation status was not created.");
-            var operationStatus = form.FindControl<TextBlock>("lblOperationStatus")
-                                  ?? throw new InvalidOperationException(
-                                      "Operation status text was not created.");
-            var abortMergeButton = form.FindControl<Button>("btnAbortMerge")
-                                   ?? throw new InvalidOperationException("Merge recovery action was not created.");
+            Border operationStatusPanel = form.FindControl<Border>("operationStatusPanel")
+                                          ?? throw new InvalidOperationException("Operation status was not created.");
+            TextBlock operationStatus = form.FindControl<TextBlock>("lblOperationStatus")
+                                        ?? throw new InvalidOperationException(
+                                            "Operation status text was not created.");
+            Button abortMergeButton = form.FindControl<Button>("btnAbortMerge")
+                                      ?? throw new InvalidOperationException("Merge recovery action was not created.");
             await WaitUntilAsync(() => operationStatusPanel.IsVisible && abortMergeButton.IsVisible);
             operationStatus.Text.Should().Contain(TranslatedStrings.MergeInProgress);
             operationStatus.Text.Should().Contain(TranslatedStrings.UnresolvedConflicts);
 
             form.Module.WorkingDir.TrimEnd(Path.DirectorySeparatorChar).Should().Be(repositoryPath);
             revisionGrid.SelectRevision(headId);
-            var commitInfo = form.FindControl<CommitInfo.CommitInfo>("CommitInfo")
-                             ?? throw new InvalidOperationException(
-                                 "Commit information was not created.");
+            CommitInfo.CommitInfo commitInfo = form.FindControl<CommitInfo.CommitInfo>("CommitInfo")
+                                               ?? throw new InvalidOperationException(
+                                                   "Commit information was not created.");
             await WaitUntilAsync(() => commitInfo.Revision?.ObjectId == headId);
 
-            var fileStatusList = form.FindControl<FileStatusList>("fileStatusList")
-                                 ?? throw new InvalidOperationException("Changed files were not created.");
-            var fileViewer = form.FindControl<FileViewer>("fileViewer")
-                             ?? throw new InvalidOperationException("The diff viewer was not created.");
-            var textEditor = fileViewer.FindControl<TextEditor>("TextEditor")
-                             ?? throw new InvalidOperationException("The diff text editor was not created.");
+            FileStatusList fileStatusList = form.FindControl<FileStatusList>("fileStatusList")
+                                            ?? throw new InvalidOperationException("Changed files were not created.");
+            FileViewer fileViewer = form.FindControl<FileViewer>("fileViewer")
+                                    ?? throw new InvalidOperationException("The diff viewer was not created.");
+            TextEditor textEditor = fileViewer.FindControl<TextEditor>("TextEditor")
+                                    ?? throw new InvalidOperationException("The diff text editor was not created.");
             await WaitUntilAsync(() =>
                 fileStatusList.SelectedItem?.Name == "tracked.txt"
                 && textEditor.Document.Text.Contains("+main", StringComparison.Ordinal));
 
-            var fileListTabs = form.FindControl<TabControl>("fileListTabs")
-                               ?? throw new InvalidOperationException("File list tabs were not created.");
-            var workingTreeTab = form.FindControl<TabItem>("workingTreeTab")
-                                 ?? throw new InvalidOperationException("Working tree tab was not created.");
+            TabControl fileListTabs = form.FindControl<TabControl>("fileListTabs")
+                                      ?? throw new InvalidOperationException("File list tabs were not created.");
+            TabItem workingTreeTab = form.FindControl<TabItem>("workingTreeTab")
+                                     ?? throw new InvalidOperationException("Working tree tab was not created.");
             fileListTabs.SelectedItem = workingTreeTab;
 
-            var workingTreePanel = form.FindControl<WorkingTreePanel>("workingTreePanel")
-                                   ?? throw new InvalidOperationException(
-                                       "Working tree changes were not created.");
-            var unstagedList = workingTreePanel.FindControl<ListBox>("lstUnstaged")
-                               ?? throw new InvalidOperationException("Unstaged files were not created.");
-            var untrackedFile = unstagedList.Items
+            WorkingTreePanel workingTreePanel = form.FindControl<WorkingTreePanel>("workingTreePanel")
+                                                ?? throw new InvalidOperationException(
+                                                    "Working tree changes were not created.");
+            ListBox unstagedList = workingTreePanel.FindControl<ListBox>("lstUnstaged")
+                                   ?? throw new InvalidOperationException("Unstaged files were not created.");
+            GitItemStatus untrackedFile = unstagedList.Items
                 .OfType<GitItemStatus>()
                 .Single(item => item.Name == "untracked.txt");
             unstagedList.SelectedItems!.Add(untrackedFile);
             await WaitUntilAsync(() => textEditor.Document.Text.Contains("+untracked", StringComparison.Ordinal));
             unstagedList.SelectedItems.Clear();
 
-            var unicodeFile = unstagedList.Items
+            GitItemStatus unicodeFile = unstagedList.Items
                 .OfType<GitItemStatus>()
                 .Single(item => item.Name == unicodeFileName);
             unstagedList.SelectedItems!.Add(unicodeFile);
             await WaitUntilAsync(() =>
                 textEditor.Document.Text.Contains("+unicode working tree change", StringComparison.Ordinal));
             workingTreePanel.SelectedItems.Select(item => item.Name).Should().Contain(unicodeFileName);
-            var oldStatusText = status.Text ?? string.Empty;
+            string oldStatusText = status.Text ?? string.Empty;
 
-            var stageButton = workingTreePanel.FindControl<Button>("btnStageSelected")
-                              ?? throw new InvalidOperationException("Stage button was not created.");
+            Button stageButton = workingTreePanel.FindControl<Button>("btnStageSelected")
+                                 ?? throw new InvalidOperationException("Stage button was not created.");
             stageButton.IsEnabled.Should().BeTrue();
             workingTreePanel.StageSelectedFiles();
             stageButton.IsEnabled.Should().BeFalse();
 
-            var statusTabs = workingTreePanel.FindControl<TabControl>("statusTabs")
-                             ?? throw new InvalidOperationException(
-                                 "Working tree status tabs were not created.");
-            var stagedTab = workingTreePanel.FindControl<TabItem>("stagedTab")
-                            ?? throw new InvalidOperationException("Staged files tab was not created.");
+            TabControl statusTabs = workingTreePanel.FindControl<TabControl>("statusTabs")
+                                    ?? throw new InvalidOperationException(
+                                        "Working tree status tabs were not created.");
+            TabItem stagedTab = workingTreePanel.FindControl<TabItem>("stagedTab")
+                                ?? throw new InvalidOperationException("Staged files tab was not created.");
             statusTabs.SelectedItem = stagedTab;
 
             await WaitUntilAsync(() =>
-                Enumerable.Any<GitItemStatus>(module.GetAllChangedFiles(),
-                    item => item.Name == unicodeFileName && item.Staged == StagedStatus.Index)
+                module.GetAllChangedFiles().Any(item => item is { Name: unicodeFileName, Staged: StagedStatus.Index })
                 || status.Text?.Contains("fatal:", StringComparison.Ordinal) is true);
             module.GetAllChangedFiles()
                 .Should()
                 .Contain(item => item.Name == unicodeFileName && item.Staged == StagedStatus.Index,
                     $"status was {status.Text}");
 
-            var stagedList = workingTreePanel.FindControl<ListBox>("lstStaged")
-                             ?? throw new InvalidOperationException("Staged files were not created.");
+            ListBox stagedList = workingTreePanel.FindControl<ListBox>("lstStaged")
+                                 ?? throw new InvalidOperationException("Staged files were not created.");
             await WaitUntilAsync(() =>
                 stagedList.Items.OfType<GitItemStatus>().Any(item => item.Name == unicodeFileName)
                 || !string.Equals(status.Text, oldStatusText, StringComparison.Ordinal));
@@ -4495,19 +4605,18 @@ public sealed class FormBrowseTests : IDisposable
                 .Should()
                 .Contain(item => item.Name == unicodeFileName, $"working-tree status was {status.Text}");
 
-            var stagedUnicodeFile = stagedList.Items
+            GitItemStatus stagedUnicodeFile = stagedList.Items
                 .OfType<GitItemStatus>()
                 .Single(item => item.Name == unicodeFileName);
             stagedList.SelectedItems!.Add(stagedUnicodeFile);
             workingTreePanel.UnstageSelectedFiles();
 
-            var unstagedTab = workingTreePanel.FindControl<TabItem>("unstagedTab")
-                              ?? throw new InvalidOperationException("Unstaged files tab was not created.");
+            TabItem unstagedTab = workingTreePanel.FindControl<TabItem>("unstagedTab")
+                                  ?? throw new InvalidOperationException("Unstaged files tab was not created.");
             statusTabs.SelectedItem = unstagedTab;
             await WaitUntilAsync(() =>
                 unstagedList.Items.OfType<GitItemStatus>().Any(item => item.Name == unicodeFileName)
-                && Enumerable.Any<GitItemStatus>(module.GetAllChangedFiles(),
-                    item => item.Name == "staged.txt" && item.Staged == StagedStatus.Index));
+                && module.GetAllChangedFiles().Any(item => item is { Name: "staged.txt", Staged: StagedStatus.Index }));
         }
         finally
         {
@@ -4518,17 +4627,17 @@ public sealed class FormBrowseTests : IDisposable
     [AvaloniaFact]
     public async Task OpenRepository_should_show_rebase_recovery_actions_for_an_interrupted_rebase()
     {
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             _workingDirectory);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet" });
         module.SetSetting("user.name", "Avalonia Test");
         module.SetSetting("user.email", "avalonia@example.com");
-        var sharedFile = Path.Combine(_workingDirectory, "shared.txt");
+        string sharedFile = Path.Combine(_workingDirectory, "shared.txt");
         File.WriteAllText(sharedFile, "base\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", "shared.txt" });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "initial" });
 
-        var mainBranch = module.GetCurrentBranchName();
+        string mainBranch = module.GetCurrentBranchName();
         module.GitExecutable.RunCommand(new GitArgumentBuilder("checkout") { "--quiet", "-b", "topic" });
         File.WriteAllText(sharedFile, "topic\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", "shared.txt" });
@@ -4539,29 +4648,29 @@ public sealed class FormBrowseTests : IDisposable
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "main" });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("checkout") { "--quiet", "topic" });
 
-        var rebaseResult = module.GitExecutable.Execute(
+        ExecutionResult rebaseResult = module.GitExecutable.Execute(
             new GitArgumentBuilder("rebase") { mainBranch },
             throwOnErrorExit: false);
-        ((bool)rebaseResult.ExitedSuccessfully).Should().BeFalse();
-        ((bool)module.InTheMiddleOfRebase()).Should().BeTrue();
+        rebaseResult.ExitedSuccessfully.Should().BeFalse();
+        module.InTheMiddleOfRebase().Should().BeTrue();
 
         FormBrowse form = new(new GitUiCommands(_serviceContainer, module));
         try
         {
             form.Show();
 
-            var operationStatusPanel = form.FindControl<Border>("operationStatusPanel")
-                                       ?? throw new InvalidOperationException("Operation status was not created.");
-            var operationStatus = form.FindControl<TextBlock>("lblOperationStatus")
-                                  ?? throw new InvalidOperationException(
-                                      "Operation status text was not created.");
-            var continueRebaseButton = form.FindControl<Button>("btnContinueRebase")
-                                       ?? throw new InvalidOperationException(
-                                           "Continue rebase action was not created.");
-            var skipRebaseButton = form.FindControl<Button>("btnSkipRebase")
-                                   ?? throw new InvalidOperationException("Skip rebase action was not created.");
-            var abortRebaseButton = form.FindControl<Button>("btnAbortRebase")
-                                    ?? throw new InvalidOperationException("Abort rebase action was not created.");
+            Border operationStatusPanel = form.FindControl<Border>("operationStatusPanel")
+                                          ?? throw new InvalidOperationException("Operation status was not created.");
+            TextBlock operationStatus = form.FindControl<TextBlock>("lblOperationStatus")
+                                        ?? throw new InvalidOperationException(
+                                            "Operation status text was not created.");
+            Button continueRebaseButton = form.FindControl<Button>("btnContinueRebase")
+                                          ?? throw new InvalidOperationException(
+                                              "Continue rebase action was not created.");
+            Button skipRebaseButton = form.FindControl<Button>("btnSkipRebase")
+                                      ?? throw new InvalidOperationException("Skip rebase action was not created.");
+            Button abortRebaseButton = form.FindControl<Button>("btnAbortRebase")
+                                       ?? throw new InvalidOperationException("Abort rebase action was not created.");
 
             await WaitUntilAsync(() =>
                 operationStatusPanel.IsVisible && skipRebaseButton.IsVisible && abortRebaseButton.IsVisible);
@@ -4577,7 +4686,7 @@ public sealed class FormBrowseTests : IDisposable
 
     private static async Task WaitUntilAsync(Func<bool> condition)
     {
-        var stopwatch = Stopwatch.StartNew();
+        Stopwatch stopwatch = Stopwatch.StartNew();
         while (!condition() && stopwatch.Elapsed < TimeSpan.FromSeconds(15))
         {
             Dispatcher.UIThread.RunJobs();
@@ -4587,78 +4696,78 @@ public sealed class FormBrowseTests : IDisposable
         condition().Should().BeTrue("the repository reload should complete before the timeout");
     }
 
-    private (GitCommands.Git.GitModule Module, string FilePath, ObjectId MainCommit, ObjectId SideCommit)
+    private (GitModule Module, string FilePath, ObjectId MainCommit, ObjectId SideCommit)
         CreateConflictedMerge(string name)
     {
-        var repositoryPath = Path.Combine(_workingDirectory, name);
+        string repositoryPath = Path.Combine(_workingDirectory, name);
         Directory.CreateDirectory(repositoryPath);
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             repositoryPath);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet", "--initial-branch=main" });
         module.SetSetting("user.name", "Avalonia Test");
         module.SetSetting("user.email", "avalonia@example.com");
         module.SetSetting("core.editor", "true");
 
-        var filePath = Path.Combine(repositoryPath, "conflict.txt");
+        string filePath = Path.Combine(repositoryPath, "conflict.txt");
         File.WriteAllText(filePath, "base\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", "conflict.txt" });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "base" });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("checkout") { "--quiet", "-b", "side" });
         File.WriteAllText(filePath, "side\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "side-change" });
-        var sideCommit = module.GetCurrentCheckout();
+        ObjectId sideCommit = module.GetCurrentCheckout();
         module.GitExecutable.RunCommand(new GitArgumentBuilder("checkout") { "--quiet", "main" });
         File.WriteAllText(filePath, "main\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "main-change" });
-        var mainCommit = module.GetCurrentCheckout();
+        ObjectId mainCommit = module.GetCurrentCheckout();
 
-        var mergeResult = module.GitExecutable.Execute(
+        ExecutionResult mergeResult = module.GitExecutable.Execute(
             new GitArgumentBuilder("merge") { "--no-edit", "side" },
             throwOnErrorExit: false,
             cancellationToken: TestContext.Current.CancellationToken);
-        ((bool)mergeResult.ExitedSuccessfully).Should().BeFalse();
+        mergeResult.ExitedSuccessfully.Should().BeFalse();
 
         return (module, filePath, mainCommit, sideCommit);
     }
 
-    private (GitCommands.Git.GitModule Module, string FilePath, ObjectId MainCommit, ObjectId TopicCommit)
+    private (GitModule Module, string FilePath, ObjectId MainCommit, ObjectId TopicCommit)
         CreateConflictedRebase(string name)
     {
-        var repositoryPath = Path.Combine(_workingDirectory, name);
+        string repositoryPath = Path.Combine(_workingDirectory, name);
         Directory.CreateDirectory(repositoryPath);
-        GitCommands.Git.GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
+        GitModule module = new(_serviceContainer.GetRequiredService<IGitExecutorProvider>(),
             repositoryPath);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("init") { "--quiet", "--initial-branch=main" });
         module.SetSetting("user.name", "Avalonia Test");
         module.SetSetting("user.email", "avalonia@example.com");
         module.SetSetting("core.editor", "true");
 
-        var filePath = Path.Combine(repositoryPath, "conflict.txt");
+        string filePath = Path.Combine(repositoryPath, "conflict.txt");
         File.WriteAllText(filePath, "base\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--", "conflict.txt" });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", "base" });
         module.GitExecutable.RunCommand(new GitArgumentBuilder("checkout") { "--quiet", "-b", "topic" });
         File.WriteAllText(filePath, "topic\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "topic-change" });
-        var topicCommit = module.GetCurrentCheckout();
+        ObjectId topicCommit = module.GetCurrentCheckout();
         module.GitExecutable.RunCommand(new GitArgumentBuilder("checkout") { "--quiet", "main" });
         File.WriteAllText(filePath, "main\n");
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-am", "main-change" });
-        var mainCommit = module.GetCurrentCheckout();
+        ObjectId mainCommit = module.GetCurrentCheckout();
         module.GitExecutable.RunCommand(new GitArgumentBuilder("checkout") { "--quiet", "topic" });
 
-        var rebaseResult = module.GitExecutable.Execute(
+        ExecutionResult rebaseResult = module.GitExecutable.Execute(
             RebaseWorkflow.BuildRebase("main", false),
             throwOnErrorExit: false,
             cancellationToken: TestContext.Current.CancellationToken);
-        ((bool)rebaseResult.ExitedSuccessfully).Should().BeFalse();
+        rebaseResult.ExitedSuccessfully.Should().BeFalse();
 
         return (module, filePath, mainCommit, topicCommit);
     }
 
-    private IGitUiCommands CreateRecoveryCommands(GitCommands.Git.GitModule module)
+    private IGitUiCommands CreateRecoveryCommands(GitModule module)
     {
-        var commands = Substitute.For<IGitUiCommands>();
+        IGitUiCommands commands = Substitute.For<IGitUiCommands>();
         commands.Module.Returns(module);
         commands.GetService(Arg.Any<Type>()).Returns(call => _serviceContainer.GetService((Type)call[0]));
         commands.RepoChangedNotifier.Returns(Substitute.For<ILockableNotifier>());

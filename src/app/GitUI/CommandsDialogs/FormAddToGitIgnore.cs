@@ -62,7 +62,7 @@ public sealed partial class FormAddToGitIgnore : GitModuleForm
 
         try
         {
-            var fileName = ExcludeFile;
+            string? fileName = ExcludeFile;
             Validates.NotNull(fileName);
             FileInfoExtensions.MakeFileTemporaryWritable(fileName, x =>
             {
@@ -74,7 +74,7 @@ public sealed partial class FormAddToGitIgnore : GitModuleForm
                     gitIgnoreFileAddition.Append(Environment.NewLine);
                 }
 
-                foreach (var pattern in patterns)
+                foreach (string pattern in patterns)
                 {
                     gitIgnoreFileAddition.Append(pattern);
                     gitIgnoreFileAddition.Append(Environment.NewLine);

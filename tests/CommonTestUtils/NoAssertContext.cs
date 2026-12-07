@@ -30,12 +30,12 @@ public sealed class NoAssertContext : IDisposable
         }
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         GC.SuppressFinalize(this);
 
-        var currentThread = Environment.CurrentManagedThreadId;
-        if (_sSuppressedThreads.TryRemove(currentThread, out var count))
+        int currentThread = Environment.CurrentManagedThreadId;
+        if (_sSuppressedThreads.TryRemove(currentThread, out int count))
         {
             if (count > 1)
             {

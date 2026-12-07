@@ -11,9 +11,9 @@ public sealed class RepositoryPluginCommandRunnerTests
     [Fact]
     public async Task ExecuteAsync_should_run_enabled_command_and_notify_repository_change()
     {
-        var module = Substitute.For<IGitModule>();
-        var notifier = Substitute.For<ILockableNotifier>();
-        var uiCommands = Substitute.For<IGitUiCommands>();
+        IGitModule module = Substitute.For<IGitModule>();
+        ILockableNotifier notifier = Substitute.For<ILockableNotifier>();
+        IGitUiCommands uiCommands = Substitute.For<IGitUiCommands>();
         uiCommands.Module.Returns(module);
         uiCommands.RepoChangedNotifier.Returns(notifier);
         RepositoryPluginCommand command = new() { ChangesRepository = true };
@@ -28,8 +28,8 @@ public sealed class RepositoryPluginCommandRunnerTests
     [Fact]
     public async Task ExecuteAsync_should_skip_disabled_command_without_notifying()
     {
-        var uiCommands = Substitute.For<IGitUiCommands>();
-        var notifier = Substitute.For<ILockableNotifier>();
+        IGitUiCommands uiCommands = Substitute.For<IGitUiCommands>();
+        ILockableNotifier notifier = Substitute.For<ILockableNotifier>();
         uiCommands.RepoChangedNotifier.Returns(notifier);
         RepositoryPluginCommand command = new() { CanRun = false, ChangesRepository = true };
 
@@ -42,15 +42,15 @@ public sealed class RepositoryPluginCommandRunnerTests
     [Fact]
     public async Task ExecuteAsync_should_notify_when_a_state_changing_command_fails()
     {
-        var uiCommands = Substitute.For<IGitUiCommands>();
-        var notifier = Substitute.For<ILockableNotifier>();
+        IGitUiCommands uiCommands = Substitute.For<IGitUiCommands>();
+        ILockableNotifier notifier = Substitute.For<ILockableNotifier>();
         uiCommands.RepoChangedNotifier.Returns(notifier);
         RepositoryPluginCommand command = new()
         {
             ChangesRepository = true, Exception = new InvalidOperationException("plugin failure")
         };
 
-        var execute = () => RepositoryPluginCommandRunner.ExecuteAsync(uiCommands, command);
+        Func<Task> execute = () => RepositoryPluginCommandRunner.ExecuteAsync(uiCommands, command);
 
         await execute.Should().ThrowAsync<InvalidOperationException>();
         notifier.Received(1).Notify();
@@ -58,34 +58,34 @@ public sealed class RepositoryPluginCommandRunnerTests
 
     private sealed class RepositoryPluginCommand : IRepositoryPluginCommand
     {
-        public bool ChangesRepository { get; init; }
+        public bool ChangesRepository { get; set; }
 
-        public bool CanRun { get; init; } = true;
-        public Exception? Exception { get; init; }
+        public bool CanRun { get; set; } = true;
+        public Exception? Exception { get; set; }
         public int ExecutionCount { get; private set; }
         public IGitModule? ExecutedModule { get; private set; }
 
-        string IRepositoryPluginCommand.Id
+        public string Id
         {
             get => "test-command";
         }
 
-        string IRepositoryPluginCommand.Name
+        public string Name
         {
             get => "Test command";
         }
 
-        bool IRepositoryPluginCommand.ChangesRepository
+        public bool ChangesRepository
         {
             get => ChangesRepository;
         }
 
-        bool IRepositoryPluginCommand.CanExecute(IGitModule module)
+        public bool CanExecute(IGitModule module)
         {
             return CanRun;
         }
 
-        Task IRepositoryPluginCommand.ExecuteAsync(IGitModule module, CancellationToken cancellationToken)
+        public Task ExecuteAsync(IGitModule module, CancellationToken cancellationToken)
         {
             ExecutionCount++;
             ExecutedModule = module;

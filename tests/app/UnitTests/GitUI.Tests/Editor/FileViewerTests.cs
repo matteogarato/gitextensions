@@ -12,7 +12,7 @@ public class FileViewerTests : IDisposable
         _fileViewer = new FileViewer();
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _fileViewer.Dispose();
     }
@@ -32,7 +32,7 @@ public class FileViewerTests : IDisposable
     {
         newIgnoreWhitespace.Should().NotBe(oldIgnoreWhitespace);
 
-        var accessor = _fileViewer.GetTestAccessor();
+        FileViewer.TestAccessor accessor = _fileViewer.GetTestAccessor();
 
         accessor.IgnoreWhitespace = oldIgnoreWhitespace;
 
@@ -76,7 +76,7 @@ public class FileViewerTests : IDisposable
     {
         newIgnoreWhitespace.Should().NotBe(oldIgnoreWhitespace);
 
-        var accessor = _fileViewer.GetTestAccessor();
+        FileViewer.TestAccessor accessor = _fileViewer.GetTestAccessor();
 
         accessor.IgnoreWhitespace = oldIgnoreWhitespace;
 

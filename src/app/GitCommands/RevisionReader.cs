@@ -7,7 +7,6 @@ using GitCommands.Git;
 using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using Microsoft.VisualStudio.Threading;
 using GitRevision = GitExtensions.Extensibility.Git.GitRevision;
@@ -188,13 +187,13 @@ public sealed class RevisionReader
         CancellationToken cancellationToken)
     {
         // output can be cached if git-notes is not included and hash is a sha.
-        var isValidSha = ObjectId.TryParse(commitHash, out var objectId);
+        bool isValidSha = ObjectId.TryParse(commitHash, out ObjectId objectId);
         if (isValidSha && objectId.IsArtificial)
         {
             throw new InvalidOperationException(nameof(commitHash));
         }
 
-        var doCacheGitOutput = isValidSha && !hasNotes;
+        bool doCacheGitOutput = isValidSha && !hasNotes;
 
         GitArgumentBuilder arguments = new("log")
         {
@@ -208,7 +207,7 @@ public sealed class RevisionReader
 
         ReadOnlyMemory<byte> commandBytes;
         if (doCacheGitOutput &&
-            GitModule.GitCommandCache.TryGet(arguments.ToString(), out var commandOutput, out _) is true)
+            GitModule.GitCommandCache.TryGet(arguments.ToString(), out string? commandOutput, out _) is true)
         {
             commandBytes = new ReadOnlyMemory<byte>(Convert.FromBase64String(commandOutput));
 
@@ -220,16 +219,16 @@ public sealed class RevisionReader
 #if DEBUG
             Debug.WriteLine($"git {arguments}");
 #endif
-            using var process = _module.GitCommandRunner.RunDetached(cancellationToken, arguments,
+            using IProcess process = _module.GitCommandRunner.RunDetached(cancellationToken, arguments,
                 redirectOutput: true, outputEncoding: null, throwOnErrorExit: false);
 
             // StandardError.CopyToAsync - done by the IProcess instance - may become unresponsive if lengthy StandardOutput is not consumed in parallel. So, buffer the StandardOutput.
             using MemoryStream standardOutputBuffer = new();
-            var standardOutputTask =
+            Task standardOutputTask =
                 process.StandardOutput.BaseStream.CopyToAsync(standardOutputBuffer, cancellationToken);
 
             await process.WaitForExitAsync(cancellationToken);
-            var errorOutput = process.StandardError;
+            string errorOutput = process.StandardError;
             if (!string.IsNullOrWhiteSpace(errorOutput) && throwOnError)
             {
                 throw new ExternalOperationException(AppSettings.GitCommand, arguments.ToString(),
@@ -280,13 +279,13 @@ public sealed class RevisionReader
     {
         List<GitRevision> revisions = [];
 
-        using var process = _module.GitCommandRunner.RunDetached(cancellationToken, arguments,
+        using IProcess process = _module.GitCommandRunner.RunDetached(cancellationToken, arguments,
             redirectOutput: true, outputEncoding: GitModule.LosslessEncoding);
-        foreach (var chunk in process.StandardOutput.BaseStream.SplitLogOutput())
+        foreach (ReadOnlyMemory<byte> chunk in process.StandardOutput.BaseStream.SplitLogOutput())
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (TryParseRevision(chunk, out var revision))
+            if (TryParseRevision(chunk, out GitRevision? revision))
             {
                 revisions.Add(revision);
             }
@@ -317,14 +316,14 @@ public sealed class RevisionReader
         }
 
 #if TRACE_REVISIONREADER
-        var revisionCount = 0;
-        var sw = Stopwatch.StartNew();
+        int revisionCount = 0;
+        Stopwatch sw = Stopwatch.StartNew();
 #endif
-        var arguments = BuildArguments(revisionFilter, pathFilter, hasNotes);
+        ArgumentBuilder arguments = BuildArguments(revisionFilter, pathFilter, hasNotes);
 #if DEBUG
         Debug.WriteLine($"git {arguments}");
 #endif
-        using var process = _module.GitCommandRunner.RunDetached(cancellationToken, arguments,
+        using IProcess process = _module.GitCommandRunner.RunDetached(cancellationToken, arguments,
             redirectOutput: true, outputEncoding: GitModule.LosslessEncoding);
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -332,19 +331,19 @@ public sealed class RevisionReader
         const int initialCommitsBatchSize = 100;
         const int furtherCommitsBatchSize = 25_000;
         const int maxUpdateDelayMs = 500;
-        var recentUpdateTimeStamp = Environment.TickCount;
+        int recentUpdateTimeStamp = Environment.TickCount;
         List<GitRevision> revisions = new(initialCommitsBatchSize);
-        foreach (var chunk in process.StandardOutput.BaseStream.SplitLogOutput())
+        foreach (ReadOnlyMemory<byte> chunk in process.StandardOutput.BaseStream.SplitLogOutput())
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (TryParseRevision(chunk, out var revision))
+            if (TryParseRevision(chunk, out GitRevision? revision))
             {
 #if TRACE_REVISIONREADER
                 revisionCount++;
 #endif
                 revisions.Add(revision);
-                var now = Environment.TickCount;
+                int now = Environment.TickCount;
                 if (revisions.Count == revisions.Capacity || now - recentUpdateTimeStamp >= maxUpdateDelayMs)
                 {
                     subject.OnNext(revisions);
@@ -374,22 +373,22 @@ public sealed class RevisionReader
     private static void AddAutoStash(string workingDirGitDir, IObserver<IReadOnlyList<GitRevision>> subject,
         string autostashLabel)
     {
-        var autoStashFileName = Path.Join(workingDirGitDir, "rebase-merge/autostash");
+        string autoStashFileName = Path.Join(workingDirGitDir, "rebase-merge/autostash");
         if (!File.Exists(autoStashFileName)
-            || !ObjectId.TryParse(File.ReadLines(autoStashFileName).FirstOrDefault(), out var autoStashCommitId))
+            || !ObjectId.TryParse(File.ReadLines(autoStashFileName).FirstOrDefault(), out ObjectId autoStashCommitId))
         {
             return;
         }
 
-        var now = DateTimeUtils.ToUnixTime(File.GetLastWriteTime(autoStashFileName));
+        long now = DateTimeUtils.ToUnixTime(File.GetLastWriteTime(autoStashFileName));
         GitRevision autoStashRevision = new(autoStashCommitId)
         {
             AuthorUnixTime = now, CommitUnixTime = now, IsAutostash = true, Subject = autostashLabel
         };
 
-        var origHeadFileName = Path.Join(workingDirGitDir, "rebase-merge/orig-head");
+        string origHeadFileName = Path.Join(workingDirGitDir, "rebase-merge/orig-head");
         if (File.Exists(origHeadFileName)
-            && ObjectId.TryParse(File.ReadLines(origHeadFileName).FirstOrDefault(), out var origHeadCommitId))
+            && ObjectId.TryParse(File.ReadLines(origHeadFileName).FirstOrDefault(), out ObjectId origHeadCommitId))
         {
             autoStashRevision.ParentIds = [origHeadCommitId];
         }
@@ -433,8 +432,8 @@ public sealed class RevisionReader
         #region Object ID, Tree ID, Parent IDs
 
         // The first 40 bytes are the revision ID and the tree ID back to back
-        var commitHash = buffer.Slice(0, ObjectId.Sha1CharCount);
-        var commitHashSpan = commitHash.Span;
+        ReadOnlyMemory<byte> commitHash = buffer[..ObjectId.Sha1CharCount];
+        ReadOnlySpan<byte> commitHashSpan = commitHash.Span;
         ObjectId objectId;
         if (_cache is not null && commitHashSpan.SequenceEqual(_cache.Value.buffer.Span))
         {
@@ -450,24 +449,24 @@ public sealed class RevisionReader
             }
         }
 
-        var parentCommitHash = buffer.Slice(ObjectId.Sha1CharCount, ObjectId.Sha1CharCount);
-        if (!ObjectId.TryParse(parentCommitHash.Span, out var treeId))
+        ReadOnlyMemory<byte> parentCommitHash = buffer.Slice(ObjectId.Sha1CharCount, ObjectId.Sha1CharCount);
+        if (!ObjectId.TryParse(parentCommitHash.Span, out ObjectId treeId))
         {
             ParseAssert($"Log parse error, object id: {buffer.Length}({parentCommitHash}");
             revision = default;
             return false;
         }
 
-        var offset = ObjectId.Sha1CharCount * 2;
-        var bufferSpan = buffer.Span;
+        int offset = ObjectId.Sha1CharCount * 2;
+        ReadOnlySpan<byte> bufferSpan = buffer.Span;
 
         // Next we have zero or more parent IDs separated by ' ' and terminated by '\n'
-        var noParents = CountParents(in bufferSpan, offset);
+        int noParents = CountParents(in bufferSpan, offset);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         int CountParents(in ReadOnlySpan<byte> array, int baseOffset)
         {
-            var count = 0;
+            int count = 0;
             while (baseOffset < array.Length && array[baseOffset] != '\n')
             {
                 if (count > 0)
@@ -501,10 +500,10 @@ public sealed class RevisionReader
         {
             parentIds = new ObjectId[noParents];
 
-            for (var parentIndex = 0; parentIndex < noParents; parentIndex++)
+            for (int parentIndex = 0; parentIndex < noParents; parentIndex++)
             {
-                var hashParent = buffer.Slice(offset, ObjectId.Sha1CharCount);
-                if (!ObjectId.TryParse(hashParent.Span, out var parentId))
+                ReadOnlyMemory<byte> hashParent = buffer.Slice(offset, ObjectId.Sha1CharCount);
+                if (!ObjectId.TryParse(hashParent.Span, out ObjectId parentId))
                 {
                     ParseAssert($"Log parse error, parent {parentIndex} for {objectId}");
                     revision = default;
@@ -523,19 +522,19 @@ public sealed class RevisionReader
         #region Timestamps
 
         // Decimal ASCII seconds since the unix epoch
-        if (!Utf8Parser.TryParse(bufferSpan.Slice(offset), out long authorUnixTime, out var bytesConsumed))
+        if (!Utf8Parser.TryParse(bufferSpan[offset..], out long authorUnixTime, out int bytesConsumed))
         {
             ParseAssert(
-                $"Log parse error, not enough data for authortime: {buffer.Length} {offset} {buffer.Slice(offset)}");
+                $"Log parse error, not enough data for authortime: {buffer.Length} {offset} {buffer[offset..]}");
             revision = default;
             return false;
         }
 
         offset += bytesConsumed + 1;
-        if (!Utf8Parser.TryParse(bufferSpan.Slice(offset), out long commitUnixTime, out bytesConsumed))
+        if (!Utf8Parser.TryParse(bufferSpan[offset..], out long commitUnixTime, out bytesConsumed))
         {
             ParseAssert(
-                $"Log parse error, not enough data for committime: {buffer.Length} {offset} {buffer.Slice(offset)}");
+                $"Log parse error, not enough data for committime: {buffer.Length} {offset} {buffer[offset..]}");
             revision = default;
             return false;
         }
@@ -563,16 +562,16 @@ public sealed class RevisionReader
 
         // Body is occasionally big, like linux repo has 35K bytes, the buffer is over 100K
         // Use a backing buffer on the heap
-        var maxChars = _logOutputEncoding.GetMaxByteCount(buffer.Slice(offset).Length);
+        int maxChars = _logOutputEncoding.GetMaxByteCount(buffer[offset..].Length);
         EnsureDecodeBufferSize(maxChars);
 
-        var decodedLength = _logOutputEncoding.GetChars(bufferSpan.Slice(offset), _decodeBuffer);
-        var decoded = _decodeBuffer.AsSpan(0, decodedLength).TrimEnd();
+        int decodedLength = _logOutputEncoding.GetChars(bufferSpan[offset..], _decodeBuffer);
+        Span<char> decoded = _decodeBuffer.AsSpan(0, decodedLength).TrimEnd();
 
         // reflogSelector are only used when listing stashes
         if (_hasReflogSelector)
         {
-            var lineLength = decoded.IndexOf('\n');
+            int lineLength = decoded.IndexOf('\n');
             if (lineLength == -1)
             {
                 ParseAssert($"Log parse error, parent no reflogselector for {objectId}");
@@ -580,17 +579,17 @@ public sealed class RevisionReader
                 return false;
             }
 
-            revision.ReflogSelector = lineLength > 0 ? decoded.Slice(0, lineLength).ToString() : null;
-            decoded = decoded.Slice(lineLength + 1);
+            revision.ReflogSelector = lineLength > 0 ? decoded[..lineLength].ToString() : null;
+            decoded = decoded[(lineLength + 1)..];
         }
 
         // Keep a full multi-line message body within the last six months (by default).
         // Note also that if body and subject are identical (single line), the body never need to be stored
-        var keepBody = commitUnixTime >= _oldestBody;
+        bool keepBody = commitUnixTime >= _oldestBody;
 
         // Subject can also be defined as the contents before empty line (%s for --pretty),
         // this uses the alternative definition of first line in body.
-        var firstLineEnd = decoded.IndexOfAny(Delimiters.LineAndVerticalFeed);
+        int firstLineEnd = decoded.IndexOfAny(Delimiters.LineAndVerticalFeed);
         if (firstLineEnd < 0)
         {
             revision.Subject = decoded.ToString();
@@ -599,15 +598,15 @@ public sealed class RevisionReader
         else
         {
             revision.Subject = decoded[..firstLineEnd].TrimEnd().ToString();
-            Split(decoded, out var body, out var notes);
+            Split(decoded, out ReadOnlySpan<char> body, out ReadOnlySpan<char> notes);
             revision.HasMultiLineMessage = revision.Subject.Length < body.Length;
 
             if (keepBody)
             {
                 // Handle '\v' (Shift-Enter) as '\n' for users that by habit avoid Enter to 'send'
-                var currentOffset = firstLineEnd;
+                int currentOffset = firstLineEnd;
                 int verticalFeedIndex;
-                while ((verticalFeedIndex = decoded.Slice(currentOffset).IndexOf('\v')) >= 0)
+                while ((verticalFeedIndex = decoded[currentOffset..].IndexOf('\v')) >= 0)
                 {
                     currentOffset += verticalFeedIndex;
                     decoded[currentOffset] = '\n';
@@ -633,7 +632,7 @@ public sealed class RevisionReader
 #if DEBUG
         if (revision.Author is null || revision.AuthorEmail is null || revision.Committer is null ||
             revision.CommitterEmail is null || revision.Subject is null ||
-            (keepBody && revision.HasMultiLineMessage && revision.Body is null) ||
+            (keepBody && revision is { HasMultiLineMessage: true, Body: null }) ||
             (keepBody && _hasNotes && revision.Notes is null))
         {
             ParseAssert($"Log parse error, decoded fields ({revision.Subject}::{revision.Body}) for {objectId}");
@@ -655,23 +654,23 @@ public sealed class RevisionReader
                 return null;
             }
 
-            var lineLength = s.Slice(offset).IndexOf((byte)'\n');
+            int lineLength = s[offset..].IndexOf((byte)'\n');
             if (lineLength == -1)
             {
                 // A line must be terminated
                 return null;
             }
 
-            var r = s.Slice(offset, lineLength);
+            ReadOnlySpan<byte> r = s.Slice(offset, lineLength);
             offset += lineLength + 1;
 
-            var maxCharCount = _logOutputEncoding.GetMaxCharCount(r.Length);
+            int maxCharCount = _logOutputEncoding.GetMaxCharCount(r.Length);
             EnsureDecodeBufferSize(maxCharCount);
 
-            var charCount = _logOutputEncoding.GetChars(r, _decodeBuffer);
+            int charCount = _logOutputEncoding.GetChars(r, _decodeBuffer);
             ReadOnlySpan<char> decoded = _decodeBuffer.AsSpan(0, charCount);
 
-            if (_stringPool.TryGetValue(decoded, out var existing))
+            if (_stringPool.TryGetValue(decoded, out string? existing))
             {
                 return existing;
             }
@@ -695,7 +694,7 @@ public sealed class RevisionReader
             {
                 body = decoded[..splitPos].TrimEnd();
                 splitPos += NotesMarkerWithoutTrailingLf.Length + /*LF*/ 1;
-                notes = decoded.Slice(Math.Min(splitPos, decoded.Length));
+                notes = decoded[Math.Min(splitPos, decoded.Length)..];
                 return;
             }
 
@@ -716,7 +715,7 @@ public sealed class RevisionReader
             return;
         }
 
-        var newSize = _decodeBuffer.Length;
+        int newSize = _decodeBuffer.Length;
         while (newSize < requiredLength)
         {
             newSize *= 2;

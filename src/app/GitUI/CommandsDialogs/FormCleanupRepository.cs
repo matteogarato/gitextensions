@@ -48,18 +48,18 @@ public partial class FormCleanupRepository : GitModuleForm
 
     private void CleanUp(bool dryRun)
     {
-        var includePathArgument = GetInclusivePathArgumentFromGui();
-        var excludePathArguments = GetExclusivePathArgumentFromGui();
-        var mode = GetCleanMode();
-        var cleanUpCmd = Commands.Clean(mode, dryRun, RemoveDirectories.Checked,
+        string? includePathArgument = GetInclusivePathArgumentFromGui();
+        string? excludePathArguments = GetExclusivePathArgumentFromGui();
+        CleanMode mode = GetCleanMode();
+        ArgumentString cleanUpCmd = Commands.Clean(mode, dryRun, RemoveDirectories.Checked,
             includePathArgument, excludePathArguments);
 
-        var cmdOutput = FormProcess.ReadDialog(this, UiCommands, cleanUpCmd, Module.WorkingDir, null, true);
+        string cmdOutput = FormProcess.ReadDialog(this, UiCommands, cleanUpCmd, Module.WorkingDir, null, true);
         PreviewOutput.Text = EnvUtils.ReplaceLinuxNewLinesDependingOnPlatform(cmdOutput);
 
         if (CleanSubmodules.Checked)
         {
-            var cleanSubmodulesCmd =
+            ArgumentString cleanSubmodulesCmd =
                 Commands.CleanSubmodules(mode, dryRun, RemoveDirectories.Checked, includePathArgument);
             cmdOutput = FormProcess.ReadDialog(this, UiCommands, cleanSubmodulesCmd, Module.WorkingDir, null, true);
             PreviewOutput.Text += EnvUtils.ReplaceLinuxNewLinesDependingOnPlatform(cmdOutput);
@@ -136,21 +136,21 @@ public partial class FormCleanupRepository : GitModuleForm
 
     private void checkBoxPathFilter_CheckedChanged(object sender, EventArgs e)
     {
-        var filterByPath = checkBoxIncludePathFilter.Checked;
+        bool filterByPath = checkBoxIncludePathFilter.Checked;
         textBoxIncludePaths.Enabled = filterByPath;
         labelPathHintInclude.Visible = filterByPath;
     }
 
     private void checkBoxExcludePathFilter_CheckedChanged(object sender, EventArgs e)
     {
-        var filterByPath = checkBoxExcludePathFilter.Checked;
+        bool filterByPath = checkBoxExcludePathFilter.Checked;
         textBoxExcludePaths.Enabled = filterByPath;
         labelPathHintExclude.Visible = filterByPath;
     }
 
     private void AddIncludePath_Click(object sender, EventArgs e)
     {
-        var path = RequestUserFolderPath();
+        string? path = RequestUserFolderPath();
 
         if (path is not null)
         {
@@ -160,7 +160,7 @@ public partial class FormCleanupRepository : GitModuleForm
 
     private void AddExcludePath_Click(object sender, EventArgs e)
     {
-        var path = RequestUserFilePath();
+        string? path = RequestUserFilePath();
 
         if (path is not null)
         {
@@ -173,7 +173,7 @@ public partial class FormCleanupRepository : GitModuleForm
     {
         using FolderBrowserDialog dialog = new() { SelectedPath = Module.WorkingDir };
 
-        var result = dialog.ShowDialog(this);
+        DialogResult result = dialog.ShowDialog(this);
 
         string subFoldersToClean;
         if (result != DialogResult.OK
@@ -191,7 +191,7 @@ public partial class FormCleanupRepository : GitModuleForm
             textBoxIncludePaths.Text += Environment.NewLine;
         }
 
-        var userPath = string.Join(Environment.NewLine, subFoldersToClean);
+        string userPath = string.Join(Environment.NewLine, subFoldersToClean);
         return userPath;
     }
 
@@ -202,7 +202,7 @@ public partial class FormCleanupRepository : GitModuleForm
         openFileDialog.InitialDirectory = Module.WorkingDir;
         openFileDialog.RestoreDirectory = true;
 
-        var result = openFileDialog.ShowDialog(this);
+        DialogResult result = openFileDialog.ShowDialog(this);
 
         string fileToExclude;
         if (result != DialogResult.OK
@@ -219,7 +219,7 @@ public partial class FormCleanupRepository : GitModuleForm
             textBoxExcludePaths.Text += Environment.NewLine;
         }
 
-        var userPath = string.Join(Environment.NewLine, fileToExclude);
+        string userPath = string.Join(Environment.NewLine, fileToExclude);
         return userPath;
     }
 }

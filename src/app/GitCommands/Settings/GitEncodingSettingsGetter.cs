@@ -29,7 +29,7 @@ public sealed class GitEncodingSettingsGetter(ISettingsValueGetter settingsValue
 
     private Encoding? GetEncoding(string settingName)
     {
-        var encodingName = SettingsValueGetter.GetValue(settingName);
+        string? encodingName = SettingsValueGetter.GetValue(settingName);
 
         if (string.IsNullOrEmpty(encodingName))
         {
@@ -43,7 +43,7 @@ public sealed class GitEncodingSettingsGetter(ISettingsValueGetter settingsValue
         // Convert it to lowercase, to ensure matching.
         encodingName = encodingName.ToLowerInvariant();
 
-        if (AppSettings.AvailableEncodings.TryGetValue(encodingName, out var result))
+        if (AppSettings.AvailableEncodings.TryGetValue(encodingName, out Encoding? result))
         {
             return result;
         }

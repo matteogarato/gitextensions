@@ -20,7 +20,7 @@ public class FormBrowseLeftPanelReorderNodesTest : IDisposable,
         InitializeTest();
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         DisposeTest();
     }
@@ -42,18 +42,18 @@ public class FormBrowseLeftPanelReorderNodesTest : IDisposable,
     {
         RunRepoObjectsTreeTest(repoObjectTree =>
         {
-            var testAccessor = repoObjectTree.GetTestAccessor();
+            RepoObjectsTree.TestAccessor testAccessor = repoObjectTree.GetTestAccessor();
 
             // act
-            var currNodes = testAccessor.TreeView.Nodes;
+            TreeNodeCollection currNodes = testAccessor.TreeView.Nodes;
             List<TreeNode> initialNodes = [.. currNodes.OfType<TreeNode>()];
 
             // assert
             AssertListCount(currNodes, 6);
             ValidateOrder(initialNodes, currNodes, 0, 1, 2, 3, 4, 5);
 
-            var first = 0;
-            var last = currNodes.Count - 1;
+            int first = 0;
+            int last = currNodes.Count - 1;
 
             // Trying to move first node up should do nothing
             testAccessor.ReorderTreeNode(currNodes[first], true);
@@ -70,10 +70,10 @@ public class FormBrowseLeftPanelReorderNodesTest : IDisposable,
     {
         RunRepoObjectsTreeTest(repoObjectTree =>
         {
-            var testAccessor = repoObjectTree.GetTestAccessor();
+            RepoObjectsTree.TestAccessor testAccessor = repoObjectTree.GetTestAccessor();
 
             // act
-            var currNodes = testAccessor.TreeView.Nodes;
+            TreeNodeCollection currNodes = testAccessor.TreeView.Nodes;
             List<TreeNode> initialNodes = [.. currNodes.OfType<TreeNode>()];
 
             // assert
@@ -103,10 +103,10 @@ public class FormBrowseLeftPanelReorderNodesTest : IDisposable,
     {
         RunRepoObjectsTreeTest(repoObjectTree =>
         {
-            var testAccessor = repoObjectTree.GetTestAccessor();
+            RepoObjectsTree.TestAccessor testAccessor = repoObjectTree.GetTestAccessor();
 
             // act
-            var currNodes = testAccessor.TreeView.Nodes;
+            TreeNodeCollection currNodes = testAccessor.TreeView.Nodes;
             List<TreeNode> initialNodes = [.. currNodes.OfType<TreeNode>()];
             AssertListCount(initialNodes, 6);
 
@@ -134,13 +134,13 @@ public class FormBrowseLeftPanelReorderNodesTest : IDisposable,
 
     private static void AssertListCount(ICollection collection, int expectedCount)
     {
-        var actualCount = collection.Count;
+        int actualCount = collection.Count;
         if (actualCount == expectedCount)
         {
             return;
         }
 
-        var items = collection.OfType<object>().Select(n => n.ToString()!).Join(", ");
+        string items = collection.OfType<object>().Select(n => n.ToString()!).Join(", ");
         actualCount.Should().Be(expectedCount, $"Actual items: {items}");
     }
 
@@ -150,7 +150,7 @@ public class FormBrowseLeftPanelReorderNodesTest : IDisposable,
         AssertListCount(currNodes, expectedOrder.Length);
         AssertListCount(initialNodes, expectedOrder.Length);
 
-        for (var i = 0; i < initialNodes.Count; ++i)
+        for (int i = 0; i < initialNodes.Count; ++i)
         {
             currNodes[i].Should().Be(initialNodes[expectedOrder[i]]);
         }
@@ -208,7 +208,7 @@ public sealed class FormBrowseLeftPanelReorderNodesTestFixture : IDisposable
         AppSettings.RepoObjectsTreeShowSubmodules = true;
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         AppSettings.ShowAuthorAvatarColumn = _originalShowAuthorAvatarColumn;
         AppSettings.ShowAvailableDiffTools = _showAvailableDiffTools;

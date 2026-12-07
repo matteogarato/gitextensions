@@ -3,7 +3,6 @@ using GitCommands.Git;
 using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitUI.HelperDialogs;
 
 namespace GitUI.CommandsDialogs;
@@ -32,8 +31,8 @@ public sealed partial class FormRenameBranch : GitModuleForm
             return;
         }
 
-        var caretPosition = BranchNameTextBox.SelectionStart;
-        var branchName = _branchNameNormaliser.Normalise(BranchNameTextBox.Text, _gitBranchNameOptions);
+        int caretPosition = BranchNameTextBox.SelectionStart;
+        string branchName = _branchNameNormaliser.Normalise(BranchNameTextBox.Text, _gitBranchNameOptions);
         BranchNameTextBox.Text = branchName;
         BranchNameTextBox.SelectionStart = caretPosition;
     }
@@ -44,7 +43,7 @@ public sealed partial class FormRenameBranch : GitModuleForm
         // if the user hits [Enter] at any point, we need to trigger BranchNameTextBox Leave event
         Ok.Focus();
 
-        var newName = BranchNameTextBox.Text;
+        string newName = BranchNameTextBox.Text;
 
         if (newName == _oldName)
         {
@@ -52,8 +51,8 @@ public sealed partial class FormRenameBranch : GitModuleForm
             return;
         }
 
-        var command = Commands.RenameBranch(_oldName, newName);
-        var success = FormProcess.ShowDialog(this, UiCommands, command, Module.WorkingDir, null, true);
+        ArgumentString command = Commands.RenameBranch(_oldName, newName);
+        bool success = FormProcess.ShowDialog(this, UiCommands, command, Module.WorkingDir, null, true);
 
         DialogResult = success ? DialogResult.OK : DialogResult.None;
     }

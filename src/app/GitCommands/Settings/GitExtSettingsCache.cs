@@ -12,7 +12,7 @@ public class GitExtSettingsCache(string settingsFilePath, bool autoSave = true)
 
     public static GitExtSettingsCache FromCache(string settingsFilePath)
     {
-        Lazy<GitExtSettingsCache> createSettingsCache = new(() => new GitExtSettingsCache(settingsFilePath, true));
+        Lazy<GitExtSettingsCache> createSettingsCache = new(() => new GitExtSettingsCache(settingsFilePath));
 
         return FromCache(settingsFilePath, createSettingsCache);
     }
@@ -47,7 +47,7 @@ public class GitExtSettingsCache(string settingsFilePath, bool autoSave = true)
 
         // StreamReader required for \\wsl$\ that is an illegal URI
         using StreamReader sr = new(fileName);
-        using var xr = XmlReader.Create(sr, readerSettings);
+        using XmlReader xr = XmlReader.Create(sr, readerSettings);
         try
         {
             _encodedNameMap.ReadXml(xr);
@@ -72,7 +72,7 @@ public class GitExtSettingsCache(string settingsFilePath, bool autoSave = true)
 
     protected override string? GetValueImpl(string key)
     {
-        _encodedNameMap.TryGetValue(key, out var value);
+        _encodedNameMap.TryGetValue(key, out string? value);
         return value;
     }
 }

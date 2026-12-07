@@ -29,7 +29,7 @@ public sealed class IndexFileFlagsWorkflowTests
         GitItemStatus untracked = GitItemStatus.GetDefaultStatus("untracked.txt");
         untracked.IsTracked = false;
 
-        var result = IndexFileFlagsWorkflow.Apply(module, [untracked], flag, true);
+        (bool Succeeded, string Output) result = IndexFileFlagsWorkflow.Apply(module, [untracked], flag, true);
 
         result.Succeeded.Should().BeTrue();
         result.Output.Should().BeEmpty();
@@ -58,7 +58,7 @@ public sealed class IndexFileFlagsWorkflowTests
                 return true;
             });
 
-        var result = IndexFileFlagsWorkflow.Apply(module, files, flag, true);
+        (bool Succeeded, string Output) result = IndexFileFlagsWorkflow.Apply(module, files, flag, true);
 
         result.Succeeded.Should().BeTrue();
         result.Output.Should().BeEmpty();

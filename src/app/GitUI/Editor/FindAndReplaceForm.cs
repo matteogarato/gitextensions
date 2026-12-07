@@ -2,8 +2,10 @@
 using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
 using GitUI.UserControls;
-using ICSharpCode.TextEditor;
 using ICSharpCode.TextEditor.Document;
+using ICSharpCode.TextEditor.Document.MarkerStrategy;
+using ICSharpCode.TextEditor.Document.Selection;
+using ICSharpCode.TextEditor.Gui;
 using ResourceManager;
 
 namespace GitUI.Editor;
@@ -80,7 +82,7 @@ public partial class FindAndReplaceForm : GitExtensionsForm
 
     private void UpdateTitleBar()
     {
-        var text = ReplaceMode ? _findAndReplaceString.Text : _findString.Text;
+        string text = ReplaceMode ? _findAndReplaceString.Text : _findString.Text;
 
         if (_editor?.FileName is not null)
         {
@@ -100,10 +102,10 @@ public partial class FindAndReplaceForm : GitExtensionsForm
         SetEditor(editor);
 
         _search.ClearScanRegion();
-        var sm = editor.ActiveTextAreaControl.SelectionManager;
-        if (sm.HasSomethingSelected && sm.SelectionCollection.Count == 1)
+        SelectionManager sm = editor.ActiveTextAreaControl.SelectionManager;
+        if (SelectionManager.HasSomethingSelected && SelectionManager.SelectionCollection.Count == 1)
         {
-            var sel = sm.SelectionCollection[0];
+            ISelection sel = SelectionManager.SelectionCollection[0];
             if (sel.StartPosition.Line == sel.EndPosition.Line)
             {
                 txtLookFor.Text = sm.SelectedText;
@@ -116,9 +118,9 @@ public partial class FindAndReplaceForm : GitExtensionsForm
         else
         {
             // Get the current word that the caret is on
-            var caret = editor.ActiveTextAreaControl.Caret;
-            var start = TextUtilities.FindWordStart(editor.Document, caret.Offset);
-            var endAt = TextUtilities.FindWordEnd(editor.Document, caret.Offset);
+            Caret caret = editor.ActiveTextAreaControl.Caret;
+            int start = TextUtilities.FindWordStart(editor.Document, caret.Offset);
+            int endAt = TextUtilities.FindWordEnd(editor.Document, caret.Offset);
             txtLookFor.Text = editor.Document.GetText(start, endAt - start);
         }
 
@@ -165,7 +167,7 @@ public partial class FindAndReplaceForm : GitExtensionsForm
         TextRange? range;
         do
         {
-            var caret = _editor.ActiveTextAreaControl.Caret;
+            Caret caret = _editor.ActiveTextAreaControl.Caret;
             if (viaF3 && _search.HasScanRegion &&
                 !Globals.IsInRange(caret.Offset, _search.BeginOffset, _search.EndOffset))
             {
@@ -173,13 +175,13 @@ public partial class FindAndReplaceForm : GitExtensionsForm
                 _search.ClearScanRegion();
             }
 
-            var startFrom = caret.Offset - (searchBackward ? 1 : 0);
+            int startFrom = caret.Offset - (searchBackward ? 1 : 0);
             if (startFrom == -1)
             {
                 startFrom = _search.EndOffset;
             }
 
-            var isMultiFileSearch = _fileLoader is not null && !_search.HasScanRegion;
+            bool isMultiFileSearch = _fileLoader is not null && !_search.HasScanRegion;
 
             range = _search.FindNext(startFrom, searchBackward, out _lastSearchLoopedAround);
             if (range is not null && (!_lastSearchLoopedAround || !isMultiFileSearch))
@@ -200,7 +202,7 @@ public partial class FindAndReplaceForm : GitExtensionsForm
                 }
 
                 Validates.NotNull(_fileLoader);
-                if (_fileLoader(searchBackward, true, out var selectedItem, out var loadFileContent))
+                if (_fileLoader(searchBackward, true, out FileStatusItem? selectedItem, out Task loadFileContent))
                 {
                     currentItem = selectedItem;
                     try
@@ -217,8 +219,7 @@ public partial class FindAndReplaceForm : GitExtensionsForm
                     break;
                 }
             }
-        }
-        while (range is null && startItem != currentItem && currentItem is not null);
+        } while (range is null && startItem != currentItem && currentItem is not null);
 
         if (range is null && messageIfNotFound is not null)
         {
@@ -232,8 +233,8 @@ public partial class FindAndReplaceForm : GitExtensionsForm
     {
         Validates.NotNull(_editor);
 
-        var p1 = _editor.Document.OffsetToPosition(range.Offset);
-        var p2 = _editor.Document.OffsetToPosition(range.Offset + range.Length);
+        TextLocation p1 = _editor.Document.OffsetToPosition(range.Offset);
+        TextLocation p2 = _editor.Document.OffsetToPosition(range.Offset + range.Length);
         _editor.ActiveTextAreaControl.SelectionManager.SetSelection(p1, p2);
         _editor.ActiveTextAreaControl.ScrollTo(p1.Line, p1.Column);
 
@@ -251,7 +252,7 @@ public partial class FindAndReplaceForm : GitExtensionsForm
     {
         Validates.NotNull(_editor);
 
-        if (!_highlightGroups.TryGetValue(_editor, out var group))
+        if (!_highlightGroups.TryGetValue(_editor, out HighlightGroup? group))
         {
             group = new HighlightGroup(_editor);
             _highlightGroups[_editor] = group;
@@ -270,9 +271,9 @@ public partial class FindAndReplaceForm : GitExtensionsForm
             _search.MatchWholeWordOnly = chkMatchWholeWord.Checked;
 
             int offset = 0, count = 0;
-            for (; ;)
+            for (;;)
             {
-                var range = _search.FindNext(offset, false, out var looped);
+                TextRange? range = _search.FindNext(offset, false, out bool looped);
                 if (range is null || looped)
                 {
                     break;
@@ -325,7 +326,7 @@ public partial class FindAndReplaceForm : GitExtensionsForm
 
         _editor.InvokeAndForget(async () =>
         {
-            var sm = _editor.ActiveTextAreaControl.SelectionManager;
+            SelectionManager sm = _editor.ActiveTextAreaControl.SelectionManager;
             if (string.Equals(sm.SelectedText, txtLookFor.Text, StringComparison.OrdinalIgnoreCase))
             {
                 InsertText(txtReplaceWith.Text);
@@ -339,7 +340,7 @@ public partial class FindAndReplaceForm : GitExtensionsForm
     {
         Validates.NotNull(_editor);
 
-        var count = 0;
+        int count = 0;
 
         // BUG FIX: if the replacement string contains the original search string
         // (e.g. replace "red" with "very red") we must avoid looping around and
@@ -385,15 +386,15 @@ public partial class FindAndReplaceForm : GitExtensionsForm
     {
         Validates.NotNull(_editor);
 
-        var textArea = _editor.ActiveTextAreaControl.TextArea;
+        TextArea textArea = _editor.ActiveTextAreaControl.TextArea;
         textArea.Document.UndoStack.StartUndoGroup();
         try
         {
-            var removedLength = 0;
-            if (textArea.SelectionManager.HasSomethingSelected)
+            int removedLength = 0;
+            if (SelectionManager.HasSomethingSelected)
             {
-                removedLength = textArea.SelectionManager.SelectionCollection[0].Length;
-                textArea.Caret.Position = textArea.SelectionManager.SelectionCollection[0].StartPosition;
+                removedLength = SelectionManager.SelectionCollection[0].Length;
+                textArea.Caret.Position = SelectionManager.SelectionCollection[0].StartPosition;
                 textArea.SelectionManager.RemoveSelectedText();
             }
 
@@ -401,7 +402,7 @@ public partial class FindAndReplaceForm : GitExtensionsForm
             if (_search.HasScanRegion)
             {
                 // EndOffset actually is a LastOffset
-                var selectionLength = _search.EndOffset + 1 - _search.BeginOffset;
+                int selectionLength = _search.EndOffset + 1 - _search.BeginOffset;
                 _search.SetScanRegion(_search.BeginOffset, selectionLength + text.Length - removedLength);
             }
         }
@@ -542,7 +543,7 @@ public sealed class TextEditorSearcher : IDisposable
         {
             if (_region is not null)
             {
-                return _region.EndOffset;
+                return TextMarker.EndOffset;
             }
 
             Validates.NotNull(_document);
@@ -617,7 +618,7 @@ public sealed class TextEditorSearcher : IDisposable
         loopedAround = false;
 
         int startAt = BeginOffset, endAt = EndOffset;
-        var curOffs = Globals.InRange(beginAtOffset, startAt, endAt);
+        int curOffs = Globals.InRange(beginAtOffset, startAt, endAt);
 
         _lookFor2 = MatchCase ? LookFor : LookFor.ToUpperInvariant();
 
@@ -669,10 +670,10 @@ public sealed class TextEditorSearcher : IDisposable
         offset2 -= LookFor.Length;
 
         // Search
-        var lookForCh = _lookFor2[0];
+        char lookForCh = _lookFor2[0];
         if (searchBackward)
         {
-            for (var offset = offset2; offset >= offset1; offset--)
+            for (int offset = offset2; offset >= offset1; offset--)
             {
                 if (MatchFirstCh(lookForCh, _document.GetCharAt(offset), MatchCase)
                     &&
@@ -685,7 +686,7 @@ public sealed class TextEditorSearcher : IDisposable
         }
         else
         {
-            for (var offset = offset1; offset <= offset2; offset++)
+            for (int offset = offset1; offset <= offset2; offset++)
             {
                 if (MatchFirstCh(lookForCh, _document.GetCharAt(offset), MatchCase)
                     &&
@@ -722,7 +723,7 @@ public sealed class TextEditorSearcher : IDisposable
     {
         Validates.NotNull(_document);
 
-        var c = _document.GetCharAt(offset);
+        char c = _document.GetCharAt(offset);
         return char.IsLetterOrDigit(c) || c == '_';
     }
 
@@ -731,7 +732,7 @@ public sealed class TextEditorSearcher : IDisposable
         Validates.NotNull(_document);
         Validates.NotNull(LookFor);
 
-        var substr = _document.GetText(offset, LookFor.Length);
+        string substr = _document.GetText(offset, LookFor.Length);
         if (!MatchCase)
         {
             substr = substr.ToUpperInvariant();
@@ -773,7 +774,7 @@ public sealed class HighlightGroup(TextEditorControl editor) : IDisposable
 
     public void ClearMarkers()
     {
-        foreach (var m in _markers)
+        foreach (TextMarker m in _markers)
         {
             _document.MarkerStrategy.RemoveMarker(m);
         }

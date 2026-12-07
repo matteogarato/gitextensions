@@ -93,7 +93,7 @@ public sealed class ThreadHelperTests
         TaskCompletionSource<int> tcs = new();
         tcs.SetCanceled();
         Action act = () => tcs.Task.CompletedResult();
-        var actual = act.Should().Throw<AggregateException>().Which;
+        AggregateException actual = act.Should().Throw<AggregateException>().Which;
         actual.InnerException.Should().BeOfType<TaskCanceledException>();
     }
 
@@ -104,7 +104,7 @@ public sealed class ThreadHelperTests
         Exception ex = new();
         tcs.SetException(ex);
         Action act = () => tcs.Task.CompletedResult();
-        var actual = act.Should().Throw<AggregateException>().Which;
+        AggregateException actual = act.Should().Throw<AggregateException>().Which;
         actual.InnerException.Should().BeSameAs(ex);
         actual.InnerExceptions.Count.Should().Be(1);
     }
@@ -130,7 +130,7 @@ public sealed class ThreadHelperTests
         TaskCompletionSource<int> tcs = new();
         tcs.SetCanceled();
         Action act = () => tcs.Task.CompletedOrDefault();
-        var actual = act.Should().Throw<AggregateException>().Which;
+        AggregateException actual = act.Should().Throw<AggregateException>().Which;
         actual.InnerException.Should().BeOfType<TaskCanceledException>();
     }
 
@@ -141,7 +141,7 @@ public sealed class ThreadHelperTests
         Exception ex = new();
         tcs.SetException(ex);
         Action act = () => tcs.Task.CompletedOrDefault();
-        var actual = act.Should().Throw<AggregateException>().Which;
+        AggregateException actual = act.Should().Throw<AggregateException>().Which;
         actual.InnerException.Should().BeSameAs(ex);
         actual.InnerExceptions.Count.Should().Be(1);
     }
@@ -177,7 +177,7 @@ public sealed class ThreadHelperTests
             get => Exception?.Message!;
         }
 
-        void IDisposable.Dispose()
+        public void Dispose()
         {
             Application.ThreadException -= HandleThreadException;
         }

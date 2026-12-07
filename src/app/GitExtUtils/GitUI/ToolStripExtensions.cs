@@ -35,7 +35,7 @@ public static class ToolStripExtensions
 
     internal static IMenuItemBackgroundFilter? GetMenuItemBackgroundFilter(this ToolStrip toolStrip)
     {
-        if (_menuItemBackgroundFilters.TryGetValue(toolStrip, out var filter))
+        if (_menuItemBackgroundFilters.TryGetValue(toolStrip, out IMenuItemBackgroundFilter? filter))
         {
             return filter;
         }

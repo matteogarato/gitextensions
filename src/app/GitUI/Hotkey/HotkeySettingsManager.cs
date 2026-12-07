@@ -46,7 +46,7 @@ internal sealed class HotkeySettingsManager(IScriptsManager scriptsManager) : IH
     private static readonly XmlSerializer? _serializer = new(typeof(HotkeySettings[]), [typeof(HotkeyCommand)]);
     private readonly HashSet<Keys> _usedKeys = [];
 
-    bool IHotkeySettingsManager.IsUniqueKey(Keys keyData)
+    public bool IsUniqueKey(Keys keyData)
     {
         return _usedKeys.Contains(keyData);
     }
@@ -54,8 +54,8 @@ internal sealed class HotkeySettingsManager(IScriptsManager scriptsManager) : IH
     public IReadOnlyList<HotkeySettings> LoadSettings()
     {
         // Get the default settings
-        var defaultSettings = CreateDefaultSettings();
-        var loadedSettings = LoadSerializedSettings();
+        IReadOnlyList<HotkeySettings> defaultSettings = CreateDefaultSettings();
+        HotkeySettings[]? loadedSettings = LoadSerializedSettings();
 
         MergeIntoDefaultSettings(defaultSettings, loadedSettings);
 
@@ -71,7 +71,7 @@ internal sealed class HotkeySettingsManager(IScriptsManager scriptsManager) : IH
 
             XmlWriterSettings xmlWriterSettings = new() { Indent = true };
             using StringWriter sw = new();
-            using var xmlWriter = XmlWriter.Create(sw, xmlWriterSettings);
+            using XmlWriter xmlWriter = XmlWriter.Create(sw, xmlWriterSettings);
 
             _serializer!.Serialize(xmlWriter, settings.ToArray());
             AppSettings.SerializedHotkeys = sw.ToString();
@@ -313,7 +313,7 @@ internal sealed class HotkeySettingsManager(IScriptsManager scriptsManager) : IH
         }
     }
 
-    IReadOnlyList<HotkeyCommand> IHotkeySettingsLoader.LoadHotkeys(string hotkeySettingsName)
+    public IReadOnlyList<HotkeyCommand> LoadHotkeys(string hotkeySettingsName)
     {
         HotkeySettings settings = new();
         HotkeySettings scriptKeys = new();
@@ -321,7 +321,7 @@ internal sealed class HotkeySettingsManager(IScriptsManager scriptsManager) : IH
 
         UpdateUsedKeys(allSettings);
 
-        foreach (var setting in allSettings)
+        foreach (HotkeySettings setting in allSettings)
         {
             if (setting.Name == hotkeySettingsName)
             {
@@ -337,7 +337,7 @@ internal sealed class HotkeySettingsManager(IScriptsManager scriptsManager) : IH
         // append general hotkeys to every form
         Validates.NotNull(settings.Commands);
         Validates.NotNull(scriptKeys.Commands);
-        var allKeys = new HotkeyCommand[settings.Commands.Length + scriptKeys.Commands.Length];
+        HotkeyCommand[] allKeys = new HotkeyCommand[settings.Commands.Length + scriptKeys.Commands.Length];
         settings.Commands.CopyTo(allKeys, 0);
         scriptKeys.Commands.CopyTo(allKeys, settings.Commands.Length);
 
@@ -348,11 +348,11 @@ internal sealed class HotkeySettingsManager(IScriptsManager scriptsManager) : IH
     {
         _usedKeys.Clear();
 
-        foreach (var setting in settings)
+        foreach (HotkeySettings setting in settings)
         {
             if (setting.Commands is not null)
             {
-                foreach (var command in setting.Commands)
+                foreach (HotkeyCommand command in setting.Commands)
                 {
                     _usedKeys.Add(command.KeyData);
                 }
@@ -375,14 +375,14 @@ internal sealed class HotkeySettingsManager(IScriptsManager scriptsManager) : IH
 
         void AssignHotkeysFromLoaded()
         {
-            foreach (var setting in loadedSettings)
+            foreach (HotkeySettings setting in loadedSettings)
             {
                 if (setting.Commands is not null && setting.Name is not null)
                 {
-                    foreach (var command in setting.Commands)
+                    foreach (HotkeyCommand command in setting.Commands)
                     {
-                        var dictKey = CalcDictionaryKey(setting.Name, command.CommandCode);
-                        if (defaultCommands.TryGetValue(dictKey, out var defaultCommand))
+                        string dictKey = CalcDictionaryKey(setting.Name, command.CommandCode);
+                        if (defaultCommands.TryGetValue(dictKey, out HotkeyCommand? defaultCommand))
                         {
                             defaultCommand.KeyData = command.KeyData;
                         }
@@ -393,13 +393,13 @@ internal sealed class HotkeySettingsManager(IScriptsManager scriptsManager) : IH
 
         void FillDictionaryWithCommands()
         {
-            foreach (var setting in defaultSettings)
+            foreach (HotkeySettings setting in defaultSettings)
             {
                 if (setting.Commands is not null && setting.Name is not null)
                 {
-                    foreach (var command in setting.Commands)
+                    foreach (HotkeyCommand command in setting.Commands)
                     {
-                        var dictKey = CalcDictionaryKey(setting.Name, command.CommandCode);
+                        string dictKey = CalcDictionaryKey(setting.Name, command.CommandCode);
                         defaultCommands.Add(dictKey, command);
                     }
                 }

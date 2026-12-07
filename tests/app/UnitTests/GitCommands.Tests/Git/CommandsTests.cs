@@ -14,15 +14,15 @@ public partial class CommandsTests
     {
         get
         {
-            foreach (var sortBy in EnumHelper.GetValues<GitRefsSortBy>())
+            foreach (GitRefsSortBy sortBy in EnumHelper.GetValues<GitRefsSortBy>())
             {
-                foreach (var sortOrder in EnumHelper.GetValues<GitRefsSortOrder>())
+                foreach (GitRefsSortOrder sortOrder in EnumHelper.GetValues<GitRefsSortOrder>())
                 {
                     string sortCondition;
                     string sortConditionRef;
-                    var format =
+                    string format =
                         @" --format=""%(if)%(authordate)%(then)%(objectname) %(refname)%(else)%(*objectname) %(*refname)%(end)""";
-                    var formatNoTag = @" --format=""%(objectname) %(refname)""";
+                    string formatNoTag = @" --format=""%(objectname) %(refname)""";
                     if (sortBy == GitRefsSortBy.Default)
                     {
                         sortCondition = sortConditionRef = string.Empty;
@@ -30,62 +30,62 @@ public partial class CommandsTests
                     else
                     {
                         const string gitRefsSortByVersion = "version:refname";
-                        var sortKey = sortBy == GitRefsSortBy.VersionRefname
+                        string sortKey = sortBy == GitRefsSortBy.VersionRefname
                             ? gitRefsSortByVersion
                             : sortBy.ToString();
-                        var derefSortKey = (sortBy == GitRefsSortBy.VersionRefname ? GitRefsSortBy.Refname : sortBy)
+                        string derefSortKey = (sortBy == GitRefsSortBy.VersionRefname ? GitRefsSortBy.Refname : sortBy)
                             .ToString();
 
-                        var order = sortOrder == GitRefsSortOrder.Ascending ? string.Empty : "-";
+                        string order = sortOrder == GitRefsSortOrder.Ascending ? string.Empty : "-";
                         sortCondition = $@" --sort=""{order}{sortKey}""";
                         sortConditionRef = $@" --sort=""{order}*{derefSortKey}""";
                     }
 
-                    yield return new object?[]
-                    {
+                    yield return
+                    [
                         RefsFilter.Tags | RefsFilter.Heads | RefsFilter.Remotes, /* noLocks */ false, sortBy, sortOrder,
                         0,
                         /* expected */
                         $@"for-each-ref{sortConditionRef}{sortCondition}{format} refs/heads/ refs/remotes/ refs/tags/"
-                    };
-                    yield return new object?[]
-                    {
+                    ];
+                    yield return
+                    [
                         RefsFilter.Tags, /* noLocks */ false, sortBy, sortOrder, 0,
                         /* expected */ $@"for-each-ref{sortConditionRef}{sortCondition}{format} refs/tags/"
-                    };
-                    yield return new object?[]
-                    {
+                    ];
+                    yield return
+                    [
                         RefsFilter.Heads, /* noLocks */ false, sortBy, sortOrder, 0,
                         /* expected */ $@"for-each-ref{sortCondition}{formatNoTag} refs/heads/"
-                    };
-                    yield return new object?[]
-                    {
+                    ];
+                    yield return
+                    [
                         RefsFilter.Heads, /* noLocks */ false, sortBy, sortOrder, 100,
                         /* expected */ $@"for-each-ref{sortCondition}{formatNoTag} --count=100 refs/heads/"
-                    };
-                    yield return new object?[]
-                    {
+                    ];
+                    yield return
+                    [
                         RefsFilter.Heads, /* noLocks */ true, sortBy, sortOrder, 0,
                         /* expected */ $@"--no-optional-locks for-each-ref{sortCondition}{formatNoTag} refs/heads/"
-                    };
-                    yield return new object?[]
-                    {
+                    ];
+                    yield return
+                    [
                         RefsFilter.Remotes, /* noLocks */ false, sortBy, sortOrder, 0,
                         /* expected */ $@"for-each-ref{sortCondition}{formatNoTag} refs/remotes/"
-                    };
+                    ];
 
-                    yield return new object?[]
-                    {
+                    yield return
+                    [
                         RefsFilter.NoFilter, /* noLocks */ true, sortBy, sortOrder, 0,
                         /* expected */ $@"--no-optional-locks for-each-ref{sortConditionRef}{sortCondition}{format}"
-                    };
-                    yield return new object?[]
-                    {
+                    ];
+                    yield return
+                    [
                         RefsFilter.Tags | RefsFilter.Heads | RefsFilter.Remotes | RefsFilter.NoFilter, /* noLocks */
                         true, sortBy, sortOrder, 0,
                         /* expected */
                         $@"--no-optional-locks for-each-ref{sortConditionRef}{sortCondition}{format} refs/heads/ refs/remotes/ refs/tags/"
-                    };
+                    ];
                 }
             }
         }
@@ -99,8 +99,8 @@ public partial class CommandsTests
 
     public static IEnumerable<object?[]> AddSubmoduleTestCases()
     {
-        yield return new object?[] { "", null };
-        yield return new object?[] { "-c protocol.file.allow=always ", GitCommands.Git.Commands.GetAllowFileConfig() };
+        yield return ["", null];
+        yield return ["-c protocol.file.allow=always ", GitCommands.Git.Commands.GetAllowFileConfig()];
     }
 
     [Theory]
@@ -145,7 +145,7 @@ public partial class CommandsTests
     public void BranchCmd()
     {
         // TODO split this into BranchCmd and CheckoutCmd
-        var objectId = ObjectId.Random();
+        ObjectId objectId = ObjectId.Random();
         GitCommands.Git.Commands.Branch("branch", objectId, true).Arguments.Should()
             .Be($"checkout -b \"branch\" {objectId}");
         GitCommands.Git.Commands.Branch("branch", objectId, false).Arguments.Should()
@@ -196,7 +196,7 @@ public partial class CommandsTests
     [InlineData(CleanMode.All, false, false, null, "clean -x -f")]
     public void CleanupSubmoduleCommand(CleanMode mode, bool dryRun, bool directories, string? paths, string expected)
     {
-        var subExpected = "submodule foreach --recursive git " + expected;
+        string subExpected = "submodule foreach --recursive git " + expected;
         GitCommands.Git.Commands.CleanSubmodules(mode, dryRun, directories, paths).Arguments.Should().Be(subExpected);
     }
 
@@ -259,7 +259,7 @@ public partial class CommandsTests
     [InlineData(@"author <author@mail.com>", @"commit --author=""author <author@mail.com>"" -F ""COMMITMESSAGE""")]
     public void CommitCmdShouldTrimAuthor(string input, string expected)
     {
-        var actual =
+        ArgumentString actual =
             GitCommands.Git.Commands.Commit(false, false, input, true, "COMMITMESSAGE", PathUtil.ToPosixPath);
         actual.Arguments.Should().Be(expected);
     }
@@ -281,7 +281,7 @@ public partial class CommandsTests
     public void CommitCmdTests(bool amend, bool signOff, string author, bool useExplicitCommitMessage, bool noVerify,
         bool? gpgSign, string? gpgKeyId, string expected)
     {
-        var actual = GitCommands.Git.Commands.Commit(amend, signOff, author, useExplicitCommitMessage,
+        ArgumentString actual = GitCommands.Git.Commands.Commit(amend, signOff, author, useExplicitCommitMessage,
             "COMMITMESSAGE", PathUtil.ToPosixPath, noVerify, gpgSign, gpgKeyId!);
         actual.Arguments.Should().Be(expected);
     }
@@ -289,8 +289,8 @@ public partial class CommandsTests
     [Fact]
     public void ContinueBisectCmd()
     {
-        var id1 = ObjectId.Random();
-        var id2 = ObjectId.Random();
+        ObjectId id1 = ObjectId.Random();
+        ObjectId id2 = ObjectId.Random();
 
         GitCommands.Git.Commands.ContinueBisect(GitBisectOption.Good).Arguments.Should().Be("bisect good");
         GitCommands.Git.Commands.ContinueBisect(GitBisectOption.Bad).Arguments.Should().Be("bisect bad");
@@ -418,10 +418,10 @@ public partial class CommandsTests
     [InlineData(false, false, "1234567890")]
     public void MergedBranchesCmd(bool includeRemote, bool fullRefname, string? commit)
     {
-        var formatArg = fullRefname ? @" --format=""%(refname)""" : string.Empty;
-        var remoteArg = includeRemote ? " -a" : string.Empty;
-        var commitArg = string.IsNullOrWhiteSpace(commit) ? string.Empty : $" {commit.Quote()}";
-        var expected = $"branch{formatArg}{remoteArg} --merged{commitArg}";
+        string formatArg = fullRefname ? @" --format=""%(refname)""" : string.Empty;
+        string remoteArg = includeRemote ? " -a" : string.Empty;
+        string commitArg = string.IsNullOrWhiteSpace(commit) ? string.Empty : $" {commit.Quote()}";
+        string expected = $"branch{formatArg}{remoteArg} --merged{commitArg}";
 
         GitCommands.Git.Commands.MergedBranches(includeRemote, fullRefname, commit).Arguments.Should().Be(expected);
     }
@@ -637,7 +637,7 @@ public partial class CommandsTests
     [Fact]
     public void RevertCmd()
     {
-        var commitId = ObjectId.Random();
+        ObjectId commitId = ObjectId.Random();
 
         GitCommands.Git.Commands.Revert(commitId, true, 0).Arguments.Should().Be($"revert {commitId}");
 
@@ -715,7 +715,7 @@ public partial class CommandsTests
     [Fact]
     public void SubmoduleSyncCmd()
     {
-        var config = "";
+        string config = "";
         GitCommands.Git.Commands.SubmoduleSync("foo").Arguments.Should().Be($"{config}submodule sync \"foo\"");
         GitCommands.Git.Commands.SubmoduleSync("").Arguments.Should().Be($"{config}submodule sync");
         GitCommands.Git.Commands.SubmoduleSync(null).Arguments.Should().Be($"{config}submodule sync");

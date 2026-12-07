@@ -22,7 +22,7 @@ public sealed class ExternalToolWorkflowTests
     [Fact]
     public void GetConfiguredDiffTool_should_prefer_guitool_then_tool_then_null()
     {
-        var module = Substitute.For<IGitModule>();
+        IGitModule module = Substitute.For<IGitModule>();
         module.GetEffectiveSetting("diff.guitool", Arg.Any<string>()).Returns("");
         module.GetEffectiveSetting("diff.tool", Arg.Any<string>()).Returns("meld");
         ExternalToolWorkflow.GetConfiguredDiffTool(module).Should().Be("meld");
@@ -46,16 +46,17 @@ public sealed class ExternalToolWorkflowTests
         ExternalToolWorkflow.ResolveComparison([Revision(newer, older), Revision(older)]).Should().Be((older, newer));
         ExternalToolWorkflow.ResolveComparison([Revision(root)]).Should().BeNull();
         ExternalToolWorkflow.ResolveComparison([]).Should().BeNull();
-        ExternalToolWorkflow.ResolveComparison([new GitExtensions.Extensibility.Git.GitRevision(ObjectId.WorkTreeId)]).Should()
+        ExternalToolWorkflow.ResolveComparison([new GitRevision(ObjectId.WorkTreeId)])
+            .Should()
             .BeNull();
     }
 
     [Fact]
     public void OpenWithDifftoolDirDiff_should_launch_the_configured_tool_in_real_repository()
     {
-        var directory = Path.Combine(Path.GetTempPath(), $"ge-difftool-{Guid.NewGuid():N}");
+        string directory = Path.Combine(Path.GetTempPath(), $"ge-difftool-{Guid.NewGuid():N}");
         Directory.CreateDirectory(directory);
-        var marker = Path.Combine(directory, "tool-ran.marker");
+        string marker = Path.Combine(directory, "tool-ran.marker");
         using ServiceContainer services = new();
         try
         {
@@ -75,7 +76,7 @@ public sealed class ExternalToolWorkflowTests
             Git(directory, "commit -q -am two");
             Git(directory, "config diff.tool marker");
             Git(directory, "config difftool.marker.cmd \"touch '" + marker + "'\"");
-            GitCommands.Git.GitModule module = new(services.GetRequiredService<IGitExecutorProvider>(), directory);
+            GitModule module = new(services.GetRequiredService<IGitExecutorProvider>(), directory);
 
             ExternalToolWorkflow.GetConfiguredDiffTool(module).Should().Be("marker");
             module.OpenWithDifftoolDirDiff("HEAD~1", "HEAD", customTool: null);
@@ -84,7 +85,7 @@ public sealed class ExternalToolWorkflowTests
         }
         finally
         {
-            foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
+            foreach (string file in Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories))
             {
                 File.SetAttributes(file, FileAttributes.Normal);
             }
@@ -95,7 +96,7 @@ public sealed class ExternalToolWorkflowTests
 
     private static void Git(string workingDirectory, string arguments)
     {
-        using var process = Process.Start(new ProcessStartInfo("git", arguments)
+        using Process process = Process.Start(new ProcessStartInfo("git", arguments)
         {
             WorkingDirectory = workingDirectory, RedirectStandardError = true
         })!;

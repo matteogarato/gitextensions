@@ -18,7 +18,7 @@ public class GitLogLineParserTests
     [Fact]
     public void Parse_line_should_return_null_non_matching_line()
     {
-        var line = "234_42sfsd@asfkmsa askflsak ";
+        string line = "234_42sfsd@asfkmsa askflsak ";
         _parser.Parse(line).Should().BeNull();
     }
 
@@ -30,7 +30,7 @@ public class GitLogLineParserTests
     [InlineData("0824e058c@RevisionDiffProvider@ Release tests", "0824e058c", "RevisionDiffProvider@ Release tests")]
     public void Parse_line_should_parse_correctly(string? line, string expectedHash, string expectedMessage)
     {
-        var logLine = _parser.Parse(line!);
+        LogLine? logLine = _parser.Parse(line!);
 
         logLine.Should().NotBeNull();
         logLine.Commit.Should().Be(expectedHash);
@@ -46,7 +46,7 @@ public class GitLogLineParserTests
     [Fact]
     public void Parse_lines_should_parse_correctly()
     {
-        var log =
+        string log =
             @"7895ec59f@Merge remote-tracking branch 'gitextensions/master' into feature-4157/n4031-compare-arificial-commits
 77fc3cb50@Reset to artificial commits require special handling (#4175)* #4031 Reset to artificial commits require special handling
 
@@ -91,7 +91,7 @@ so could be removed after this (some were missing from that menu). checkoutBranc
 
         logLines.Should().HaveCount(18);
 
-        var line = logLines.SingleOrDefault(l => l.Commit == "77fc3cb50");
+        LogLine? line = logLines.SingleOrDefault(l => l.Commit == "77fc3cb50");
         line.Should().NotBeNull();
         line.MessageLines.Should().HaveCount(10);
 

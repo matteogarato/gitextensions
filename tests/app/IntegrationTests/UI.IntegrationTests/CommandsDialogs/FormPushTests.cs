@@ -20,7 +20,7 @@ public class FormPushTests : IDisposable
             _referenceRepository.Module);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         DisposeTest();
     }
@@ -50,7 +50,7 @@ public class FormPushTests : IDisposable
     {
         RunFormTest(form =>
         {
-            var accessor = form.GetTestAccessor();
+            FormPush.TestAccessor accessor = form.GetTestAccessor();
 
             accessor.ForcePushTags.Checked = forcePushTagChecked;
             accessor.CkForceWithLease.Checked = forcePushBranchWithLeaseChecked;

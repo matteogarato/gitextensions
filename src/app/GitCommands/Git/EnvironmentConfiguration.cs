@@ -29,7 +29,7 @@ public static class EnvironmentConfiguration
         if (!string.IsNullOrEmpty(AppSettings.LinuxToolsDir))
         {
             // Ensure the GNU/Linux tools dir is on the path
-            var path = _env.GetEnvironmentVariable("PATH");
+            string? path = _env.GetEnvironmentVariable("PATH");
 
             if (path is null)
             {
@@ -59,7 +59,7 @@ public static class EnvironmentConfiguration
 
         if (OperatingSystem.IsWindows())
         {
-            var sshAskPass = Path.Join(AppSettings.GetInstallDir()!, "GitExtSshAskPass.exe");
+            string sshAskPass = Path.Join(AppSettings.GetInstallDir()!, "GitExtSshAskPass.exe");
 
             if (File.Exists(sshAskPass))
             {
@@ -114,7 +114,7 @@ public static class EnvironmentConfiguration
         if (OperatingSystem.IsWindows())
         {
             // Use the Windows default home directory
-            var homeDrive = _env.GetEnvironmentVariable("HOMEDRIVE");
+            string? homeDrive = _env.GetEnvironmentVariable("HOMEDRIVE");
 
             if (!string.IsNullOrEmpty(homeDrive))
             {

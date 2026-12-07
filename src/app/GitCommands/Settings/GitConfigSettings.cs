@@ -41,7 +41,7 @@ public sealed class GitConfigSettings : GitConfigSettingsBase, IGitConfigSetting
     {
         Update();
 
-        foreach (var modified in _modifiedSettings)
+        foreach (KeyValuePair<string, string?> modified in _modifiedSettings)
         {
             if (modified.Value is not null)
             {
@@ -49,7 +49,7 @@ public sealed class GitConfigSettings : GitConfigSettingsBase, IGitConfigSetting
             }
         }
 
-        foreach (var unique in UniqueValueSettings)
+        foreach (KeyValuePair<string, string> unique in UniqueValueSettings)
         {
             if (!_modifiedSettings.ContainsKey(unique.Key))
             {
@@ -57,9 +57,9 @@ public sealed class GitConfigSettings : GitConfigSettingsBase, IGitConfigSetting
             }
         }
 
-        foreach (var multi in _multiValueSettings)
+        foreach (KeyValuePair<string, List<string>> multi in _multiValueSettings)
         {
-            foreach (var value in multi.Value)
+            foreach (string value in multi.Value)
             {
                 yield return (multi.Key, value);
             }
@@ -69,7 +69,7 @@ public sealed class GitConfigSettings : GitConfigSettingsBase, IGitConfigSetting
     public override string? GetValue(string name)
     {
         name = NormalizeSettingName(name);
-        if (_modifiedSettings.TryGetValue(name, out var value))
+        if (_modifiedSettings.TryGetValue(name, out string? value))
         {
             return value;
         }
@@ -83,14 +83,14 @@ public sealed class GitConfigSettings : GitConfigSettingsBase, IGitConfigSetting
         // A setting may occur more than once in a single scope, either because it is a genuine multi-value setting
         // or because a conditional include ("includeIf") overrides the value of the including config file.
         // "git config get" yields the last value in both cases, so do the same here.
-        return _multiValueSettings.TryGetValue(name, out var values) ? values[^1] : null;
+        return _multiValueSettings.TryGetValue(name, out List<string>? values) ? values[^1] : null;
     }
 
     public IReadOnlyList<string> GetValues(string name)
     {
         name = NormalizeSettingName(name);
         Update();
-        return _multiValueSettings.TryGetValue(name, out var values)
+        return _multiValueSettings.TryGetValue(name, out List<string>? values)
             ? values
             : GetValue(name) is { } value
                 ? [value]
@@ -99,7 +99,7 @@ public sealed class GitConfigSettings : GitConfigSettingsBase, IGitConfigSetting
 
     public void Save()
     {
-        foreach ((var name, var value) in _modifiedSettings)
+        foreach ((string name, string? value) in _modifiedSettings)
         {
             GitExecutable.SetGitSetting(GitSettingLevel, name, value, false);
 
@@ -140,7 +140,7 @@ public sealed class GitConfigSettings : GitConfigSettingsBase, IGitConfigSetting
                  """));
         }
 
-        if (UniqueValueSettings.TryGetValue(name, out var storedValue) && value == storedValue)
+        if (UniqueValueSettings.TryGetValue(name, out string? storedValue) && value == storedValue)
         {
             _modifiedSettings.Remove(name);
         }
@@ -158,7 +158,7 @@ public sealed class GitConfigSettings : GitConfigSettingsBase, IGitConfigSetting
 
     private void StoreSetting(string name, string value)
     {
-        if (_multiValueSettings.TryGetValue(name, out var values))
+        if (_multiValueSettings.TryGetValue(name, out List<string>? values))
         {
             values.Add(value);
             return;
@@ -166,7 +166,7 @@ public sealed class GitConfigSettings : GitConfigSettingsBase, IGitConfigSetting
 
         if (!UniqueValueSettings.TryAdd(name, value))
         {
-            UniqueValueSettings.Remove(name, out var firstValue);
+            UniqueValueSettings.Remove(name, out string? firstValue);
             _multiValueSettings.Add(name, [firstValue!, value]);
         }
     }

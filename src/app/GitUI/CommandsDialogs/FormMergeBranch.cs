@@ -41,8 +41,8 @@ public partial class FormMergeBranch : GitModuleForm
         helpImageDisplayUserControl1.Visible = !AppSettings.DontShowHelpImages;
         _defaultBranch = defaultBranch;
 
-        var effectiveSettings = Module.GetEffectiveSettings();
-        var detachedSettings = effectiveSettings.Detached();
+        SettingsSource effectiveSettings = Module.GetEffectiveSettings();
+        IDetachedSettings detachedSettings = effectiveSettings.Detached();
 
         noFastForward.Checked = detachedSettings.NoFastForwardMerge;
 
@@ -57,7 +57,7 @@ public partial class FormMergeBranch : GitModuleForm
 
     private void FormMergeBranchLoad(object sender, EventArgs e)
     {
-        var selectedHead = Module.GetSelectedBranch();
+        string selectedHead = Module.GetSelectedBranch();
         currentBranchLabel.Text = selectedHead;
 
         // Offer rebase on refs also for tags (but not stash, notes etc)
@@ -69,7 +69,7 @@ public partial class FormMergeBranch : GitModuleForm
         }
         else
         {
-            var merge = Module.GetRemoteBranch(selectedHead);
+            string merge = Module.GetRemoteBranch(selectedHead);
             if (!string.IsNullOrEmpty(merge))
             {
                 Branches.SetSelectedText(merge);
@@ -81,12 +81,12 @@ public partial class FormMergeBranch : GitModuleForm
 
     private void OkClick(object sender, EventArgs e)
     {
-        var detachedSettings = Module.GetEffectiveSettings().Detached();
+        IDetachedSettings detachedSettings = Module.GetEffectiveSettings().Detached();
 
         detachedSettings.NoFastForwardMerge = noFastForward.Checked;
         AppSettings.DontCommitMerge = noCommit.Checked;
 
-        var success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforeMerge, this);
+        bool success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforeMerge, this);
         if (!success)
         {
             return;
@@ -104,7 +104,7 @@ public partial class FormMergeBranch : GitModuleForm
             mergeMessagePath = _commitMessageManager.MergeMessagePath;
         }
 
-        var command = Commands.MergeBranch(Branches.GetSelectedText(),
+        ArgumentString command = Commands.MergeBranch(Branches.GetSelectedText(),
             fastForward.Checked,
             squash.Checked,
             noCommit.Checked,
@@ -114,10 +114,10 @@ public partial class FormMergeBranch : GitModuleForm
             Module.GetPathForGitExecution,
             addLogMessages.Checked ? (int)nbMessages.Value : null);
         success = FormProcess.ShowDialog(this, UiCommands, command, Module.WorkingDir, null, true,
-            out var commandOutput);
+            out string commandOutput);
 
-        var wasConflict = MergeConflictHandler.HandleMergeConflicts(UiCommands, this, !noCommit.Checked)
-                          || Module.CanContinueAction(commandOutput);
+        bool wasConflict = MergeConflictHandler.HandleMergeConflicts(UiCommands, this, !noCommit.Checked)
+                           || Module.CanContinueAction(commandOutput);
 
         if (success || wasConflict)
         {

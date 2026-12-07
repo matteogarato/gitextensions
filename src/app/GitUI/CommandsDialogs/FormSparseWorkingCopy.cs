@@ -98,13 +98,13 @@ public sealed partial class FormSparseWorkingCopy : GitModuleForm
         _disposable1 = componentContainer;
         ToolTip tooltip = new(componentContainer) { AutomaticDelay = 100 };
 
-        var panelHeader = CreateViewHeader();
+        Panel panelHeader = CreateViewHeader();
 
-        var panelFooter = CreateViewFooter(sparse, tooltip, out var btnSave, out var btnCancel);
+        Panel panelFooter = CreateViewFooter(sparse, tooltip, out Button btnSave, out Button btnCancel);
 
-        var panelOnOff = CreateViewOnOff(sparse, tooltip);
+        Control panelOnOff = CreateViewOnOff(sparse, tooltip);
 
-        var panelRules = CreateViewRules(sparse, tooltip, this);
+        Panel panelRules = CreateViewRules(sparse, tooltip, this);
 
         sparse.FirePropertyChanged(); // Initial binding
 
@@ -278,12 +278,12 @@ public sealed partial class FormSparseWorkingCopy : GitModuleForm
         sparse.PropertyChanged += delegate { panelWhenDisabled.Visible = !sparse.IsSparseCheckoutEnabled; };
 
         // When-disabled case should have a separator
-        var separatorWhenDisabled = CreateViewSeparator(DockStyle.Bottom);
+        Control separatorWhenDisabled = CreateViewSeparator(DockStyle.Bottom);
         sparse.PropertyChanged += delegate { separatorWhenDisabled.Visible = !sparse.IsSparseCheckoutEnabled; };
 
         // When enabled: a less bold link to disable
-        var labelBeforeLink = Globalized.Strings.SparseWorkingCopySupportIsEnabled.Text + ' ';
-        var labelWithLink = labelBeforeLink + Globalized.Strings.DisableForThisRepository.Text;
+        string labelBeforeLink = Globalized.Strings.SparseWorkingCopySupportIsEnabled.Text + ' ';
+        string labelWithLink = labelBeforeLink + Globalized.Strings.DisableForThisRepository.Text;
         LinkLabel labelWhenEnabled = new()
         {
             Text = labelWithLink,
@@ -337,7 +337,7 @@ public sealed partial class FormSparseWorkingCopy : GitModuleForm
         editor.TextLoaded += (sender, args) => sparse.SetRulesTextAsOnDisk(editor.GetText());
         try
         {
-            var sparseFile = sparse.GetPathToSparseCheckoutFile();
+            FileInfo sparseFile = sparse.GetPathToSparseCheckoutFile();
             if (sparseFile.Exists)
             {
                 editor.ViewFileAsync(sparseFile.FullName);
@@ -353,7 +353,7 @@ public sealed partial class FormSparseWorkingCopy : GitModuleForm
 
         editor.TextChanged += (sender, args) => sparse.RulesText = editor.GetText() ?? "";
         tooltip.SetToolTip(editor, Globalized.Strings.EditsTheContentsOfTheGitInfoSparseCheckoutFile.Text);
-        var separator = CreateViewSeparator(DockStyle.Top);
+        Control separator = CreateViewSeparator(DockStyle.Top);
         sparse.PropertyChanged += delegate { editor.Visible = separator.Visible = sparse.IsSparseCheckoutEnabled; };
 
         Panel panel = new()

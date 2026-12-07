@@ -4,23 +4,23 @@ internal sealed class WordAtCursorExtractor : IWordAtCursorExtractor
 {
     public string Extract(string text, int index)
     {
-        var start = FindStartOfWord(text, index);
+        int start = FindStartOfWord(text, index);
         return start < 0 ? string.Empty : text.Substring(start, index - start + 1);
     }
 
     public (int start, int length) GetWordBounds(string text, int index)
     {
-        var start = Math.Min(FindStartOfWord(text, index), index);
+        int start = Math.Min(FindStartOfWord(text, index), index);
         if (start < 0)
         {
             return (0, 0);
         }
 
-        var end = FindEndOfWord(text, index);
+        int end = FindEndOfWord(text, index);
         return (start, Math.Max(1, end - start));
     }
 
-    internal int FindStartOfWord(string text, int index)
+    internal static int FindStartOfWord(string text, int index)
     {
         index = Math.Min(index, text.Length - 1);
         if (index < 0)
@@ -44,7 +44,7 @@ internal sealed class WordAtCursorExtractor : IWordAtCursorExtractor
         return index + 1;
     }
 
-    internal int FindEndOfWord(string text, int index)
+    internal static int FindEndOfWord(string text, int index)
     {
         index = Math.Min(index, text.Length);
         if (index < 0)

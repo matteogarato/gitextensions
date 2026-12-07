@@ -5,7 +5,6 @@ using GitCommands.Git.Extended;
 using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitUI.CommandsDialogs;
 using GitUI.CommandsDialogs.BrowseDialog;
@@ -240,9 +239,9 @@ partial class FileStatusList
     private void CommitSubmoduleChanges_Click(object sender, EventArgs e)
     {
         string[] submodules = [.. SelectedItems.Where(it => it.Item.IsSubmodule).Select(it => it.Item.Name).Distinct()];
-        foreach (var name in submodules)
+        foreach (string name in submodules)
         {
-            var submodulCommands =
+            IGitUiCommands submodulCommands =
                 UiCommands.WithWorkingDirectory(_fullPathResolver.Resolve(name.EnsureTrailingPathSeparator()));
             submodulCommands.StartCommitDialog(this);
         }
@@ -291,9 +290,9 @@ partial class FileStatusList
             Module.BatchUnstageFiles(items.Where(item => item.Item.Staged == StagedStatus.Index)
                 .Select(item => item.Item));
 
-            foreach (var item in items)
+            foreach (FileStatusItem item in items)
             {
-                var path = _fullPathResolver.Resolve(item.Item.Name);
+                string? path = _fullPathResolver.Resolve(item.Item.Name);
                 if (Directory.Exists(path))
                 {
                     Directory.Delete(path, true);
@@ -337,14 +336,14 @@ partial class FileStatusList
 
     private void DiffTwoSelected_Click(object? sender, EventArgs e)
     {
-        var item = sender as ToolStripMenuItem;
+        ToolStripMenuItem? item = sender as ToolStripMenuItem;
         if (item?.DropDownItems is not null)
         {
             // "main menu" clicked, cancel dropdown manually, invoke default difftool
             item.HideDropDown();
         }
 
-        var toolName = item?.Tag as string;
+        string? toolName = item?.Tag as string;
         List<FileStatusItem> diffFiles = [.. SelectedItems];
         if (diffFiles.Count != 2)
         {
@@ -352,17 +351,17 @@ partial class FileStatusList
         }
 
         // The order is always the order in the list, not clicked order, but the (last) selected is known
-        var firstIndex = FocusedItem == diffFiles[0] ? 1 : 0;
-        var secondIndex = 1 - firstIndex;
+        int firstIndex = FocusedItem == diffFiles[0] ? 1 : 0;
+        int secondIndex = 1 - firstIndex;
 
         // Fallback to first revision if second revision cannot be used
-        var isFirstItemSecondRev =
+        bool isFirstItemSecondRev =
             _rememberFileContextMenuController.ShouldEnableFirstItemDiff(diffFiles[firstIndex], true);
-        var first = _rememberFileContextMenuController.GetGitCommit(Module.GetFileBlobHash, diffFiles[firstIndex],
+        string? first = RememberFileContextMenuController.GetGitCommit(Module.GetFileBlobHash, diffFiles[firstIndex],
             isFirstItemSecondRev);
-        var isSecondItemSecondRev =
-            _rememberFileContextMenuController.ShouldEnableSecondItemDiff(diffFiles[secondIndex], true);
-        var second = _rememberFileContextMenuController.GetGitCommit(Module.GetFileBlobHash, diffFiles[secondIndex],
+        bool isSecondItemSecondRev =
+            RememberFileContextMenuController.ShouldEnableSecondItemDiff(diffFiles[secondIndex], true);
+        string? second = RememberFileContextMenuController.GetGitCommit(Module.GetFileBlobHash, diffFiles[secondIndex],
             isSecondItemSecondRev);
 
         Module.OpenFilesWithDifftool(first, second, toolName);
@@ -370,23 +369,23 @@ partial class FileStatusList
 
     private void DiffWithRemembered_Click(object? sender, EventArgs e)
     {
-        var item = sender as ToolStripMenuItem;
+        ToolStripMenuItem? item = sender as ToolStripMenuItem;
         if (item?.DropDownItems is not null)
         {
             // "main menu" clicked, cancel dropdown manually, invoke default difftool
             item.HideDropDown();
         }
 
-        var toolName = item?.Tag as string;
+        string? toolName = item?.Tag as string;
 
         // For first item, the second revision is explicitly remembered
-        var first = _rememberFileContextMenuController.GetGitCommit(Module.GetFileBlobHash,
+        string? first = RememberFileContextMenuController.GetGitCommit(Module.GetFileBlobHash,
             _rememberFileContextMenuController.RememberedDiffFileItem, true);
 
         // Fallback to first revision if second cannot be used
-        var isSecond = _rememberFileContextMenuController.ShouldEnableSecondItemDiff(SelectedItem, true);
-        var second =
-            _rememberFileContextMenuController.GetGitCommit(Module.GetFileBlobHash, SelectedItem, isSecond);
+        bool isSecond = RememberFileContextMenuController.ShouldEnableSecondItemDiff(SelectedItem, true);
+        string? second =
+            RememberFileContextMenuController.GetGitCommit(Module.GetFileBlobHash, SelectedItem, isSecond);
 
         Module.OpenFilesWithDifftool(first, second, toolName);
     }
@@ -398,7 +397,7 @@ partial class FileStatusList
             return;
         }
 
-        var fileName = _fullPathResolver.Resolve(SelectedItem.Item.Name);
+        string? fileName = _fullPathResolver.Resolve(SelectedItem.Item.Name);
         UiCommands.StartFileEditorDialog(fileName, lineNumber: GetLineNumber());
         RequestRefresh();
     }
@@ -533,11 +532,11 @@ partial class FileStatusList
             return;
         }
 
-        var candidates = GitItemStatuses;
+        IReadOnlyList<GitItemStatus> candidates = GitItemStatuses;
 
         IEnumerable<GitItemStatus> FindDiffFilesMatches(string name)
         {
-            var predicate = _findFilePredicateProvider.Get(name, Module.WorkingDir);
+            Func<string?, bool> predicate = _findFilePredicateProvider.Get(name, Module.WorkingDir);
             return candidates.Where(item => predicate(item.Name) || predicate(item.OldName));
         }
 
@@ -558,14 +557,14 @@ partial class FileStatusList
     {
         // Some items are not supported if more than one revision is selected
         List<GitRevision> revisions = [.. SelectedItems.SecondRevs()];
-        var selectedRev = revisions.Count == 1 ? revisions[0] : null;
+        GitRevision? selectedRev = revisions.Count == 1 ? revisions[0] : null;
 
         List<ObjectId> parentIds = [.. SelectedItems.FirstIds()];
-        var firstIsParent = _gitRevisionTester.AllFirstAreParentsToSelected(parentIds, selectedRev);
-        var localExists = _gitRevisionTester.AnyLocalFileExists(SelectedItems.Select(i => i.Item));
+        bool firstIsParent = _gitRevisionTester.AllFirstAreParentsToSelected(parentIds, selectedRev);
+        bool localExists = _gitRevisionTester.AnyLocalFileExists(SelectedItems.Select(i => i.Item));
 
-        var allAreNew = SelectedItems.All(i => i.Item.IsNew);
-        var allAreDeleted = SelectedItems.All(i => i.Item.IsDeleted);
+        bool allAreNew = SelectedItems.All(i => i.Item.IsNew);
+        bool allAreDeleted = SelectedItems.All(i => i.Item.IsDeleted);
 
         return new ContextMenuDiffToolInfo(
             selectedRev,
@@ -578,9 +577,8 @@ partial class FileStatusList
 
     private int GetLineNumber()
     {
-        return _getLineNumber is not null
-            ? _getLineNumber()
-            : int.Parse(FindScriptOptionsProvider().GetValues(ScriptOptionsProvider.LineNumber).FirstOrDefault("0"));
+        return _getLineNumber?.Invoke() ?? int.Parse(FindScriptOptionsProvider()
+            .GetValues(ScriptOptionsProvider.LineNumber).FirstOrDefault("0"));
     }
 
     private static ContextMenuSelectionInfo GetSelectionInfo(FileStatusItem[] selectedItems,
@@ -589,23 +587,23 @@ partial class FileStatusList
     {
         // Some items are not supported if more than one revision is selected
         List<GitRevision> revisions = [.. selectedItems.SecondRevs()];
-        var selectedRev = revisions.Count == 1 ? revisions[0] : null;
+        GitRevision? selectedRev = revisions.Count == 1 ? revisions[0] : null;
 
         // First (A) is parent if one revision selected or if parent, then selected
         List<ObjectId> parentIds = [.. selectedItems.FirstIds()];
 
         // Combined diff, range diff etc are for display only, no manipulations
-        var isStatusOnly = selectedItems.Any(item => item.Item.IsRangeDiff || item.Item.IsStatusOnly);
-        var isDisplayOnlyDiff = parentIds.Contains(ObjectId.CombinedDiffId) || isStatusOnly;
-        var selectedGitItemCount = selectedItems.Length;
+        bool isStatusOnly = selectedItems.Any(item => item.Item.IsRangeDiff || item.Item.IsStatusOnly);
+        bool isDisplayOnlyDiff = parentIds.Contains(ObjectId.CombinedDiffId) || isStatusOnly;
+        int selectedGitItemCount = selectedItems.Length;
 
-        var isAnyTracked = selectedItems.Any(item => item.Item.IsTracked);
-        var isAnyIndex = selectedItems.Any(item => item.Item.Staged == StagedStatus.Index);
-        var isAnyWorkTree = selectedItems.Any(item => item.Item.Staged == StagedStatus.WorkTree);
-        var supportPatches = selectedGitItemCount == 1 && supportLinePatching;
-        var isDeleted = selectedItems.Any(item => item.Item.IsDeleted);
-        var isAnySubmodule = selectedItems.Any(item => item.Item.IsSubmodule);
-        (var allFilesExist, var allDirectoriesExist, var allFilesOrUntrackedDirectoriesExist) =
+        bool isAnyTracked = selectedItems.Any(item => item.Item.IsTracked);
+        bool isAnyIndex = selectedItems.Any(item => item.Item.Staged == StagedStatus.Index);
+        bool isAnyWorkTree = selectedItems.Any(item => item.Item.Staged == StagedStatus.WorkTree);
+        bool supportPatches = selectedGitItemCount == 1 && supportLinePatching;
+        bool isDeleted = selectedItems.Any(item => item.Item.IsDeleted);
+        bool isAnySubmodule = selectedItems.Any(item => item.Item.IsSubmodule);
+        (bool allFilesExist, bool allDirectoriesExist, bool allFilesOrUntrackedDirectoriesExist) =
             FileOrUntrackedDirExists(selectedItems, fullPathResolver);
 
         ContextMenuSelectionInfo selectionInfo = new(
@@ -629,17 +627,17 @@ partial class FileStatusList
         static (bool allFilesExist, bool allDirectoriesExist, bool allFilesOrUntrackedDirectoriesExist)
             FileOrUntrackedDirExists(FileStatusItem[] items, IFullPathResolver fullPathResolver)
         {
-            var allFilesExist = items.Length != 0;
-            var allDirectoriesExist = allFilesExist;
-            var allFilesOrUntrackedDirectoriesExist = allFilesExist;
-            foreach (var item in items)
+            bool allFilesExist = items.Length != 0;
+            bool allDirectoriesExist = allFilesExist;
+            bool allFilesOrUntrackedDirectoriesExist = allFilesExist;
+            foreach (FileStatusItem item in items)
             {
-                var path = fullPathResolver.Resolve(item.Item.Name);
-                var fileExists = File.Exists(path);
-                var directoryExists = Directory.Exists(path);
+                string? path = fullPathResolver.Resolve(item.Item.Name);
+                bool fileExists = File.Exists(path);
+                bool directoryExists = Directory.Exists(path);
                 allFilesExist &= fileExists;
                 allDirectoriesExist &= directoryExists;
-                var fileOrUntrackedDirectoryExists = fileExists || (!item.Item.IsTracked && allDirectoriesExist);
+                bool fileOrUntrackedDirectoryExists = fileExists || (!item.Item.IsTracked && allDirectoriesExist);
                 allFilesOrUntrackedDirectoriesExist &= fileOrUntrackedDirectoryExists;
 
                 if (!allFilesExist && !allDirectoriesExist && !allFilesOrUntrackedDirectoriesExist)
@@ -656,10 +654,10 @@ partial class FileStatusList
     {
         // Multiple parent/child can be selected, only the the first is shown.
         // The only artificial commit that can be reset to is Index<-WorkTree
-        var selectedId = SelectedItems.SecondIds().FirstOrDefault();
-        var parentId = SelectedItems.FirstIds().FirstOrDefault();
+        ObjectId selectedId = SelectedItems.SecondIds().FirstOrDefault();
+        ObjectId parentId = SelectedItems.FirstIds().FirstOrDefault();
 
-        var canResetToSecond = CanResetToSecond(selectedId);
+        bool canResetToSecond = CanResetToSecond(selectedId);
         tsmiResetFileToSelected.Enabled = canResetToSecond;
         tsmiResetFileToSelected.Visible = canResetToSecond;
         if (canResetToSecond)
@@ -668,7 +666,7 @@ partial class FileStatusList
                 _selectedRevision + GetDescriptionForRevision(selectedId);
         }
 
-        var canResetToFirst = CanResetToFirst(parentId, SelectedItems);
+        bool canResetToFirst = CanResetToFirst(parentId, SelectedItems);
         tsmiResetFileToParent.Enabled = canResetToFirst;
         tsmiResetFileToParent.Visible = canResetToFirst;
         if (canResetToFirst)
@@ -677,7 +675,7 @@ partial class FileStatusList
                 _firstRevision + GetDescriptionForRevision(parentId);
         }
 
-        var canReset = canResetToSecond || canResetToFirst;
+        bool canReset = canResetToSecond || canResetToFirst;
         tsmiResetFileTo.Enabled = canReset;
     }
 
@@ -688,7 +686,7 @@ partial class FileStatusList
             return;
         }
 
-        var token = _interactiveAddResetChunkSequence.Next();
+        CancellationToken token = _interactiveAddResetChunkSequence.Next();
         ThreadHelper.FileAndForget(async () =>
         {
             await Module.AddInteractiveAsync(item);
@@ -714,16 +712,16 @@ partial class FileStatusList
 
     private void Move_Click(object sender, EventArgs e)
     {
-        var oldName = SelectedGitItem?.Name;
-        var isFolder = oldName is null;
+        string? oldName = SelectedGitItem?.Name;
+        bool isFolder = oldName is null;
         oldName ??= SelectedFolder?.Value;
         if (oldName is null)
         {
             return;
         }
 
-        var title = tsmiMove.Text.RemoveMnemonicMarker();
-        using var prompt = UiCommands.GetRequiredService<ISimplePromptCreator>()
+        string? title = tsmiMove.Text.RemoveMnemonicMarker();
+        using IUserInputPrompt prompt = UiCommands.GetRequiredService<ISimplePromptCreator>()
             .Create(title, _newName.Text, oldName);
 
         // Repeat if name not different or if failed, let the user cancel explicitly
@@ -754,7 +752,7 @@ partial class FileStatusList
 
     private void OpenFilesWithDiffTool(RevisionDiffKind diffKind, object? sender)
     {
-        var item = sender as ToolStripMenuItem;
+        ToolStripMenuItem? item = sender as ToolStripMenuItem;
         if (item?.DropDownItems != null)
         {
             // "main menu" clicked, cancel dropdown manually, invoke default mergetool
@@ -762,7 +760,7 @@ partial class FileStatusList
             item.Owner?.Hide();
         }
 
-        var toolName = item?.Tag as string;
+        string? toolName = item?.Tag as string;
         OpenFilesWithDiffTool(diffKind, toolName);
     }
 
@@ -770,7 +768,7 @@ partial class FileStatusList
     {
         using (WaitCursorScope.Enter())
         {
-            foreach (var item in SelectedItems)
+            foreach (FileStatusItem item in SelectedItems)
             {
                 if (item.FirstRevision?.ObjectId == ObjectId.CombinedDiffId)
                 {
@@ -812,7 +810,7 @@ partial class FileStatusList
 
     private void OpenWithDifftool_DropDownOpening(object sender, EventArgs e)
     {
-        var selectionInfo = GetContextMenuDiffToolInfo();
+        ContextMenuDiffToolInfo selectionInfo = GetContextMenuDiffToolInfo();
         List<GitRevision> revisions = [.. SelectedItems.SecondRevs()];
 
         if (revisions.Count != 0)
@@ -840,11 +838,11 @@ partial class FileStatusList
                 = !_itemContextMenuController.ShouldHideToLocal(selectionInfo);
 
         List<FileStatusItem> diffFiles = [.. SelectedItems];
-        sepDifftoolRemember.Visible = diffFiles.Count == 1 || diffFiles.Count == 2;
+        sepDifftoolRemember.Visible = diffFiles.Count is 1 or 2;
 
         // The order is always the order in the list, not clicked order, but the (last) selected is known
-        var firstIndex = diffFiles.Count == 2 && FocusedItem == diffFiles[0] ? 1 : 0;
-        var secondIndex = 1 - firstIndex;
+        int firstIndex = diffFiles.Count == 2 && FocusedItem == diffFiles[0] ? 1 : 0;
+        int secondIndex = 1 - firstIndex;
 
         tsmiDiffTwoSelected.Visible = diffFiles.Count == 2;
         tsmiDiffTwoSelected.Enabled =
@@ -986,7 +984,7 @@ partial class FileStatusList
             return;
         }
 
-        var token = _interactiveAddResetChunkSequence.Next();
+        CancellationToken token = _interactiveAddResetChunkSequence.Next();
         ThreadHelper.FileAndForget(async () =>
         {
             await Module.ResetInteractiveAsync(item);
@@ -1022,7 +1020,7 @@ partial class FileStatusList
         // A changed file is never deleted, and nothing can be deleted for a path which does not exist
         // in the working directory, e.g. when restoring a file deleted in the selected revision.
         // The name of a rename is inverted when resetting to the selected revision, so check both names.
-        foreach (var item in items)
+        foreach (FileStatusItem item in items)
         {
             if (item.Item.IsChanged)
             {
@@ -1039,7 +1037,7 @@ partial class FileStatusList
 
         bool PathExists(string name)
         {
-            var path = fullPathResolver.Resolve(name);
+            string? path = fullPathResolver.Resolve(name);
             return File.Exists(path) || Directory.Exists(path);
         }
     }
@@ -1050,29 +1048,29 @@ partial class FileStatusList
 
         // The "new" state could change when resetting, allow user to tick the checkbox.
         // If there are only changed files, it is safe to disable the checkboc (also for restting to selected).
-        var hasNewFiles = HasFilesWhichMayBeDeleted(items, _fullPathResolver);
-        var hasExistingFiles = items.Any(item => !(item.Item.IsUncommittedAdded || IsRenamedIndexItem(item)));
+        bool hasNewFiles = HasFilesWhichMayBeDeleted(items, _fullPathResolver);
+        bool hasExistingFiles = items.Any(item => !(item.Item.IsUncommittedAdded || IsRenamedIndexItem(item)));
 
-        var revDescription = resetToParent
+        string revDescription = resetToParent
             ? $"{_firstRevision}{DescribeRevisions([.. items.FirstRevs()])}"
             : $"{_selectedRevision}{DescribeRevisions([.. items.SecondRevs()])}";
-        var confirmationMessage = string.Format(_resetSelectedChangesText.Text, revDescription);
+        string confirmationMessage = string.Format(_resetSelectedChangesText.Text, revDescription);
 
-        var resetType =
+        FormResetChanges.ActionEnum resetType =
             FormResetChanges.ShowResetDialog(ParentForm, hasExistingFiles, hasNewFiles, confirmationMessage);
         if (resetType == FormResetChanges.ActionEnum.Cancel)
         {
             return;
         }
 
-        var resetAndDelete = resetType == FormResetChanges.ActionEnum.ResetAndDelete;
+        bool resetAndDelete = resetType == FormResetChanges.ActionEnum.ResetAndDelete;
         ResetSelectedItemsTo(resetToParent, resetAndDelete);
 
         return;
 
         static bool IsRenamedIndexItem(FileStatusItem item)
         {
-            return item.Item.IsRenamed && item.Item.Staged == StagedStatus.Index;
+            return item.Item is { IsRenamed: true, Staged: StagedStatus.Index };
         }
 
         void ResetSelectedItemsTo(bool resetToParent, bool resetAndDelete)
@@ -1086,7 +1084,7 @@ partial class FileStatusList
 
             try
             {
-                foreach (var id in resetToParent ? selectedItems.FirstIds() : selectedItems.SecondIds())
+                foreach (ObjectId id in resetToParent ? selectedItems.FirstIds() : selectedItems.SecondIds())
                 {
                     if (resetToParent ? !CanResetToFirst(id, selectedItems) : !CanResetToSecond(id))
                     {
@@ -1100,7 +1098,7 @@ partial class FileStatusList
                             ? selectedItems.Items()
                             : selectedItems.Items().Select(item => item.InvertStatus())
                     ];
-                    Module.ResetChanges(id, resetItems, resetAndDelete, _fullPathResolver, out var output,
+                    Module.ResetChanges(id, resetItems, resetAndDelete, _fullPathResolver, out StringBuilder output,
                         null);
 
                     if (output.Length > 0)
@@ -1122,15 +1120,15 @@ partial class FileStatusList
         string[] submodules = [.. SelectedItems.Where(it => it.Item.IsSubmodule).Select(it => it.Item.Name).Distinct()];
 
         // Show a form asking the user if they want to reset the changes.
-        var resetType = FormResetChanges.ShowResetDialog(this, true, true);
+        FormResetChanges.ActionEnum resetType = FormResetChanges.ShowResetDialog(this, true, true);
         if (resetType == FormResetChanges.ActionEnum.Cancel)
         {
             return;
         }
 
-        foreach (var name in submodules)
+        foreach (string name in submodules)
         {
-            var module = Module.GetSubmodule(name);
+            IGitModule module = Module.GetSubmodule(name);
             module.ResetAllChanges(resetType == FormResetChanges.ActionEnum.ResetAndDelete);
         }
 
@@ -1141,10 +1139,9 @@ partial class FileStatusList
     {
         List<FileStatusItem> files = [.. SelectedItems];
 
-        Func<string, string?>? userSelection = null;
-        if (files.Count == 1)
+        Func<string, string?>? userSelection = files.Count switch
         {
-            userSelection = fullName =>
+            1 => fullName =>
             {
                 using SaveFileDialog dialog = new()
                 {
@@ -1162,11 +1159,8 @@ partial class FileStatusList
                 }
 
                 return null;
-            };
-        }
-        else if (files.Count > 1)
-        {
-            userSelection = baseSourceDirectory =>
+            },
+            > 1 => baseSourceDirectory =>
             {
                 using FolderBrowserDialog dialog = new()
                 {
@@ -1179,8 +1173,9 @@ partial class FileStatusList
                 }
 
                 return null;
-            };
-        }
+            },
+            _ => null
+        };
 
         if (userSelection is not null)
         {
@@ -1190,7 +1185,7 @@ partial class FileStatusList
 
     private void SaveSelectedItemToTempFile(Action<string> onSaved)
     {
-        var item = SelectedItem;
+        FileStatusItem? item = SelectedItem;
         if (item?.Item.Name is null)
         {
             return;
@@ -1198,14 +1193,14 @@ partial class FileStatusList
 
         ThreadHelper.FileAndForget(async () =>
         {
-            var blob = Module.GetFileBlobHash(item.Item.Name, item.SecondRevision.ObjectId);
+            ObjectId blob = Module.GetFileBlobHash(item.Item.Name, item.SecondRevision.ObjectId);
 
             if (blob.IsZero)
             {
                 return;
             }
 
-            var fileName = PathUtil.GetFileName(item.Item.Name);
+            string fileName = PathUtil.GetFileName(item.Item.Name);
             fileName = (Path.GetTempPath() + fileName).ToNativePath();
             await Module.SaveBlobAsAsync(fileName, blob.ToString());
 
@@ -1254,9 +1249,9 @@ partial class FileStatusList
 
     private void StartFileHistoryDialog(bool showBlame)
     {
-        (var fileName, var revision) = SelectedFolder is { } relativePath
+        (string? fileName, GitRevision? revision) = SelectedFolder is { } relativePath
             ? (relativePath.Length == 0 ? null : relativePath.Value, _getCurrentRevision?.Invoke())
-            : SelectedItem is { } item && item.Item.IsTracked
+            : SelectedItem is { Item.IsTracked: true } item
                 ? (item.Item.Name, item.SecondRevision)
                 : (null, null);
         if (fileName is null)
@@ -1270,9 +1265,9 @@ partial class FileStatusList
     private void StashSubmoduleChanges_Click(object sender, EventArgs e)
     {
         string[] submodules = [.. SelectedItems.Where(it => it.Item.IsSubmodule).Select(it => it.Item.Name).Distinct()];
-        foreach (var name in submodules)
+        foreach (string name in submodules)
         {
-            var uiCmds = UiCommands.WithGitModule(Module.GetSubmodule(name));
+            IGitUiCommands uiCmds = UiCommands.WithGitModule(Module.GetSubmodule(name));
             uiCmds.StashSave(this, AppSettings.IncludeUntrackedFilesInManualStash);
         }
 
@@ -1314,7 +1309,7 @@ partial class FileStatusList
     public void UpdateStatusOfMenuItems()
     {
         FileStatusItem[] selectedItems = [.. SelectedItems];
-        var selectionInfo = GetSelectionInfo(selectedItems, SelectedFolder,
+        ContextMenuSelectionInfo selectionInfo = GetSelectionInfo(selectedItems, SelectedFolder,
             Module.IsBareRepository(), _getSupportLinePatching?.Invoke() ?? false, _fullPathResolver);
 
         // Many options have no meaning for artificial commits or submodules
@@ -1395,19 +1390,19 @@ partial class FileStatusList
 
         tsmiShowFindInCommitFilesGitGrep.Checked = FindInCommitFilesGitGrepVisible;
 
-        var isSubmodule = selectionInfo.SelectedGitItemCount == 1 && selectionInfo.IsAnySubmodule;
-        var isSingleFile = selectionInfo.SelectedGitItemCount == 1 && !isSubmodule;
+        bool isSubmodule = selectionInfo is { SelectedGitItemCount: 1, IsAnySubmodule: true };
+        bool isSingleFile = selectionInfo.SelectedGitItemCount == 1 && !isSubmodule;
 
-        var canResetAddInteractively = selectionInfo.IsAnyItemWorkTree && isSingleFile;
+        bool canResetAddInteractively = selectionInfo.IsAnyItemWorkTree && isSingleFile;
         tsmiResetChunkOfFile.Visible = canResetAddInteractively;
         tsmiInteractiveAdd.Visible = canResetAddInteractively;
 
-        var canOpenFile = selectionInfo.SelectedGitItemCount == 1 && selectionInfo.AllFilesExist;
+        bool canOpenFile = selectionInfo is { SelectedGitItemCount: 1, AllFilesExist: true };
         tsmiOpenWorkingDirectoryFile.Visible = canOpenFile;
         tsmiOpenWorkingDirectoryFileWith.Visible = canOpenFile;
 
-        var canIgnoreFiles = selectionInfo.IsAnyItemWorkTree && !isSubmodule;
-        var canStopTracking = isSingleFile && selectionInfo.IsAnyTracked;
+        bool canIgnoreFiles = selectionInfo.IsAnyItemWorkTree && !isSubmodule;
+        bool canStopTracking = isSingleFile && selectionInfo.IsAnyTracked;
 
         sepIgnore.Visible = canIgnoreFiles || canStopTracking;
 

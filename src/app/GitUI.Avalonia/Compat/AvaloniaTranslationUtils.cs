@@ -9,9 +9,9 @@ internal static class AvaloniaTranslationUtils
 {
     public static void AddTranslationItemsFromFields(string category, object host, ITranslation translation)
     {
-        foreach (var (name, item) in TranslationUtils.GetObjFields(host, "$this"))
+        foreach ((string name, object item) in TranslationUtils.GetObjFields(host, "$this"))
         {
-            var text = GetText(item);
+            string? text = GetText(item);
             if (text?.Any(char.IsLetter) is true)
             {
                 translation.AddTranslationItem(category, name, "Text", ToWinFormsMnemonics(text));
@@ -21,15 +21,15 @@ internal static class AvaloniaTranslationUtils
 
     public static void TranslateItemsFromFields(string category, object host, ITranslation translation)
     {
-        foreach ((var name, var item) in TranslationUtils.GetObjFields(host, "$this"))
+        foreach ((string name, object item) in TranslationUtils.GetObjFields(host, "$this"))
         {
-            var text = GetText(item);
+            string? text = GetText(item);
             if (text is null)
             {
                 continue;
             }
 
-            var translatedText = translation.TranslateItem(category, name, "Text", () => text);
+            string? translatedText = translation.TranslateItem(category, name, "Text", () => text);
             if (!string.IsNullOrEmpty(translatedText))
             {
                 SetText(item, ToAvaloniaMnemonics(translatedText));
@@ -39,7 +39,7 @@ internal static class AvaloniaTranslationUtils
 
     public static void NormalizeMnemonicsFromFields(object host)
     {
-        foreach ((var _, var item) in TranslationUtils.GetObjFields(host, "$this"))
+        foreach ((string _, object item) in TranslationUtils.GetObjFields(host, "$this"))
         {
             if (GetText(item) is { } text)
             {
@@ -50,8 +50,8 @@ internal static class AvaloniaTranslationUtils
 
     public static void NormalizeMenuMnemonics(ItemsControl menu)
     {
-        var items = menu.ItemsSource ?? menu.Items;
-        foreach (var item in items)
+        IEnumerable items = menu.ItemsSource ?? menu.Items;
+        foreach (object item in items)
         {
             if (item is MenuItem menuItem)
             {
@@ -68,8 +68,8 @@ internal static class AvaloniaTranslationUtils
                 menuItem.Header = ToAvaloniaMnemonics(header);
             }
 
-            var items = menuItem.ItemsSource ?? menuItem.Items;
-            foreach (var item in items)
+            IEnumerable items = menuItem.ItemsSource ?? menuItem.Items;
+            foreach (object item in items)
             {
                 if (item is MenuItem childMenuItem)
                 {

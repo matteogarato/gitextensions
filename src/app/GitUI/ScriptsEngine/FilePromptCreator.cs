@@ -7,7 +7,7 @@ internal interface IFilePromptCreator
 
 internal sealed class FilePromptCreator : IFilePromptCreator
 {
-    IUserInputPrompt IFilePromptCreator.Create()
+    public IUserInputPrompt Create()
     {
         return new FormFilePrompt();
     }

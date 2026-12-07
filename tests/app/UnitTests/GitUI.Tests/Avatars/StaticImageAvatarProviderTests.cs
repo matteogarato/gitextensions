@@ -11,7 +11,7 @@ public class StaticImageAvatarProviderTests : IDisposable
 
     private readonly Image _img = new Bitmap(_size, _size);
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _img.Dispose();
     }
@@ -21,7 +21,7 @@ public class StaticImageAvatarProviderTests : IDisposable
     {
         StaticImageAvatarProvider provider = new(_img);
 
-        var result = await provider.GetAvatarAsync(_email, _name, _size);
+        Image? result = await provider.GetAvatarAsync(_email, _name, _size);
 
         result.Should().BeSameAs(_img);
     }
@@ -30,10 +30,10 @@ public class StaticImageAvatarProviderTests : IDisposable
     public async Task Resized_images_are_cached_and_same_instance_is_returned_on_second_call()
     {
         StaticImageAvatarProvider provider = new(_img);
-        var otherSize = 32;
+        int otherSize = 32;
 
-        var result1 = await provider.GetAvatarAsync(_email, _name, otherSize);
-        var result2 = await provider.GetAvatarAsync(_email, _name, otherSize);
+        Image? result1 = await provider.GetAvatarAsync(_email, _name, otherSize);
+        Image? result2 = await provider.GetAvatarAsync(_email, _name, otherSize);
 
         result2.Should().BeSameAs(result1);
     }

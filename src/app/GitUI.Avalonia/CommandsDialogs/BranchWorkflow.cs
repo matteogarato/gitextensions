@@ -1,6 +1,4 @@
 using GitCommands;
-using GitCommands.Git;
-using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 
@@ -27,7 +25,7 @@ public static class BranchWorkflow
         IEnumerable<IGitRef> references = selectedRef is not null
             ? [selectedRef]
             : selectedRevision?.Refs ?? [];
-        var preferredRef = references.FirstOrDefault(gitRef => !gitRef.IsTag) ?? references.FirstOrDefault();
+        IGitRef? preferredRef = references.FirstOrDefault(gitRef => !gitRef.IsTag) ?? references.FirstOrDefault();
         return preferredRef?.LocalName ?? string.Empty;
     }
 
@@ -72,8 +70,8 @@ public static class BranchWorkflow
         return
         [
             .. branches.Where(branch => CanForceDelete(branch)
-                && branch.ObjectId != revision
-                && FindWorktreeUsingBranch(branch, worktrees) is null)
+                                        && branch.ObjectId != revision
+                                        && FindWorktreeUsingBranch(branch, worktrees) is null)
         ];
     }
 
@@ -140,9 +138,9 @@ public static class BranchWorkflow
         LocalChangesAction localChanges = LocalChangesAction.DontChange)
     {
         return gitRef.IsRemote
-            ? Commands.CheckoutBranch(gitRef.Name, remote: true, localChanges, CheckoutNewBranchMode.Create,
+            ? Commands.CheckoutBranch(gitRef.Name, true, localChanges, CheckoutNewBranchMode.Create,
                 gitRef.LocalName)
-            : Commands.CheckoutBranch(gitRef.Name, remote: false, localChanges);
+            : Commands.CheckoutBranch(gitRef.Name, false, localChanges);
     }
 
     public static IGitCommand BuildCheckoutRevision(ObjectId objectId)

@@ -16,7 +16,7 @@ public class FormRevisionFilterTests : IDisposable
             _referenceRepository.Module);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         DisposeTest();
     }
@@ -32,7 +32,7 @@ public class FormRevisionFilterTests : IDisposable
     public void Simplifying_the_merges_must_be_offered_only_along_with_the_full_history(bool fullHistory)
     {
         using FormRevisionFilter form = new(_commands, new FilterInfo());
-        var accessor = form.GetTestAccessor();
+        FormRevisionFilter.TestAccessor accessor = form.GetTestAccessor();
 
         accessor.FullHistoryCheck.Checked = fullHistory;
         accessor.UpdateFilters();

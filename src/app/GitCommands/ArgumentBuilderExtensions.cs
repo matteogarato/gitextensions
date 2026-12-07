@@ -64,7 +64,7 @@ public static class ArgumentBuilderExtensions
             return;
         }
 
-        foreach (var value in values)
+        foreach (string? value in values)
         {
             builder.Add(value);
         }
@@ -92,7 +92,7 @@ public static class ArgumentBuilderExtensions
             return;
         }
 
-        foreach (var value in ifConditionTrue)
+        foreach (string? value in ifConditionTrue)
         {
             builder.Add(value);
         }
@@ -269,7 +269,7 @@ public static class ArgumentBuilderExtensions
             return;
         }
 
-        foreach (var objectId in objectIds)
+        foreach (ObjectId objectId in objectIds)
         {
             builder.Add(objectId);
         }
@@ -294,7 +294,7 @@ public static class ArgumentBuilderExtensions
         // '"git.exe" ' is always included in final command line arguments
         baseLength ??= AppSettings.GitCommand.Length + 3;
 
-        var baseArgument = builder.ToString();
+        string baseArgument = builder.ToString();
         if (baseLength + baseArgument.Length >= maxLength)
         {
             throw new ArgumentException(
@@ -304,9 +304,9 @@ public static class ArgumentBuilderExtensions
 
         // Clone command as argument builder
         List<BatchArgumentItem> batches = [];
-        var currentBatchItemCount = 0;
-        var currentArgumentLength = baseArgument.Length;
-        var lastBatchBuilder = arguments.Aggregate(builder, (currentBatchBuilder, argument) =>
+        int currentBatchItemCount = 0;
+        int currentArgumentLength = baseArgument.Length;
+        ArgumentBuilder lastBatchBuilder = arguments.Aggregate(builder, (currentBatchBuilder, argument) =>
         {
             // 1: ' ' space character length will be added
             // When enumeration is finished, no need to add ' ' to length calculation

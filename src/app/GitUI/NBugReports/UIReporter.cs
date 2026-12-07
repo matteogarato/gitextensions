@@ -68,11 +68,11 @@ internal sealed class UiReporter : IBugReporter
     }
 
     /// <inheritdoc />
-    void IBugReporter.ReportDubiousOwnership(ExternalOperationException exception)
+    public void ReportDubiousOwnership(ExternalOperationException exception)
     {
         ArgumentNullException.ThrowIfNull(exception.InnerException);
 
-        var button = TaskDialog.ShowDialog(OwnerFormHandle, CreateDubiousOwnershipReport(exception));
+        TaskDialogButton button = TaskDialog.ShowDialog(OwnerFormHandle, CreateDubiousOwnershipReport(exception));
         if (button == TaskDialogButton.Cancel || button == TaskDialogButton.Close)
         {
             ShowGitRepo(OwnerForm, null);
@@ -80,7 +80,7 @@ internal sealed class UiReporter : IBugReporter
     }
 
     /// <inheritdoc />
-    void IBugReporter.ReportError(Exception exception, string rootError, StringBuilder text,
+    public void ReportError(Exception exception, string rootError, StringBuilder text,
         OperationInfo operationInfo)
     {
         TaskDialog.ShowDialog(OwnerFormHandle, CreateErrorReport(exception, rootError, text, operationInfo));
@@ -116,7 +116,7 @@ internal sealed class UiReporter : IBugReporter
 
     private static TaskDialogPage CreateDubiousOwnershipReport(ExternalOperationException exception)
     {
-        var error = exception.InnerException!.Message;
+        string error = exception.InnerException!.Message;
         TaskDialogPage pageSecurity = new()
         {
             Icon = TaskDialogIcon.Error,
@@ -126,10 +126,10 @@ internal sealed class UiReporter : IBugReporter
             AllowCancel = true,
             SizeToContent = true
         };
-        var startIndex = error.IndexOf(BugReportInvoker.DubiousOwnershipSecurityConfigString);
-        var gitConfigTrustRepoCommand = ReplaceRepoPathQuotes(error[startIndex..].Trim());
-        var folderPath = exception.WorkingDirectory ??
-                         error[(startIndex + BugReportInvoker.DubiousOwnershipSecurityConfigString.Length + 1)..];
+        int startIndex = error.IndexOf(BugReportInvoker.DubiousOwnershipSecurityConfigString);
+        string gitConfigTrustRepoCommand = ReplaceRepoPathQuotes(error[startIndex..].Trim());
+        string folderPath = exception.WorkingDirectory ??
+                            error[(startIndex + BugReportInvoker.DubiousOwnershipSecurityConfigString.Length + 1)..];
 
         TaskDialogCommandLinkButton openExplorerButton = new(TranslatedStrings.GitDubiousOwnershipOpenRepositoryFolder,
             allowCloseDialog: false);
@@ -139,7 +139,7 @@ internal sealed class UiReporter : IBugReporter
         AddTrustRepoButton(TranslatedStrings.GitDubiousOwnershipTrustRepository, gitConfigTrustRepoCommand,
             exception.WorkingDirectory ?? ".");
 
-        var helpButton = TaskDialogButton.Help;
+        TaskDialogButton helpButton = TaskDialogButton.Help;
         helpButton.Click += (_, _) =>
         {
 #pragma warning disable S1075 // Stable documentation URL
@@ -167,7 +167,7 @@ internal sealed class UiReporter : IBugReporter
 
             button.Click += (_, _) =>
             {
-                var executorProvider = BugReportInvoker.ExecutorProvider;
+                IGitExecutorProvider? executorProvider = BugReportInvoker.ExecutorProvider;
 
                 // ExecutorProvider is set in Program.cs Main method before any error can be reported so it should never be null here.
                 executorProvider!.GetExecutor(workingDir).GitExecutable.Start(command).WaitForExit();
@@ -191,7 +191,7 @@ internal sealed class UiReporter : IBugReporter
                 return command;
             }
 
-            var quoteIndex = command.IndexOf('\'');
+            int quoteIndex = command.IndexOf('\'');
             return quoteIndex < 0 ? command : @$"{command[..quoteIndex]}""{command[(quoteIndex + 1)..^1]}""";
         }
     }
@@ -216,7 +216,7 @@ internal sealed class UiReporter : IBugReporter
         }
 
         // no bug reports for user configured operations
-        var taskDialogCommandLink = operationInfo switch
+        TaskDialogCommandLinkButton taskDialogCommandLink = operationInfo switch
         {
             { IsUserExternalOperation: true } => new TaskDialogCommandLinkButton(TranslatedStrings.ButtonViewDetails),
             { IsExternalOperation: true } => new TaskDialogCommandLinkButton(TranslatedStrings.ReportIssue,
@@ -242,7 +242,7 @@ internal sealed class UiReporter : IBugReporter
 
         void AddIgnoreButton(string? descriptionText = null)
         {
-            var buttonText = TranslatedStrings.ButtonIgnore;
+            string buttonText = TranslatedStrings.ButtonIgnore;
             TaskDialogCommandLinkButton taskDialogCommandLink = new(buttonText, descriptionText);
             page.Buttons.Add(taskDialogCommandLink);
         }
@@ -250,7 +250,7 @@ internal sealed class UiReporter : IBugReporter
 
     private static TaskDialogPage CreateFailedToLoadAnAssemblyReport(Exception exception, bool isTerminating)
     {
-        var fileName = GetFileName(exception);
+        string fileName = GetFileName(exception);
 
         TaskDialogPage page = new()
         {
@@ -304,7 +304,7 @@ internal sealed class UiReporter : IBugReporter
             static void RestartGe()
             {
                 // Skipping the 1st parameter that, starting from .NET, contains the path to application dll (instead of exe)
-                var arguments = string.Join(" ", Environment.GetCommandLineArgs().Skip(1));
+                string arguments = string.Join(" ", Environment.GetCommandLineArgs().Skip(1));
                 ProcessStartInfo pi = new(Environment.ProcessPath!, arguments)
                 {
                     WorkingDirectory = Environment.CurrentDirectory
@@ -318,32 +318,39 @@ internal sealed class UiReporter : IBugReporter
     private static string GetFileName(Exception exception)
     {
         string fileName;
-        if (exception is FileNotFoundException fileNotFoundException)
+        switch (exception)
         {
-            fileName = fileNotFoundException.FileName ?? "";
-            var uninterestingIndex = fileName.IndexOf(", version=", StringComparison.InvariantCultureIgnoreCase);
-            if (uninterestingIndex > 0)
-            {
-                fileName = fileName[..uninterestingIndex];
-            }
-        }
-        else if (exception is DllNotFoundException dllNotFoundException)
-        {
-            // Extract DLL name from message like "Unable to load DLL 'vcruntime140_cor3.dll'"
-            fileName = dllNotFoundException.Message;
-            var startIndex = fileName.IndexOf('\'');
-            if (startIndex >= 0)
-            {
-                var endIndex = fileName.IndexOf('\'', startIndex + 1);
-                if (endIndex > startIndex)
+            case FileNotFoundException fileNotFoundException:
                 {
-                    fileName = fileName.Substring(startIndex + 1, endIndex - startIndex - 1);
+                    fileName = fileNotFoundException.FileName ?? "";
+                    int uninterestingIndex =
+                        fileName.IndexOf(", version=", StringComparison.InvariantCultureIgnoreCase);
+                    if (uninterestingIndex > 0)
+                    {
+                        fileName = fileName[..uninterestingIndex];
+                    }
+
+                    break;
                 }
-            }
-        }
-        else
-        {
-            fileName = "unknown";
+            case DllNotFoundException dllNotFoundException:
+                {
+                    // Extract DLL name from message like "Unable to load DLL 'vcruntime140_cor3.dll'"
+                    fileName = dllNotFoundException.Message;
+                    int startIndex = fileName.IndexOf('\'');
+                    if (startIndex >= 0)
+                    {
+                        int endIndex = fileName.IndexOf('\'', startIndex + 1);
+                        if (endIndex > startIndex)
+                        {
+                            fileName = fileName.Substring(startIndex + 1, endIndex - startIndex - 1);
+                        }
+                    }
+
+                    break;
+                }
+            default:
+                fileName = "unknown";
+                break;
         }
 
         return fileName;
@@ -394,7 +401,7 @@ internal sealed class UiReporter : IBugReporter
         bool isUserExternalOperation, bool isTerminating)
     {
         using BugReportForm form = new();
-        var result = form.ShowDialog(owner,
+        DialogResult result = form.ShowDialog(owner,
             new SerializableException(exception),
             exception.GetExceptionInfo().ToString(),
             UserEnvironmentInformation.GetInformation(),

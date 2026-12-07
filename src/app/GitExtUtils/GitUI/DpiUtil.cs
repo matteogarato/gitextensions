@@ -12,7 +12,7 @@ public static class DpiUtil
 {
     static DpiUtil()
     {
-        using var hdc = GetDC(IntPtr.Zero);
+        using DeviceContextSafeHandle hdc = GetDC(IntPtr.Zero);
         try
         {
             const int logpixelsx = 88;
@@ -72,7 +72,7 @@ public static class DpiUtil
     /// </summary>
     public static Size Scale(Size size, int originalDpi)
     {
-        var scale = (float)DpiX / originalDpi;
+        float scale = (float)DpiX / originalDpi;
 
         return new Size(
             (int)(size.Width * scale),
@@ -122,7 +122,7 @@ public static class DpiUtil
     /// </summary>
     public static int Scale(int i, int originalDpi)
     {
-        var scale = (float)DpiX / originalDpi;
+        float scale = (float)DpiX / originalDpi;
 
         return (int)(i * scale);
     }
@@ -144,7 +144,7 @@ public static class DpiUtil
     /// </summary>
     public static float Scale(float f, int originalDpi)
     {
-        var scale = (float)DpiX / originalDpi;
+        float scale = (float)DpiX / originalDpi;
 
         return f * scale;
     }
@@ -166,7 +166,7 @@ public static class DpiUtil
     /// </summary>
     public static Point Scale(Point point, int originalDpi)
     {
-        var scale = (float)DpiX / originalDpi;
+        float scale = (float)DpiX / originalDpi;
 
         return new Point(
             (int)(point.X * scale),
@@ -195,10 +195,10 @@ public static class DpiUtil
             return image;
         }
 
-        var size = Scale(new Size(image.Width, image.Height));
+        Size size = Scale(new Size(image.Width, image.Height));
         Bitmap bitmap = new(size.Width, size.Height);
 
-        using var g = Graphics.FromImage(bitmap);
+        using Graphics g = Graphics.FromImage(bitmap);
 
         // NearestNeighbor is better for 200% and above
         // https://devblogs.microsoft.com/visualstudio/improving-high-dpi-support-for-visual-studio-2013/

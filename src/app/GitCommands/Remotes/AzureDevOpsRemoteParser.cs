@@ -37,7 +37,7 @@ public sealed partial class AzureDevOpsRemoteParser : RemoteParser
         project = null;
         repository = null;
 
-        var m = MatchRegExes(remoteUrl, _azureDevopsRegexes);
+        Match? m = MatchRegExes(remoteUrl, _azureDevopsRegexes);
 
         if (m is null || !m.Success)
         {

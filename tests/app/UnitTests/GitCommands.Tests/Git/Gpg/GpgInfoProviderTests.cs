@@ -54,7 +54,7 @@ public class GpgInfoProviderTests
         _gitGpgController.GetRevisionCommitSignatureStatusAsync(revision).Returns(commitStatusSource.Task);
         _gitGpgController.GetRevisionTagSignatureStatusAsync(revision).Returns(tagStatusSource.Task);
 
-        var loadGpgInfoTask = _provider.LoadGpgInfoAsync(revision, cts.Token);
+        Task<GpgInfo?> loadGpgInfoTask = _provider.LoadGpgInfoAsync(revision, cts.Token);
 
         // A newer selection arrives and cancels this in-flight request's token...
         await cts.CancelAsync();

@@ -108,9 +108,9 @@ public class ConfigFileRemoteSettingsManager(Func<IGitModule?> getModule) : ICon
     {
         ArgumentNullException.ThrowIfNull(remote);
 
-        var module = GetModule();
+        IGitModule module = GetModule();
 
-        var remoteHead = remote.Push?
+        GitRef? remoteHead = remote.Push?
             .Select(s => s.Split(Delimiters.Colon))
             .Where(t => t.Length == 2)
             .Where(t => IsSettingForBranch(t[0], branch))
@@ -122,7 +122,7 @@ public class ConfigFileRemoteSettingsManager(Func<IGitModule?> getModule) : ICon
             return remoteHead.Name;
         }
 
-        var remoteWildcardHead = remote.Push?
+        GitRef? remoteWildcardHead = remote.Push?
             .Select(s => s.Split(Delimiters.Colon))
             .Where(t => t.Length == 2)
             .Where(t => IsSettingForWildcardBranch(t[0]))
@@ -140,7 +140,7 @@ public class ConfigFileRemoteSettingsManager(Func<IGitModule?> getModule) : ICon
         bool IsSettingForWildcardBranch(string setting)
         {
             GitRef head = new(module, default, setting);
-            return head.IsHead && head.Name == "*";
+            return head is { IsHead: true, Name: "*" };
         }
     }
 
@@ -149,14 +149,14 @@ public class ConfigFileRemoteSettingsManager(Func<IGitModule?> getModule) : ICon
     /// </summary>
     public IReadOnlyList<Remote> GetDisabledRemotes()
     {
-        var module = GetModule();
+        IGitModule module = GetModule();
 
         return GetDisabledRemoteNames()
             .Select(remoteName =>
             {
-                var settingPrefix = $"{SectionRemoteDisabled}.{remoteName}.";
-                var url = module.GetEffectiveSetting($"{settingPrefix}url");
-                var firstPushUrl = module.GetSettings($"{settingPrefix}pushurl").FirstOrDefault(url);
+                string settingPrefix = $"{SectionRemoteDisabled}.{remoteName}.";
+                string url = module.GetEffectiveSetting($"{settingPrefix}url");
+                string firstPushUrl = module.GetSettings($"{settingPrefix}pushurl").FirstOrDefault(url);
                 return new Remote(remoteName, url, firstPushUrl);
             })
             .ToList();
@@ -164,7 +164,7 @@ public class ConfigFileRemoteSettingsManager(Func<IGitModule?> getModule) : ICon
 
     public IReadOnlyList<string> GetDisabledRemoteNames()
     {
-        var module = GetModule();
+        IGitModule module = GetModule();
 
         return EnumerateDisabledRemoteNames()
             .WhereNotNull()
@@ -173,9 +173,9 @@ public class ConfigFileRemoteSettingsManager(Func<IGitModule?> getModule) : ICon
 
         IEnumerable<string?> EnumerateDisabledRemoteNames()
         {
-            foreach ((var setting, var _) in module.GetAllLocalSettings())
+            foreach ((string setting, string _) in module.GetAllLocalSettings())
             {
-                (var section, var subsection, _) = IGitConfigSettingsGetter.SplitSetting(setting);
+                (string section, string? subsection, _) = IGitConfigSettingsGetter.SplitSetting(setting);
                 if (section == SectionRemoteDisabled)
                 {
                     yield return subsection;
@@ -193,7 +193,7 @@ public class ConfigFileRemoteSettingsManager(Func<IGitModule?> getModule) : ICon
     public IEnumerable<ConfigFileRemote> LoadRemotes(bool loadDisabled)
     {
         List<ConfigFileRemote> remotes = [];
-        var module = getModule();
+        IGitModule? module = getModule();
         if (module is null)
         {
             return remotes;
@@ -254,7 +254,7 @@ public class ConfigFileRemoteSettingsManager(Func<IGitModule?> getModule) : ICon
     {
         ArgumentNullException.ThrowIfNull(remote);
 
-        var module = GetModule();
+        IGitModule module = GetModule();
         if (!remote.Disabled)
         {
             Validates.NotNull(remote.Name);
@@ -284,13 +284,13 @@ public class ConfigFileRemoteSettingsManager(Func<IGitModule?> getModule) : ICon
         remoteName = remoteName.Trim();
 
         // if create a new remote or updated the url - we may need to perform "update remote"
-        var updateRemoteRequired = false;
+        bool updateRemoteRequired = false;
 
         // if operation return anything back, relay that to the user
-        var output = string.Empty;
+        string output = string.Empty;
 
-        var module = GetModule();
-        var remoteDisabled = false;
+        IGitModule module = GetModule();
+        bool remoteDisabled = false;
         if (remote is null)
         {
             output = module.AddRemote(remoteName, remoteUrl);
@@ -354,16 +354,16 @@ public class ConfigFileRemoteSettingsManager(Func<IGitModule?> getModule) : ICon
         ArgumentException.ThrowIfNullOrWhiteSpace(remoteName);
 
         // disabled is the new state, so if the new state is 'false' (=enabled), then the existing state is 'true' (=disabled, i.e. '-remote')
-        var sectionName = disabled ? SectionRemote : SectionRemoteDisabled;
-        var newSectionName = disabled ? SectionRemoteDisabled : SectionRemote;
+        string sectionName = disabled ? SectionRemote : SectionRemoteDisabled;
+        string newSectionName = disabled ? SectionRemoteDisabled : SectionRemote;
 
-        var module = GetModule();
+        IGitModule module = GetModule();
 
         List<(string, string)> newSectionValues = [];
-        var newSectionAlreadyExists = false;
-        foreach ((var setting, var value) in module.GetAllLocalSettings())
+        bool newSectionAlreadyExists = false;
+        foreach ((string setting, string value) in module.GetAllLocalSettings())
         {
-            (var section, var subsection, var name) = IGitConfigSettingsGetter.SplitSetting(setting);
+            (string section, string? subsection, string name) = IGitConfigSettingsGetter.SplitSetting(setting);
             if (subsection != remoteName)
             {
                 continue;
@@ -380,7 +380,7 @@ public class ConfigFileRemoteSettingsManager(Func<IGitModule?> getModule) : ICon
                 continue;
             }
 
-            var newSetting = $"{newSectionName}.{remoteName}.{name}";
+            string newSetting = $"{newSectionName}.{remoteName}.{name}";
             newSectionValues.Add((newSetting, value));
         }
 
@@ -411,7 +411,7 @@ public class ConfigFileRemoteSettingsManager(Func<IGitModule?> getModule) : ICon
         }
 
         // add the renamed remote settings
-        foreach ((var setting, var value) in newSectionValues)
+        foreach ((string setting, string value) in newSectionValues)
         {
             module.SetSetting(setting, value, true);
         }
@@ -424,15 +424,15 @@ public class ConfigFileRemoteSettingsManager(Func<IGitModule?> getModule) : ICon
 
     private static string GetSettingKey(string settingKey, string remoteName, bool remoteEnabled)
     {
-        var key = string.Format(settingKey, remoteName);
+        string key = string.Format(settingKey, remoteName);
         return remoteEnabled ? key : DisabledSectionPrefix + key;
     }
 
     private static void UpdateSettings(IGitModule module, string remoteName, bool remoteDisabled, string settingName,
         string? value)
     {
-        var prefix = remoteDisabled ? DisabledSectionPrefix : string.Empty;
-        var fullSettingName = prefix + string.Format(settingName, remoteName);
+        string prefix = remoteDisabled ? DisabledSectionPrefix : string.Empty;
+        string fullSettingName = prefix + string.Format(settingName, remoteName);
 
         if (!string.IsNullOrWhiteSpace(value))
         {

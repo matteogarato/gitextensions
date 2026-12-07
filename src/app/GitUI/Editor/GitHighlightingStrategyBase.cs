@@ -1,5 +1,7 @@
 ﻿using GitExtensions.Extensibility.Git;
 using ICSharpCode.TextEditor.Document;
+using ICSharpCode.TextEditor.Document.HighlightingStrategy;
+using ICSharpCode.TextEditor.Document.LineManager;
 
 namespace GitUI.Editor;
 
@@ -30,7 +32,7 @@ internal abstract class GitHighlightingStrategyBase : IHighlightingStrategy
         // That would work well in practice.
 
         const string defaultValue = "#";
-        var commentCharSetting = module.GetEffectiveSetting("core.commentchar", defaultValue);
+        string commentCharSetting = module.GetEffectiveSetting("core.commentchar", defaultValue);
         _commentChar = commentCharSetting.Length == 1 ? commentCharSetting[0] : defaultValue[0];
     }
 
@@ -55,24 +57,24 @@ internal abstract class GitHighlightingStrategyBase : IHighlightingStrategy
 
     public string Name { get; }
 
-    string[] IHighlightingStrategy.Extensions
+    public string[] Extensions
     {
         get => [];
     }
 
-    Dictionary<string, string> IHighlightingStrategy.Properties { get; } = [];
+    public Dictionary<string, string> Properties { get; } = [];
 
-    HighlightColor IHighlightingStrategy.GetColorFor(string name)
+    public HighlightColor GetColorFor(string name)
     {
         return _defaultHighlightingStrategy.GetColorFor(name);
     }
 
-    void IHighlightingStrategy.MarkTokens(IDocument document)
+    public void MarkTokens(IDocument document)
     {
         MarkTokens(document, document.LineSegmentCollection);
     }
 
-    void IHighlightingStrategy.MarkTokens(IDocument document, List<LineSegment> lines)
+    public void MarkTokens(IDocument document, List<LineSegment> lines)
     {
         MarkTokens(document, lines);
     }
@@ -83,9 +85,9 @@ internal abstract class GitHighlightingStrategyBase : IHighlightingStrategy
 
     protected bool IsComment(IDocument document, LineSegment line)
     {
-        for (var i = 0; i < line.Length; i++)
+        for (int i = 0; i < line.Length; i++)
         {
-            var c = document.GetCharAt(line.Offset + i);
+            char c = document.GetCharAt(line.Offset + i);
 
             if (char.IsWhiteSpace(c))
             {
@@ -100,9 +102,9 @@ internal abstract class GitHighlightingStrategyBase : IHighlightingStrategy
 
     protected static bool IsEmptyOrWhiteSpace(IDocument document, LineSegment line)
     {
-        for (var i = 0; i < line.Length; i++)
+        for (int i = 0; i < line.Length; i++)
         {
-            var c = document.GetCharAt(line.Offset + i);
+            char c = document.GetCharAt(line.Offset + i);
 
             if (!char.IsWhiteSpace(c))
             {

@@ -62,7 +62,7 @@ public sealed partial class SettingsTreeViewUserControl : UserControl
             }
             else
             {
-                if (!_pages2NodeMap.TryGetValue(parentPageReference, out var parentNode))
+                if (!_pages2NodeMap.TryGetValue(parentPageReference, out TreeNode? parentNode))
                 {
                     throw new ArgumentException("You have to add parent page first: " + parentPageReference);
                 }
@@ -78,7 +78,7 @@ public sealed partial class SettingsTreeViewUserControl : UserControl
 
     private TreeNode AddPage(TreeNodeCollection treeNodeCollection, ISettingsPage page, Image? icon)
     {
-        var node = treeNodeCollection.Add(page.GetTitle());
+        TreeNode node = treeNodeCollection.Add(page.GetTitle());
         if (icon is null)
         {
             return node;
@@ -101,11 +101,11 @@ public sealed partial class SettingsTreeViewUserControl : UserControl
     {
         if (SettingsPageSelected is not null)
         {
-            var page = (ISettingsPage)node.Tag!;
+            ISettingsPage page = (ISettingsPage)node.Tag!;
 
             if (page.GuiControl is null)
             {
-                var firstSubNode = node.FirstNode;
+                TreeNode? firstSubNode = node.FirstNode;
                 if (firstSubNode is not null)
                 {
                     treeView1.SelectedNode = firstSubNode;
@@ -128,11 +128,11 @@ public sealed partial class SettingsTreeViewUserControl : UserControl
             return;
         }
 
-        var searchFor = textBoxFind.Text.ToLowerInvariant();
-        var andKeywords = searchFor.LazySplit(' ');
-        foreach (var node in treeView1.AllNodes())
+        string searchFor = textBoxFind.Text.ToLowerInvariant();
+        LazyStringSplit andKeywords = searchFor.LazySplit(' ');
+        foreach (TreeNode node in treeView1.AllNodes())
         {
-            var settingsPage = (ISettingsPage)node.Tag!;
+            ISettingsPage settingsPage = (ISettingsPage)node.Tag!;
 
             // search for title
             if (settingsPage.GetTitle().Contains(searchFor, StringComparison.InvariantCultureIgnoreCase))
@@ -156,7 +156,7 @@ public sealed partial class SettingsTreeViewUserControl : UserControl
 
         ResetAllNodeHighlighting();
 
-        foreach (var node in _nodesFoundByTextBox)
+        foreach (TreeNode node in _nodesFoundByTextBox)
         {
             HighlightNode(node, true);
             node.EnsureVerticallyVisible();
@@ -186,7 +186,7 @@ public sealed partial class SettingsTreeViewUserControl : UserControl
 
         static void ResetHighlighting(TreeNodeCollection nodes)
         {
-            foreach (var node in nodes.Cast<TreeNode>())
+            foreach (TreeNode node in nodes.Cast<TreeNode>())
             {
                 HighlightNode(node, false);
                 ResetHighlighting(node.Nodes);
@@ -224,10 +224,10 @@ public sealed partial class SettingsTreeViewUserControl : UserControl
             e.Handled = true;
 
             // each enter key press selects next highlighted node (cycle)
-            var indexOfSelectedNode = _nodesFoundByTextBox.IndexOf(treeView1.SelectedNode!);
+            int indexOfSelectedNode = _nodesFoundByTextBox.IndexOf(treeView1.SelectedNode!);
             if (indexOfSelectedNode == -1 || indexOfSelectedNode + 1 == _nodesFoundByTextBox.Count)
             {
-                var firstFoundNode = _nodesFoundByTextBox.FirstOrDefault();
+                TreeNode? firstFoundNode = _nodesFoundByTextBox.FirstOrDefault();
                 if (firstFoundNode is not null)
                 {
                     treeView1.SelectedNode = firstFoundNode;

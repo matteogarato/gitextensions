@@ -1,5 +1,4 @@
 using GitExtensions.Extensibility;
-using GitExtUtils;
 
 namespace GitCommands.Git.Extended;
 
@@ -34,13 +33,13 @@ public sealed class MoveCommand(IExecutable gitExecutable) : IExtendedCommand<Mo
 
     private static void CreateDestinationFolder(Arguments arguments, string workingDir)
     {
-        var relativePath = Path.GetDirectoryName(arguments.NewName);
+        string? relativePath = Path.GetDirectoryName(arguments.NewName);
         if (string.IsNullOrWhiteSpace(relativePath))
         {
             return;
         }
 
-        var fullPath = Path.Join(workingDir, relativePath);
+        string fullPath = Path.Join(workingDir, relativePath);
         if (!Directory.Exists(fullPath))
         {
             Directory.CreateDirectory(fullPath);
@@ -52,7 +51,7 @@ public sealed class MoveCommand(IExecutable gitExecutable) : IExtendedCommand<Mo
         // single file: "old" -> "new"
         // folder: "old" -> "new/" renames the folder
         //         "old" -> "new" results in "new/old" - to be avoided because unexpected
-        var newName = arguments.IsFolder ? arguments.NewName.EnsureTrailingPathSeparator(true) : arguments.NewName;
+        string newName = arguments.IsFolder ? arguments.NewName.EnsureTrailingPathSeparator(true) : arguments.NewName;
         return new GitArgumentBuilder("mv") { arguments.OldName.Quote(), newName.Quote() };
     }
 

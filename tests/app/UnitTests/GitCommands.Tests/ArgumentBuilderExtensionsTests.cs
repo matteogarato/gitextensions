@@ -140,7 +140,7 @@ public sealed class ArgumentBuilderExtensionsTests
 
         void Test<T>()
         {
-            var method = typeof(ArgumentBuilderExtensions).GetMethod(
+            MethodInfo? method = typeof(ArgumentBuilderExtensions).GetMethod(
                 nameof(ArgumentBuilderExtensions.Add),
                 [
                     typeof(ArgumentBuilder),
@@ -256,7 +256,7 @@ public sealed class ArgumentBuilderExtensionsTests
         string[] expected, int[] expectedCounts,
         int baseLength = 0)
     {
-        var batch = new GitArgumentBuilder(command)
+        List<BatchArgumentItem> batch = new GitArgumentBuilder(command)
             .BuildBatchArguments(arguments, baseLength, maxLength);
 
         string[] args = [.. batch.Select(item => item.Argument.ToString())];

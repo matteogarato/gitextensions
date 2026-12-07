@@ -31,9 +31,9 @@ public partial class GitSettingsPage : SettingsPageWithHeader
     protected override void SettingsToPage()
     {
         EnvironmentConfiguration.SetEnvironmentVariables();
-        var envName = "GIT_CONFIG_GLOBAL";
-        var envValue = EnvironmentConfiguration.GetEnvironmentVariable(envName);
-        var additionalText = "";
+        string envName = "GIT_CONFIG_GLOBAL";
+        string? envValue = EnvironmentConfiguration.GetEnvironmentVariable(envName);
+        string additionalText = "";
         if (envValue is null)
         {
             additionalText = $"    ({string.Format(_envIsNotSetString.Text, $"%{envName}%")})";
@@ -76,7 +76,7 @@ public partial class GitSettingsPage : SettingsPageWithHeader
     {
         CheckSettingsLogic.SolveLinuxToolsDir(LinuxToolsDir.Text.Trim());
 
-        var userSelectedPath = OsShellUtil.PickFolder(this, AppSettings.LinuxToolsDir);
+        string? userSelectedPath = OsShellUtil.PickFolder(this, AppSettings.LinuxToolsDir);
 
         if (userSelectedPath is not null)
         {

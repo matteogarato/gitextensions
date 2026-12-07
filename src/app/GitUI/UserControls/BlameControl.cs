@@ -7,7 +7,6 @@ using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Plugins;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
 using GitUI.Avatars;
@@ -92,7 +91,7 @@ public sealed partial class BlameControl : GitModuleControl
         get => BlameFile.CurrentFileLine;
     }
 
-    public DateTime ArtificialOldBoundary
+    public static DateTime ArtificialOldBoundary
     {
         get => DateTime.Now.AddYears(-3);
     }
@@ -135,7 +134,7 @@ public sealed partial class BlameControl : GitModuleControl
         Encoding encoding, int? initialLine = null, bool force = false,
         CancellationTokenSequence? cancellationTokenSequence = null)
     {
-        var objectId = revision.ObjectId;
+        ObjectId objectId = revision.ObjectId;
 
         // refresh only when something changed
         if (!force && objectId == _blameId && fileName == _fileName && revisionGridInfo == _revisionGridInfo &&
@@ -149,10 +148,10 @@ public sealed partial class BlameControl : GitModuleControl
             return;
         }
 
-        var cancellationToken = cancellationTokenSequence?.Next() ?? default;
+        CancellationToken cancellationToken = cancellationTokenSequence?.Next() ?? default;
         _loading = true;
 
-        var line = _clickedBlameLine?.OriginLineNumber ??
+        int line = _clickedBlameLine?.OriginLineNumber ??
                    initialLine ?? (fileName == _fileName ? BlameFile.CurrentFileLine : 1);
         _revisionGridInfo = revisionGridInfo;
         _revisionGridFileUpdate = revisionGridFileUpdate;
@@ -206,7 +205,7 @@ public sealed partial class BlameControl : GitModuleControl
 
         _lineIndex = BlameAuthor.GetLineFromVisualPosY(e.Y);
 
-        var blameCommit = _lineIndex < _blame.Lines.Count
+        GitBlameCommit? blameCommit = _lineIndex < _blame.Lines.Count
             ? _blame.Lines[_lineIndex].Commit
             : null;
 
@@ -217,8 +216,8 @@ public sealed partial class BlameControl : GitModuleControl
             return;
         }
 
-        var newTooltipX = splitContainer2.SplitterDistance + 60;
-        var newTooltipY = e.Y + splitContainer1.SplitterDistance + 20;
+        int newTooltipX = splitContainer2.SplitterDistance + 60;
+        int newTooltipY = e.Y + splitContainer1.SplitterDistance + 20;
 
         if (_tooltipCommit != blameCommit || Math.Abs(_lastTooltipX - newTooltipX) > 5 ||
             Math.Abs(_lastTooltipY - newTooltipY) > 5)
@@ -238,9 +237,9 @@ public sealed partial class BlameControl : GitModuleControl
             return;
         }
 
-        var lineIndex = BlameFile.GetLineFromVisualPosY(e.Y);
+        int lineIndex = BlameFile.GetLineFromVisualPosY(e.Y);
 
-        var blameCommit = lineIndex < _blame.Lines.Count
+        GitBlameCommit? blameCommit = lineIndex < _blame.Lines.Count
             ? _blame.Lines[lineIndex].Commit
             : null;
 
@@ -266,9 +265,9 @@ public sealed partial class BlameControl : GitModuleControl
 
         Validates.NotNull(_blame);
 
-        var startLine = -1;
-        var prevLine = -1;
-        for (var i = 0; i < _blame.Lines.Count; i++)
+        int startLine = -1;
+        int prevLine = -1;
+        for (int i = 0; i < _blame.Lines.Count; i++)
         {
             if (ReferenceEquals(_blame.Lines[i].Commit, commit))
             {
@@ -299,14 +298,14 @@ public sealed partial class BlameControl : GitModuleControl
 
     private void SelectedLineChanged(object? sender, SelectedLineEventArgs e)
     {
-        var selectedLine = e.SelectedLine;
+        int selectedLine = e.SelectedLine;
 
         if (_blame is null || selectedLine >= _blame.Lines.Count)
         {
             return;
         }
 
-        var newBlameLine = _blame.Lines[selectedLine];
+        GitBlameLine newBlameLine = _blame.Lines[selectedLine];
 
         if (ReferenceEquals(_lastBlameLine?.Commit, newBlameLine.Commit))
         {
@@ -314,7 +313,7 @@ public sealed partial class BlameControl : GitModuleControl
         }
 
         _lastBlameLine = newBlameLine;
-        var objectId = _lastBlameLine.Commit.ObjectId;
+        ObjectId objectId = _lastBlameLine.Commit.ObjectId;
         CommitInfo.Revision = _revisionGridInfo is null
             ? Module.GetRevision(objectId)
             : _revisionGridInfo.GetActualRevision(objectId);
@@ -334,11 +333,11 @@ public sealed partial class BlameControl : GitModuleControl
             _changingScrollPosition = false;
         }
 
-        var rect = BlameAuthor.ClientRectangle;
+        Rectangle rect = BlameAuthor.ClientRectangle;
         rect = BlameAuthor.RectangleToScreen(rect);
         if (rect.Contains(MousePosition))
         {
-            var p = BlameAuthor.PointToClient(MousePosition);
+            Point p = BlameAuthor.PointToClient(MousePosition);
             MouseEventArgs me = new(0, 0, p.X, p.Y, 0);
             BlameAuthor_MouseMove(this, me);
         }
@@ -359,8 +358,8 @@ public sealed partial class BlameControl : GitModuleControl
     private void ProcessBlame(string? filename, GitRevision revision, IReadOnlyList<ObjectId>? children,
         Control? controlToMask, int lineNumber, CancellationToken cancellationToken = default)
     {
-        var avatarSize = BlameAuthor.Font.Height + 1;
-        (var gutter, var body, var avatars) = BuildBlameContents(filename, avatarSize);
+        int avatarSize = BlameAuthor.Font.Height + 1;
+        (string gutter, string body, List<GitBlameEntry> avatars) = BuildBlameContents(filename, avatarSize);
         cancellationToken.ThrowIfCancellationRequested();
 
         BlameAuthor.SetGitBlameGutter(avatars);
@@ -393,17 +392,17 @@ public sealed partial class BlameControl : GitModuleControl
 
         if (_blame.Lines.Count == 0)
         {
-            return ("", "", new List<GitBlameEntry>(0));
+            return ("", "", []);
         }
 
         StringBuilder body = new(4096);
 
         GitBlameCommit? lastCommit = null;
 
-        var showAuthorAvatar = AppSettings.BlameShowAuthorAvatar;
-        var gitBlameDisplays = showAuthorAvatar ? CalculateBlameGutterData(_blame.Lines) : [];
+        bool showAuthorAvatar = AppSettings.BlameShowAuthorAvatar;
+        List<GitBlameEntry> gitBlameDisplays = showAuthorAvatar ? CalculateBlameGutterData(_blame.Lines) : [];
 
-        var dateTimeFormat = AppSettings.BlameShowAuthorTime
+        string dateTimeFormat = AppSettings.BlameShowAuthorTime
             ? CultureInfo.CurrentCulture.DateTimeFormat.ShortDatePattern + " " +
               CultureInfo.CurrentCulture.DateTimeFormat.ShortTimePattern
             : CultureInfo.CurrentCulture.DateTimeFormat.ShortDatePattern;
@@ -415,39 +414,39 @@ public sealed partial class BlameControl : GitModuleControl
 
         filename = filename?.ToPosixPath();
 
-        var filePathLengthEstimate = _blame.Lines.Where(l => filename != l.Commit.FileName)
+        int filePathLengthEstimate = _blame.Lines.Where(l => filename != l.Commit.FileName)
             .Select(l => l.Commit.FileName.Length)
             .DefaultIfEmpty(0)
             .Max();
-        var lineLengthEstimate = 25 + _blame.Lines.Max(l => l.Commit.Author?.Length ?? 0) + filePathLengthEstimate;
-        var lineLength = Math.Max(80, lineLengthEstimate);
+        int lineLengthEstimate = 25 + _blame.Lines.Max(l => l.Commit.Author?.Length ?? 0) + filePathLengthEstimate;
+        int lineLength = Math.Max(80, lineLengthEstimate);
         StringBuilder lineBuilder = new(lineLength + 2);
         StringBuilder gutter = new(lineBuilder.Capacity * _blame.Lines.Count);
         string emptyLine = new(' ', lineLength);
         Dictionary<string, Image?> cacheAvatars = [];
         Image noAuthorImage = new Bitmap(Images.User80, avatarSize, avatarSize);
         Dictionary<ObjectId, string> authorLineCache = [];
-        for (var index = 0; index < _blame.Lines.Count; index++)
+        for (int index = 0; index < _blame.Lines.Count; index++)
         {
-            var line = _blame.Lines[index];
+            GitBlameLine line = _blame.Lines[index];
             if (line.Commit == lastCommit)
             {
                 gutter.AppendLine(emptyLine);
             }
             else
             {
-                var authorEmail = line.Commit.AuthorMail?.Trim('<', '>');
+                string? authorEmail = line.Commit.AuthorMail?.Trim('<', '>');
                 if (showAuthorAvatar)
                 {
                     if (authorEmail is not null)
                     {
-                        if (cacheAvatars.TryGetValue(authorEmail, out var avatarImage))
+                        if (cacheAvatars.TryGetValue(authorEmail, out Image? avatarImage))
                         {
                             gitBlameDisplays[index].Avatar = avatarImage;
                         }
                         else
                         {
-                            var avatar = ThreadHelper.JoinableTaskFactory.Run(() =>
+                            Image? avatar = ThreadHelper.JoinableTaskFactory.Run(() =>
                                 AvatarService.DefaultProvider.GetAvatarAsync(authorEmail, line.Commit.Author,
                                     avatarSize));
                             cacheAvatars.Add(authorEmail, avatar);
@@ -460,7 +459,7 @@ public sealed partial class BlameControl : GitModuleControl
                     }
                 }
 
-                if (!authorLineCache.TryGetValue(line.Commit.ObjectId, out var authorLine))
+                if (!authorLineCache.TryGetValue(line.Commit.ObjectId, out string? authorLine))
                 {
                     authorLine = BuildAuthorLine(line, lineBuilder, lineLength, dateTimeFormat, filename,
                         AppSettings.BlameShowAuthor, AppSettings.BlameShowAuthorDate,
@@ -535,21 +534,21 @@ public sealed partial class BlameControl : GitModuleControl
 
     private List<GitBlameEntry> CalculateBlameGutterData(IReadOnlyList<GitBlameLine> blameLines)
     {
-        var mostRecentDate = DateTime.Now.Ticks;
-        var artificialOldBoundary = ArtificialOldBoundary;
+        long mostRecentDate = DateTime.Now.Ticks;
+        DateTime artificialOldBoundary = ArtificialOldBoundary;
         List<GitBlameEntry> gitBlameDisplays = new(blameLines.Count);
 
-        var lessRecentDate = Math.Min(artificialOldBoundary.Ticks,
+        long lessRecentDate = Math.Min(artificialOldBoundary.Ticks,
             blameLines.Select(l => l.Commit.AuthorTime)
                 .Where(d => d != DateTime.MinValue)
                 .DefaultIfEmpty(artificialOldBoundary)
                 .Min()
                 .Ticks);
-        var intervalSize = (mostRecentDate - lessRecentDate + 1) / _ageBucketGradientColors.Length;
-        foreach (var blame in blameLines)
+        long intervalSize = (mostRecentDate - lessRecentDate + 1) / _ageBucketGradientColors.Length;
+        foreach (GitBlameLine blame in blameLines)
         {
-            var relativeTicks = Math.Max(0, blame.Commit.AuthorTime.Ticks - lessRecentDate);
-            var ageBucketIndex = Math.Min((int)(relativeTicks / intervalSize), _ageBucketGradientColors.Length - 1);
+            long relativeTicks = Math.Max(0, blame.Commit.AuthorTime.Ticks - lessRecentDate);
+            int ageBucketIndex = Math.Min((int)(relativeTicks / intervalSize), _ageBucketGradientColors.Length - 1);
             GitBlameEntry gitBlameDisplay = new()
             {
                 AgeBucketIndex = ageBucketIndex, AgeBucketColor = _ageBucketGradientColors[ageBucketIndex]
@@ -563,7 +562,7 @@ public sealed partial class BlameControl : GitModuleControl
     private void ActiveTextAreaControlDoubleClick(object? sender, EventArgs e)
     {
         if (_lastBlameLine is not null
-            && TryGetRevision(_lastBlameLine.Commit, out var blameInfo))
+            && TryGetRevision(_lastBlameLine.Commit, out (GitRevision? selectedRevision, string? filename) blameInfo))
         {
             BlameRevision(_lastBlameLine.Commit.ObjectId, blameInfo.filename!, _lastBlameLine);
         }
@@ -576,9 +575,9 @@ public sealed partial class BlameControl : GitModuleControl
             return -1;
         }
 
-        var position = BlameAuthor.PointToClient(MousePosition);
+        Point position = BlameAuthor.PointToClient(MousePosition);
 
-        var line = BlameAuthor.GetLineFromVisualPosY(position.Y);
+        int line = BlameAuthor.GetLineFromVisualPosY(position.Y);
         if (line >= _blame.Lines.Count)
         {
             return -1;
@@ -597,7 +596,7 @@ public sealed partial class BlameControl : GitModuleControl
 
         contextMenu.Tag = new GitBlameContext(_fileName, _lineIndex, GetBlameLine(), _blameId);
 
-        if (!TryGetRevision(GetBlameCommit(), out var blameinfo))
+        if (!TryGetRevision(GetBlameCommit(), out (GitRevision? selectedRevision, string? filename) blameinfo))
         {
             blameRevisionToolStripMenuItem.Enabled = false;
 
@@ -631,7 +630,7 @@ public sealed partial class BlameControl : GitModuleControl
 
     private GitBlameCommit? GetBlameCommit()
     {
-        var line = (contextMenu.Tag as GitBlameContext)?.BlameLine ?? -1;
+        int line = (contextMenu.Tag as GitBlameContext)?.BlameLine ?? -1;
         if (line < 0)
         {
             return null;
@@ -649,7 +648,7 @@ public sealed partial class BlameControl : GitModuleControl
 
     private void CopyToClipboard(Func<GitBlameCommit, string> formatter)
     {
-        var commit = GetBlameCommit();
+        GitBlameCommit? commit = GetBlameCommit();
 
         if (commit is null)
         {
@@ -684,7 +683,7 @@ public sealed partial class BlameControl : GitModuleControl
 
     private void blameRevisionToolStripMenuItem_Click(object sender, EventArgs e)
     {
-        if (!TryGetRevision(GetBlameCommit(), out var blameInfo))
+        if (!TryGetRevision(GetBlameCommit(), out (GitRevision? selectedRevision, string? filename) blameInfo))
         {
             return;
         }
@@ -694,7 +693,7 @@ public sealed partial class BlameControl : GitModuleControl
 
     private void blamePreviousRevisionToolStripMenuItem_Click(object sender, EventArgs e)
     {
-        if (!TryGetRevision(GetBlameCommit(), out var blameInfo))
+        if (!TryGetRevision(GetBlameCommit(), out (GitRevision? selectedRevision, string? filename) blameInfo))
         {
             return;
         }
@@ -708,8 +707,8 @@ public sealed partial class BlameControl : GitModuleControl
         }
 
         // Origin line of commit selected is final line of the previous blame commit
-        var finalLineNumberOfPreviousBlame = _lastBlameLine!.OriginLineNumber;
-        var originalLineNumberOfPreviousBlame = _gitBlameParser.GetOriginalLineInPreviousCommit(selectedRevision!,
+        int finalLineNumberOfPreviousBlame = _lastBlameLine!.OriginLineNumber;
+        int originalLineNumberOfPreviousBlame = _gitBlameParser.GetOriginalLineInPreviousCommit(selectedRevision!,
             blameInfo.filename!, finalLineNumberOfPreviousBlame);
 
         GitBlameLine blameLine = new(_lastBlameLine.Commit, finalLineNumberOfPreviousBlame,
@@ -743,7 +742,7 @@ public sealed partial class BlameControl : GitModuleControl
 
     private void showChangesToolStripMenuItem_Click(object sender, EventArgs e)
     {
-        var commit = GetBlameCommit();
+        GitBlameCommit? commit = GetBlameCommit();
 
         if (commit is null)
         {
@@ -785,10 +784,11 @@ public sealed partial class BlameControl : GitModuleControl
 
         public DateTime ArtificialOldBoundary
         {
-            get => control.ArtificialOldBoundary;
+            get => BlameControl.ArtificialOldBoundary;
         }
 
-        public void BuildAuthorLine(GitBlameLine line, StringBuilder lineBuilder, int lineLength, string dateTimeFormat,
+        public static void BuildAuthorLine(GitBlameLine line, StringBuilder lineBuilder, int lineLength,
+            string dateTimeFormat,
             string filename, bool showAuthor, bool showAuthorDate, bool showOriginalFilePath, bool displayAuthorFirst)
         {
             BlameControl.BuildAuthorLine(line, lineBuilder, lineLength, dateTimeFormat, filename, showAuthor,

@@ -65,7 +65,7 @@ public class WindowPositionList
 
         try
         {
-            using var stream = File.Open(_configFilePath, FileMode.OpenOrCreate, FileAccess.Read,
+            using FileStream stream = File.Open(_configFilePath, FileMode.OpenOrCreate, FileAccess.Read,
                 FileShare.ReadWrite);
             return (WindowPositionList?)_serializer.Deserialize(stream);
         }
@@ -77,7 +77,7 @@ public class WindowPositionList
 
     public void Save()
     {
-        using var stream = File.Open(_configFilePath, FileMode.Create, FileAccess.Write);
+        using FileStream stream = File.Open(_configFilePath, FileMode.Create, FileAccess.Write);
         _serializer.Serialize(stream, this);
     }
 }

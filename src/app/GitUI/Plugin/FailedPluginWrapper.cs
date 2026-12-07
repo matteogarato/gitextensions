@@ -20,7 +20,7 @@ internal partial class FailedPluginWrapper : IGitPlugin
         try
         {
             // Try to extract plugin name from exception
-            var match = PluginNameRegex.Match(_exception);
+            Match match = PluginNameRegex.Match(_exception);
             if (match.Success)
             {
                 _pluginName = match.Value;
@@ -38,21 +38,21 @@ internal partial class FailedPluginWrapper : IGitPlugin
 
     public string? Name { get; } = TranslatedStrings.FailedToLoadPlugin;
 
-    Guid IGitPlugin.Id { get; } = Guid.NewGuid();
+    public Guid Id { get; } = Guid.NewGuid();
 
-    string? IGitPlugin.Name
+    public string? Name
     {
         get => Name;
     }
 
-    string? IGitPlugin.Description { get; } = TranslatedStrings.FailedToLoadPlugin;
-    Image? IGitPlugin.Icon { get; } = Resources.bug;
-    IGitPluginSettingsContainer? IGitPlugin.SettingsContainer { get; set; }
-    bool IGitPlugin.HasSettings { get; } = false;
+    public string? Description { get; } = TranslatedStrings.FailedToLoadPlugin;
+    public Image? Icon { get; } = Resources.bug;
+    public IGitPluginSettingsContainer? SettingsContainer { get; set; }
+    public bool HasSettings { get; } = false;
 
-    bool IGitPlugin.Execute(GitUiEventArgs args)
+    public bool Execute(GitUiEventArgs args)
     {
-        var result = MessageBoxes.Show(
+        DialogResult result = MessageBoxes.Show(
             string.Format(TranslatedStrings.FailedToLoadPluginPopupText, _exception),
             TranslatedStrings.FailedToLoadPlugin, MessageBoxButtons.OKCancel, MessageBoxIcon.Error);
         if (result == DialogResult.OK)
@@ -63,16 +63,16 @@ internal partial class FailedPluginWrapper : IGitPlugin
         return false;
     }
 
-    IEnumerable<ISetting> IGitPlugin.GetSettings()
+    public IEnumerable<ISetting> GetSettings()
     {
         return [];
     }
 
-    void IGitPlugin.Register(IGitUiCommands gitUiCommands)
+    public void Register(IGitUiCommands gitUiCommands)
     {
     }
 
-    void IGitPlugin.Unregister(IGitUiCommands gitUiCommands)
+    public void Unregister(IGitUiCommands gitUiCommands)
     {
     }
 }

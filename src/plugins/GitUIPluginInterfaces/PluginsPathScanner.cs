@@ -29,7 +29,7 @@ public static class PluginsPathScanner
     {
         IEnumerable<FileInfo> result = [];
 
-        foreach (var pluginsPath in pluginsPaths)
+        foreach (string? pluginsPath in pluginsPaths)
         {
             if (!string.IsNullOrEmpty(pluginsPath) && Directory.Exists(pluginsPath))
             {
@@ -37,7 +37,7 @@ public static class PluginsPathScanner
 
                 result = result.Concat(directory.GetFiles("*.dll"));
 
-                foreach (var childDirectory in directory.GetDirectories())
+                foreach (DirectoryInfo childDirectory in directory.GetDirectories())
                 {
                     result = result.Concat(childDirectory.GetFiles("*.dll"));
                 }

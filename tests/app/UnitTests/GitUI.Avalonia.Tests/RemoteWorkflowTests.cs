@@ -11,7 +11,7 @@ public sealed class RemoteWorkflowTests
 {
     private static IGitModule CreateModule(string currentRemote, string[] remotes, string branch = "main")
     {
-        var module = Substitute.For<IGitModule>();
+        IGitModule module = Substitute.For<IGitModule>();
         module.GetCurrentRemote().Returns(currentRemote);
         module.GetRemoteNames().Returns(remotes);
         module.GetSelectedBranch(true).Returns(branch);
@@ -51,7 +51,7 @@ public sealed class RemoteWorkflowTests
     [Fact]
     public void BuildPull_should_delegate_to_module_with_rebase_flag()
     {
-        var module = CreateModule("origin", ["origin"]);
+        IGitModule module = CreateModule("origin", ["origin"]);
         module.PullCmd("origin", null, true).Returns((ArgumentString)"pull --rebase origin");
 
         RemoteWorkflow.BuildPull(module, "origin", true).ToString().Should().Be("pull --rebase origin");
@@ -77,9 +77,9 @@ public sealed class RemoteWorkflowTests
     [Fact]
     public void BuildPush_should_publish_branch_to_real_bare_remote()
     {
-        var root = Path.Combine(Path.GetTempPath(), $"ge-remote-{Guid.NewGuid():N}");
-        var work = Path.Combine(root, "work");
-        var bare = Path.Combine(root, "remote.git");
+        string root = Path.Combine(Path.GetTempPath(), $"ge-remote-{Guid.NewGuid():N}");
+        string work = Path.Combine(root, "work");
+        string bare = Path.Combine(root, "remote.git");
         Directory.CreateDirectory(work);
         Directory.CreateDirectory(bare);
         try
@@ -89,7 +89,7 @@ public sealed class RemoteWorkflowTests
             Git(work, "-c user.name=t -c user.email=t@example.com commit -q --allow-empty -m first");
             Git(work, $"remote add origin \"{bare}\"");
 
-            var arguments = RemoteWorkflow
+            string arguments = RemoteWorkflow
                 .BuildPush(CreateModule("", ["origin"]), "origin", ForcePushOptions.DoNotForce).ToString();
             Git(work, arguments);
 
@@ -98,7 +98,7 @@ public sealed class RemoteWorkflowTests
         }
         finally
         {
-            foreach (var file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
+            foreach (string file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
             {
                 File.SetAttributes(file, FileAttributes.Normal);
             }
@@ -110,11 +110,11 @@ public sealed class RemoteWorkflowTests
 
         static string Git(string workingDirectory, string arguments)
         {
-            using var process = Process.Start(new ProcessStartInfo("git", arguments)
+            using Process process = Process.Start(new ProcessStartInfo("git", arguments)
             {
                 WorkingDirectory = workingDirectory, RedirectStandardOutput = true, RedirectStandardError = true
             })!;
-            var output = process.StandardOutput.ReadToEnd().Trim();
+            string output = process.StandardOutput.ReadToEnd().Trim();
             process.WaitForExit();
             process.ExitCode.Should().Be(0, process.StandardError.ReadToEnd());
             return output;

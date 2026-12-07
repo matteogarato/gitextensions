@@ -23,7 +23,7 @@ public class ConfiguredLinkDefinitionsProviderTests : IDisposable
     {
         _testHelper = new GitModuleTestHelper();
 
-        var content = EmbeddedResourceLoader.Load(Assembly.GetExecutingAssembly(),
+        string content = EmbeddedResourceLoader.Load(Assembly.GetExecutingAssembly(),
             $"{GetType().Namespace}.MockData.level1_repogit_GitExtensions.settings.xml");
         _repoLocalConfigFilePath = _testHelper.CreateRepoFile(".git", "GitExtensions.settings", content);
         content = EmbeddedResourceLoader.Load(Assembly.GetExecutingAssembly(),
@@ -46,7 +46,7 @@ public class ConfiguredLinkDefinitionsProviderTests : IDisposable
         _provider = new ConfiguredLinkDefinitionsProvider(_externalLinksStorage);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _userRoaming.SettingsCache.Dispose();
         _repoDistributed.SettingsCache.Dispose();
@@ -69,7 +69,7 @@ public class ConfiguredLinkDefinitionsProviderTests : IDisposable
             new() { Name = "user definition 1" }
         });
 
-        var effectiveSettings = _provider.Get(_userRoaming);
+        IReadOnlyList<ExternalLinkDefinition> effectiveSettings = _provider.Get(_userRoaming);
 
         effectiveSettings.Should().ContainSingle();
     }
@@ -86,7 +86,7 @@ public class ConfiguredLinkDefinitionsProviderTests : IDisposable
                 new() { Name = "distributed definition 3" }
             });
 
-        var effectiveSettings = _provider.Get(_repoDistributed);
+        IReadOnlyList<ExternalLinkDefinition> effectiveSettings = _provider.Get(_repoDistributed);
 
         // 1 comes from the user roaming settings
         // 3 come from the distributed
@@ -106,7 +106,7 @@ public class ConfiguredLinkDefinitionsProviderTests : IDisposable
             },
             new List<ExternalLinkDefinition> { new() { Name = "user definition 1" } });
 
-        var effectiveSettings = _provider.Get(_repoLocal);
+        IReadOnlyList<ExternalLinkDefinition> effectiveSettings = _provider.Get(_repoLocal);
 
         // 1 comes from the user roaming settings
         // 3 come from the distributed

@@ -21,8 +21,8 @@ public static class ShellExtensionManager
     /// </returns>
     public static bool FilesExist()
     {
-        var path32 = FindFileInBinFolders(GitExtensionsShellEx32Name);
-        var path64 = FindFileInBinFolders(GitExtensionsShellEx64Name);
+        string path32 = FindFileInBinFolders(GitExtensionsShellEx32Name);
+        string path64 = FindFileInBinFolders(GitExtensionsShellEx64Name);
         return !(string.IsNullOrEmpty(path32) || (Environment.Is64BitOperatingSystem && string.IsNullOrEmpty(path64)));
     }
 
@@ -81,18 +81,18 @@ public static class ShellExtensionManager
         {
             try
             {
-                var path = FindFileInBinFolders(dllName);
+                string path = FindFileInBinFolders(dllName);
                 if (string.IsNullOrEmpty(path))
                 {
                     throw new FileNotFoundException(null, dllName);
                 }
 
-                var arguments = string.Format(argumentsPattern, path.Quote());
+                string arguments = string.Format(argumentsPattern, path.Quote());
                 ProcessStartInfo pi = new()
                 {
                     FileName = "regsvr32", Arguments = arguments, Verb = "RunAs", UseShellExecute = true
                 };
-                using var process = Process.Start(pi);
+                using Process? process = Process.Start(pi);
                 process?.WaitForExit();
                 if (process?.ExitCode is not 0)
                 {
@@ -112,9 +112,9 @@ public static class ShellExtensionManager
 
     private static string FindFileInBinFolders(string fileName)
     {
-        foreach (var binDirectory in GetBinDirectories())
+        foreach (string binDirectory in GetBinDirectories())
         {
-            var filePath = Path.Join(binDirectory, fileName);
+            string filePath = Path.Join(binDirectory, fileName);
             if (File.Exists(filePath))
             {
                 return filePath;
@@ -125,16 +125,16 @@ public static class ShellExtensionManager
 
         static IEnumerable<string> GetBinDirectories()
         {
-            var installDir = AppSettings.GetInstallDir();
+            string? installDir = AppSettings.GetInstallDir();
             if (!string.IsNullOrEmpty(installDir))
             {
                 yield return installDir;
             }
 
-            var assemblyPath = Assembly.GetAssembly(typeof(ShellExtensionManager))?.Location;
+            string? assemblyPath = Assembly.GetAssembly(typeof(ShellExtensionManager))?.Location;
             if (!string.IsNullOrEmpty(assemblyPath))
             {
-                var assemblyDir = Path.GetDirectoryName(assemblyPath);
+                string? assemblyDir = Path.GetDirectoryName(assemblyPath);
                 if (!string.IsNullOrEmpty(assemblyDir))
                 {
                     yield return assemblyDir;

@@ -111,7 +111,7 @@ internal sealed class RemoteRepoNode(
     private bool DoFetch()
     {
         UiCommands.StartPullDialogAndPullImmediately(
-            out var pullCompleted,
+            out bool pullCompleted,
             TreeViewNode.TreeView,
             remote: FullPath,
             pullAction: GitPullAction.Fetch);
@@ -121,7 +121,7 @@ internal sealed class RemoteRepoNode(
     private bool DoPrune()
     {
         UiCommands.StartPullDialogAndPullImmediately(
-            out var pullCompleted,
+            out bool pullCompleted,
             TreeViewNode.TreeView,
             remote: FullPath,
             pullAction: GitPullAction.FetchPruneAll);

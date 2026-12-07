@@ -69,9 +69,9 @@ public class ConfigFile : IConfigFile
     {
         StringBuilder configFileContent = new();
 
-        foreach (var section in ConfigSections)
+        foreach (IConfigSection section in ConfigSections)
         {
-            var dic = section.AsDictionary();
+            IDictionary<string, IReadOnlyList<string>> dic = section.AsDictionary();
 
             // Skip empty sections
             if (dic.Count == 0)
@@ -82,9 +82,9 @@ public class ConfigFile : IConfigFile
             configFileContent.Append(section);
             configFileContent.Append(Environment.NewLine);
 
-            foreach ((var key, var values) in dic)
+            foreach ((string key, IReadOnlyList<string> values) in dic)
             {
-                foreach (var value in values)
+                foreach (string value in values)
                 {
                     configFileContent.AppendLine(string.Concat("\t", key, " = ", EscapeValue(value)));
                 }
@@ -106,12 +106,12 @@ public class ConfigFile : IConfigFile
             throw new ArgumentNullException(nameof(setting));
         }
 
-        var keyIndex = FindAndCheckKeyIndex(setting);
+        int keyIndex = FindAndCheckKeyIndex(setting);
 
-        var configSectionName = setting[..keyIndex];
-        var keyName = setting[(keyIndex + 1)..];
+        string configSectionName = setting[..keyIndex];
+        string keyName = setting[(keyIndex + 1)..];
 
-        var configSection = FindConfigSection(configSectionName);
+        IConfigSection? configSection = FindConfigSection(configSectionName);
 
         if (configSection is null)
         {
@@ -128,12 +128,12 @@ public class ConfigFile : IConfigFile
 
     public IReadOnlyList<string> GetValues(string setting)
     {
-        var keyIndex = FindAndCheckKeyIndex(setting);
+        int keyIndex = FindAndCheckKeyIndex(setting);
 
-        var configSectionName = setting[..keyIndex];
-        var keyName = setting[(keyIndex + 1)..];
+        string configSectionName = setting[..keyIndex];
+        string keyName = setting[(keyIndex + 1)..];
 
-        var configSection = FindConfigSection(configSectionName);
+        IConfigSection? configSection = FindConfigSection(configSectionName);
 
         if (configSection is null)
         {
@@ -145,7 +145,7 @@ public class ConfigFile : IConfigFile
 
     public IConfigSection FindOrCreateConfigSection(string name)
     {
-        var result = FindConfigSection(name);
+        IConfigSection? result = FindConfigSection(name);
         if (result is null)
         {
             result = new ConfigSection(name, true);
@@ -167,7 +167,7 @@ public class ConfigFile : IConfigFile
 
     public void RemoveConfigSection(string configSectionName)
     {
-        var configSection = FindConfigSection(configSectionName);
+        IConfigSection? configSection = FindConfigSection(configSectionName);
 
         if (configSection is null)
         {
@@ -206,17 +206,17 @@ public class ConfigFile : IConfigFile
 
     private void SetStringValue(string setting, string value)
     {
-        var keyIndex = FindAndCheckKeyIndex(setting);
+        int keyIndex = FindAndCheckKeyIndex(setting);
 
-        var configSectionName = setting[..keyIndex];
-        var keyName = setting[(keyIndex + 1)..];
+        string configSectionName = setting[..keyIndex];
+        string keyName = setting[(keyIndex + 1)..];
 
         FindOrCreateConfigSection(configSectionName).SetValue(keyName, value);
     }
 
     private static int FindAndCheckKeyIndex(string setting)
     {
-        var keyIndex = FindKeyIndex(setting);
+        int keyIndex = FindKeyIndex(setting);
 
         if (keyIndex < 0 || keyIndex == setting.Length)
         {
@@ -285,7 +285,7 @@ public class ConfigFile : IConfigFile
 
         private void NewSection()
         {
-            var sectionName = _token.ToString();
+            string sectionName = _token.ToString();
             _token.Clear();
             _section = configFile.FindConfigSection(sectionName);
             if (_section is null)
@@ -311,7 +311,7 @@ public class ConfigFile : IConfigFile
             _token.Append(_valueToken.ToString().Trim());
             _valueToken.Clear();
 
-            var value = _token.ToString();
+            string value = _token.ToString();
 
             if (string.IsNullOrEmpty(_key))
             {
@@ -344,16 +344,15 @@ public class ConfigFile : IConfigFile
                 return ReadSection;
             }
 
-            // closing square bracket not in quoted section lead to start new section
-            if (c == ']' && !_quotedStringInSection)
+            switch (c)
             {
-                NewSection();
-                return ReadUnknown;
-            }
-
-            if (c == '"')
-            {
-                _quotedStringInSection = !_quotedStringInSection;
+                // closing square bracket not in quoted section lead to start new section
+                case ']' when !_quotedStringInSection:
+                    NewSection();
+                    return ReadUnknown;
+                case '"':
+                    _quotedStringInSection = !_quotedStringInSection;
+                    break;
             }
 
             switch (c)

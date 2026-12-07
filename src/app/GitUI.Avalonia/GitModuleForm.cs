@@ -24,9 +24,10 @@ public class GitModuleForm : GitExtensionsForm, IGitModuleForm, IScriptOptionsFo
 
     public IGitUiCommands UiCommands
     {
-        get => _uiCommands
-               ?? throw new InvalidOperationException(
-                   $"{nameof(UiCommands)} is null. {GetType().FullName} was constructed incorrectly.");
+        get =>
+            _uiCommands
+            ?? throw new InvalidOperationException(
+                $"{nameof(UiCommands)} is null. {GetType().FullName} was constructed incorrectly.");
         protected set
         {
             ArgumentNullException.ThrowIfNull(value);
@@ -40,12 +41,12 @@ public class GitModuleForm : GitExtensionsForm, IGitModuleForm, IScriptOptionsFo
         get => UiCommands.Module;
     }
 
-    IGitUiCommands IGitModuleForm.UiCommands
+    public IGitUiCommands UiCommands
     {
         get => UiCommands;
     }
 
-    IScriptOptionsProvider IScriptOptionsForm.GetScriptOptionsProvider()
+    public IScriptOptionsProvider GetScriptOptionsProvider()
     {
         return ScriptOptionsProviderBase.Default;
     }

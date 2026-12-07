@@ -12,15 +12,15 @@ public class ThemePersistence(IThemeLoader themeLoader) : IThemePersistence
 {
     private const string _format = ".{0} {{ color: {1}}}";
 
-    Theme IThemePersistence.Load(string themeFileName, ThemeId themeId, IReadOnlyList<string> variations)
+    public Theme Load(string themeFileName, ThemeId themeId, IReadOnlyList<string> variations)
     {
         return themeLoader.LoadTheme(themeFileName, themeId, variations);
     }
 
-    void IThemePersistence.Save(Theme theme, string themeFileName)
+    public void Save(Theme theme, string themeFileName)
     {
         IThemeSerializationData serializationData = theme;
-        var serialized = string.Join(
+        string serialized = string.Join(
             Environment.NewLine,
             serializationData.SysColorValues.Select(_ => string.Format(_format, _.Key, FormatColor(_.Value))).Concat(
                 serializationData.AppColorValues.Select(_ => string.Format(_format, _.Key, FormatColor(_.Value)))));
@@ -30,7 +30,7 @@ public class ThemePersistence(IThemeLoader themeLoader) : IThemePersistence
 
     private static string FormatColor(Color color)
     {
-        var rgb = color.ToArgb() & 0x00_ff_ff_ff;
+        int rgb = color.ToArgb() & 0x00_ff_ff_ff;
         return $"#{rgb:x6}";
     }
 

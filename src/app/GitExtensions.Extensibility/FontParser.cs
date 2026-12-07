@@ -21,7 +21,7 @@ public static class FontParser
             return defaultValue;
         }
 
-        var parts = value.Split(';');
+        string[] parts = value.Split(';');
         if (parts.Length < 2)
         {
             return defaultValue;
@@ -30,7 +30,7 @@ public static class FontParser
         try
         {
             string fontSize;
-            if (parts.Length == 3 && parts[2] == _invariantCultureId)
+            if (parts is [_, _, _invariantCultureId])
             {
                 fontSize = parts[1];
             }
@@ -40,7 +40,7 @@ public static class FontParser
                 fontSize = fontSize.Replace(".", CultureInfo.InvariantCulture.NumberFormat.NumberDecimalSeparator);
             }
 
-            var fontStyle = parts.Length > 3 && parts[3] == "1" ? FontStyle.Bold : FontStyle.Regular;
+            FontStyle fontStyle = parts.Length > 3 && parts[3] == "1" ? FontStyle.Bold : FontStyle.Regular;
             fontStyle |= parts.Length > 4 && parts[4] == "1" ? FontStyle.Italic : FontStyle.Regular;
 
             return new Font(parts[0], float.Parse(fontSize, CultureInfo.InvariantCulture), fontStyle);

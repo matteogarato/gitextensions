@@ -16,8 +16,6 @@ public sealed class ImpactLoader : IDisposable
     private readonly IGitModule _module;
     private readonly Dictionary<string, List<Commit>> _modulesCommits = new(1);
 
-    private bool _showSubmodules;
-
     public ImpactLoader(IGitModule module)
     {
         _module = module;
@@ -35,11 +33,11 @@ public sealed class ImpactLoader : IDisposable
 
     public bool ShowSubmodules
     {
-        get => _showSubmodules;
+        get;
         set
         {
             Stop();
-            _showSubmodules = value;
+            field = value;
         }
     }
 
@@ -61,9 +59,9 @@ public sealed class ImpactLoader : IDisposable
 
     public void Execute()
     {
-        var token = _cancellationTokenSequence.Next();
+        CancellationToken token = _cancellationTokenSequence.Next();
 
-        var tasks = GetTasks(token);
+        IReadOnlyList<JoinableTask> tasks = GetTasks(token);
 
         ThreadHelper.FileAndForget(async () =>
         {
@@ -112,7 +110,7 @@ public sealed class ImpactLoader : IDisposable
 
     private void LoadModuleInfo(IGitModule module, CancellationToken token)
     {
-        if (_modulesCommits.TryGetValue(module.WorkingDir, out var commitsBatch))
+        if (_modulesCommits.TryGetValue(module.WorkingDir, out List<Commit>? commitsBatch))
         {
             CommitLoaded?.Invoke(commitsBatch);
             return;
@@ -127,25 +125,25 @@ public sealed class ImpactLoader : IDisposable
 
     private List<Commit> LoadModuleInfoData(IGitModule module, CancellationToken token)
     {
-        var authorName = RespectMailmap ? "%aN" : "%an";
-        var command =
+        string authorName = RespectMailmap ? "%aN" : "%an";
+        string command =
             $"log --pretty=tformat:\"--- %ad --- {authorName}\" --numstat --date=short --find-copies --all --no-merges";
-        var result = module.GitExecutable.Execute(command, cancellationToken: token);
+        ExecutionResult result = module.GitExecutable.Execute(command, cancellationToken: token);
         List<string> lines = [.. result.StandardOutput.Split('\n', StringSplitOptions.RemoveEmptyEntries)];
 
         const int
             linePerCommitEstimationInGitLogOutput =
                 6; // chosen by fair dice roll, guaranted to be random ;) ( https://xkcd.com/221/ )
-        var estimatedCommitCount = lines.Count / linePerCommitEstimationInGitLogOutput;
+        int estimatedCommitCount = lines.Count / linePerCommitEstimationInGitLogOutput;
         List<Commit> commitsBatch = new(estimatedCommitCount);
 
-        using var lineEnumerator = lines.GetEnumerator();
+        using List<string>.Enumerator lineEnumerator = lines.GetEnumerator();
 
         // Analyze commit listing
         while (!token.IsCancellationRequested && lineEnumerator.MoveNext())
         {
             // Read line
-            var line = lineEnumerator.Current;
+            string? line = lineEnumerator.Current;
 
             // Reached the end ?
             if (line is null)
@@ -163,7 +161,7 @@ public sealed class ImpactLoader : IDisposable
             line = line[4..];
 
             // Split date and author
-            var header = line.Split([" --- "], 2, StringSplitOptions.RemoveEmptyEntries);
+            string[] header = line.Split([" --- "], 2, StringSplitOptions.RemoveEmptyEntries);
 
             if (header.Length != 2)
             {
@@ -171,18 +169,18 @@ public sealed class ImpactLoader : IDisposable
             }
 
             // Save author in variable
-            var author = header[1];
+            string author = header[1];
 
             // Parse commit date
-            var date = DateOnly.Parse(header[0]);
+            DateOnly date = DateOnly.Parse(header[0]);
 
             // Calculate first day of the commit week
-            var week = date.AddDays(_firstDayOfWeek - (int)date.DayOfWeek);
+            DateOnly week = date.AddDays(_firstDayOfWeek - (int)date.DayOfWeek);
 
             // Reset commit data
-            var commits = 1;
-            var added = 0;
-            var deleted = 0;
+            int commits = 1;
+            int added = 0;
+            int deleted = 0;
 
             // Parse commit lines
             while (lineEnumerator.MoveNext() && (line = lineEnumerator.Current) is not null &&
@@ -194,7 +192,7 @@ public sealed class ImpactLoader : IDisposable
                     continue;
                 }
 
-                var fileLine = line.Split(Delimiters.Tab);
+                string[] fileLine = line.Split(Delimiters.Tab);
                 if (fileLine.Length >= 2)
                 {
                     if (fileLine[0] != "-")
@@ -224,14 +222,14 @@ public sealed class ImpactLoader : IDisposable
         ref SortedDictionary<DateOnly, Dictionary<string, DataPoint>> impact,
         IEnumerable<string> authors)
     {
-        foreach (var author in authors)
+        foreach (string author in authors)
         {
             // Determine first and last commit week of each author
-            var start = DateOnly.MinValue;
-            var end = DateOnly.MinValue;
-            var startFound = false;
+            DateOnly start = DateOnly.MinValue;
+            DateOnly end = DateOnly.MinValue;
+            bool startFound = false;
 
-            foreach ((var weekDate, var weekDataByAuthor) in impact)
+            foreach ((DateOnly weekDate, Dictionary<string, DataPoint> weekDataByAuthor) in impact)
             {
                 if (weekDataByAuthor.ContainsKey(author))
                 {
@@ -251,7 +249,7 @@ public sealed class ImpactLoader : IDisposable
             }
 
             // Add 0 commits weeks in between
-            foreach ((var weekDate, var weekDataByAuthor) in impact)
+            foreach ((DateOnly weekDate, Dictionary<string, DataPoint> weekDataByAuthor) in impact)
             {
                 if (!weekDataByAuthor.ContainsKey(author) &&
                     weekDate > start && weekDate < end)

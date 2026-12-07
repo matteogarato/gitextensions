@@ -1,10 +1,11 @@
 using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility.Git;
+using GitUI;
 using GitUI.UserControls.RevisionGrid.Graph;
 using NSubstitute;
 
-namespace GitUI.AvaloniaTests;
+namespace GitUITests.UserControls.RevisionGrid.Graph;
 
 public class LaneInfoProviderTests
 {
@@ -79,13 +80,13 @@ public class LaneInfoProviderTests
     ];
 
     private readonly RevisionGraphRevision _artificialCommitNode = null!;
+    private readonly IGitRevisionSummaryBuilder _gitRevisionSummaryBuilder = null!;
     private readonly LaneInfoProvider _infoProvider = null!;
     private readonly RevisionGraphRevision _innerCommitNode = null!;
     private readonly ILaneNodeLocator _laneNodeLocator = null!;
     private readonly RevisionGraphRevision _mergeCommitNode = null!;
     private readonly RevisionGraphRevision _realCommitNode = null!;
     private readonly RevisionGraphRevision _undetectedMergeCommitNode = null!;
-    private IGitRevisionSummaryBuilder _gitRevisionSummaryBuilder = null!;
 
     public LaneInfoProviderTests()
     {
@@ -99,7 +100,7 @@ public class LaneInfoProviderTests
                 Body = "WIP: fixing bugs"
             }
         };
-        var realCommitObjectId = ObjectId.Parse("a48da1aba59a65b2a7f0df7e3512817caf16819f");
+        ObjectId realCommitObjectId = ObjectId.Parse("a48da1aba59a65b2a7f0df7e3512817caf16819f");
         _realCommitNode = new RevisionGraphRevision(realCommitObjectId, 1)
         {
             GitRevision = new GitRevision(realCommitObjectId)
@@ -111,7 +112,7 @@ public class LaneInfoProviderTests
                 Body = "fix: bugs\r\n\r\nall bugs fixed"
             }
         };
-        var mergeCommitObjectId = ObjectId.Parse("b48da1aba59a65b2a7f0df7e3512817caf16819f");
+        ObjectId mergeCommitObjectId = ObjectId.Parse("b48da1aba59a65b2a7f0df7e3512817caf16819f");
         _mergeCommitNode = new RevisionGraphRevision(mergeCommitObjectId, 0)
         {
             GitRevision = new GitRevision(mergeCommitObjectId)
@@ -125,7 +126,7 @@ public class LaneInfoProviderTests
                 HasMultiLineMessage = true
             }
         };
-        var undetectedMergeCommitObjectId = ObjectId.Parse("c48da1aba59a65b2a7f0df7e3512817caf16819f");
+        ObjectId undetectedMergeCommitObjectId = ObjectId.Parse("c48da1aba59a65b2a7f0df7e3512817caf16819f");
         _undetectedMergeCommitNode = new RevisionGraphRevision(undetectedMergeCommitObjectId, 0)
         {
             GitRevision = new GitRevision(undetectedMergeCommitObjectId)
@@ -139,7 +140,7 @@ public class LaneInfoProviderTests
                 HasMultiLineMessage = true
             }
         };
-        var innerCommitObjectId = ObjectId.Parse("d48da1aba59a65b2a7f0df7e3512817caf16819f");
+        ObjectId innerCommitObjectId = ObjectId.Parse("d48da1aba59a65b2a7f0df7e3512817caf16819f");
         _innerCommitNode = new RevisionGraphRevision(innerCommitObjectId, 0)
         {
             GitRevision = new GitRevision(innerCommitObjectId)
@@ -162,10 +163,10 @@ public class LaneInfoProviderTests
         string branch = null!, string mergedWith = null!,
         string prefix = "", string suffix = "", RevisionGraphRevision child = null!)
     {
-        var expected = child is null
+        string expected = child is null
             ? ""
             : string.Format("{0}: {1}{2}|{2}",
-                child!.GitRevision!.Guid.Substring(0, 8),
+                child!.GitRevision!.Guid[..8],
                 child.GitRevision!.Subject,
                 Environment.NewLine);
         expected += string.Format(branch is null
@@ -263,11 +264,11 @@ public class LaneInfoProviderTests
         _laneNodeLocator.FindPrevNode(Arg.Any<int>(), Arg.Any<int>())
             .Returns(x => (_mergeCommitNode, isAtNode: false, (RevisionGraphRevision?)null));
 
-        for (var index = 0; index < _mergeSubjectsWithDecoding.Count; index += 3)
+        for (int index = 0; index < _mergeSubjectsWithDecoding.Count; index += 3)
         {
-            var subject = _mergeSubjectsWithDecoding[index + 0];
-            var mergedWith = _mergeSubjectsWithDecoding[index + 1];
-            var into = _mergeSubjectsWithDecoding[index + 2];
+            string subject = _mergeSubjectsWithDecoding[index + 0];
+            string mergedWith = _mergeSubjectsWithDecoding[index + 1];
+            string into = _mergeSubjectsWithDecoding[index + 2];
             _mergeCommitNode.GitRevision!.Subject = subject;
 
             GetLaneInfo_should_display(_mergeCommitNode, into, mergedWith);
@@ -281,11 +282,11 @@ public class LaneInfoProviderTests
         _laneNodeLocator.FindPrevNode(Arg.Any<int>(), Arg.Any<int>())
             .Returns(x => (_realCommitNode, isAtNode: false, (RevisionGraphRevision?)null));
 
-        for (var index = 0; index < _mergeSubjectsWithDecoding.Count; index += 3)
+        for (int index = 0; index < _mergeSubjectsWithDecoding.Count; index += 3)
         {
-            var subject = _mergeSubjectsWithDecoding[index + 0];
-            var mergedWith = _mergeSubjectsWithDecoding[index + 1];
-            var into = _mergeSubjectsWithDecoding[index + 2];
+            string subject = _mergeSubjectsWithDecoding[index + 0];
+            string mergedWith = _mergeSubjectsWithDecoding[index + 1];
+            string into = _mergeSubjectsWithDecoding[index + 2];
             _mergeCommitNode.GitRevision!.Subject = subject;
 
             GetLaneInfo_should_display(_realCommitNode, into);
@@ -310,9 +311,9 @@ public class LaneInfoProviderTests
         _laneNodeLocator.FindPrevNode(Arg.Any<int>(), Arg.Any<int>())
             .Returns(x => (_realCommitNode, isAtNode: false, (RevisionGraphRevision?)null));
 
-        var subject = _mergeSubjectsWithDecoding[0];
-        var mergedWith = _mergeSubjectsWithDecoding[1];
-        var into = _mergeSubjectsWithDecoding[2];
+        string subject = _mergeSubjectsWithDecoding[0];
+        string mergedWith = _mergeSubjectsWithDecoding[1];
+        string into = _mergeSubjectsWithDecoding[2];
         _mergeCommitNode.GitRevision!.Subject = subject;
 
         GetLaneInfo_should_display(_realCommitNode, into);
@@ -383,9 +384,9 @@ public class LaneInfoProviderTests
         _laneNodeLocator.FindPrevNode(Arg.Any<int>(), Arg.Any<int>())
             .Returns(x => (_realCommitNode, isAtNode: false, (RevisionGraphRevision?)null));
 
-        var subject = _mergeSubjectsWithDecoding[0];
-        var mergedWith = _mergeSubjectsWithDecoding[1];
-        var into = _mergeSubjectsWithDecoding[2];
+        string subject = _mergeSubjectsWithDecoding[0];
+        string mergedWith = _mergeSubjectsWithDecoding[1];
+        string into = _mergeSubjectsWithDecoding[2];
         _mergeCommitNode.GitRevision!.Subject = subject;
 
         GitRef gitRef = new(null!, default, GitRefName.RefsHeadsPrefix + "local_branch");
@@ -407,9 +408,9 @@ public class LaneInfoProviderTests
         _laneNodeLocator.FindPrevNode(Arg.Any<int>(), Arg.Any<int>())
             .Returns(x => (_realCommitNode, isAtNode: false, (RevisionGraphRevision?)null));
 
-        var subject = _mergeSubjectsWithDecoding[0];
-        var mergedWith = _mergeSubjectsWithDecoding[1];
-        var into = _mergeSubjectsWithDecoding[2];
+        string subject = _mergeSubjectsWithDecoding[0];
+        string mergedWith = _mergeSubjectsWithDecoding[1];
+        string into = _mergeSubjectsWithDecoding[2];
         _mergeCommitNode.GitRevision!.Subject = subject;
 
         GetLaneInfo_should_display(_realCommitNode, mergedWith);
@@ -457,9 +458,9 @@ public class LaneInfoProviderTests
         _laneNodeLocator.FindPrevNode(Arg.Any<int>(), Arg.Any<int>())
             .Returns(x => (_realCommitNode, isAtNode: false, (RevisionGraphRevision?)null));
 
-        var subject = _mergeSubjectsWithDecoding[0];
-        var mergedWith = _mergeSubjectsWithDecoding[1];
-        var into = _mergeSubjectsWithDecoding[2];
+        string subject = _mergeSubjectsWithDecoding[0];
+        string mergedWith = _mergeSubjectsWithDecoding[1];
+        string into = _mergeSubjectsWithDecoding[2];
         _mergeCommitNode.GitRevision!.Subject = subject;
 
         GetLaneInfo_should_display(_realCommitNode);

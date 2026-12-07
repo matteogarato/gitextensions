@@ -31,14 +31,14 @@ public class GitTagControllerTest
     [Fact]
     public void CreateTagWithMessageThrowsIfTheWindowIsNull()
     {
-        var args = CreateAnnotatedTagArgs();
+        GitCreateTagArgs args = CreateAnnotatedTagArgs();
         ((Action)(() => _controller.CreateTag(args, null!))).Should().Throw<ArgumentNullException>();
     }
 
     [Fact]
     public void CreateTagWithMessageWritesTagMessageFile()
     {
-        var args = CreateAnnotatedTagArgs();
+        GitCreateTagArgs args = CreateAnnotatedTagArgs();
 
         _controller.CreateTag(args, CreateTestingWindow());
 
@@ -50,7 +50,7 @@ public class GitTagControllerTest
     [InlineData(false)]
     public void CreateTagWithMessageDeletesTheTemporaryFileForUiResult(bool uiResult)
     {
-        var args = CreateAnnotatedTagArgs();
+        GitCreateTagArgs args = CreateAnnotatedTagArgs();
 
         _fileSystem.File.Exists(Arg.Is<string>(s => s != null)).Returns(true);
 
@@ -66,8 +66,8 @@ public class GitTagControllerTest
     [Fact]
     public void PassesCreatedArgsAndWindowToCommands()
     {
-        var args = CreateAnnotatedTagArgs();
-        var window = CreateTestingWindow();
+        GitCreateTagArgs args = CreateAnnotatedTagArgs();
+        IWin32Window window = CreateTestingWindow();
 
         _controller.CreateTag(args, window);
 

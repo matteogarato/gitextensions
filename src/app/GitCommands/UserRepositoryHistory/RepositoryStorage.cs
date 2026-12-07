@@ -48,13 +48,13 @@ public sealed class RepositoryStorage(IRepositorySerialiser<Repository> reposito
             throw new ArgumentException("RepositoryStorage: Load no path.", nameof(key));
         }
 
-        var setting = AppSettings.GetString(key, null);
+        string? setting = AppSettings.GetString(key, null);
         if (setting is null)
         {
             return [];
         }
 
-        var history = repositorySerialiser.Deserialize(setting);
+        IReadOnlyList<Repository>? history = repositorySerialiser.Deserialize(setting);
         if (history is null)
         {
             return [];
@@ -79,7 +79,7 @@ public sealed class RepositoryStorage(IRepositorySerialiser<Repository> reposito
 
         ArgumentNullException.ThrowIfNull(repositories);
 
-        var xml = repositorySerialiser.Serialize(repositories);
+        string? xml = repositorySerialiser.Serialize(repositories);
         if (xml is null)
         {
             return;

@@ -2,10 +2,8 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Layout;
-using Avalonia.Media;
 using GitCommands;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitUI.Editor;
 
 namespace GitUI.CommandsDialogs;
@@ -61,16 +59,13 @@ public sealed class StashManagerWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         _stashes.ItemsSource = stashes;
-        _stashes.ItemTemplate = new FuncDataTemplate<GitStash>(
-            (item, _) => new TextBlock { Text = item?.Summary ?? string.Empty, Margin = new Thickness(4, 2) },
-            false);
-        _files.ItemTemplate = new FuncDataTemplate<GitItemStatus>(
-            (item, _) => new TextBlock
-            {
-                Text = item is null ? string.Empty : CompareRevisionsWindow.FormatFile(item),
-                Margin = new Thickness(4, 2)
-            },
-            false);
+        _stashes.ItemTemplate = new FuncDataTemplate<GitStash>((item, _) =>
+            new TextBlock { Text = item?.Summary ?? string.Empty, Margin = new Thickness(4, 2) });
+        _files.ItemTemplate = new FuncDataTemplate<GitItemStatus>((item, _) => new TextBlock
+        {
+            Text = item is null ? string.Empty : CompareRevisionsWindow.FormatFile(item),
+            Margin = new Thickness(4, 2)
+        });
         _stashes.SelectionChanged += (_, _) =>
         {
             UpdateButtons();
@@ -139,7 +134,7 @@ public sealed class StashManagerWindow : Window
 
     private void Complete(StashManagerAction action)
     {
-        var stash = _stashes.SelectedItem as GitStash;
+        GitStash? stash = _stashes.SelectedItem as GitStash;
         if (action != StashManagerAction.Clear && stash is null)
         {
             return;
@@ -150,7 +145,7 @@ public sealed class StashManagerWindow : Window
 
     private void UpdateButtons()
     {
-        var hasSelection = _stashes.SelectedItem is GitStash;
+        bool hasSelection = _stashes.SelectedItem is GitStash;
         _apply.IsEnabled = hasSelection;
         _pop.IsEnabled = hasSelection;
         _drop.IsEnabled = hasSelection;
@@ -159,7 +154,7 @@ public sealed class StashManagerWindow : Window
     private async Task LoadFilesAsync()
     {
         await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-        var cancellationToken = _filesSequence.Next();
+        CancellationToken cancellationToken = _filesSequence.Next();
         _files.ItemsSource = null;
         _diff.ViewPatch(string.Empty);
         if (_stashes.SelectedItem is not GitStash stash)
@@ -169,7 +164,7 @@ public sealed class StashManagerWindow : Window
 
         try
         {
-            var files =
+            IReadOnlyList<GitItemStatus> files =
                 await Task.Run(() => _module.GetStashDiffFiles(stash.Name), cancellationToken);
             await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
             _files.ItemsSource = files;
@@ -194,7 +189,7 @@ public sealed class StashManagerWindow : Window
     private async Task LoadDiffAsync()
     {
         await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
-        var cancellationToken = _diffSequence.Next();
+        CancellationToken cancellationToken = _diffSequence.Next();
         _diff.ViewPatch(string.Empty);
         if (_stashes.SelectedItem is not GitStash stash || _files.SelectedItem is not GitItemStatus file)
         {
@@ -204,7 +199,7 @@ public sealed class StashManagerWindow : Window
         string extraDiffArguments = _diff.ExtraDiffArguments;
         try
         {
-            (var patch, var error) = await Task.Run(
+            (Patch? patch, string? error) = await Task.Run(
                 () => _module.GetSingleDiffAsync(
                     _module.RevParse(stash.Name + "^"),
                     _module.RevParse(stash.Name),

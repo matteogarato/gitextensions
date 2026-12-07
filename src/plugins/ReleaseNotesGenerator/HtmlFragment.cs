@@ -30,7 +30,7 @@ internal partial class HtmlFragment
     /// </example>
     public static HtmlFragment FromClipboard()
     {
-        var rawClipboardText = Clipboard.GetText(TextDataFormat.Html);
+        string rawClipboardText = Clipboard.GetText(TextDataFormat.Html);
         HtmlFragment h = new(rawClipboardText);
         return h;
     }
@@ -50,13 +50,13 @@ internal partial class HtmlFragment
         // may be the same as character counts (since sizeof(char) == 1).
         // But System.String is unicode, and so byte counts are no longer the same as character counts,
         // (since sizeof(wchar) == 2).
-        var startHtml = 0;
-        var startFragment = 0;
+        int startHtml = 0;
+        int startFragment = 0;
 
-        for (var m = HtmlRegex.Match(rawClipboardText); m.Success; m = m.NextMatch())
+        for (Match m = HtmlRegex.Match(rawClipboardText); m.Success; m = m.NextMatch())
         {
-            var key = m.Groups["key"].Value.ToLower();
-            var val = m.Groups["val"].ValueSpan;
+            string key = m.Groups["key"].Value.ToLower();
+            ReadOnlySpan<char> val = m.Groups["val"].ValueSpan;
 
             switch (key)
             {
@@ -82,7 +82,7 @@ internal partial class HtmlFragment
                         throw new FormatException("StartHTML must be declared before endHTML");
                     }
 
-                    var endHtml = int.Parse(val);
+                    int endHtml = int.Parse(val);
 
                     Context = rawClipboardText[startHtml..endHtml];
                     break;
@@ -104,7 +104,7 @@ internal partial class HtmlFragment
                         throw new FormatException("StartFragment must be declared before EndFragment");
                     }
 
-                    var endFragment = int.Parse(val);
+                    int endFragment = int.Parse(val);
                     Fragment = rawClipboardText[startFragment..endFragment];
                     break;
 
@@ -163,7 +163,7 @@ internal partial class HtmlFragment
     /// <param name="sourceUri">optional Source URL of the HTML document, for resolving relative links (can be null)</param>
     public static void CopyToClipboard(string htmlFragment, Uri? sourceUri = null)
     {
-        var dataObject = CreateHtmlFormatClipboardDataObject(htmlFragment, sourceUri);
+        DataObject dataObject = CreateHtmlFormatClipboardDataObject(htmlFragment, sourceUri);
 
         Clipboard.Clear();
         Clipboard.SetDataObject(dataObject);
@@ -196,22 +196,22 @@ internal partial class HtmlFragment
             sb.AppendFormat("SourceURL:{0}", sourceUri);
         }
 
-        var startHtml = sb.Length;
+        int startHtml = sb.Length;
 
         const string pre =
             "<html><body>\r\n" +
             "<!--StartFragment-->";
         sb.Append(pre);
-        var fragmentStart = sb.Length;
+        int fragmentStart = sb.Length;
 
         sb.Append(htmlFragment);
-        var fragmentEnd = sb.Length;
+        int fragmentEnd = sb.Length;
 
         const string post =
             "<!--EndFragment-->\r\n" +
             "</body></html>";
         sb.Append(post);
-        var endHtml = sb.Length;
+        int endHtml = sb.Length;
 
         // Back patch offsets
         sb.Replace("<<<<<<<1", To8DigitString(startHtml));
@@ -221,7 +221,7 @@ internal partial class HtmlFragment
 
         // Finally copy to clipboard.
         // http://stackoverflow.com/questions/13332377/how-to-set-html-text-in-clipboard
-        var data = sb.ToString();
+        string data = sb.ToString();
         DataObject dataObject = new();
         dataObject.SetText(data, TextDataFormat.Html);
         dataObject.SetText(htmlFragment, TextDataFormat.Text);

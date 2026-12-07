@@ -30,7 +30,7 @@ public sealed class GitRevisionSummaryBuilderTests
     [InlineData("Too_long_lines")]
     public async Task Should_do_ellipsis(string testName)
     {
-        var content = EmbeddedResourceLoader.Load(Assembly.GetExecutingAssembly(),
+        string content = EmbeddedResourceLoader.Load(Assembly.GetExecutingAssembly(),
             $"{GetType().Namespace}.MockData.{testName}.txt");
 
         await Verify(new GitRevisionSummaryBuilder().BuildSummary(content));

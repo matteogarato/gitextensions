@@ -18,8 +18,8 @@ public sealed class FormFileHistoryControllerTests
     [InlineData(" ")]
     public void TryGetExactPathName_Should_return_null_on_not_existing_file(string path)
     {
-        var lowercasePath = path.ToLower();
-        var isExistingOnFileSystem = _controller.TryGetExactPath(lowercasePath, out var exactPath);
+        string lowercasePath = path.ToLower();
+        bool isExistingOnFileSystem = _controller.TryGetExactPath(lowercasePath, out string? exactPath);
 
         isExistingOnFileSystem.Should().BeFalse();
         exactPath.Should().BeNull();
@@ -28,10 +28,10 @@ public sealed class FormFileHistoryControllerTests
     [Fact]
     public void TryGetExactPathName_Should_handle_network_path()
     {
-        var path = @"\\" + Environment.MachineName.ToLower() + @"\c$\Windows\System32";
+        string path = @"\\" + Environment.MachineName.ToLower() + @"\c$\Windows\System32";
 
-        var lowercasePath = path.ToLower();
-        var isExistingOnFileSystem = _controller.TryGetExactPath(lowercasePath, out var exactPath);
+        string lowercasePath = path.ToLower();
+        bool isExistingOnFileSystem = _controller.TryGetExactPath(lowercasePath, out string? exactPath);
 
         isExistingOnFileSystem.Should().BeTrue();
 
@@ -49,11 +49,11 @@ public sealed class FormFileHistoryControllerTests
         using GitModuleTestHelper repo = new();
 
         // Create a file
-        var notUsed = repo.CreateFile(Path.Combine(repo.TemporaryPath, "Folder1"), "file1.txt", "bla");
+        string notUsed = repo.CreateFile(Path.Combine(repo.TemporaryPath, "Folder1"), "file1.txt", "bla");
 
-        var expected = Path.Combine(repo.TemporaryPath, relativePath);
+        string expected = Path.Combine(repo.TemporaryPath, relativePath);
 
-        _controller.TryGetExactPath(expected, out var exactPath).Should().Be(isResolved);
+        _controller.TryGetExactPath(expected, out string? exactPath).Should().Be(isResolved);
         if (doesMatch)
         {
             exactPath.Should().Be(expected);

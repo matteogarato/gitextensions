@@ -47,7 +47,7 @@ public class WatermarkComboBoxTests : IDisposable
         Application.DoEvents();
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _form.Close();
         _form.Dispose();
@@ -87,7 +87,7 @@ public class WatermarkComboBoxTests : IDisposable
     {
         AssertWatermarkVisible(_comboBox1, _watermark);
 
-        var eventOccurred = 0;
+        int eventOccurred = 0;
         _comboBox1.TextChanged += (sender, e) => eventOccurred++;
 
         _comboBox1.Focus();
@@ -104,7 +104,7 @@ public class WatermarkComboBoxTests : IDisposable
     {
         AssertWatermarkVisible(_comboBox1, _watermark);
 
-        var textEventOccurred = 0;
+        int textEventOccurred = 0;
         _comboBox1.TextChanged += (sender, e) => textEventOccurred++;
 
         _comboBox1.Text = "New Text";
@@ -119,7 +119,7 @@ public class WatermarkComboBoxTests : IDisposable
         _comboBox1.Text = "User text";
         AssertWatermarkHidden(_comboBox1, "User text");
 
-        var textEventOccurred = 0;
+        int textEventOccurred = 0;
         _comboBox1.TextChanged += (sender, e) => textEventOccurred++;
 
         _comboBox1.Text = "";
@@ -262,7 +262,7 @@ public class WatermarkComboBoxTests : IDisposable
         _comboBox1.Focus();
         AssertWatermarkHidden(_comboBox1, string.Empty);
 
-        var newColor = Color.Blue;
+        Color newColor = Color.Blue;
         _comboBox1.ForeColor = newColor;
         Application.DoEvents();
 

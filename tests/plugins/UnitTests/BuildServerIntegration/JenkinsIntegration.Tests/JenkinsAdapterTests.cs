@@ -10,7 +10,7 @@ public class JenkinsAdapterTests : IDisposable
 {
     private readonly JenkinsAdapter _adapter = new();
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _adapter.Dispose();
     }
@@ -18,9 +18,9 @@ public class JenkinsAdapterTests : IDisposable
     [Fact]
     public void CreateBuildInfo_should_parse_successful_freestyle_build()
     {
-        var json = LoadMockJson("JenkinsResult_freestyle_success.json");
+        JsonNode json = LoadMockJson("JenkinsResult_freestyle_success.json");
 
-        var result = _adapter.CreateBuildInfo(json);
+        BuildInfo? result = _adapter.CreateBuildInfo(json);
 
         result.Should().NotBeNull();
         result!.Id.Should().Be("42");
@@ -34,9 +34,9 @@ public class JenkinsAdapterTests : IDisposable
     [Fact]
     public void CreateBuildInfo_should_parse_failed_build()
     {
-        var json = LoadMockJson("JenkinsResult_freestyle_failure.json");
+        JsonNode json = LoadMockJson("JenkinsResult_freestyle_failure.json");
 
-        var result = _adapter.CreateBuildInfo(json);
+        BuildInfo? result = _adapter.CreateBuildInfo(json);
 
         result.Should().NotBeNull();
         result!.Id.Should().Be("43");
@@ -49,9 +49,9 @@ public class JenkinsAdapterTests : IDisposable
     [Fact]
     public void CreateBuildInfo_should_parse_running_build()
     {
-        var json = LoadMockJson("JenkinsResult_freestyle_running.json");
+        JsonNode json = LoadMockJson("JenkinsResult_freestyle_running.json");
 
-        var result = _adapter.CreateBuildInfo(json);
+        BuildInfo? result = _adapter.CreateBuildInfo(json);
 
         result.Should().NotBeNull();
         result!.Status.Should().Be(BuildStatus.InProgress);
@@ -61,9 +61,9 @@ public class JenkinsAdapterTests : IDisposable
     [Fact]
     public void CreateBuildInfo_should_parse_build_with_test_results()
     {
-        var json = LoadMockJson("JenkinsResult_with_tests.json");
+        JsonNode json = LoadMockJson("JenkinsResult_with_tests.json");
 
-        var result = _adapter.CreateBuildInfo(json);
+        BuildInfo? result = _adapter.CreateBuildInfo(json);
 
         result.Should().NotBeNull();
         result!.Status.Should().Be(BuildStatus.Unstable);
@@ -75,9 +75,9 @@ public class JenkinsAdapterTests : IDisposable
     [Fact]
     public void CreateBuildInfo_should_parse_build_with_multiple_branches()
     {
-        var json = LoadMockJson("JenkinsResult_with_branches.json");
+        JsonNode json = LoadMockJson("JenkinsResult_with_branches.json");
 
-        var result = _adapter.CreateBuildInfo(json);
+        BuildInfo? result = _adapter.CreateBuildInfo(json);
 
         result.Should().NotBeNull();
         result!.CommitHashList.Should().HaveCount(1);
@@ -87,9 +87,9 @@ public class JenkinsAdapterTests : IDisposable
     [Fact]
     public void CreateBuildInfo_should_set_start_date_from_timestamp()
     {
-        var json = LoadMockJson("JenkinsResult_freestyle_success.json");
+        JsonNode json = LoadMockJson("JenkinsResult_freestyle_success.json");
 
-        var result = _adapter.CreateBuildInfo(json);
+        BuildInfo? result = _adapter.CreateBuildInfo(json);
 
         result.Should().NotBeNull();
         result!.StartDate.Year.Should().Be(2019);
@@ -97,7 +97,7 @@ public class JenkinsAdapterTests : IDisposable
 
     private static JsonNode LoadMockJson(string filename)
     {
-        var json = EmbeddedResourceLoader.Load(
+        string json = EmbeddedResourceLoader.Load(
             Assembly.GetExecutingAssembly(),
             $"JenkinsIntegrationTests.MockData.{filename}");
         return JsonNode.Parse(json)!;

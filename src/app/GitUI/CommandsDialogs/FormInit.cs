@@ -2,7 +2,6 @@
 using GitCommands.Settings;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using ResourceManager;
 
@@ -43,7 +42,7 @@ public partial class FormInit : GitExtensionsDialog
 
         InitializeComplete();
 
-        var repositoryHistory =
+        IList<Repository> repositoryHistory =
             ThreadHelper.JoinableTaskFactory.Run(RepositoryHistoryManager.Locals.LoadRecentHistoryAsync);
         _NO_TRANSLATE_Directory.DataSource = repositoryHistory;
         _NO_TRANSLATE_Directory.DisplayMember = nameof(Repository.Path);
@@ -54,7 +53,7 @@ public partial class FormInit : GitExtensionsDialog
 
     private void InitClick(object sender, EventArgs e)
     {
-        var directoryPath = _NO_TRANSLATE_Directory.Text;
+        string directoryPath = _NO_TRANSLATE_Directory.Text;
 
         if (!IsRootedDirectoryPath(directoryPath))
         {
@@ -112,7 +111,7 @@ public partial class FormInit : GitExtensionsDialog
 
     private void BrowseClick(object sender, EventArgs e)
     {
-        var userSelectedPath = OsShellUtil.PickFolder(this);
+        string? userSelectedPath = OsShellUtil.PickFolder(this);
 
         if (userSelectedPath is not null)
         {
@@ -132,7 +131,7 @@ public partial class FormInit : GitExtensionsDialog
             get => form._NO_TRANSLATE_Directory;
         }
 
-        public bool IsRootedDirectoryPath(string path)
+        public static bool IsRootedDirectoryPath(string path)
         {
             return FormInit.IsRootedDirectoryPath(path);
         }

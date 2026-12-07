@@ -12,14 +12,14 @@ internal sealed class PropertySorter : ExpandableObjectConverter
     public override PropertyDescriptorCollection GetProperties(ITypeDescriptorContext? context, object value,
         Attribute[]? attributes)
     {
-        var pdc = TypeDescriptor.GetProperties(value, attributes);
+        PropertyDescriptorCollection pdc = TypeDescriptor.GetProperties(value, attributes);
         List<(string name, int order)> orderedProperties = [];
         foreach (PropertyDescriptor pd in pdc)
         {
-            var attribute = pd.Attributes[typeof(PropertyOrderAttribute)];
+            Attribute? attribute = pd.Attributes[typeof(PropertyOrderAttribute)];
             if (attribute is not null)
             {
-                var poa = (PropertyOrderAttribute)attribute;
+                PropertyOrderAttribute poa = (PropertyOrderAttribute)attribute;
                 orderedProperties.Add((pd.Name, poa.Order));
             }
             else

@@ -41,7 +41,7 @@ public partial class FormViewPatch : GitModuleForm
             return;
         }
 
-        var patch = (Patch?)GridChangedFiles.SelectedRows[0].DataBoundItem;
+        Patch? patch = (Patch?)GridChangedFiles.SelectedRows[0].DataBoundItem;
 
         if (patch is null)
         {
@@ -75,11 +75,10 @@ public partial class FormViewPatch : GitModuleForm
     {
         try
         {
-            var text = System.IO.File.ReadAllText(PatchFileNameEdit.Text, GitModule.LosslessEncoding);
+            string text = System.IO.File.ReadAllText(PatchFileNameEdit.Text, GitModule.LosslessEncoding);
             List<Patch> patches =
                 [.. PatchProcessor.CreatePatchesFromString(text, new Lazy<Encoding>(() => Module.FilesEncoding))];
-            SortablePatchesList patchesList = new();
-            patchesList.AddRange(patches);
+            SortablePatchesList patchesList = [.. patches];
             GridChangedFiles.DataSource = patchesList;
         }
         catch

@@ -20,7 +20,7 @@ internal static class VisualStudioIntegration
     {
         ThreadHelper.FileAndForget(async () =>
         {
-            var vswhere =
+            string vswhere =
                 $@"{Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86)}\Microsoft Visual Studio\Installer\vswhere.exe";
             if (!File.Exists(vswhere))
             {
@@ -70,7 +70,7 @@ internal static class VisualStudioIntegration
                 catch (COMException exception) when ((uint)exception.HResult == _rpcECallRejected)
                 {
                     Trace.WriteLine(exception);
-                    var activeForm = Form.ActiveForm;
+                    Form? activeForm = Form.ActiveForm;
                     await activeForm!.SwitchToMainThreadAsync();
                     if (!MessageBoxes.ConfirmRetryOpenVisualStudio(activeForm))
                     {
@@ -83,7 +83,7 @@ internal static class VisualStudioIntegration
 
             if (_devEnvPath is not null)
             {
-                using var process = new Executable(_devEnvPath).Start(filePath);
+                using IProcess process = new Executable(_devEnvPath).Start(filePath);
             }
         });
     }
@@ -99,9 +99,9 @@ internal static class VisualStudioIntegration
 
         await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync();
 
-        foreach (var dte in GetVisualStudioInstances())
+        foreach (DTE dte in GetVisualStudioInstances())
         {
-            var projectItem = dte.Solution.FindProjectItem(filePath);
+            ProjectItem? projectItem = dte.Solution.FindProjectItem(filePath);
 
             if (projectItem is not null)
             {
@@ -134,22 +134,22 @@ internal static class VisualStudioIntegration
         // The DTE object must be retrieved from the main thread. Otherwise it denies to get DTE.MainWindow.HWnd sometimes.
         ThreadHelper.ThrowIfNotOnUIThread();
 
-        var retVal = NativeMethods.GetRunningObjectTable(0, out var rot);
+        int retVal = NativeMethods.GetRunningObjectTable(0, out IRunningObjectTable rot);
 
         if (retVal != 0)
         {
             yield break;
         }
 
-        rot.EnumRunning(out var enumMoniker);
+        rot.EnumRunning(out IEnumMoniker enumMoniker);
 
         const int count = 1;
 
-        var moniker = new IMoniker[count];
+        IMoniker[] moniker = new IMoniker[count];
 
         while (enumMoniker.Next(count, moniker, IntPtr.Zero) == 0)
         {
-            NativeMethods.CreateBindCtx(0, out var bindCtx);
+            NativeMethods.CreateBindCtx(0, out IBindCtx bindCtx);
 
             string? displayName = null;
 
@@ -165,7 +165,7 @@ internal static class VisualStudioIntegration
             // Display name example: "!VisualStudio.DTE.16.0:73424"
             if (displayName?.StartsWith("!VisualStudio") == true)
             {
-                rot.GetObject(moniker[0], out var obj);
+                rot.GetObject(moniker[0], out object obj);
 
                 if (obj is DTE dte)
                 {

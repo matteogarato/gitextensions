@@ -40,7 +40,7 @@ public sealed class RepositoryStorage(IRepositorySerialiser<RepositoryCategory> 
     /// <returns>A collection of categorised user's git repositories.</returns>
     public IReadOnlyList<RepositoryCategory> Load()
     {
-        var legacySetting = AppSettings.GetString(_keyHistory, null);
+        string? legacySetting = AppSettings.GetString(_keyHistory, null);
         if (string.IsNullOrWhiteSpace(legacySetting))
         {
             return [];
@@ -49,7 +49,7 @@ public sealed class RepositoryStorage(IRepositorySerialiser<RepositoryCategory> 
         // backup the original setting
         AppSettings.SetString(_keyHistoryBackup, legacySetting);
 
-        var history = repositoryCategorySerialiser.Deserialize(legacySetting);
+        IReadOnlyList<RepositoryCategory>? history = repositoryCategorySerialiser.Deserialize(legacySetting);
         if (history is null)
         {
             return [];

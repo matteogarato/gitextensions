@@ -77,9 +77,9 @@ internal static class TraceWriter
 
     private static string GetCallingMethod(StackTrace stack)
     {
-        var frame = stack.GetFrame(0);
-        var className = frame.GetMethod().DeclaringType.ToString();
-        var functionName = frame.GetMethod().Name;
-        return string.Format("{0}.{1}", className, functionName);
+        StackFrame frame = stack.GetFrame(0);
+        string className = frame.GetMethod().DeclaringType.ToString();
+        string functionName = frame.GetMethod().Name;
+        return $"{className}.{functionName}";
     }
 }

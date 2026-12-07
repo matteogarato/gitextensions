@@ -44,13 +44,13 @@ internal sealed class SubmoduleStatusProvider(IGitExecutorProvider executorProvi
     private DateTime _previousSubmoduleUpdateTime;
     private SubmoduleInfoResult? _submoduleInfoResult;
 
-    event EventHandler? ISubmoduleStatusProvider.StatusUpdating
+    public event EventHandler? StatusUpdating
     {
         add => StatusUpdating += value;
         remove => StatusUpdating -= value;
     }
 
-    event EventHandler<SubmoduleStatusEventArgs>? ISubmoduleStatusProvider.StatusUpdated
+    public event EventHandler<SubmoduleStatusEventArgs>? StatusUpdated
     {
         add => StatusUpdated += value;
         remove => StatusUpdated -= value;
@@ -77,7 +77,7 @@ internal sealed class SubmoduleStatusProvider(IGitExecutorProvider executorProvi
         _submoduleInfos.Clear();
 
         // Cancel previous structure and status updates
-        var cancelToken = _submodulesStructureSequence.Next();
+        CancellationToken cancelToken = _submodulesStructureSequence.Next();
         _submodulesStatusSequence.Next();
 
         // Do not throttle next status update
@@ -89,12 +89,12 @@ internal sealed class SubmoduleStatusProvider(IGitExecutorProvider executorProvi
 
         // Start gathering new submodule structure asynchronously.
         GitModule currentModule = new(_executorProvider, workingDirectory);
-        var result = GetSuperProjectRepositorySubmodulesStructure(currentModule, noBranchText);
+        SubmoduleInfoResult result = GetSuperProjectRepositorySubmodulesStructure(currentModule, noBranchText);
 
         // Prepare info for status updates
         Validates.NotNull(result.TopProject);
         _submoduleInfos[result.TopProject.Path] = result.TopProject;
-        foreach (var info in result.AllSubmodules)
+        foreach (SubmoduleInfo info in result.AllSubmodules)
         {
             _submoduleInfos[info.Path] = info;
         }
@@ -109,15 +109,15 @@ internal sealed class SubmoduleStatusProvider(IGitExecutorProvider executorProvi
             // (The structure below the current module could have been updated from git-status but the current module
             // must be updated from its super project to set the ahead/behind information)
             // Further git-status updates only the current module and below
-            var topModule = currentModule.GetTopModule();
+            IGitModule topModule = currentModule.GetTopModule();
             await GetSubmoduleDetailedStatusAsync(topModule, cancelToken);
 
             // Set status for top module from submodules
-            foreach (var name in topModule.GetSubmodulesLocalPaths(false))
+            foreach (string name in topModule.GetSubmodulesLocalPaths(false))
             {
-                var path = topModule.GetSubmoduleFullPath(name);
+                string path = topModule.GetSubmoduleFullPath(name);
 
-                if (_submoduleInfos.TryGetValue(path, out var info) && info.Detailed is not null)
+                if (_submoduleInfos.TryGetValue(path, out SubmoduleInfo? info) && info.Detailed is not null)
                 {
                     SetModuleAsDirtyUpwards(topModule);
                     break;
@@ -134,7 +134,7 @@ internal sealed class SubmoduleStatusProvider(IGitExecutorProvider executorProvi
     }
 
     /// <inheritdoc />
-    async Task ISubmoduleStatusProvider.UpdateSubmodulesStatusAsync(string workingDirectory,
+    public async Task UpdateSubmodulesStatusAsync(string workingDirectory,
         IReadOnlyList<GitItemStatus>? gitStatus, bool forceUpdate)
     {
         if (gitStatus is null)
@@ -142,7 +142,7 @@ internal sealed class SubmoduleStatusProvider(IGitExecutorProvider executorProvi
             return;
         }
 
-        var cancelToken = _submodulesStatusSequence.Next();
+        CancellationToken cancelToken = _submodulesStatusSequence.Next();
         await TaskScheduler.Default;
         cancelToken.ThrowIfCancellationRequested();
 
@@ -155,7 +155,7 @@ internal sealed class SubmoduleStatusProvider(IGitExecutorProvider executorProvi
 
         _submoduleInfoResult.CurrentSubmoduleStatus = gitStatus;
 
-        var remaining = _previousSubmoduleUpdateTime.AddSeconds(_minRefreshInterval) - DateTime.Now;
+        TimeSpan remaining = _previousSubmoduleUpdateTime.AddSeconds(_minRefreshInterval) - DateTime.Now;
 
         if (!forceUpdate && remaining > TimeSpan.Zero)
         {
@@ -196,11 +196,11 @@ internal sealed class SubmoduleStatusProvider(IGitExecutorProvider executorProvi
     {
         SubmoduleInfoResult result = new() { Module = currentModule, CurrentSubmoduleStatus = null };
 
-        var topProject = currentModule.GetTopModule();
-        var isCurrentTopProject = currentModule.SuperprojectModule is null;
+        IGitModule topProject = currentModule.GetTopModule();
+        bool isCurrentTopProject = currentModule.SuperprojectModule is null;
         SetTopProjectSubmoduleInfo(result, noBranchText, topProject, isCurrentTopProject);
 
-        var isParentTopProject = currentModule.SuperprojectModule?.WorkingDir == topProject.WorkingDir;
+        bool isParentTopProject = currentModule.SuperprojectModule?.WorkingDir == topProject.WorkingDir;
         if (isParentTopProject)
         {
             result.SuperProject = result.TopProject;
@@ -216,11 +216,11 @@ internal sealed class SubmoduleStatusProvider(IGitExecutorProvider executorProvi
         IGitModule topProject,
         bool isCurrentTopProject)
     {
-        var path = topProject.WorkingDir;
+        string path = topProject.WorkingDir;
 
         // Workaround for links to .git directories on WSL, assume links are to .git directories
-        var name = Directory.Exists(path) || File.Exists(path.RemoveTrailingPathSeparator()) ||
-                   PathUtil.IsWslLink(path)
+        string? name = Directory.Exists(path) || File.Exists(path.RemoveTrailingPathSeparator()) ||
+                       PathUtil.IsWslLink(path)
             ? Path.GetFileName(Path.GetDirectoryName(path))
             : path;
         name += GetBranchNameSuffix(path, noBranchText);
@@ -236,9 +236,9 @@ internal sealed class SubmoduleStatusProvider(IGitExecutorProvider executorProvi
             return;
         }
 
-        var superWorkDir = currentModule.SuperprojectModule?.WorkingDir;
-        var currentWorkDir = currentModule.WorkingDir;
-        var localPath = currentWorkDir[topProject.WorkingDir.Length..];
+        string? superWorkDir = currentModule.SuperprojectModule?.WorkingDir;
+        string currentWorkDir = currentModule.WorkingDir;
+        string localPath = currentWorkDir[topProject.WorkingDir.Length..];
         if (string.IsNullOrWhiteSpace(localPath))
         {
             localPath = ".";
@@ -246,12 +246,12 @@ internal sealed class SubmoduleStatusProvider(IGitExecutorProvider executorProvi
 
         localPath = Path.GetDirectoryName(localPath)!.ToPosixPath();
 
-        foreach (var submodule in submodules)
+        foreach (string submodule in submodules)
         {
-            var path = topProject.GetSubmoduleFullPath(submodule);
-            var name = submodule + GetBranchNameSuffix(path, noBranchText);
+            string path = topProject.GetSubmoduleFullPath(submodule);
+            string name = submodule + GetBranchNameSuffix(path, noBranchText);
 
-            var bold = false;
+            bool bold = false;
             if (submodule == localPath)
             {
                 result.CurrentSubmoduleName = currentModule.GetCurrentSubmoduleLocalPath();
@@ -293,8 +293,8 @@ internal sealed class SubmoduleStatusProvider(IGitExecutorProvider executorProvi
     private string GetModuleBranch(string path, string noBranchText)
     {
         // Note: This will fail for WSL symbolic links to .git directories
-        var branch = Commands.GetSelectedBranch(_executorProvider.GetExecutor(path));
-        var text = DetachedHeadParser.IsDetachedHead(branch) ? noBranchText : branch;
+        string branch = Commands.GetSelectedBranch(_executorProvider.GetExecutor(path));
+        string text = DetachedHeadParser.IsDetachedHead(branch) ? noBranchText : branch;
         return $"({text})";
     }
 
@@ -312,7 +312,7 @@ internal sealed class SubmoduleStatusProvider(IGitExecutorProvider executorProvi
         await TaskScheduler.Default;
         cancelToken.ThrowIfCancellationRequested();
 
-        if (!_submoduleInfos.TryGetValue(module.WorkingDir, out var info) || info is null)
+        if (!_submoduleInfos.TryGetValue(module.WorkingDir, out SubmoduleInfo? info) || info is null)
         {
             return;
         }
@@ -341,17 +341,17 @@ internal sealed class SubmoduleStatusProvider(IGitExecutorProvider executorProvi
 
         // Recursive update submodules,
         // git-status can set IsDirty if Unknown remains (but not ahead/behind status)
-        var changedSubmodules =
+        IEnumerable<GitItemStatus> changedSubmodules =
             gitStatus?.Where(i => i.IsSubmodule) ?? new List<GitItemStatus>();
-        var unchangedSubmoduleNames = module
+        IEnumerable<string> unchangedSubmoduleNames = module
             .GetSubmodulesLocalPaths(false)
             .Where(s => changedSubmodules.All(i => i.Name != s));
-        foreach (var submoduleName in unchangedSubmoduleNames)
+        foreach (string submoduleName in unchangedSubmoduleNames)
         {
             SetSubmoduleEmptyDetailedStatus(module, submoduleName);
         }
 
-        foreach (var status in changedSubmodules)
+        foreach (GitItemStatus status in changedSubmodules)
         {
             await GetSubmoduleDetailedStatusAsync(module, status.Name, cancelToken);
         }
@@ -364,8 +364,8 @@ internal sealed class SubmoduleStatusProvider(IGitExecutorProvider executorProvi
     /// <param name="module">the submodule</param>
     private void SetModuleAsDirty(IGitModule module)
     {
-        var path = module.WorkingDir;
-        if (!_submoduleInfos.TryGetValue(path, out var info) || info is null)
+        string path = module.WorkingDir;
+        if (!_submoduleInfos.TryGetValue(path, out SubmoduleInfo? info) || info is null)
         {
             return;
         }
@@ -402,12 +402,12 @@ internal sealed class SubmoduleStatusProvider(IGitExecutorProvider executorProvi
     /// <returns>The task.</returns>
     private async Task GetSubmoduleDetailedStatusAsync(IGitModule module, CancellationToken cancelToken)
     {
-        if (!_submoduleInfos.TryGetValue(module.WorkingDir, out var info) || info is null)
+        if (!_submoduleInfos.TryGetValue(module.WorkingDir, out SubmoduleInfo? info) || info is null)
         {
             return;
         }
 
-        foreach (var name in module.GetSubmodulesLocalPaths(false))
+        foreach (string name in module.GetSubmodulesLocalPaths(false))
         {
             cancelToken.ThrowIfCancellationRequested();
 
@@ -430,15 +430,15 @@ internal sealed class SubmoduleStatusProvider(IGitExecutorProvider executorProvi
             return;
         }
 
-        var path = superModule.GetSubmoduleFullPath(submoduleName);
-        if (!_submoduleInfos.TryGetValue(path, out var info) || info is null)
+        string path = superModule.GetSubmoduleFullPath(submoduleName);
+        if (!_submoduleInfos.TryGetValue(path, out SubmoduleInfo? info) || info is null)
         {
             return;
         }
 
         cancelToken.ThrowIfCancellationRequested();
 
-        var submoduleStatus = await SubmoduleHelpers
+        GitSubmoduleStatus? submoduleStatus = await SubmoduleHelpers
             .GetSubmoduleCurrentChangesAsync(superModule, submoduleName, submoduleName, false, true)
             .ConfigureAwait(false);
 
@@ -457,7 +457,7 @@ internal sealed class SubmoduleStatusProvider(IGitExecutorProvider executorProvi
         }
 
         // no changes to submodules
-        foreach (var name in module.GetSubmodulesLocalPaths(false))
+        foreach (string name in module.GetSubmodulesLocalPaths(false))
         {
             SetSubmoduleEmptyDetailedStatus(module, name);
         }
@@ -475,8 +475,8 @@ internal sealed class SubmoduleStatusProvider(IGitExecutorProvider executorProvi
             return;
         }
 
-        var path = superModule.GetSubmoduleFullPath(submoduleName);
-        if (!_submoduleInfos.TryGetValue(path, out var info) || info is null)
+        string path = superModule.GetSubmoduleFullPath(submoduleName);
+        if (!_submoduleInfos.TryGetValue(path, out SubmoduleInfo? info) || info is null)
         {
             return;
         }
@@ -489,7 +489,7 @@ internal sealed class SubmoduleStatusProvider(IGitExecutorProvider executorProvi
 
         info.Detailed = null;
         GitModule module = new(_executorProvider, path);
-        foreach (var name in module.GetSubmodulesLocalPaths(false))
+        foreach (string name in module.GetSubmodulesLocalPaths(false))
         {
             SetSubmoduleEmptyDetailedStatus(module, name);
         }

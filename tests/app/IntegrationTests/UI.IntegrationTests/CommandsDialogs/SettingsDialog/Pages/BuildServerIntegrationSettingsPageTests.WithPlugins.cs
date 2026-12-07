@@ -21,14 +21,14 @@ public class BuildServerIntegrationSettingsPageTestsWithPlugins : IDisposable
     public BuildServerIntegrationSettingsPageTestsWithPlugins()
     {
         _referenceRepository = new ReferenceRepository();
-        var composition = TestComposition.Empty
+        TestComposition composition = TestComposition.Empty
             .AddParts(typeof(MockGenericBuildServerAdapter))
             .AddParts(typeof(MockGenericBuildServerSettingsUserControl));
-        var mefExportProvider = composition.ExportProviderFactory.CreateExportProvider();
+        ExportProvider mefExportProvider = composition.ExportProviderFactory.CreateExportProvider();
         ManagedExtensibility.SetTestExportProvider(mefExportProvider);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         DisposeTest();
     }
@@ -48,7 +48,7 @@ public class BuildServerIntegrationSettingsPageTestsWithPlugins : IDisposable
             await AsyncTestHelper.JoinPendingOperationsAsync(AsyncTestHelper.UnexpectedTimeout);
 
             _settingsPage.GetTestAccessor().BuildServerType.Items.Count.Should()
-                .Be(/* default None + GenericBuildServerMock */2);
+                .Be( /* default None + GenericBuildServerMock */2);
             _settingsPage.GetTestAccessor().BuildServerType.SelectedIndex.Should().Be(0);
             _settingsPage.GetTestAccessor().BuildServerType.Items[1].Should().Be("GenericBuildServerMock");
         });
@@ -93,19 +93,19 @@ public class BuildServerIntegrationSettingsPageTestsWithPlugins : IDisposable
 
     private class MockHost(GitModule module) : Form, ISettingsPageHost
     {
-        CheckSettingsLogic ISettingsPageHost.CheckSettingsLogic { get; } = new(new CommonLogic(module));
+        public CheckSettingsLogic CheckSettingsLogic { get; } = new(new CommonLogic(module));
 
-        void ISettingsPageHost.GotoPage(SettingsPageReference settingsPageReference)
+        public void GotoPage(SettingsPageReference settingsPageReference)
         {
             throw new NotImplementedException();
         }
 
-        void ISettingsPageHost.LoadAll()
+        public void LoadAll()
         {
             throw new NotImplementedException();
         }
 
-        void ISettingsPageHost.SaveAll()
+        public void SaveAll()
         {
             throw new NotImplementedException();
         }

@@ -10,8 +10,8 @@ public sealed class BugReportInvokerTests
     [MemberData(nameof(TestExceptions.TestCases), MemberType = typeof(TestExceptions))]
     public void Append(Exception exception, string expectedRootError, string expectedText)
     {
-        var text = exception.GetExceptionInfo();
-        var rootError = BugReportInvoker.GetRootError(exception);
+        StringBuilder text = exception.GetExceptionInfo();
+        string rootError = BugReportInvoker.GetRootError(exception);
         rootError.Should().Be(expectedRootError);
         text.ToString().Should().Be(expectedText);
     }
@@ -30,16 +30,16 @@ public sealed class BugReportInvokerTests
         // - Extracts DLL name between single quotes from DllNotFoundException message
         // - Falls back to using the entire message if no quotes found
 
-        var result = ExtractDllNameFromMessage(message);
+        string result = ExtractDllNameFromMessage(message);
         result.Should().Be(expectedDllName);
 
         static string ExtractDllNameFromMessage(string message)
         {
-            var fileName = message;
-            var startIndex = fileName.IndexOf('\'');
+            string fileName = message;
+            int startIndex = fileName.IndexOf('\'');
             if (startIndex >= 0)
             {
-                var endIndex = fileName.IndexOf('\'', startIndex + 1);
+                int endIndex = fileName.IndexOf('\'', startIndex + 1);
                 if (endIndex > startIndex)
                 {
                     fileName = fileName.Substring(startIndex + 1, endIndex - startIndex - 1);
@@ -66,21 +66,21 @@ public class TestExceptions
     {
         get
         {
-            yield return new object[] { new Exception(_messageOuter), _messageOuter, "" };
+            yield return [new Exception(_messageOuter), _messageOuter, ""];
 
-            yield return new object[]
-            {
+            yield return
+            [
                 new Exception(_messageOuter, new Exception(_messageMiddle)), _messageMiddle, ""
-            };
+            ];
 
-            yield return new object[]
-            {
+            yield return
+            [
                 new Exception(_messageOuter, new Exception(_messageMiddle, new Exception(_messageInner))),
                 _messageInner, ""
-            };
+            ];
 
-            yield return new object[]
-            {
+            yield return
+            [
                 new UserExternalOperationException(
                     _context,
                     new ExternalOperationException(_command, _arguments, _directory, _exitCode,
@@ -90,15 +90,15 @@ public class TestExceptions
                                + $"Command: {_command}{Environment.NewLine}"
                                + $"Arguments: {_arguments}{Environment.NewLine}"
                                + $"Working directory: {_directory}{Environment.NewLine}"
-            };
+            ];
 
-            yield return new object[]
-            {
+            yield return
+            [
                 new UserExternalOperationException(
                     null!,
                     new ExternalOperationException(null, null, null, null, new Exception(_messageInner))),
                 _messageInner, ""
-            };
+            ];
         }
     }
 }

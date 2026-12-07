@@ -41,7 +41,7 @@ public class GetAllChangedFilesOutputParserTest
         GetAllChangedFilesOutputParser getAllChangedFilesOutputParser = new(() => module);
 
         // git status --porcelain=2 --untracked-files=no -z
-        var statuses = getAllChangedFilesOutputParser.Parse(statusString);
+        IReadOnlyList<GitItemStatus> statuses = GetAllChangedFilesOutputParser.Parse(statusString);
         await VerifyJson(JsonSerializer.Serialize(statuses))
             .UseParameters(testName);
     }
@@ -49,7 +49,7 @@ public class GetAllChangedFilesOutputParserTest
     [Fact]
     public async Task TestGetDefaultStatus()
     {
-        var item = GitItemStatus.GetDefaultStatus("filename.txt");
+        GitItemStatus item = GitItemStatus.GetDefaultStatus("filename.txt");
 
         await VerifyJson(JsonSerializer.Serialize(item));
     }
@@ -79,7 +79,7 @@ public class GetAllChangedFilesOutputParserTest
         // TODO produce a valid working directory
         GitModule module = new(new GitExecutorProvider(new GitDirectoryResolver()), Path.GetTempPath());
         // git diff --find-renames --find-copies -z --raw
-        var statuses =
+        List<GitItemStatus> statuses =
             module.GetTestAccessor().GetDiffChangedFilesFromString(statusString, stagedStatus);
 
         await VerifyJson(JsonSerializer.Serialize(statuses))

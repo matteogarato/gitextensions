@@ -31,7 +31,7 @@ public class TreeViewExtensionsTests : IDisposable
         _b21 = _b2.Nodes.Add("B_2_1");
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _treeView.Dispose();
     }
@@ -39,7 +39,7 @@ public class TreeViewExtensionsTests : IDisposable
     [Fact]
     public void GetExpandedNodesState_should_return_no_expanded_nodes()
     {
-        var expandedNodes = _root.GetExpandedNodesState();
+        HashSet<string> expandedNodes = _root.GetExpandedNodesState();
         expandedNodes.Count.Should().Be(0);
     }
 
@@ -47,7 +47,7 @@ public class TreeViewExtensionsTests : IDisposable
     public void GetExpandedNodesState_should_return_one_expanded_node()
     {
         _b.Expand();
-        var expandedNodes = _root.GetExpandedNodesState();
+        HashSet<string> expandedNodes = _root.GetExpandedNodesState();
         expandedNodes.Count.Should().Be(1);
         expandedNodes.Contains(@"Root\B").Should().Be(true);
     }
@@ -56,7 +56,7 @@ public class TreeViewExtensionsTests : IDisposable
     public void GetExpandedNodesState_should_return_all_expanded_nodes()
     {
         _root.ExpandAll();
-        var expandedNodes = _root.GetExpandedNodesState();
+        HashSet<string> expandedNodes = _root.GetExpandedNodesState();
         expandedNodes.Count.Should().Be(8);
     }
 
@@ -66,7 +66,7 @@ public class TreeViewExtensionsTests : IDisposable
         HashSet<string> expandedNodes = [];
         _root.RestoreExpandedNodesState(expandedNodes);
 
-        var expandedNodesPost = _root.GetExpandedNodesState();
+        HashSet<string> expandedNodesPost = _root.GetExpandedNodesState();
         expandedNodesPost.Count.Should().Be(0);
     }
 
@@ -76,7 +76,7 @@ public class TreeViewExtensionsTests : IDisposable
         HashSet<string> expandedNodes = [@"Root\B"];
         _root.RestoreExpandedNodesState(expandedNodes);
 
-        var expandedNodesPost = _root.GetExpandedNodesState();
+        HashSet<string> expandedNodesPost = _root.GetExpandedNodesState();
         expandedNodesPost.Count.Should().Be(1);
         expandedNodes.Contains(@"Root\B").Should().Be(true);
     }
@@ -98,7 +98,7 @@ public class TreeViewExtensionsTests : IDisposable
 
         _root.RestoreExpandedNodesState(expandedNodes);
 
-        var expandedNodesPost = _root.GetExpandedNodesState();
+        HashSet<string> expandedNodesPost = _root.GetExpandedNodesState();
         expandedNodesPost.Count.Should().Be(8);
         expandedNodesPost.Should().BeEquivalentTo(expandedNodes);
     }

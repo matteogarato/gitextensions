@@ -163,7 +163,7 @@ public class ScriptOptionsParserTests
         GitRevision revision = new(ObjectId.IndexId) { Subject = subject, Body = $"{subject}\n\nline3" };
         _module.GetRevision(shortFormat: false, loadRefs: true).Returns(x => revision);
 
-        var expectedMessage = $"{subject}\\n\\nline3";
+        string expectedMessage = $"{subject}\\n\\nline3";
 
         var result = ScriptOptionsParser.Parse("echo {{cSubject}} {{cMessage}}", _commands,
             null!, _scriptOptionsProvider);
@@ -177,11 +177,11 @@ public class ScriptOptionsParserTests
     {
         const string subject = "line1";
         GitRevision revision = new(ObjectId.IndexId) { Subject = subject, Body = $"{subject}\n\nline3" };
-        var browseRepo = Substitute.For<IBrowseRepo>();
+        IBrowseRepo browseRepo = Substitute.For<IBrowseRepo>();
         browseRepo.GetLatestSelectedRevision().Returns(x => revision);
         _commands.BrowseRepo.Returns(browseRepo);
 
-        var expectedMessage = $"{subject}\\n\\nline3";
+        string expectedMessage = $"{subject}\\n\\nline3";
 
         var result = ScriptOptionsParser.Parse("echo {{sSubject}} {{sMessage}}", _commands,
             null!, _scriptOptionsProvider);
@@ -206,7 +206,7 @@ public class ScriptOptionsParserTests
     [Fact]
     public void ParseScriptArguments_resolve_cDefaultRemotePathFromUrl_currentRemote_set()
     {
-        var currentRemote = "myRemote";
+        string currentRemote = "myRemote";
         _module.GetSetting(string.Format(SettingKeyString.RemoteUrl, currentRemote))
             .Returns("https://gitlab.com/gitlabhq/gitlabhq.git");
 
@@ -238,7 +238,7 @@ public class ScriptOptionsParserTests
     [Fact]
     public void ParseScriptArguments_resolve_sRemotePathFromUrl_currentRemote_set()
     {
-        var currentRemote = "myRemote";
+        string currentRemote = "myRemote";
         List<string> selectedRemotes = [currentRemote];
         _module.GetSetting(string.Format(SettingKeyString.RemoteUrl, currentRemote))
             .Returns("https://gitlab.com/gitlabhq/gitlabhq.git");
@@ -268,8 +268,8 @@ public class ScriptOptionsParserTests
     [InlineData("remote", "feature/branch")]
     public void ParseScriptArguments_resolve_sRemoteBranch(string remoteName, string branchName)
     {
-        var option = "sRemoteBranch";
-        var branch = remoteName + '/' + branchName;
+        string option = "sRemoteBranch";
+        string branch = remoteName + '/' + branchName;
         List<IGitRef> remoteBranches = [new GitRef(null!, default, branch)];
 
         var result = ScriptOptionsParser.GetTestAccessor().ParseScriptArguments(
@@ -297,8 +297,8 @@ public class ScriptOptionsParserTests
     [InlineData("remote", "feature/branch")]
     public void ParseScriptArguments_resolve_sRemoteBranchName(string remoteName, string branchName)
     {
-        var option = "sRemoteBranchName";
-        var branch = remoteName + '/' + branchName;
+        string option = "sRemoteBranchName";
+        string branch = remoteName + '/' + branchName;
         List<IGitRef> remoteBranches = [new GitRef(null!, default, branch)];
 
         var result = ScriptOptionsParser.GetTestAccessor().ParseScriptArguments(
@@ -326,8 +326,8 @@ public class ScriptOptionsParserTests
     [InlineData("remote", "feature/branch")]
     public void ParseScriptArguments_resolve_cRemoteBranch(string remoteName, string branchName)
     {
-        var option = "cRemoteBranch";
-        var branch = remoteName + '/' + branchName;
+        string option = "cRemoteBranch";
+        string branch = remoteName + '/' + branchName;
         List<IGitRef> remoteBranches = [new GitRef(null!, default, branch)];
 
         var result = ScriptOptionsParser.GetTestAccessor().ParseScriptArguments(
@@ -355,8 +355,8 @@ public class ScriptOptionsParserTests
     [InlineData("remote", "feature/branch")]
     public void ParseScriptArguments_resolve_cRemoteBranchName(string remoteName, string branchName)
     {
-        var option = "cRemoteBranchName";
-        var branch = remoteName + '/' + branchName;
+        string option = "cRemoteBranchName";
+        string branch = remoteName + '/' + branchName;
         List<IGitRef> remoteBranches = [new GitRef(null!, default, branch)];
 
         var result = ScriptOptionsParser.GetTestAccessor().ParseScriptArguments(
@@ -375,7 +375,7 @@ public class ScriptOptionsParserTests
         const string option = "RepoName";
         const string dirName = "Windows"; // chose one which will never contain a repo
 
-        var repositoryDescriptionProvider = Substitute.For<IRepositoryDescriptionProvider>();
+        IRepositoryDescriptionProvider repositoryDescriptionProvider = Substitute.For<IRepositoryDescriptionProvider>();
         repositoryDescriptionProvider.Get(Arg.Any<string>()).Returns(dirName);
 
         ServiceContainer serviceContainer = new();
@@ -397,8 +397,8 @@ public class ScriptOptionsParserTests
     [Fact]
     public void ParseScriptArguments_resolve_HEAD_with_checkedout_branch_name()
     {
-        var option = "HEAD";
-        var branchName = "this_is_my_branch_name";
+        string option = "HEAD";
+        string branchName = "this_is_my_branch_name";
         _module.GetSelectedBranch(true).Returns(branchName);
 
         var result = ScriptOptionsParser.GetTestAccessor().ParseScriptArguments(
@@ -414,8 +414,8 @@ public class ScriptOptionsParserTests
     [Fact]
     public void ParseScriptArguments_resolve_HEAD_with_detached_head_hash()
     {
-        var option = "HEAD";
-        var detachedHeadHash = "d54e5cf78a403d5ace3299549be0f6cabee50a63";
+        string option = "HEAD";
+        string detachedHeadHash = "d54e5cf78a403d5ace3299549be0f6cabee50a63";
         _module.GetSelectedBranch(true).Returns(string.Empty);
 
         var result = ScriptOptionsParser.GetTestAccessor().ParseScriptArguments(
@@ -470,7 +470,7 @@ public class ScriptOptionsParserTests
         _scriptOptionsProvider.GetValues(option1).Returns([value1A, value1B]);
         _scriptOptionsProvider.GetValues(option2).Returns([value2]);
 
-        (var arguments, var abort) = ScriptOptionsParser.Parse("foo {{" + option1 + "}} bar {" + option2 + "}",
+        var (arguments, abort) = ScriptOptionsParser.Parse("foo {{" + option1 + "}} bar {" + option2 + "}",
             Substitute.For<IGitUiCommands>(), null!, _scriptOptionsProvider);
 
         arguments.Should().Be($"foo \"{value1A}\" \"{value1B}\" bar {value2}");

@@ -3,7 +3,7 @@ using GitCommands.Settings;
 using GitExtensions.Extensibility;
 using GitExtUtils.GitUI.Theming;
 using GitUI.Theming;
-using ICSharpCode.TextEditor.Document;
+using ICSharpCode.TextEditor.Document.MarkerStrategy;
 
 namespace GitUI.Editor.Diff;
 
@@ -18,19 +18,19 @@ public partial class DiffLineNumAnalyzer
         bool isGitWordDiff = false)
     {
         DiffLinesInfo ret = new();
-        var reverseGitColoring = AppSettings.ReverseGitColoring.Value;
-        var lineNumInDiff = 0;
-        var leftLineNum = DiffLineInfo.NotApplicableLineNum;
-        var rightLineNum = DiffLineInfo.NotApplicableLineNum;
-        var isHeaderLineLocated = false;
-        var lines = text.Split(Delimiters.LineFeed);
-        var textOffset = 0;
-        var lastLine = lines.Length - 1;
-        for (var i = 0; i <= lastLine; i++)
+        bool reverseGitColoring = AppSettings.ReverseGitColoring.Value;
+        int lineNumInDiff = 0;
+        int leftLineNum = DiffLineInfo.NotApplicableLineNum;
+        int rightLineNum = DiffLineInfo.NotApplicableLineNum;
+        bool isHeaderLineLocated = false;
+        string[] lines = text.Split(Delimiters.LineFeed);
+        int textOffset = 0;
+        int lastLine = lines.Length - 1;
+        for (int i = 0; i <= lastLine; i++)
         {
-            var line = lines[i];
-            var lineLength = line.Length;
-            var lineEndLength = Math.Min(1, text.Length - (textOffset + lineLength));
+            string line = lines[i];
+            int lineLength = line.Length;
+            int lineEndLength = Math.Min(1, text.Length - (textOffset + lineLength));
             if (line.EndsWith(Delimiters.CarriageReturn))
             {
                 ++lineEndLength;
@@ -43,7 +43,11 @@ public partial class DiffLineNumAnalyzer
             }
 
             Lazy<List<TextMarker>> textMarkers = new(()
-                => [.. allTextMarkers.Where(m => m.Offset < textOffset + lineLength && m.EndOffset >= textOffset)]);
+                =>
+                [
+                    .. allTextMarkers.Where(m =>
+                        m.Offset < textOffset + lineLength && TextMarker.EndOffset >= textOffset)
+                ]);
 
             lineNumInDiff++;
             if (line.StartsWith("@@"))
@@ -56,7 +60,7 @@ public partial class DiffLineNumAnalyzer
                     LineType = DiffLineType.Header
                 };
 
-                var lineNumbers = DiffRegex.Match(line);
+                Match lineNumbers = DiffRegex.Match(line);
                 leftLineNum = int.Parse(lineNumbers.Groups["leftStart"].ValueSpan);
                 rightLineNum = int.Parse(lineNumbers.Groups["rightStart"].ValueSpan);
 
@@ -131,45 +135,54 @@ public partial class DiffLineNumAnalyzer
                 ret.Add(meta);
                 rightLineNum++;
             }
-            else if (isGitWordDiff && textMarkers.Value.Count > 0)
-            {
-                DiffLineInfo meta = new()
-                {
-                    LineNumInDiff = lineNumInDiff,
-                    LeftLineNumber = leftLineNum,
-                    RightLineNumber = rightLineNum,
-                    LineType = DiffLineType.MinusPlus
-                };
-                ret.Add(meta);
-                leftLineNum++;
-                rightLineNum++;
-            }
-            else if (!isGitWordDiff && line.StartsWith('\\'))
-            {
-                // git-diff has inserted this line, present it as a header
-                // The only known string is GitModule.NoNewLineAtTheEnd
-                DiffLineInfo meta = new()
-                {
-                    LineNumInDiff = lineNumInDiff,
-                    LeftLineNumber = DiffLineInfo.NotApplicableLineNum,
-                    RightLineNumber = DiffLineInfo.NotApplicableLineNum,
-                    LineType = DiffLineType.Header
-                };
-                ret.Add(meta);
-            }
             else
             {
-                DiffLineInfo meta = new()
+                switch (isGitWordDiff)
                 {
-                    LineNumInDiff = lineNumInDiff,
-                    LeftLineNumber = leftLineNum,
-                    RightLineNumber = rightLineNum,
-                    LineType = DiffLineType.Context
-                };
-                ret.Add(meta);
+                    case true when textMarkers.Value.Count > 0:
+                        {
+                            DiffLineInfo meta = new()
+                            {
+                                LineNumInDiff = lineNumInDiff,
+                                LeftLineNumber = leftLineNum,
+                                RightLineNumber = rightLineNum,
+                                LineType = DiffLineType.MinusPlus
+                            };
+                            ret.Add(meta);
+                            leftLineNum++;
+                            rightLineNum++;
+                            break;
+                        }
+                    case false when line.StartsWith('\\'):
+                        {
+                            // git-diff has inserted this line, present it as a header
+                            // The only known string is GitModule.NoNewLineAtTheEnd
+                            DiffLineInfo meta = new()
+                            {
+                                LineNumInDiff = lineNumInDiff,
+                                LeftLineNumber = DiffLineInfo.NotApplicableLineNum,
+                                RightLineNumber = DiffLineInfo.NotApplicableLineNum,
+                                LineType = DiffLineType.Header
+                            };
+                            ret.Add(meta);
+                            break;
+                        }
+                    default:
+                        {
+                            DiffLineInfo meta = new()
+                            {
+                                LineNumInDiff = lineNumInDiff,
+                                LeftLineNumber = leftLineNum,
+                                RightLineNumber = rightLineNum,
+                                LineType = DiffLineType.Context
+                            };
+                            ret.Add(meta);
 
-                leftLineNum++;
-                rightLineNum++;
+                            leftLineNum++;
+                            rightLineNum++;
+                            break;
+                        }
+                }
             }
 
             textOffset += Math.Min(lineLength + lineEndLength, text.Length - textOffset);
@@ -197,7 +210,7 @@ public partial class DiffLineNumAnalyzer
             // Whitespace only lines are still incorrect (no marker at all in Git),
             // as well as some other situations.
 
-            var firstNonWhiteSpace = line.Length - line.AsSpan().TrimStart().Length;
+            int firstNonWhiteSpace = line.Length - line.AsSpan().TrimStart().Length;
 
             return textMarkers.Count == 1
 
@@ -207,7 +220,7 @@ public partial class DiffLineNumAnalyzer
                                                                textOffset + firstNonWhiteSpace))
 
                    // Compensate length->ending and remove the trailing newline chars (no check for \r\n vs \n)
-                   && textMarkers[0].EndOffset >= textOffset + textLength - 3
+                   && TextMarker.EndOffset >= textOffset + textLength - 3
 
                    // Assume the user has not overridden colors
                    && MarkerColorMatch(textMarkers[0], lineType);

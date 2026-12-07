@@ -8,7 +8,6 @@ using GitCommands.Settings;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
 using GitUI.HelperDialogs;
@@ -105,7 +104,7 @@ public sealed partial class FormPull : GitExtensionsDialog
 
         // If this repo is shallow, show an option to Unshallow
         // Detect by presence of the shallow file, not 100% sure it's the best way, but it's created upon shallow cloning and removed upon unshallowing
-        var isRepoShallow = File.Exists(commands.Module.ResolveGitInternalPath("shallow"));
+        bool isRepoShallow = File.Exists(commands.Module.ResolveGitInternalPath("shallow"));
         if (isRepoShallow)
         {
             Unshallow.Visible = true;
@@ -124,7 +123,7 @@ public sealed partial class FormPull : GitExtensionsDialog
     private void BindRemotesDropDown(string? selectedRemoteName)
     {
         // refresh registered git remotes
-        var remotes = _remotesManager.LoadRemotes(false);
+        IEnumerable<ConfigFileRemote> remotes = _remotesManager.LoadRemotes(false);
 
         _NO_TRANSLATE_Remotes.Sorted = false;
         _NO_TRANSLATE_Remotes.DataSource =
@@ -138,7 +137,7 @@ public sealed partial class FormPull : GitExtensionsDialog
             selectedRemoteName = Module.GetSetting(string.Format(SettingKeyString.BranchRemote, _branch));
         }
 
-        var currentBranchRemote =
+        ConfigFileRemote? currentBranchRemote =
             remotes.FirstOrDefault(x => StringComparer.OrdinalIgnoreCase.Equals(x.Name, selectedRemoteName));
         if (currentBranchRemote is not null)
         {
@@ -172,7 +171,7 @@ public sealed partial class FormPull : GitExtensionsDialog
                 messageBoxTitle = string.Format(_pruneFromCaption.Text, remote);
             }
 
-            var isActionConfirmed = MessageBoxes.ConfirmSuppressible(owner ?? this,
+            bool isActionConfirmed = MessageBoxes.ConfirmSuppressible(owner ?? this,
                 _pullFetchPruneAllConfirmation.Text, messageBoxTitle, AppSettings.DontConfirmFetchAndPruneAll);
 
             if (!isActionConfirmed)
@@ -181,7 +180,7 @@ public sealed partial class FormPull : GitExtensionsDialog
             }
         }
 
-        var result = PullChanges(owner);
+        DialogResult result = PullChanges(owner);
 
         if (result == DialogResult.No)
         {
@@ -245,7 +244,7 @@ public sealed partial class FormPull : GitExtensionsDialog
                     // doesn't return heads that are new on the server. This can be updated using
                     // update branch info in the manage remotes dialog.
                     _heads = [];
-                    foreach (var head in Module.GetRefs(RefsFilter.Remotes))
+                    foreach (IGitRef head in Module.GetRefs(RefsFilter.Remotes))
                     {
                         if (!head.Name.StartsWith(_NO_TRANSLATE_Remotes.Text,
                                 StringComparison.CurrentCultureIgnoreCase))
@@ -270,7 +269,7 @@ public sealed partial class FormPull : GitExtensionsDialog
 
     private void PullClick(object sender, EventArgs e)
     {
-        var dialogResult = PullChanges(this);
+        DialogResult dialogResult = PullChanges(this);
 
         if (dialogResult != DialogResult.No)
         {
@@ -288,7 +287,7 @@ public sealed partial class FormPull : GitExtensionsDialog
 
         UpdateSettingsDuringPull();
 
-        var dr = ShouldRebaseMergeCommit();
+        DialogResult dr = ShouldRebaseMergeCommit();
         if (dr != DialogResult.Yes)
         {
             return dr;
@@ -311,7 +310,7 @@ public sealed partial class FormPull : GitExtensionsDialog
             page.Buttons.Add(btnCheckout);
             page.Buttons.Add(btnContinue);
 
-            var result = TaskDialog.ShowDialog(owner?.Handle ?? Handle, page);
+            TaskDialogButton result = TaskDialog.ShowDialog(owner?.Handle ?? Handle, page);
             if (result == TaskDialogButton.Cancel)
             {
                 return DialogResult.Cancel;
@@ -328,13 +327,13 @@ public sealed partial class FormPull : GitExtensionsDialog
 
         if (PullFromUrl.Checked && Directory.Exists(comboBoxPullSource.Text))
         {
-            var path = comboBoxPullSource.Text;
+            string path = comboBoxPullSource.Text;
             ThreadHelper.JoinableTaskFactory.Run(() => RepositoryHistoryManager.Remotes.AddAsMostRecentAsync(path));
         }
 
-        var source = CalculateSource();
+        string source = CalculateSource();
 
-        if (!CalculateLocalBranch(source, out var curLocalBranch, out var curRemoteBranch))
+        if (!CalculateLocalBranch(source, out string? curLocalBranch, out string? curRemoteBranch))
         {
             return DialogResult.No;
         }
@@ -344,9 +343,9 @@ public sealed partial class FormPull : GitExtensionsDialog
             return DialogResult.No;
         }
 
-        var stashed = CalculateStashedValue(owner);
+        bool stashed = CalculateStashedValue(owner);
 
-        using var form = CreateFormProcess(source, curLocalBranch, curRemoteBranch);
+        using FormProcess form = CreateFormProcess(source, curLocalBranch, curRemoteBranch);
         if (!IsPullAll())
         {
             form.Remote = source;
@@ -355,10 +354,10 @@ public sealed partial class FormPull : GitExtensionsDialog
         form.ShowDialog(owner);
         ErrorOccurred = form.ErrorOccurred();
 
-        var executeScripts = false;
+        bool executeScripts = false;
         try
         {
-            var aborted = form.DialogResult == DialogResult.Abort;
+            bool aborted = form.DialogResult == DialogResult.Abort;
             executeScripts = !aborted && !ErrorOccurred;
 
             if (!aborted && !Fetch.Checked)
@@ -489,7 +488,7 @@ public sealed partial class FormPull : GitExtensionsDialog
                 return;
             }
 
-            var messageBoxResult = AppSettings.AutoPopStashAfterPull;
+            bool? messageBoxResult = AppSettings.AutoPopStashAfterPull;
             if (messageBoxResult is null)
             {
                 TaskDialogPage page = new()
@@ -503,7 +502,7 @@ public sealed partial class FormPull : GitExtensionsDialog
                     SizeToContent = true
                 };
 
-                var answer = TaskDialog.ShowDialog(owner?.Handle ?? Handle, page);
+                TaskDialogButton answer = TaskDialog.ShowDialog(owner?.Handle ?? Handle, page);
                 messageBoxResult = answer == TaskDialogButton.Yes;
 
                 // Dismissing the dialog is not an answer, so it must not be remembered as one
@@ -524,7 +523,7 @@ public sealed partial class FormPull : GitExtensionsDialog
             // Request to pull/merge in addition to the fetch
             if (!Fetch.Checked)
             {
-                var success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforePull, this);
+                bool success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforePull, this);
                 if (!success)
                 {
                     return false;
@@ -636,12 +635,12 @@ public sealed partial class FormPull : GitExtensionsDialog
                     DefaultButton = TaskDialogButton.No,
                     SizeToContent = true
                 };
-                var result = TaskDialog.ShowDialog(form.Handle, page);
+                TaskDialogButton result = TaskDialog.ShowDialog(form.Handle, page);
 
                 if (result == TaskDialogButton.Yes)
                 {
-                    var remote = _NO_TRANSLATE_Remotes.Text;
-                    var pruneCmd = "remote prune " + remote;
+                    string remote = _NO_TRANSLATE_Remotes.Text;
+                    string pruneCmd = "remote prune " + remote;
                     using FormRemoteProcess formPrune = new(UiCommands, pruneCmd)
                     {
                         Remote = remote, Text = string.Format(_pruneFromCaption.Text, remote)
@@ -709,7 +708,7 @@ public sealed partial class FormPull : GitExtensionsDialog
                 new(string.Format(_noRemoteBranchButton.Text, remote + "/" + curLocalBranch));
             page.Buttons.Add(btnPullFrom);
 
-            var result = TaskDialog.ShowDialog(Handle, page);
+            TaskDialogButton result = TaskDialog.ShowDialog(Handle, page);
 
             if (result == btnPullFrom)
             {
@@ -745,7 +744,7 @@ public sealed partial class FormPull : GitExtensionsDialog
                 new(string.Format(_noRemoteBranchForFetchButton.Text, remote + "/" + curLocalBranch));
             page.Buttons.Add(btnPullFrom);
 
-            var result = TaskDialog.ShowDialog(Handle, page);
+            TaskDialogButton result = TaskDialog.ShowDialog(Handle, page);
             if (result == TaskDialogButton.Cancel)
             {
                 return false;
@@ -768,7 +767,7 @@ public sealed partial class FormPull : GitExtensionsDialog
 
     private string CalculateRemoteBranchName()
     {
-        var remoteBranchName = CalculateRemoteBranchNameBasedOnBranchesText();
+        string remoteBranchName = CalculateRemoteBranchNameBasedOnBranchesText();
         if (string.IsNullOrEmpty(remoteBranchName))
         {
             return remoteBranchName;
@@ -784,7 +783,7 @@ public sealed partial class FormPull : GitExtensionsDialog
             return Branches.Text;
         }
 
-        var remoteBranchName = Module.GetSetting(string.Format("branch.{0}.merge", _branch));
+        string remoteBranchName = Module.GetSetting($"branch.{_branch}.merge");
         if (!string.IsNullOrEmpty(remoteBranchName))
         {
             GitArgumentBuilder args = new("name-rev") { "--name-only", remoteBranchName.QuoteNe() };
@@ -802,16 +801,16 @@ public sealed partial class FormPull : GitExtensionsDialog
         }
 
         HashSet<string> files = new(new PathEqualityComparer());
-        foreach (var remote in GetSelectedRemotes())
+        foreach (string remote in GetSelectedRemotes())
         {
-            var sshKeyFile = Module.GetPuttyKeyFileForRemote(remote);
+            string sshKeyFile = Module.GetPuttyKeyFileForRemote(remote);
             if (!string.IsNullOrEmpty(sshKeyFile))
             {
                 files.Add(sshKeyFile);
             }
         }
 
-        foreach (var sshKeyFile in files)
+        foreach (string sshKeyFile in files)
         {
             PuttyHelpers.StartPageantIfConfigured(() => sshKeyFile);
         }
@@ -827,7 +826,7 @@ public sealed partial class FormPull : GitExtensionsDialog
 
             if (IsPullAll())
             {
-                foreach (var remote in (IEnumerable<ConfigFileRemote>)_NO_TRANSLATE_Remotes.DataSource!)
+                foreach (ConfigFileRemote remote in (IEnumerable<ConfigFileRemote>)_NO_TRANSLATE_Remotes.DataSource!)
                 {
                     if (!string.IsNullOrWhiteSpace(remote.Name) && remote.Name != _allRemotes)
                     {
@@ -851,7 +850,7 @@ public sealed partial class FormPull : GitExtensionsDialog
 
     private void UpdateFormTitleAndButton()
     {
-        var format = Fetch.Checked
+        string format = Fetch.Checked
             ? _formTitleFetch.Text
             : _formTitlePull.Text;
 
@@ -908,9 +907,9 @@ public sealed partial class FormPull : GitExtensionsDialog
         Merge.Enabled = true;
         Rebase.Enabled = true;
 
-        var repositoryHistory =
+        IList<Repository> repositoryHistory =
             ThreadHelper.JoinableTaskFactory.Run(RepositoryHistoryManager.Remotes.LoadRecentHistoryAsync);
-        var prevUrl = comboBoxPullSource.Text;
+        string prevUrl = comboBoxPullSource.Text;
         comboBoxPullSource.DataSource = repositoryHistory;
         comboBoxPullSource.DisplayMember = nameof(Repository.Path);
         comboBoxPullSource.Text = prevUrl;
@@ -924,12 +923,12 @@ public sealed partial class FormPull : GitExtensionsDialog
         }
         else
         {
-            var selectedRemote = _NO_TRANSLATE_Remotes.Text;
+            string selectedRemote = _NO_TRANSLATE_Remotes.Text;
             UiCommands.StartRemotesDialog(this, selectedRemote);
         }
 
         _bInternalUpdate = true;
-        var origText = _NO_TRANSLATE_Remotes.Text;
+        string origText = _NO_TRANSLATE_Remotes.Text;
         BindRemotesDropDown(origText);
         _bInternalUpdate = false;
     }

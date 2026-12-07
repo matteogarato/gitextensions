@@ -103,7 +103,7 @@ public partial class AppearanceSettingsPage : SettingsPageWithHeader
         }
         else
         {
-            var dictionaryFile =
+            string dictionaryFile =
                 string.Concat(Path.Join(AppSettings.GetDictionaryDir(), AppSettings.Dictionary), ".dic");
             if (File.Exists(dictionaryFile))
             {
@@ -139,7 +139,7 @@ public partial class AppearanceSettingsPage : SettingsPageWithHeader
         AppSettings.EnableAutoScale = chkEnableAutoScale.Checked;
         AppSettings.TruncatePathMethod = GetTruncatePathMethodString(truncatePathMethod.SelectedIndex);
 
-        var shouldClearCache =
+        bool shouldClearCache =
             AppSettings.AvatarProvider != (AvatarProvider)AvatarProvider.SelectedValue!
             || AppSettings.AvatarFallbackType != (AvatarFallbackType)_NO_TRANSLATE_NoImageService.SelectedValue!
             || AppSettings.CustomAvatarTemplate != txtCustomAvatarTemplate.Text;
@@ -192,12 +192,12 @@ public partial class AppearanceSettingsPage : SettingsPageWithHeader
     {
         try
         {
-            var currentDictionary = Dictionary.Text;
+            string currentDictionary = Dictionary.Text;
 
             Dictionary.Items.Clear();
             Dictionary.Items.Add(_noDictFile.Text);
             foreach (
-                var fileName in
+                string fileName in
                 Directory.GetFiles(AppSettings.GetDictionaryDir(), "*.dic", SearchOption.TopDirectoryOnly))
             {
                 FileInfo file = new(fileName);
@@ -245,7 +245,7 @@ public partial class AppearanceSettingsPage : SettingsPageWithHeader
 
     private void ManageAvatarOptionsDisplay()
     {
-        var showCustomTemplate =
+        bool showCustomTemplate =
             (AvatarProvider)AvatarProvider.SelectedValue! == GitCommands.Settings.AvatarProvider.Custom;
 
         lblCustomAvatarTemplate.Visible = showCustomTemplate;

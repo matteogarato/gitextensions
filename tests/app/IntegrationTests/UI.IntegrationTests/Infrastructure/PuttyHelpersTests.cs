@@ -50,10 +50,10 @@ public sealed class PuttyHelpersTests
     public Task StartPageantIfConfigured_returns_false_if_key_empty(string? bogusKey)
     {
         // Copy notepad.exe from %SYSTEM32%\notepad.exe to be our plink.exe
-        var notepadPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "notepad.exe");
-        var tempPath = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        string notepadPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "notepad.exe");
+        string tempPath = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         Directory.CreateDirectory(tempPath);
-        var plinkfile = Path.Combine(tempPath, _plink);
+        string plinkfile = Path.Combine(tempPath, _plink);
         File.Copy(notepadPath, plinkfile, true);
 
         try
@@ -79,10 +79,10 @@ public sealed class PuttyHelpersTests
     public Task StartPageantIfConfigured_throws_if_key_not_empty_but_absent()
     {
         // Copy notepad.exe from %SYSTEM32%\notepad.exe to be our plink.exe
-        var notepadPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "notepad.exe");
-        var tempPath = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        string notepadPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "notepad.exe");
+        string tempPath = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         Directory.CreateDirectory(tempPath);
-        var plinkfile = Path.Combine(tempPath, _plink);
+        string plinkfile = Path.Combine(tempPath, _plink);
         File.Copy(notepadPath, plinkfile, true);
 
         try
@@ -114,8 +114,8 @@ public sealed class PuttyHelpersTests
         await form.SwitchToMainThreadAsync();
         form.Dispose();
 
-        var configuredSshPath = AppSettings.SshPath;
-        var configuredPageant = AppSettings.Pageant;
+        string configuredSshPath = AppSettings.SshPath;
+        string configuredPageant = AppSettings.Pageant;
 
         try
         {

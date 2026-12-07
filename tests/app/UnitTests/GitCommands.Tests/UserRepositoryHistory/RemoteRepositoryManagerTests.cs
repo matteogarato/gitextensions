@@ -21,7 +21,7 @@ public class RemoteRepositoryManagerTests : IDisposable
         _manager = new RemoteRepositoryManager(_repositoryStorage);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         AppSettings.RecentRepositoriesHistorySize = _userSetting;
     }
@@ -39,7 +39,7 @@ public class RemoteRepositoryManagerTests : IDisposable
         ];
         _repositoryStorage.Load(_key).Returns(x => history);
 
-        var newHistory = await _manager.AddAsMostRecentAsync(repoToAdd);
+        IList<Repository> newHistory = await _manager.AddAsMostRecentAsync(repoToAdd);
 
         newHistory.Should().HaveCount(5);
         newHistory[0].Path.Should().Be(repoToAdd);
@@ -59,7 +59,7 @@ public class RemoteRepositoryManagerTests : IDisposable
         ];
         _repositoryStorage.Load(_key).Returns(x => history);
 
-        var newHistory = await _manager.AddAsMostRecentAsync(repoToAdd);
+        IList<Repository> newHistory = await _manager.AddAsMostRecentAsync(repoToAdd);
 
         newHistory.Should().HaveCount(5);
         newHistory[0].Path.Should().Be(repoToAdd);
@@ -80,7 +80,7 @@ public class RemoteRepositoryManagerTests : IDisposable
         ];
         _repositoryStorage.Load(_key).Returns(x => history);
 
-        var newHistory = await _manager.AddAsMostRecentAsync(repoToAdd);
+        IList<Repository> newHistory = await _manager.AddAsMostRecentAsync(repoToAdd);
 
         newHistory.Should().HaveCount(6);
         newHistory[0].Path.Should().Be(repoToAdd);
@@ -101,7 +101,7 @@ public class RemoteRepositoryManagerTests : IDisposable
         ];
         _repositoryStorage.Load(_key).Returns(x => history);
 
-        var newHistory = await _manager.AddAsMostRecentAsync(repoToAdd);
+        IList<Repository> newHistory = await _manager.AddAsMostRecentAsync(repoToAdd);
 
         newHistory.Should().HaveCount(5);
         newHistory[0].Path.Should().Be(repoToAdd);
@@ -122,7 +122,7 @@ public class RemoteRepositoryManagerTests : IDisposable
         ];
         _repositoryStorage.Load(_key).Returns(x => history);
 
-        var newHistory = await _manager.RemoveRecentAsync(repoToDelete);
+        IList<Repository> newHistory = await _manager.RemoveRecentAsync(repoToDelete);
 
         newHistory.Should().HaveCount(4);
         newHistory.Should().NotContain(r => r.Path == repoToDelete);
@@ -146,7 +146,7 @@ public class RemoteRepositoryManagerTests : IDisposable
         ];
         _repositoryStorage.Load(_key).Returns(x => history);
 
-        var newHistory = await _manager.RemoveRecentAsync(repoToDelete);
+        IList<Repository> newHistory = await _manager.RemoveRecentAsync(repoToDelete);
 
         newHistory.Should().HaveCount(5);
         newHistory.Should().NotContain(r => r.Path == repoToDelete);
@@ -158,7 +158,7 @@ public class RemoteRepositoryManagerTests : IDisposable
     [Fact]
     public void SaveRecentHistoryAsync_should_throw_if_repositories_null()
     {
-        var action = async () => await _manager.SaveRecentHistoryAsync(null!);
+        Func<Task> action = async () => await _manager.SaveRecentHistoryAsync(null!);
         action.Should().ThrowAsync<ArgumentNullException>();
     }
 

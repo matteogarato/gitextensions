@@ -1,6 +1,6 @@
 ﻿using System.Runtime.InteropServices;
 
-namespace GitUI.Interops;
+namespace GitUI.Interops.User32;
 
 internal static partial class NativeMethods
 {
@@ -22,7 +22,7 @@ internal static partial class NativeMethods
         IntPtr wParam = default,
         IntPtr lParam = default)
     {
-        var result = PostMessageW(hWnd.Handle, msg, wParam, lParam);
+        IntPtr result = PostMessageW(hWnd.Handle, msg, wParam, lParam);
         GC.KeepAlive(hWnd.Wrapper);
         return result;
     }

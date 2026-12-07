@@ -7,21 +7,16 @@
 /// </summary>
 public static class ShimHost
 {
-    private static IMessageBoxHost? _messageBoxHost;
-
-    private static IClipboard? _clipboard;
-
-    private static IFolderPicker? _folderPicker;
-
     /// <summary>
     ///     Gets or sets the handler that displays message boxes for <see cref="MessageBox" />.
     /// </summary>
     /// <exception cref="InvalidOperationException">No host has been installed.</exception>
     public static IMessageBoxHost MessageBoxHost
     {
-        get => _messageBoxHost ?? throw new InvalidOperationException(
-            $"No {nameof(IMessageBoxHost)} has been installed. The application must assign {nameof(ShimHost)}.{nameof(MessageBoxHost)} at startup.");
-        set => _messageBoxHost = value;
+        get =>
+            field ?? throw new InvalidOperationException(
+                $"No {nameof(IMessageBoxHost)} has been installed. The application must assign {nameof(ShimHost)}.{nameof(MessageBoxHost)} at startup.");
+        set;
     }
 
     /// <summary>
@@ -36,9 +31,10 @@ public static class ShimHost
     /// <exception cref="InvalidOperationException">No service has been installed.</exception>
     public static IClipboard Clipboard
     {
-        get => _clipboard ?? throw new InvalidOperationException(
-            $"No {nameof(IClipboard)} has been installed. The application must assign {nameof(ShimHost)}.{nameof(Clipboard)} at startup.");
-        set => _clipboard = value;
+        get =>
+            field ?? throw new InvalidOperationException(
+                $"No {nameof(IClipboard)} has been installed. The application must assign {nameof(ShimHost)}.{nameof(Clipboard)} at startup.");
+        set;
     }
 
     /// <summary>
@@ -47,9 +43,10 @@ public static class ShimHost
     /// <exception cref="InvalidOperationException">No service has been installed.</exception>
     public static IFolderPicker FolderPicker
     {
-        get => _folderPicker ?? throw new InvalidOperationException(
-            $"No {nameof(IFolderPicker)} has been installed. The application must assign {nameof(ShimHost)}.{nameof(FolderPicker)} at startup.");
-        set => _folderPicker = value;
+        get =>
+            field ?? throw new InvalidOperationException(
+                $"No {nameof(IFolderPicker)} has been installed. The application must assign {nameof(ShimHost)}.{nameof(FolderPicker)} at startup.");
+        set;
     }
 
     /// <summary>
@@ -65,11 +62,11 @@ public static class ShimHost
         // the application installs a real measurer, and only for non-critical layout hints.
         private const float _averageGlyphWidthFactor = 0.6f;
 
-        Size ITextMeasurer.MeasureText(string? text, Font? font)
+        public Size MeasureText(string? text, Font? font)
         {
-            var fontSize = font?.Size ?? 9F;
-            var width = (int)Math.Ceiling((text?.Length ?? 0) * fontSize * _averageGlyphWidthFactor);
-            var height = (int)Math.Ceiling(fontSize * 4 / 3);
+            float fontSize = font?.Size ?? 9F;
+            int width = (int)Math.Ceiling((text?.Length ?? 0) * fontSize * _averageGlyphWidthFactor);
+            int height = (int)Math.Ceiling(fontSize * 4 / 3);
             return new Size(width, height);
         }
     }

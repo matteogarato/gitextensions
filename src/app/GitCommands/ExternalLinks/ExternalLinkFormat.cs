@@ -1,6 +1,5 @@
 using System.Text.RegularExpressions;
 using System.Xml.Serialization;
-using GitExtUtils;
 using GitRevision = GitExtensions.Extensibility.Git.GitRevision;
 
 namespace GitCommands.ExternalLinks;
@@ -45,7 +44,7 @@ public class ExternalLinkFormat
                 return;
             }
 
-            for (var i = match.Groups.Count > 1 ? 1 : 0; i < match.Groups.Count; i++)
+            for (int i = match.Groups.Count > 1 ? 1 : 0; i < match.Groups.Count; i++)
             {
                 groups.Add(match.Groups[i].Value);
             }

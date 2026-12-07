@@ -38,7 +38,7 @@ public class FileSettingsCacheTests
     [InlineData("")]
     public void SaveImpl_should_throw_if_invalid_path(string? settingsFilePath)
     {
-        var cache = new MockFileSettingsCache(settingsFilePath!, false).GetTestAccessor();
+        FileSettingsCache.TestAccessor cache = new MockFileSettingsCache(settingsFilePath!, false).GetTestAccessor();
         cache.SetLastModificationDate(DateTime.Now);
         ((Action)(() => cache.SaveImpl())).Should().Throw<SaveSettingsException>();
     }
@@ -46,12 +46,12 @@ public class FileSettingsCacheTests
     [Fact]
     public void SaveImpl_should_create_folder_if_absent()
     {
-        var tempPath = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
-        var settingsFilePath = Path.Combine(tempPath, "GitExtensions.settings");
+        string tempPath = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        string settingsFilePath = Path.Combine(tempPath, "GitExtensions.settings");
 
         try
         {
-            var
+            FileSettingsCache.TestAccessor
                 cache = new MockFileSettingsCache(settingsFilePath!, false).GetTestAccessor();
             cache.SetLastModificationDate(DateTime.Now);
 
@@ -83,8 +83,8 @@ public class FileSettingsCacheTests
     public void SaveImpl_should_preserve_a_settings_file_which_could_not_be_read(bool readFails,
         string expectedExtension)
     {
-        var tempPath = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
-        var settingsFilePath = Path.Combine(tempPath, "GitExtensions.settings");
+        string tempPath = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        string settingsFilePath = Path.Combine(tempPath, "GitExtensions.settings");
         const string existingSettings = "the settings which are already stored";
         const string existingBackup = "the last backup which could be read";
 

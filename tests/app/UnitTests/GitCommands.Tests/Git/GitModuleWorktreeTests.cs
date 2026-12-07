@@ -20,7 +20,7 @@ public sealed class GitModuleWorktreeTests : IDisposable
         _gitModule = GetGitModuleWithExecutable(_executable);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _executable.Verify();
     }
@@ -28,7 +28,7 @@ public sealed class GitModuleWorktreeTests : IDisposable
     [Fact]
     public void GetWorktrees_should_parse_single_worktree_with_branch()
     {
-        var output = string.Join('\0',
+        string output = string.Join('\0',
             "worktree C:/repos/main",
             "HEAD abc1234abc1234abc1234abc1234abc1234abc12",
             "branch refs/heads/master",
@@ -36,7 +36,7 @@ public sealed class GitModuleWorktreeTests : IDisposable
 
         using (_executable.StageOutput("worktree list --porcelain -z", output))
         {
-            var worktrees = _gitModule.GetWorktrees();
+            IReadOnlyList<GitWorktree> worktrees = _gitModule.GetWorktrees();
 
             worktrees.Should().HaveCount(1);
             worktrees[0].Path.Should().Be("C:\\repos\\main");
@@ -50,7 +50,7 @@ public sealed class GitModuleWorktreeTests : IDisposable
     [Fact]
     public void GetWorktrees_should_parse_detached_head()
     {
-        var output = string.Join('\0',
+        string output = string.Join('\0',
             "worktree C:/repos/detached",
             "HEAD def5678def5678def5678def5678def5678def56",
             "detached",
@@ -58,7 +58,7 @@ public sealed class GitModuleWorktreeTests : IDisposable
 
         using (_executable.StageOutput("worktree list --porcelain -z", output))
         {
-            var worktrees = _gitModule.GetWorktrees();
+            IReadOnlyList<GitWorktree> worktrees = _gitModule.GetWorktrees();
 
             worktrees.Should().HaveCount(1);
             worktrees[0].HeadType.Should().Be(GitWorktreeHeadType.Detached);
@@ -70,14 +70,14 @@ public sealed class GitModuleWorktreeTests : IDisposable
     [Fact]
     public void GetWorktrees_should_parse_bare_repo()
     {
-        var output = string.Join('\0',
+        string output = string.Join('\0',
             "worktree C:/repos/bare",
             "bare",
             "", "");
 
         using (_executable.StageOutput("worktree list --porcelain -z", output))
         {
-            var worktrees = _gitModule.GetWorktrees();
+            IReadOnlyList<GitWorktree> worktrees = _gitModule.GetWorktrees();
 
             worktrees.Should().HaveCount(1);
             worktrees[0].HeadType.Should().Be(GitWorktreeHeadType.Bare);
@@ -89,7 +89,7 @@ public sealed class GitModuleWorktreeTests : IDisposable
     [Fact]
     public void GetWorktrees_should_parse_multiple_worktrees()
     {
-        var output = string.Join('\0',
+        string output = string.Join('\0',
             "worktree C:/repos/main",
             "HEAD aaaa1234aaaa1234aaaa1234aaaa1234aaaa1234",
             "branch refs/heads/master",
@@ -101,7 +101,7 @@ public sealed class GitModuleWorktreeTests : IDisposable
 
         using (_executable.StageOutput("worktree list --porcelain -z", output))
         {
-            var worktrees = _gitModule.GetWorktrees();
+            IReadOnlyList<GitWorktree> worktrees = _gitModule.GetWorktrees();
 
             worktrees.Should().HaveCount(2);
 
@@ -118,7 +118,7 @@ public sealed class GitModuleWorktreeTests : IDisposable
     {
         // git always reports the main worktree first, and refuses to remove it. Deleting its
         // directory would take the repository with it, so it has to be told apart from the rest.
-        var output = string.Join('\0',
+        string output = string.Join('\0',
             "worktree C:/repos/main",
             "HEAD aaaa1234aaaa1234aaaa1234aaaa1234aaaa1234",
             "branch refs/heads/master",
@@ -134,7 +134,7 @@ public sealed class GitModuleWorktreeTests : IDisposable
 
         using (_executable.StageOutput("worktree list --porcelain -z", output))
         {
-            var worktrees = _gitModule.GetWorktrees();
+            IReadOnlyList<GitWorktree> worktrees = _gitModule.GetWorktrees();
 
             worktrees.Select(worktree => worktree.IsMain).Should().Equal(true, false, false);
         }
@@ -143,7 +143,7 @@ public sealed class GitModuleWorktreeTests : IDisposable
     [Fact]
     public void GetWorktrees_should_handle_path_with_spaces()
     {
-        var output = string.Join('\0',
+        string output = string.Join('\0',
             "worktree C:/my repos/work tree",
             "HEAD abc1234abc1234abc1234abc1234abc1234abc12",
             "branch refs/heads/main",
@@ -151,7 +151,7 @@ public sealed class GitModuleWorktreeTests : IDisposable
 
         using (_executable.StageOutput("worktree list --porcelain -z", output))
         {
-            var worktrees = _gitModule.GetWorktrees();
+            IReadOnlyList<GitWorktree> worktrees = _gitModule.GetWorktrees();
 
             worktrees.Should().HaveCount(1);
             worktrees[0].Path.Should().Be("C:\\my repos\\work tree");
@@ -162,7 +162,7 @@ public sealed class GitModuleWorktreeTests : IDisposable
     [Fact]
     public void GetWorktrees_should_strip_refs_heads_prefix_from_branch()
     {
-        var output = string.Join('\0',
+        string output = string.Join('\0',
             "worktree C:/repos/main",
             "HEAD abc1234abc1234abc1234abc1234abc1234abc12",
             "branch refs/heads/feature/nested/branch",
@@ -170,7 +170,7 @@ public sealed class GitModuleWorktreeTests : IDisposable
 
         using (_executable.StageOutput("worktree list --porcelain -z", output))
         {
-            var worktrees = _gitModule.GetWorktrees();
+            IReadOnlyList<GitWorktree> worktrees = _gitModule.GetWorktrees();
 
             worktrees[0].Branch.Should().Be("feature/nested/branch");
         }
@@ -181,7 +181,7 @@ public sealed class GitModuleWorktreeTests : IDisposable
     {
         using (_executable.StageOutput("worktree list --porcelain -z", ""))
         {
-            var worktrees = _gitModule.GetWorktrees();
+            IReadOnlyList<GitWorktree> worktrees = _gitModule.GetWorktrees();
 
             worktrees.Should().BeEmpty();
         }
@@ -191,7 +191,7 @@ public sealed class GitModuleWorktreeTests : IDisposable
     {
         GitModule module = new(new GitExecutorProvider(new GitDirectoryResolver()), "");
 
-        var executorAccessor = module.GetTestAccessor().Executor;
+        GitExecutor.TestAccessor executorAccessor = module.GetTestAccessor().Executor;
         executorAccessor.GitExecutable = executable;
         executorAccessor.GitWindowsExecutable = executable;
         executorAccessor.GitCommandRunner = new GitCommandRunner(executable, () => GitModule.SystemEncoding);

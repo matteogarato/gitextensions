@@ -33,12 +33,12 @@ internal abstract class ToolStripMenuItemEx : ToolStripMenuItem, ITranslate
         get => Form.ActiveForm ?? (Application.OpenForms.Count > 0 ? Application.OpenForms[0] : null);
     }
 
-    void ITranslate.AddTranslationItems(ITranslation translation)
+    public void AddTranslationItems(ITranslation translation)
     {
         TranslationUtils.AddTranslationItemsFromFields("FormBrowse", this, translation);
     }
 
-    void ITranslate.TranslateItems(ITranslation translation)
+    public void TranslateItems(ITranslation translation)
     {
         TranslationUtils.TranslateItemsFromFields("FormBrowse", this, translation);
     }

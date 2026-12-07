@@ -23,7 +23,7 @@ public class FormBrowseLeftPanelRemotesTests : IDisposable, IClassFixture<FormBr
         InitializeTest();
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         DisposeTest();
     }
@@ -32,7 +32,7 @@ public class FormBrowseLeftPanelRemotesTests : IDisposable, IClassFixture<FormBr
     {
         _referenceRepository = new ReferenceRepository();
 
-        foreach (var name in _remoteNames)
+        foreach (string name in _remoteNames)
         {
             _referenceRepository.Module.AddRemote(name, $"http://localhost/remotes/{name}.git");
         }
@@ -154,8 +154,8 @@ public class FormBrowseLeftPanelRemotesTests : IDisposable, IClassFixture<FormBr
         // Await all async operation such as load of branches and remotes in the left panel
         AsyncTestHelper.JoinPendingOperations();
 
-        var treeView = form.GetTestAccessor().RepoObjectsTree.GetTestAccessor().TreeView;
-        var remotesNode =
+        NativeTreeView treeView = form.GetTestAccessor().RepoObjectsTree.GetTestAccessor().TreeView;
+        TreeNode? remotesNode =
             treeView.Nodes.OfType<TreeNode>().FirstOrDefault(n => n.Text == TranslatedStrings.Remotes);
         remotesNode.Should().NotBeNull();
 
@@ -198,7 +198,7 @@ public sealed class FormBrowseLeftPanelRemotesTestsFixture : IDisposable
         AppSettings.ShowAuthorAvatarColumn = false;
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         AppSettings.ShowAuthorAvatarColumn = _originalShowAuthorAvatarColumn;
         AppSettings.ShowAvailableDiffTools = _showAvailableDiffTools;

@@ -16,12 +16,12 @@ internal sealed class GitHubPullRequestDiscussion : IPullRequestDiscussion
 
     private List<IDiscussionEntry> Entries { get; set; }
 
-    List<IDiscussionEntry> IPullRequestDiscussion.Entries
+    public List<IDiscussionEntry> Entries
     {
         get => Entries;
     }
 
-    void IPullRequestDiscussion.Post(string data)
+    public void Post(string data)
     {
         _pullRequest.ToIssue().CreateComment(data);
     }
@@ -35,7 +35,7 @@ internal sealed class GitHubPullRequestDiscussion : IPullRequestDiscussion
             Author = _pullRequest.User.Login, Created = _pullRequest.CreatedAt, Body = _pullRequest.Body
         });
 
-        foreach (var commit in _pullRequest.GetCommits())
+        foreach (PullRequestCommit commit in _pullRequest.GetCommits())
         {
             Entries.Add(new GitHubDiscussionCommit
             {
@@ -46,7 +46,7 @@ internal sealed class GitHubPullRequestDiscussion : IPullRequestDiscussion
             });
         }
 
-        foreach (var comment in _pullRequest.GetIssueComments())
+        foreach (IssueComment comment in _pullRequest.GetIssueComments())
         {
             Entries.Add(new GitHubDiscussionComment
             {
@@ -66,17 +66,17 @@ internal class GitHubDiscussionComment : IDiscussionEntry
 
     internal string? Body { get; set; }
 
-    string? IDiscussionEntry.Author
+    public string? Author
     {
         get => Author;
     }
 
-    DateTime IDiscussionEntry.Created
+    public DateTime Created
     {
         get => Created;
     }
 
-    string? IDiscussionEntry.Body
+    public string? Body
     {
         get => Body;
     }
@@ -86,7 +86,7 @@ internal sealed class GitHubDiscussionCommit : GitHubDiscussionComment, ICommitD
 {
     internal string? Sha { get; set; }
 
-    string? ICommitDiscussionEntry.Sha
+    public string? Sha
     {
         get => Sha;
     }

@@ -18,7 +18,7 @@ public class ThemeCssUrlResolver(IThemePathProvider themePathProvider) : IThemeC
             url = url[..^themePathProvider.ThemeExtension.Length];
         }
 
-        var id = url.StartsWith(_cssVariableUserThemesDirectory)
+        ThemeId id = url.StartsWith(_cssVariableUserThemesDirectory)
             ? new ThemeId(url[_cssVariableUserThemesDirectory.Length..])
             : new ThemeId(url, true);
 

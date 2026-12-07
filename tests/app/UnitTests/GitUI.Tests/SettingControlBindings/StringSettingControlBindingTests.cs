@@ -15,8 +15,8 @@ public sealed class StringSettingControlBindingTests
         StringSetting setting = new(_settingName, _defaultValue);
         using TextBox textBox = new();
         setting.CustomControl = textBox;
-        var binding = SettingControlBindingsProvider.CreateControlBinding(setting);
-        var settingsSource = Substitute.For<SettingsSource>();
+        ISettingControlBinding binding = SettingControlBindingsProvider.CreateControlBinding(setting);
+        SettingsSource settingsSource = Substitute.For<SettingsSource>();
 
         textBox.Text = string.Empty;
         binding.SaveSetting(settingsSource);
@@ -31,8 +31,8 @@ public sealed class StringSettingControlBindingTests
         StringSetting setting = new(_settingName, _defaultValue);
         using TextBox textBox = new();
         setting.CustomControl = textBox;
-        var binding = SettingControlBindingsProvider.CreateControlBinding(setting);
-        var settingsSource = Substitute.For<SettingsSource>();
+        ISettingControlBinding binding = SettingControlBindingsProvider.CreateControlBinding(setting);
+        SettingsSource settingsSource = Substitute.For<SettingsSource>();
         settingsSource.SettingLevel.Returns(SettingLevel.Effective);
         settingsSource.GetValue(_settingName).Returns((string?)null);
 
@@ -51,8 +51,8 @@ public sealed class StringSettingControlBindingTests
         StringSetting setting = new(_settingName, _defaultValue);
         using TextBox textBox = new();
         setting.CustomControl = textBox;
-        var binding = SettingControlBindingsProvider.CreateControlBinding(setting);
-        var settingsSource = Substitute.For<SettingsSource>();
+        ISettingControlBinding binding = SettingControlBindingsProvider.CreateControlBinding(setting);
+        SettingsSource settingsSource = Substitute.For<SettingsSource>();
         settingsSource.SettingLevel.Returns(settingLevel);
         settingsSource.GetValue(_settingName).Returns((string?)null);
 
@@ -68,8 +68,8 @@ public sealed class StringSettingControlBindingTests
         StringSetting setting = new(_settingName, _defaultValue);
         using TextBox textBox = new();
         setting.CustomControl = textBox;
-        var binding = SettingControlBindingsProvider.CreateControlBinding(setting);
-        var settingsSource = Substitute.For<SettingsSource>();
+        ISettingControlBinding binding = SettingControlBindingsProvider.CreateControlBinding(setting);
+        SettingsSource settingsSource = Substitute.For<SettingsSource>();
         settingsSource.SettingLevel.Returns(SettingLevel.Effective);
         settingsSource.GetValue(_settingName).Returns((string?)null);
 
@@ -88,8 +88,8 @@ public sealed class StringSettingControlBindingTests
         StringSetting setting = new(_settingName, _defaultValue);
         using TextBox textBox = new();
         setting.CustomControl = textBox;
-        var binding = SettingControlBindingsProvider.CreateControlBinding(setting);
-        var settingsSource = Substitute.For<SettingsSource>();
+        ISettingControlBinding binding = SettingControlBindingsProvider.CreateControlBinding(setting);
+        SettingsSource settingsSource = Substitute.For<SettingsSource>();
 
         textBox.Text = value;
         binding.SaveSetting(settingsSource);
@@ -107,8 +107,8 @@ public sealed class StringSettingControlBindingTests
         StringSetting setting = new(_settingName, _defaultValue);
         using TextBox textBox = new();
         setting.CustomControl = textBox;
-        var binding = SettingControlBindingsProvider.CreateControlBinding(setting);
-        var settingsSource = Substitute.For<SettingsSource>();
+        ISettingControlBinding binding = SettingControlBindingsProvider.CreateControlBinding(setting);
+        SettingsSource settingsSource = Substitute.For<SettingsSource>();
         settingsSource.SettingLevel.Returns(settingLevel);
 
         textBox.Text = _defaultValue;

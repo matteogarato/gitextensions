@@ -32,8 +32,8 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
                 txtMergeToolCommand.Enabled =
                     btnMergeToolCommandSuggest.Enabled = false;
 
-        _NO_TRANSLATE_cboMergeTool.Items.AddRange(RegisteredDiffMergeTools.All(DiffMergeToolType.Merge).ToArray());
-        _NO_TRANSLATE_cboDiffTool.Items.AddRange(RegisteredDiffMergeTools.All(DiffMergeToolType.Diff).ToArray());
+        _NO_TRANSLATE_cboMergeTool.Items.AddRange([.. RegisteredDiffMergeTools.All(DiffMergeToolType.Merge)]);
+        _NO_TRANSLATE_cboDiffTool.Items.AddRange([.. RegisteredDiffMergeTools.All(DiffMergeToolType.Diff)]);
 
         InitializeComplete();
 
@@ -51,10 +51,10 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
         }
 
         // Replace "D:" with "/mnt/d"
-        var colonIndex = command.IndexOf(':');
+        int colonIndex = command.IndexOf(':');
         if (colonIndex == (command[0] == '"' ? 2 : 1))
         {
-            var windowsDriveIndex = colonIndex - 1;
+            int windowsDriveIndex = colonIndex - 1;
             command =
                 $"{command[..windowsDriveIndex]}/mnt/{char.ToLower(command[windowsDriveIndex])}{command[(colonIndex + 1)..]}";
         }
@@ -97,7 +97,7 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
         {
             try
             {
-                var gitDir = Path.GetDirectoryName(AppSettings.GitCommand);
+                string? gitDir = Path.GetDirectoryName(AppSettings.GitCommand);
                 if (gitDir?.EndsWith("bin") is true)
                 {
                     gitDir = Path.GetDirectoryName(gitDir);
@@ -117,7 +117,7 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
 
         static string GetCredentialHelperName(string path)
         {
-            var name = Path.GetFileNameWithoutExtension(path);
+            string name = Path.GetFileNameWithoutExtension(path);
             return name.StartsWith(gitCredentialHelperPrefix) ? name[gitCredentialHelperPrefix.Length..] : path;
         }
     }
@@ -129,7 +129,7 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
 
     public override void OnPageShown()
     {
-        var canFindGitCmd = CheckSettingsLogic.CanFindGitCmd();
+        bool canFindGitCmd = CheckSettingsLogic.CanFindGitCmd();
 
         GlobalUserName.Enabled = canFindGitCmd;
         GlobalUserEmail.Enabled = canFindGitCmd;
@@ -144,7 +144,7 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
         {
             // Unselect has no effect in SettingsToPage because ComboBox asynchronously lives its own life
             ComboBox[] comboBoxes = [cbxCredentialHelper, GlobalEditor];
-            foreach (var comboBox in comboBoxes)
+            foreach (ComboBox comboBox in comboBoxes)
             {
                 comboBox.Select(comboBox.Text.Length, 0);
             }
@@ -156,8 +156,8 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
         Validates.NotNull(_diffMergeToolConfigurationManager);
         Validates.NotNull(CurrentSettings);
 
-        var mergeTool = _diffMergeToolConfigurationManager.ConfiguredMergeTool;
-        var diffTool = _diffMergeToolConfigurationManager.ConfiguredDiffTool;
+        string? mergeTool = _diffMergeToolConfigurationManager.ConfiguredMergeTool;
+        string? diffTool = _diffMergeToolConfigurationManager.ConfiguredDiffTool;
 
         Global_FilesEncoding.SelectedItem = new GitEncodingSettingsGetter(CurrentSettings).FilesEncoding;
 
@@ -167,14 +167,14 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
         txtCommitTemplatePath.Text = CurrentSettings.GetValue("commit.template");
 
         // Hide credential helper because EffectiveGitConfigSettings can only return the last value
-        var gitConfigSettings = TryGetGitConfigSettings(CurrentSettings);
-        var showCredentialHelper = gitConfigSettings is not null;
+        GitConfigSettings? gitConfigSettings = TryGetGitConfigSettings(CurrentSettings);
+        bool showCredentialHelper = gitConfigSettings is not null;
         lblCredentialHelper.Visible = showCredentialHelper;
         cbxCredentialHelper.Visible = showCredentialHelper;
         cbxCredentialHelper.Enabled = showCredentialHelper;
         if (gitConfigSettings is not null)
         {
-            var values = gitConfigSettings.GetValues(SettingKeyString.CredentialHelper);
+            IReadOnlyList<string> values = gitConfigSettings.GetValues(SettingKeyString.CredentialHelper);
             cbxCredentialHelper.Enabled = values.Count <= 1;
             cbxCredentialHelper.Text = string.Join(", ", values);
         }
@@ -188,7 +188,7 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
         txtDiffToolPath.Text = _diffMergeToolConfigurationManager.GetToolPath(diffTool, DiffMergeToolType.Diff);
         txtDiffToolCommand.Text = _diffMergeToolConfigurationManager.GetToolCommand(diffTool, DiffMergeToolType.Diff);
 
-        var autocrlf = ((ISettingsValueGetter)CurrentSettings).GetValue<AutoCrlfType>("core.autocrlf");
+        AutoCrlfType? autocrlf = ((ISettingsValueGetter)CurrentSettings).GetValue<AutoCrlfType>("core.autocrlf");
 
         globalAutoCrlfFalse.Checked = autocrlf is AutoCrlfType.False;
         globalAutoCrlfInput.Checked = autocrlf is AutoCrlfType.Input;
@@ -238,7 +238,7 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
         Validates.NotNull(_diffMergeToolConfigurationManager);
 
         // TODO: why use GUI???
-        var diffTool = _NO_TRANSLATE_cboDiffTool.Text;
+        string diffTool = _NO_TRANSLATE_cboDiffTool.Text;
         if (!string.IsNullOrWhiteSpace(diffTool))
         {
             _diffMergeToolConfigurationManager.ConfigureDiffMergeTool(diffTool, DiffMergeToolType.Diff,
@@ -250,7 +250,7 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
         }
 
         // TODO: merge.guitool???
-        var mergeTool = _NO_TRANSLATE_cboMergeTool.Text;
+        string mergeTool = _NO_TRANSLATE_cboMergeTool.Text;
         if (!string.IsNullOrWhiteSpace(mergeTool))
         {
             _diffMergeToolConfigurationManager.ConfigureDiffMergeTool(mergeTool, DiffMergeToolType.Merge,
@@ -274,7 +274,7 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
         Validates.NotNull(_diffMergeToolConfigurationManager);
 
         DiffMergeToolConfiguration diffMergeToolConfig = default;
-        var index = toolType == DiffMergeToolType.Diff
+        int index = toolType == DiffMergeToolType.Diff
             ? _NO_TRANSLATE_cboDiffTool.SelectedIndex
             : _NO_TRANSLATE_cboMergeTool.SelectedIndex;
         if (index > -1)
@@ -282,9 +282,9 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
             diffMergeToolConfig = _diffMergeToolConfigurationManager.LoadDiffMergeToolConfig(toolName, null);
         }
 
-        var initialDirectory = _controller.GetInitialDirectory(path, diffMergeToolConfig.Path);
+        string initialDirectory = GitConfigSettingsPageController.GetInitialDirectory(path, diffMergeToolConfig.Path);
 
-        var filter = !string.IsNullOrWhiteSpace(diffMergeToolConfig.ExeFileName)
+        string filter = !string.IsNullOrWhiteSpace(diffMergeToolConfig.ExeFileName)
             ? $"{toolName}|{diffMergeToolConfig.ExeFileName}"
             : "*.exe;*.cmd;*.bat|*.exe;*.cmd;*.bat";
 
@@ -297,7 +297,7 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
 
     private void SuggestDiffToolCommand()
     {
-        var toolName = _NO_TRANSLATE_cboDiffTool.Text;
+        string toolName = _NO_TRANSLATE_cboDiffTool.Text;
         if (string.IsNullOrWhiteSpace(toolName))
         {
             txtDiffToolCommand.Text = string.Empty;
@@ -305,14 +305,14 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
         }
 
         Validates.NotNull(_diffMergeToolConfigurationManager);
-        var diffMergeToolConfig =
+        DiffMergeToolConfiguration diffMergeToolConfig =
             _diffMergeToolConfigurationManager.LoadDiffMergeToolConfig(toolName, txtDiffToolPath.Text);
         txtDiffToolCommand.Text = AdaptCommandIfWsl(diffMergeToolConfig.FullDiffCommand);
     }
 
     private void SuggestMergeToolCommand()
     {
-        var toolName = _NO_TRANSLATE_cboMergeTool.Text;
+        string toolName = _NO_TRANSLATE_cboMergeTool.Text;
         if (string.IsNullOrWhiteSpace(toolName))
         {
             txtMergeToolCommand.Text = string.Empty;
@@ -320,7 +320,7 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
         }
 
         Validates.NotNull(_diffMergeToolConfigurationManager);
-        var diffMergeToolConfig =
+        DiffMergeToolConfiguration diffMergeToolConfig =
             _diffMergeToolConfigurationManager.LoadDiffMergeToolConfig(toolName, txtMergeToolPath.Text);
         txtMergeToolCommand.Text = AdaptCommandIfWsl(diffMergeToolConfig.FullMergeCommand);
     }
@@ -362,7 +362,7 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
         }
 
         // we only want to suggest command for known built-in tool types
-        var toolName = _NO_TRANSLATE_cboMergeTool.Text;
+        string toolName = _NO_TRANSLATE_cboMergeTool.Text;
         if (!string.IsNullOrWhiteSpace(toolName) &&
             RegisteredDiffMergeTools.All(DiffMergeToolType.Merge).Contains(toolName))
         {
@@ -378,7 +378,7 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
         }
 
         // we only want to suggest command for known built-in tool types
-        var toolName = _NO_TRANSLATE_cboDiffTool.Text;
+        string toolName = _NO_TRANSLATE_cboDiffTool.Text;
         if (!string.IsNullOrWhiteSpace(toolName) &&
             RegisteredDiffMergeTools.All(DiffMergeToolType.Diff).Contains(toolName))
         {
@@ -396,7 +396,7 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
 
     private void cboDiffTool_TextChanged(object sender, EventArgs e)
     {
-        var toolName = _NO_TRANSLATE_cboDiffTool.Text;
+        string toolName = _NO_TRANSLATE_cboDiffTool.Text;
 
         txtDiffToolPath.Enabled =
             btnDiffToolBrowse.Enabled =
@@ -425,7 +425,7 @@ public partial class GitConfigSettingsPage : GitConfigBaseSettingsPage
 
     private void cboMergeTool_TextChanged(object sender, EventArgs e)
     {
-        var toolName = _NO_TRANSLATE_cboMergeTool.Text;
+        string toolName = _NO_TRANSLATE_cboMergeTool.Text;
 
         txtMergeToolPath.Enabled =
             btnMergeToolBrowse.Enabled =

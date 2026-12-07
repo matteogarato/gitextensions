@@ -33,11 +33,11 @@ public class ThemeRepository(IThemePersistence persistence, IThemePathProvider t
 
     public Theme GetTheme(ThemeId themeId, IReadOnlyList<string> variations)
     {
-        var themePath = _themePathProvider.GetThemePath(themeId);
+        string themePath = _themePathProvider.GetThemePath(themeId);
         return _persistence.Load(themePath, themeId, variations);
     }
 
-    void IThemeRepository.Save(Theme theme)
+    public void Save(Theme theme)
     {
         Directory.CreateDirectory(_themePathProvider.UserThemesDirectory!);
         _persistence.Save(theme, _themePathProvider.GetThemePath(theme.Id));
@@ -48,19 +48,19 @@ public class ThemeRepository(IThemePersistence persistence, IThemePathProvider t
         return GetTheme(ThemeId.DefaultLight, variations: []);
     }
 
-    IEnumerable<ThemeId> IThemeRepository.GetThemeIds()
+    public IEnumerable<ThemeId> GetThemeIds()
     {
         return GetBuiltinThemeIds().Concat(GetUserCustomizedThemeIds());
     }
 
-    void IThemeRepository.Delete(ThemeId themeId)
+    public void Delete(ThemeId themeId)
     {
         if (themeId.IsBuiltin)
         {
             throw new InvalidOperationException("Only user-defined theme can be deleted");
         }
 
-        var themePath = _themePathProvider.GetThemePath(themeId);
+        string themePath = _themePathProvider.GetThemePath(themeId);
         File.Delete(themePath);
     }
 

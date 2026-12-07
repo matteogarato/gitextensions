@@ -15,11 +15,15 @@ namespace GitUI.UserControls;
 public sealed class RevisionFileTreePanel : UserControl
 {
     private readonly ListBox _entries = new() { Name = "lstTreeEntries" };
-    private readonly TextBox _search = new() { Name = "txtRevisionTreeSearch", PlaceholderText = TranslatedStrings.SearchRevisionFiles };
 
     private readonly TextBlock _path = new()
     {
         Name = "lblTreePath", Margin = new Thickness(4), TextTrimming = TextTrimming.CharacterEllipsis
+    };
+
+    private readonly TextBox _search = new()
+    {
+        Name = "txtRevisionTreeSearch", PlaceholderText = TranslatedStrings.SearchRevisionFiles
     };
 
     private readonly CancellationTokenSequence _sequence = new();
@@ -106,7 +110,7 @@ public sealed class RevisionFileTreePanel : UserControl
                 return;
             }
 
-            var item = source.GetSelfAndVisualAncestors().OfType<ListBoxItem>().FirstOrDefault();
+            ListBoxItem? item = source.GetSelfAndVisualAncestors().OfType<ListBoxItem>().FirstOrDefault();
             if (item?.DataContext is RevisionTreeEntry entry)
             {
                 _entries.SelectedItem = entry;
@@ -119,15 +123,16 @@ public sealed class RevisionFileTreePanel : UserControl
         _entries.DoubleTapped += (_, _) => OpenSelected();
         _entries.KeyDown += (_, e) =>
         {
-            if (e.Key == Key.Enter)
+            switch (e.Key)
             {
-                OpenSelected();
-                e.Handled = true;
-            }
-            else if (e.Key == Key.Back)
-            {
-                NavigateUp();
-                e.Handled = true;
+                case Key.Enter:
+                    OpenSelected();
+                    e.Handled = true;
+                    break;
+                case Key.Back:
+                    NavigateUp();
+                    e.Handled = true;
+                    break;
             }
         };
     }
@@ -195,7 +200,7 @@ public sealed class RevisionFileTreePanel : UserControl
         ArgumentNullException.ThrowIfNull(module);
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
 
-        var normalizedPath = path.Replace('\\', '/');
+        string normalizedPath = path.Replace('\\', '/');
         _search.Text = string.Empty;
         _module = module;
         _revision = revision;
@@ -222,9 +227,9 @@ public sealed class RevisionFileTreePanel : UserControl
             return;
         }
 
-        var module = _module;
-        var revision = _revision;
-        var cancellationToken = _sequence.Next();
+        IGitModule module = _module;
+        ObjectId revision = _revision;
+        CancellationToken cancellationToken = _sequence.Next();
         _directory = directory;
         _path.Text = "/" + directory;
         _allEntries = [];
@@ -233,7 +238,7 @@ public sealed class RevisionFileTreePanel : UserControl
         {
             try
             {
-                var entries = await Task.Run(
+                IReadOnlyList<RevisionTreeEntry> entries = await Task.Run(
                     () => RevisionTreeWorkflow.ListDirectory(module, revision, directory, cancellationToken),
                     cancellationToken);
                 await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(cancellationToken);
@@ -278,8 +283,8 @@ public sealed class RevisionFileTreePanel : UserControl
     private void ApplySearch()
     {
         string filter = _search.Text ?? string.Empty;
-        var selected = _entries.SelectedItem as RevisionTreeEntry;
-        RevisionTreeEntry[] entries = _allEntries.Where(entry => TreeSearch.Matches(entry.DisplayName, filter)).ToArray();
+        RevisionTreeEntry? selected = _entries.SelectedItem as RevisionTreeEntry;
+        RevisionTreeEntry[] entries = [.. _allEntries.Where(entry => TreeSearch.Matches(entry.DisplayName, filter))];
         _applyingSearch = true;
         try
         {

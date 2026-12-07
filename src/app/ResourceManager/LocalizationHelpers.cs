@@ -23,22 +23,19 @@ public static class LocalizationHelpers
     public static string GetRelativeDateString(DateTime originDate, DateTime previousDate, bool displayWeeks = true)
     {
         TimeSpan ts = new(RoundDateTime(originDate).Ticks - RoundDateTime(previousDate).Ticks);
-        var delta = Math.Abs(ts.TotalSeconds);
+        double delta = Math.Abs(ts.TotalSeconds);
 
-        if (delta < 60)
+        switch (delta)
         {
-            return TranslatedStrings.GetNSecondsAgoText(ts.Seconds);
-        }
-
-        if (delta < 45 * 60)
-        {
-            return TranslatedStrings.GetNMinutesAgoText(ts.Minutes);
-        }
-
-        if (delta < 24 * 60 * 60)
-        {
-            var hours = delta < 60 * 60 ? Math.Sign(ts.Minutes) * 1 : ts.Hours;
-            return TranslatedStrings.GetNHoursAgoText(hours);
+            case < 60:
+                return TranslatedStrings.GetNSecondsAgoText(ts.Seconds);
+            case < 45 * 60:
+                return TranslatedStrings.GetNMinutesAgoText(ts.Minutes);
+            case < 24 * 60 * 60:
+                {
+                    int hours = delta < 60 * 60 ? Math.Sign(ts.Minutes) * 1 : ts.Hours;
+                    return TranslatedStrings.GetNHoursAgoText(hours);
+                }
         }
 
         // 30.417 = 365 days / 12 months - note that the if statement only bothers with 30 days for "1 month ago" because ts.Days is int
@@ -49,17 +46,17 @@ public static class LocalizationHelpers
 
         if (displayWeeks && delta < 30 * 24 * 60 * 60)
         {
-            var weeks = Convert.ToInt32(ts.Days / 7.0);
+            int weeks = Convert.ToInt32(ts.Days / 7.0);
             return TranslatedStrings.GetNWeeksAgoText(weeks);
         }
 
         if (delta < 365 * 24 * 60 * 60)
         {
-            var months = Convert.ToInt32(ts.Days / 30.0);
+            int months = Convert.ToInt32(ts.Days / 30.0);
             return TranslatedStrings.GetNMonthsAgoText(months);
         }
 
-        var years = Convert.ToInt32(ts.Days / 365.0);
+        int years = Convert.ToInt32(ts.Days / 365.0);
         return TranslatedStrings.GetNYearsAgoText(years);
     }
 

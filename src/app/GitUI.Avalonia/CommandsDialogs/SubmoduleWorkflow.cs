@@ -1,4 +1,3 @@
-using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Configurations;
 using GitExtensions.Extensibility.Git;
@@ -25,7 +24,7 @@ internal static class SubmoduleWorkflow
         ArgumentNullException.ThrowIfNull(module);
         ArgumentNullException.ThrowIfNull(submodule);
 
-        var submoduleConfigFile = module.GetSubmodulesConfigFile();
+        ISubmodulesConfigFile submoduleConfigFile = module.GetSubmodulesConfigFile();
         module.UnstageFile(submodule.LocalPath);
         submoduleConfigFile.RemoveConfigSection($"submodule \"{submodule.Name}\"");
         submoduleConfigFile.Save();

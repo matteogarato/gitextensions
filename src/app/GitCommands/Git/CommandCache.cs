@@ -1,5 +1,4 @@
 ﻿using System.Diagnostics.CodeAnalysis;
-using GitExtUtils;
 
 namespace GitCommands.Git;
 
@@ -70,7 +69,7 @@ public sealed class CommandCache
         {
             lock (_cacheLock)
             {
-                if (_cache.TryGetValue(cmd, out var item))
+                if (_cache.TryGetValue(cmd, out (string output, string error) item))
                 {
                     (output, error) = item;
                     return true;

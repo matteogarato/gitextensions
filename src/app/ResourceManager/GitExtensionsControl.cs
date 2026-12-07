@@ -31,9 +31,12 @@ public class GitExtensionsControl : TranslatedControl
     /// </exception>
     protected virtual IServiceProvider ServiceProvider
     {
-        get => FindForm() is IGitModuleForm form
-            ? form.UiCommands
-            : throw new InvalidOperationException($"no chance to get {nameof(ServiceProvider)}");
+        get
+        {
+            return FindForm() is IGitModuleForm form
+                ? form.UiCommands
+                : throw new InvalidOperationException($"no chance to get {nameof(ServiceProvider)}");
+        }
     }
 
     protected override void OnRuntimeLoad()
@@ -130,40 +133,22 @@ public class GitExtensionsControl : TranslatedControl
         keys &= ~Keys.Shift; // ignore the SHIFT key as modifier
         switch (keys)
         {
-            case Keys key when key is
-                >= Keys.A and <= Keys.Z
+            case Keys and (>= Keys.A and <= Keys.Z
                 or >= Keys.D0 and <= Keys.D9
-                or >= Keys.Oem1 and <= Keys.Oem102:
+                or >= Keys.Oem1 and <= Keys.Oem102):
             case Keys.Space:
             case Keys.Insert:
                 return true;
         }
 
         keys &= ~Keys.Control; // ignore the CONTROL key as modifier
-        switch (keys)
+        return keys switch
         {
-            case Keys.A:
-            case Keys.C:
-            case Keys.V:
-            case Keys.X:
-            case Keys.Y:
-            case Keys.Z:
-            case Keys.Back:
-            case Keys.Delete:
-            case Keys.Left:
-            case Keys.Right:
-            case Keys.Home:
-            case Keys.End:
-                return true;
-
-            case Keys.Up:
-            case Keys.Down:
-            case Keys.PageUp:
-            case Keys.PageDown:
-                return multiLine;
-        }
-
-        return false;
+            Keys.A or Keys.C or Keys.V or Keys.X or Keys.Y or Keys.Z or Keys.Back or Keys.Delete or Keys.Left
+                or Keys.Right or Keys.Home or Keys.End => true,
+            Keys.Up or Keys.Down or Keys.PageUp or Keys.PageDown => multiLine,
+            _ => false
+        };
     }
 
     #endregion

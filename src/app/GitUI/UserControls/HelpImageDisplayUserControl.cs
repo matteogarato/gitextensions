@@ -15,7 +15,6 @@ public partial class HelpImageDisplayUserControl : GitExtensionsControl
     ////public const string fastForwardHoverText = "Hover to see scenario when fast forward is possible.";
 
     private bool _isLoaded;
-    private bool _showImage2OnHover;
 
     public HelpImageDisplayUserControl()
     {
@@ -84,10 +83,10 @@ public partial class HelpImageDisplayUserControl : GitExtensionsControl
     /// </summary>
     public bool IsOnHoverShowImage2
     {
-        get => _showImage2OnHover;
+        get;
         set
         {
-            _showImage2OnHover = value;
+            field = value;
             if (_isLoaded)
             {
                 UpdateIsExpandedState();
@@ -175,8 +174,8 @@ public partial class HelpImageDisplayUserControl : GitExtensionsControl
             }
             else if (_image1 is not null && _image2 is not null)
             {
-                var w = Math.Max(_image1.Size.Width, _image2.Width);
-                var h = Math.Max(_image1.Size.Height, _image2.Height);
+                int w = Math.Max(_image1.Size.Width, _image2.Width);
+                int h = Math.Max(_image1.Size.Height, _image2.Height);
                 size = new Size(w, h);
             }
             else
@@ -195,7 +194,7 @@ public partial class HelpImageDisplayUserControl : GitExtensionsControl
         }
 
         // apply size to control
-        var form = TopLevelControl as Form;
+        Form? form = TopLevelControl as Form;
         Size s = new();
         Size ms = new();
         if (form is not null)

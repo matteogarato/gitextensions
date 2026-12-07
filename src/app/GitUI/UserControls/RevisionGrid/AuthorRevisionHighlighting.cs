@@ -18,9 +18,9 @@ internal sealed class AuthorRevisionHighlighting
             return false;
         }
 
-        var revision = selectedRevisions.FirstOrDefault();
+        GitRevision? revision = selectedRevisions.FirstOrDefault();
 
-        var changed = !string.Equals(revision?.AuthorEmail, AuthorEmailToHighlight,
+        bool changed = !string.Equals(revision?.AuthorEmail, AuthorEmailToHighlight,
             StringComparison.OrdinalIgnoreCase);
         if (changed)
         {

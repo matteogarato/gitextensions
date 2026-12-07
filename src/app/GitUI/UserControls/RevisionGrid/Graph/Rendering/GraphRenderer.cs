@@ -30,14 +30,14 @@ internal static class GraphRenderer
 
         void DrawItem()
         {
-            var currentRow = getSegmentsForRow(index);
+            IRevisionGraphRow? currentRow = getSegmentsForRow(index);
             if (currentRow is null)
             {
                 return;
             }
 
-            var previousRow = getSegmentsForRow(index - 1);
-            var nextRow = getSegmentsForRow(index + 1);
+            IRevisionGraphRow? previousRow = getSegmentsForRow(index - 1);
+            IRevisionGraphRow? nextRow = getSegmentsForRow(index + 1);
 
             SegmentPointsInfo p = new();
             p.Center.Y = g.RenderingOrigin.Y + (rowHeight / 2);
@@ -46,15 +46,15 @@ internal static class GraphRenderer
 
             LaneInfo? currentRowRevisionLaneInfo = null;
 
-            foreach (var revisionGraphSegment in currentRow.Segments.Reverse()
+            foreach (RevisionGraphSegment revisionGraphSegment in currentRow.Segments.Reverse()
                          .OrderBy(s => s.Child.IsRelative)
                          .ThenBy(s => hoverHighlightedIds?.Contains(s.Child.Objectid) is true
                                       || hoverHighlightedIds?.Contains(s.Parent.Objectid) is true))
             {
-                var skipSecondarySharedSegments =
+                bool skipSecondarySharedSegments =
                     revisionGraphDrawStyle is not (RevisionGraphDrawStyle.DrawNonRelativesGray
                         or RevisionGraphDrawStyle.HighlightSelected);
-                var lanes = GetLanesInfo(revisionGraphSegment, previousRow, currentRow, nextRow,
+                SegmentLanesInfo lanes = GetLanesInfo(revisionGraphSegment, previousRow, currentRow, nextRow,
                     skipSecondarySharedSegments, config.MergeGraphLanesHavingCommonParent,
                     li => currentRowRevisionLaneInfo = li);
                 if (!lanes.DrawFromStart && !lanes.DrawToEnd)
@@ -62,13 +62,13 @@ internal static class GraphRenderer
                     continue;
                 }
 
-                var originX = g.RenderingOrigin.X;
+                int originX = g.RenderingOrigin.X;
                 p.Start.X = originX + (int)((lanes.StartLane + 0.5) * LaneWidth);
                 p.Center.X = originX + (int)((lanes.CenterLane + 0.5) * LaneWidth);
                 p.End.X = originX + (int)((lanes.EndLane + 0.5) * LaneWidth);
 
-                var isHoverHighlighted = hoverHighlightedIds?.Contains(revisionGraphSegment.Child.Objectid);
-                var laneBrush = GetBrushForLaneInfo(revisionGraphSegment.LaneInfo,
+                bool? isHoverHighlighted = hoverHighlightedIds?.Contains(revisionGraphSegment.Child.Objectid);
+                Brush laneBrush = GetBrushForLaneInfo(revisionGraphSegment.LaneInfo,
                     revisionGraphSegment.Child.IsRelative, revisionGraphDrawStyle, isHoverHighlighted);
                 using Pen lanePen = new(laneBrush, LaneLineWidth);
                 SegmentRenderer segmentRenderer = new(new Context(config, g, lanePen, LaneWidth, rowHeight));
@@ -78,7 +78,7 @@ internal static class GraphRenderer
                     Lazy<DiagonalSegmentInfo> previousSegmentInfo = new(() =>
                     {
                         Validates.NotNull(previousRow);
-                        var previousLanes = GetLanesInfo(revisionGraphSegment,
+                        SegmentLanesInfo previousLanes = GetLanesInfo(revisionGraphSegment,
                             getSegmentsForRow(index - 2), previousRow, currentRow, skipSecondarySharedSegments,
                             config.MergeGraphLanesHavingCommonParent);
                         return GetDiagonalSegmentInfo(previousLanes, config.MergeGraphLanesHavingCommonParent);
@@ -86,12 +86,12 @@ internal static class GraphRenderer
                     Lazy<DiagonalSegmentInfo> nextSegmentInfo = new(() =>
                     {
                         Validates.NotNull(nextRow);
-                        var nextLanes = GetLanesInfo(revisionGraphSegment, currentRow, nextRow,
+                        SegmentLanesInfo nextLanes = GetLanesInfo(revisionGraphSegment, currentRow, nextRow,
                             getSegmentsForRow(index + 2), skipSecondarySharedSegments,
                             config.MergeGraphLanesHavingCommonParent);
                         return GetDiagonalSegmentInfo(nextLanes, config.MergeGraphLanesHavingCommonParent);
                     });
-                    var currentSegmentInfo =
+                    DiagonalSegmentInfo currentSegmentInfo =
                         GetDiagonalSegmentInfo(lanes, config.MergeGraphLanesHavingCommonParent);
 
                     DrawSegmentWithDiagonals(segmentRenderer, p, previousSegmentInfo, currentSegmentInfo,
@@ -105,15 +105,15 @@ internal static class GraphRenderer
 
             if (currentRow.GetCurrentRevisionLane() < MaxLanes)
             {
-                var centerX = g.RenderingOrigin.X + (int)((currentRow.GetCurrentRevisionLane() + 0.5) * LaneWidth);
+                int centerX = g.RenderingOrigin.X + (int)((currentRow.GetCurrentRevisionLane() + 0.5) * LaneWidth);
                 Rectangle nodeRect = new(centerX - (NodeDimension / 2), p.Center.Y - (NodeDimension / 2), NodeDimension,
                     NodeDimension);
 
-                var square = currentRow.Revision.GitRevision!.Refs.Count > 0;
-                var hasOutline = currentRow.Revision.GitRevision.ObjectId == headId;
+                bool square = currentRow.Revision.GitRevision!.Refs.Count > 0;
+                bool hasOutline = currentRow.Revision.GitRevision.ObjectId == headId;
 
-                var isNodeHoverHighlighted = hoverHighlightedIds?.Contains(currentRow.Revision.Objectid);
-                var brush = GetBrushForLaneInfo(currentRowRevisionLaneInfo, currentRow.Revision.IsRelative,
+                bool? isNodeHoverHighlighted = hoverHighlightedIds?.Contains(currentRow.Revision.Objectid);
+                Brush brush = GetBrushForLaneInfo(currentRowRevisionLaneInfo, currentRow.Revision.IsRelative,
                     revisionGraphDrawStyle, isNodeHoverHighlighted);
                 if (square)
                 {
@@ -130,7 +130,7 @@ internal static class GraphRenderer
                 {
                     nodeRect.Inflate(1, 1);
 
-                    var outlineColor = SystemColors.WindowText;
+                    Color outlineColor = SystemColors.WindowText;
 
                     using Pen pen = new(outlineColor, 2);
                     if (square)
@@ -156,11 +156,11 @@ internal static class GraphRenderer
         in bool mergeGraphLanesHavingCommonParent,
         in Action<LaneInfo?>? setLaneInfo = null)
     {
-        var currentLane = currentRow.GetLaneForSegment(revisionGraphSegment);
+        Lane currentLane = currentRow.GetLaneForSegment(revisionGraphSegment);
 
-        var startLane = _noLane;
-        var centerLane = _noLane;
-        var endLane = _noLane;
+        int startLane = _noLane;
+        int centerLane = _noLane;
+        int endLane = _noLane;
 
         // Avoid drawing the same curve twice (caused aliasing artifacts, particularly when in different colors)
         if (skipSecondarySharedSegments && currentLane.Sharing == LaneSharing.Entire)
@@ -169,7 +169,7 @@ internal static class GraphRenderer
         }
 
         centerLane = currentLane.Index;
-        var isTheRevisionLane = true;
+        bool isTheRevisionLane = true;
         if (revisionGraphSegment.Parent == currentRow.Revision)
         {
             // This lane ends here
@@ -193,7 +193,7 @@ internal static class GraphRenderer
             }
         }
 
-        var primaryEndLane = endLane;
+        int primaryEndLane = endLane;
         switch (currentLane.Sharing)
         {
             case LaneSharing.DifferentStart:
@@ -230,37 +230,37 @@ internal static class GraphRenderer
     private static DiagonalSegmentInfo GetDiagonalSegmentInfo(in SegmentLanesInfo currentLanes,
         bool mergeGraphLanesHavingCommonParent)
     {
-        var drawFromStart = currentLanes.DrawFromStart;
-        var drawToEnd = currentLanes.DrawToEnd;
-        var isTheRevisionLane = currentLanes.IsTheRevisionLane;
+        bool drawFromStart = currentLanes.DrawFromStart;
+        bool drawToEnd = currentLanes.DrawToEnd;
+        bool isTheRevisionLane = currentLanes.IsTheRevisionLane;
 
-        var startShift = currentLanes.CenterLane - currentLanes.StartLane;
-        var endShift = currentLanes.EndLane - currentLanes.CenterLane;
-        var startIsDiagonal = Math.Abs(startShift) == 1;
-        var endIsDiagonal = Math.Abs(endShift) == 1;
-        var isBowOfDiagonals = startIsDiagonal && endIsDiagonal && -Math.Sign(startShift) == Math.Sign(endShift);
-        var bowOffset = LaneWidth / 6;
-        var junctionBowOffset = mergeGraphLanesHavingCommonParent ? LaneLineWidth : bowOffset;
-        var horizontalOffset = isBowOfDiagonals ? -Math.Sign(startShift) * junctionBowOffset : 0;
+        int startShift = currentLanes.CenterLane - currentLanes.StartLane;
+        int endShift = currentLanes.EndLane - currentLanes.CenterLane;
+        bool startIsDiagonal = Math.Abs(startShift) == 1;
+        bool endIsDiagonal = Math.Abs(endShift) == 1;
+        bool isBowOfDiagonals = startIsDiagonal && endIsDiagonal && -Math.Sign(startShift) == Math.Sign(endShift);
+        int bowOffset = LaneWidth / 6;
+        int junctionBowOffset = mergeGraphLanesHavingCommonParent ? LaneLineWidth : bowOffset;
+        int horizontalOffset = isBowOfDiagonals ? -Math.Sign(startShift) * junctionBowOffset : 0;
 
         // Go perpendicularly through the center in order to avoid crossing independend nodes
-        var drawCenterToStartPerpendicularly =
+        bool drawCenterToStartPerpendicularly =
             drawFromStart && (startShift == 0 || (!startIsDiagonal && !isTheRevisionLane));
-        var drawCenterToEndPerpendicularly = drawToEnd && (endShift == 0 || (!endIsDiagonal && !isTheRevisionLane));
-        var drawCenterPerpendicularly = isBowOfDiagonals;
-        var drawCenter = drawCenterPerpendicularly
-                         || !drawFromStart
-                         || !drawToEnd
-                         || (!drawCenterToStartPerpendicularly && !drawCenterToEndPerpendicularly);
+        bool drawCenterToEndPerpendicularly = drawToEnd && (endShift == 0 || (!endIsDiagonal && !isTheRevisionLane));
+        bool drawCenterPerpendicularly = isBowOfDiagonals;
+        bool drawCenter = drawCenterPerpendicularly
+                          || !drawFromStart
+                          || !drawToEnd
+                          || (!drawCenterToStartPerpendicularly && !drawCenterToEndPerpendicularly);
 
         // handle non-straight junctions
         if (currentLanes.EndLane < 0 && currentLanes.PrimaryEndLane >= 0 && startShift != 0)
         {
             endShift = currentLanes.PrimaryEndLane - currentLanes.CenterLane;
-            var sameDirection = Math.Sign(endShift) == Math.Sign(startShift);
+            bool sameDirection = Math.Sign(endShift) == Math.Sign(startShift);
             if (startIsDiagonal)
             {
-                var endDelta = Math.Abs(endShift);
+                int endDelta = Math.Abs(endShift);
                 if (!sameDirection || endDelta > 1)
                 {
                     drawCenterToEndPerpendicularly = true;
@@ -313,14 +313,14 @@ internal static class GraphRenderer
         in DiagonalSegmentInfo current,
         in Lazy<DiagonalSegmentInfo> nextSegmentInfo)
     {
-        var halfPerpendicularHeight = segmentRenderer.RowHeight / 6;
+        int halfPerpendicularHeight = segmentRenderer.RowHeight / 6;
 
         if (current.DrawFromStart)
         {
-            var previous = previousSegmentInfo.Value;
+            DiagonalSegmentInfo previous = previousSegmentInfo.Value;
             DebugHelpers.Assert(previous.DrawToEnd || AppSettings.MergeGraphLanesHavingCommonParent.Value,
                 nameof(previous.DrawToEnd));
-            var startX = p.Start.X + previous.HorizontalOffset;
+            int startX = p.Start.X + previous.HorizontalOffset;
             if (previous.DrawCenterToEndPerpendicularly)
             {
                 segmentRenderer.DrawTo(startX, p.Start.Y + halfPerpendicularHeight);
@@ -335,7 +335,7 @@ internal static class GraphRenderer
             }
         }
 
-        var centerX = p.Center.X + current.HorizontalOffset;
+        int centerX = p.Center.X + current.HorizontalOffset;
 
         if (current.DrawCenterToStartPerpendicularly)
         {
@@ -354,10 +354,10 @@ internal static class GraphRenderer
 
         if (current.DrawToEnd)
         {
-            var next = nextSegmentInfo.Value;
+            DiagonalSegmentInfo next = nextSegmentInfo.Value;
             DebugHelpers.Assert(next.DrawFromStart || AppSettings.MergeGraphLanesHavingCommonParent.Value,
                 nameof(next.DrawFromStart));
-            var endX = p.End.X + next.HorizontalOffset;
+            int endX = p.End.X + next.HorizontalOffset;
             if (next.DrawCenterToStartPerpendicularly)
             {
                 segmentRenderer.DrawTo(endX, p.End.Y - halfPerpendicularHeight);
@@ -395,7 +395,7 @@ internal static class GraphRenderer
     {
         if (row is not null)
         {
-            var lane = row.GetLaneForSegment(revisionGraphRevision).Index;
+            int lane = row.GetLaneForSegment(revisionGraphRevision).Index;
             if (lane >= 0)
             {
                 return lane;

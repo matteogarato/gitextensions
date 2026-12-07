@@ -20,7 +20,7 @@ internal partial class SimplePrompt : Form, IUserInputPrompt
 
     private string UserInput { get; set; } = "";
 
-    string IUserInputPrompt.UserInput
+    public string UserInput
     {
         get => UserInput;
     }

@@ -2,10 +2,10 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using GitCommands;
 using GitCommands.Config;
-using GitCommands.Settings;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
@@ -19,16 +19,17 @@ namespace GitUI.CommandsDialogs;
 public sealed class CloneRepositoryWindow : GitExtensionsFormBase
 {
     private readonly CheckBox _bareRepository = new() { Name = "chkBareRepository" };
-    private readonly CheckBox _noCheckout = new() { Name = "chkCloneNoCheckout" };
-    private readonly TextBox _destination = new() { Name = "txtRepositoryDirectory", MinWidth = 360 };
     private readonly TextBox _branch = new() { Name = "txtCloneBranch" };
-    private readonly TextBox _depth = new() { Name = "txtCloneDepth" };
     private readonly ComboBox _branchScope = new() { Name = "cbxCloneBranchScope" };
+    private readonly TextBox _depth = new() { Name = "txtCloneDepth" };
+    private readonly TextBox _destination = new() { Name = "txtRepositoryDirectory", MinWidth = 360 };
 
     private readonly CheckBox _initializeSubmodules = new()
     {
         Name = "chkInitializeSubmodules", IsChecked = AppSettings.CloneInitializeAllSubmodules
     };
+
+    private readonly CheckBox _noCheckout = new() { Name = "chkCloneNoCheckout" };
 
     private readonly Action<string>? _repositoryCloned;
     private readonly TextBox _source = new() { Name = "txtRepositoryToClone", MinWidth = 360 };
@@ -87,8 +88,7 @@ public sealed class CloneRepositoryWindow : GitExtensionsFormBase
         _initializeSubmodules.Content = TranslatedStrings.SubmoduleUpdate;
         _branchScope.ItemsSource = new[]
         {
-            TranslatedStrings.CloneBranchScopeDefault,
-            TranslatedStrings.CloneBranchScopeSingle,
+            TranslatedStrings.CloneBranchScopeDefault, TranslatedStrings.CloneBranchScopeSingle,
             TranslatedStrings.CloneBranchScopeAll
         };
         _branchScope.SelectedIndex = 0;
@@ -124,7 +124,10 @@ public sealed class CloneRepositoryWindow : GitExtensionsFormBase
                 _branchScope,
                 _bareRepository,
                 _noCheckout,
-                new TextBlock { Text = TranslatedStrings.CloneNoCheckoutHint, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
+                new TextBlock
+                {
+                    Text = TranslatedStrings.CloneNoCheckoutHint, TextWrapping = TextWrapping.Wrap
+                },
                 _initializeSubmodules,
                 buttons
             }
@@ -133,9 +136,9 @@ public sealed class CloneRepositoryWindow : GitExtensionsFormBase
 
     private static string GetCurrentRemote(IGitModule module)
     {
-        var remotes = module.GetRemoteNames();
-        var remote = remotes.FirstOrDefault(name => name.Equals("origin", StringComparison.OrdinalIgnoreCase))
-                     ?? remotes.FirstOrDefault();
+        IReadOnlyList<string> remotes = module.GetRemoteNames();
+        string? remote = remotes.FirstOrDefault(name => name.Equals("origin", StringComparison.OrdinalIgnoreCase))
+                         ?? remotes.FirstOrDefault();
         return remote is null
             ? string.Empty
             : module.GetSetting(string.Format(SettingKeyString.RemoteUrl, remote));
@@ -143,7 +146,7 @@ public sealed class CloneRepositoryWindow : GitExtensionsFormBase
 
     private static string GetInitialDestination(string? source, IGitModule module)
     {
-        var parentPath = AppSettings.DefaultCloneDestinationPath;
+        string parentPath = AppSettings.DefaultCloneDestinationPath;
         if (string.IsNullOrWhiteSpace(parentPath) && !string.IsNullOrWhiteSpace(module.WorkingDir))
         {
             parentPath = Directory.Exists(module.WorkingDir)
@@ -152,7 +155,7 @@ public sealed class CloneRepositoryWindow : GitExtensionsFormBase
                 : module.WorkingDir;
         }
 
-        var repositoryName = PathUtil.GetRepositoryName(source);
+        string repositoryName = PathUtil.GetRepositoryName(source);
         return string.IsNullOrWhiteSpace(parentPath) || string.IsNullOrWhiteSpace(repositoryName)
             ? parentPath
             : Path.Combine(parentPath, repositoryName);
@@ -160,7 +163,7 @@ public sealed class CloneRepositoryWindow : GitExtensionsFormBase
 
     private async Task BrowseForDestinationAsync()
     {
-        var folders =
+        IReadOnlyList<IStorageFolder> folders =
             await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { AllowMultiple = false });
 
         if (folders.Count > 0 && folders[0].TryGetLocalPath() is { } path)
@@ -171,9 +174,9 @@ public sealed class CloneRepositoryWindow : GitExtensionsFormBase
 
     private async Task CloneAsync()
     {
-        var source = _source.Text?.Trim() ?? string.Empty;
+        string source = _source.Text?.Trim() ?? string.Empty;
 
-        var destination = _destination.Text?.Trim() ?? string.Empty;
+        string destination = _destination.Text?.Trim() ?? string.Empty;
         if (!Path.IsPathRooted(destination))
         {
             MessageBoxes.ShowError(this, TranslatedStrings.ChooseDirectory);
@@ -204,9 +207,9 @@ public sealed class CloneRepositoryWindow : GitExtensionsFormBase
         {
             Directory.CreateDirectory(destination);
             AppSettings.CloneInitializeAllSubmodules = _initializeSubmodules.IsChecked == true;
-            var destinationCommands = _uiCommands.WithWorkingDirectory(destination);
+            IGitUiCommands destinationCommands = _uiCommands.WithWorkingDirectory(destination);
             bool noCheckout = _noCheckout.IsChecked == true;
-            var arguments = CloneRepositoryWorkflow.BuildCloneCommand(
+            ArgumentString arguments = CloneRepositoryWorkflow.BuildCloneCommand(
                 destinationCommands.Module,
                 source,
                 destination,

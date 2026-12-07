@@ -103,7 +103,7 @@ public sealed partial class FormGitIgnore : GitModuleForm
                     ExcludeFile,
                     x =>
                     {
-                        var fileContent = _NO_TRANSLATE_GitIgnoreEdit.GetText();
+                        string fileContent = _NO_TRANSLATE_GitIgnoreEdit.GetText();
                         if (!fileContent.EndsWith(Environment.NewLine))
                         {
                             fileContent += Environment.NewLine;
@@ -158,11 +158,11 @@ public sealed partial class FormGitIgnore : GitModuleForm
 
     private void AddDefaultClick(object sender, EventArgs e)
     {
-        var defaultIgnorePatterns = File.Exists(_defaultIgnorePatternsFile)
+        string[] defaultIgnorePatterns = File.Exists(_defaultIgnorePatternsFile)
             ? File.ReadAllLines(_defaultIgnorePatternsFile)
             : _defaultIgnorePatterns;
 
-        var currentFileContent = _NO_TRANSLATE_GitIgnoreEdit.GetText();
+        string currentFileContent = _NO_TRANSLATE_GitIgnoreEdit.GetText();
         string[] patternsToAdd =
         [
             .. defaultIgnorePatterns.Except(currentFileContent.Split([Environment.NewLine],

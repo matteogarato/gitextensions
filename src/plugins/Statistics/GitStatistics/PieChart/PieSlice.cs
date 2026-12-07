@@ -5,7 +5,7 @@ namespace GitExtensions.Plugins.GitStatistics.PieChart;
 /// <summary>
 ///     Object representing 3D pie.
 /// </summary>
-public class PieSlice : IDisposable
+public sealed class PieSlice : IDisposable
 {
     /// <summary>
     ///     Angle offset used to define reference angle for gradual shadow.
@@ -35,76 +35,76 @@ public class PieSlice : IDisposable
     /// <summary>
     ///     <c>Brush</c> used to render slice ending cut side.
     /// </summary>
-    protected Brush? BrushEndSide;
+    private Brush? _brushEndSide;
 
     /// <summary>
     ///     <c>Brush</c> used to render pie slice periphery (cylinder outer surface).
     /// </summary>
-    protected Brush? BrushPeripherySurface;
+    private Brush? _brushPeripherySurface;
 
     /// <summary>
     ///     <c>Brush</c> used to render slice starting cut side.
     /// </summary>
-    protected Brush? BrushStartSide;
+    private Brush? _brushStartSide;
 
     /// <summary>
     ///     <c>Brush</c> used to render slice top surface.
     /// </summary>
-    protected Brush? BrushSurface;
+    private Brush? _brushSurface;
 
     /// <summary>
     ///     <c>Brush</c> used to render slice top surface when highlighted.
     /// </summary>
-    protected Brush? BrushSurfaceHighlighted;
+    private Brush? _brushSurfaceHighlighted;
 
     /// <summary>
     ///     <c>PointF</c> corresponding to pie slice center.
     /// </summary>
-    protected PointF Center;
+    private PointF _center;
 
     /// <summary>
     ///     <c>PointF</c> corresponding to the lower pie slice center.
     /// </summary>
-    protected PointF CenterBelow;
+    private PointF _centerBelow;
 
     /// <summary>
     ///     <c>Quadrilateral</c> representing the end side.
     /// </summary>
-    protected Quadrilateral EndSide = Quadrilateral.Empty;
+    private Quadrilateral _endSide = Quadrilateral.Empty;
 
     /// <summary>
     ///     <c>Pen</c> object used to draw pie slice edges.
     /// </summary>
-    protected Pen? Pen;
+    private Pen? _pen;
 
     /// <summary>
     ///     <c>PointF</c> on the periphery corresponding to the end cut
     ///     side.
     /// </summary>
-    protected PointF PointEnd;
+    private PointF _pointEnd;
 
     /// <summary>
     ///     <c>PointF</c> on the periphery corresponding to the end cut
     ///     side.
     /// </summary>
-    protected PointF PointEndBelow;
+    private PointF _pointEndBelow;
 
     /// <summary>
     ///     <c>PointF</c> on the periphery corresponding to the start cut
     ///     side.
     /// </summary>
-    protected PointF PointStart;
+    private PointF _pointStart;
 
     /// <summary>
     ///     <c>PointF</c> on the periphery corresponding to the start cut
     ///     side.
     /// </summary>
-    protected PointF PointStartBelow;
+    private PointF _pointStartBelow;
 
     /// <summary>
     ///     <c>Quadrilateral</c> representing the start side.
     /// </summary>
-    protected Quadrilateral StartSide = Quadrilateral.Empty;
+    private Quadrilateral _startSide = Quadrilateral.Empty;
 
     /// <summary>
     ///     Initializes a new instance of flat <c>PieSlice</c> class with given
@@ -194,8 +194,8 @@ public class PieSlice : IDisposable
         _shadowStyle = shadowStyle;
 
         // create pens for rendering
-        var edgeLineColor = EdgeColor.GetRenderingColor(edgeColorType, surfaceColor);
-        Pen = new Pen(edgeLineColor) { LineJoin = LineJoin.Round };
+        Color edgeLineColor = EdgeColor.GetRenderingColor(edgeColorType, surfaceColor);
+        _pen = new Pen(edgeLineColor) { LineJoin = LineJoin.Round };
         InitializePieSlice(xBoundingRect, yBoundingRect, widthBoundingRect, heightBoundingRect, sliceHeight);
     }
 
@@ -282,7 +282,7 @@ public class PieSlice : IDisposable
             xBoundingRect, yBoundingRect, widthBoundingRect, heightBoundingRect,
             sliceHeight, startAngle, sweepAngle, surfaceColor, shadowStyle, edgeColorType)
     {
-        Pen!.Width = edgeLineWidth;
+        _pen!.Width = edgeLineWidth;
     }
 
     /// <summary>
@@ -344,22 +344,22 @@ public class PieSlice : IDisposable
     /// <summary>
     ///     Gets or sets the bounding rectangle.
     /// </summary>
-    protected internal RectangleF BoundingRectangle { get; set; }
+    internal RectangleF BoundingRectangle { get; set; }
 
     /// <summary>
     ///     Gets or sets the slice height.
     /// </summary>
-    protected internal float SliceHeight { get; set; }
+    internal float SliceHeight { get; set; }
 
     #region IDisposable Members
 
     /// <summary>
     ///     Disposes of all resources used by <c>PieSlice</c> object.
     /// </summary>
-    public virtual void Dispose()
+    public void Dispose()
     {
-        Pen?.Dispose();
-        Pen = null;
+        _pen?.Dispose();
+        _pen = null;
 
         DisposeBrushes();
         GC.SuppressFinalize(this);
@@ -405,7 +405,7 @@ public class PieSlice : IDisposable
             return true;
         }
 
-        return StartSide.Contains(point) || EndSide.Contains(point);
+        return _startSide.Contains(point) || _endSide.Contains(point);
     }
 
     /// <summary>
@@ -419,12 +419,12 @@ public class PieSlice : IDisposable
     /// </returns>
     internal PieSlice[] Split(float splitAngle)
     {
-        var transformedSplitAngle = TransformAngle(splitAngle);
-        var pieSlice1 = (PieSlice)MemberwiseClone();
+        float transformedSplitAngle = TransformAngle(splitAngle);
+        PieSlice pieSlice1 = (PieSlice)MemberwiseClone();
         pieSlice1.StartAngle = transformedSplitAngle;
         pieSlice1.SweepAngle = (StartAngle + SweepAngle - transformedSplitAngle) % 360;
         pieSlice1.InitializeSides();
-        var pieSlice2 = (PieSlice)MemberwiseClone();
+        PieSlice pieSlice2 = (PieSlice)MemberwiseClone();
         pieSlice2.SweepAngle = (transformedSplitAngle - StartAngle + 360) % 360;
         pieSlice2.InitializeSides();
         return [pieSlice1, pieSlice2];
@@ -467,9 +467,9 @@ public class PieSlice : IDisposable
     /// </param>
     internal void DrawVisibleStartSide(Graphics graphics)
     {
-        Validates.NotNull(Pen);
-        Validates.NotNull(BrushStartSide);
-        StartSide.Draw(graphics, Pen, BrushStartSide);
+        Validates.NotNull(_pen);
+        Validates.NotNull(_brushStartSide);
+        _startSide.Draw(graphics, _pen, _brushStartSide);
     }
 
     /// <summary>
@@ -480,9 +480,9 @@ public class PieSlice : IDisposable
     /// </param>
     internal void DrawVisibleEndSide(Graphics graphics)
     {
-        Validates.NotNull(Pen);
-        Validates.NotNull(BrushEndSide);
-        EndSide.Draw(graphics, Pen, BrushEndSide);
+        Validates.NotNull(_pen);
+        Validates.NotNull(_brushEndSide);
+        _endSide.Draw(graphics, _pen, _brushEndSide);
     }
 
     /// <summary>
@@ -493,15 +493,15 @@ public class PieSlice : IDisposable
     /// </param>
     internal void DrawVisiblePeriphery(Graphics graphics)
     {
-        Validates.NotNull(Pen);
-        Validates.NotNull(BrushPeripherySurface);
-        var peripherySurfaceBounds = GetVisiblePeripherySurfaceBounds();
-        foreach (var surfaceBounds in peripherySurfaceBounds)
+        Validates.NotNull(_pen);
+        Validates.NotNull(_brushPeripherySurface);
+        IEnumerable<PeripherySurfaceBounds> peripherySurfaceBounds = GetVisiblePeripherySurfaceBounds();
+        foreach (PeripherySurfaceBounds surfaceBounds in peripherySurfaceBounds)
         {
             DrawCylinderSurfaceSection(
                 graphics,
-                Pen,
-                BrushPeripherySurface,
+                _pen,
+                _brushPeripherySurface,
                 surfaceBounds.StartAngle,
                 surfaceBounds.EndAngle,
                 surfaceBounds.StartPoint,
@@ -517,18 +517,18 @@ public class PieSlice : IDisposable
     /// </param>
     internal void DrawTop(Graphics graphics)
     {
-        Validates.NotNull(BrushSurface);
-        Validates.NotNull(Pen);
+        Validates.NotNull(_brushSurface);
+        Validates.NotNull(_pen);
 
         graphics.FillPie(
-            BrushSurface,
+            _brushSurface,
             BoundingRectangle.X,
             BoundingRectangle.Y,
             BoundingRectangle.Width,
             BoundingRectangle.Height,
             StartAngle,
             SweepAngle);
-        graphics.DrawPie(Pen, BoundingRectangle, StartAngle, SweepAngle);
+        graphics.DrawPie(_pen, BoundingRectangle, StartAngle, SweepAngle);
     }
 
     /// <summary>
@@ -539,7 +539,7 @@ public class PieSlice : IDisposable
     /// </returns>
     internal RectangleF GetFittingRectangle()
     {
-        RectangleF boundingRectangle = new(PointStart.X, PointStart.Y, 0, 0);
+        RectangleF boundingRectangle = new(_pointStart.X, _pointStart.Y, 0, 0);
         if (StartAngle == 0F || StartAngle + SweepAngle >= 360)
         {
             GraphicsUtil.IncludePointX(ref boundingRectangle, BoundingRectangle.Right);
@@ -560,12 +560,12 @@ public class PieSlice : IDisposable
             GraphicsUtil.IncludePointY(ref boundingRectangle, BoundingRectangle.Top);
         }
 
-        GraphicsUtil.IncludePoint(ref boundingRectangle, Center);
-        GraphicsUtil.IncludePoint(ref boundingRectangle, CenterBelow);
-        GraphicsUtil.IncludePoint(ref boundingRectangle, PointStart);
-        GraphicsUtil.IncludePoint(ref boundingRectangle, PointStartBelow);
-        GraphicsUtil.IncludePoint(ref boundingRectangle, PointEnd);
-        GraphicsUtil.IncludePoint(ref boundingRectangle, PointEndBelow);
+        GraphicsUtil.IncludePoint(ref boundingRectangle, _center);
+        GraphicsUtil.IncludePoint(ref boundingRectangle, _centerBelow);
+        GraphicsUtil.IncludePoint(ref boundingRectangle, _pointStart);
+        GraphicsUtil.IncludePoint(ref boundingRectangle, _pointStartBelow);
+        GraphicsUtil.IncludePoint(ref boundingRectangle, _pointEnd);
+        GraphicsUtil.IncludePoint(ref boundingRectangle, _pointEndBelow);
         return boundingRectangle;
     }
 
@@ -601,8 +601,8 @@ public class PieSlice : IDisposable
     /// </returns>
     internal bool PeripheryContainsPoint(PointF point)
     {
-        var peripherySurfaceBounds = GetVisiblePeripherySurfaceBounds();
-        foreach (var surfaceBounds in peripherySurfaceBounds)
+        IEnumerable<PeripherySurfaceBounds> peripherySurfaceBounds = GetVisiblePeripherySurfaceBounds();
+        foreach (PeripherySurfaceBounds surfaceBounds in peripherySurfaceBounds)
         {
             if (CylinderSurfaceSectionContainsPoint(
                     point,
@@ -627,7 +627,7 @@ public class PieSlice : IDisposable
     /// </returns>
     internal bool StartSideContainsPoint(PointF point)
     {
-        return SliceHeight > 0 && StartSide.Contains(point);
+        return SliceHeight > 0 && _startSide.Contains(point);
     }
 
     /// <summary>
@@ -641,7 +641,7 @@ public class PieSlice : IDisposable
     /// </returns>
     internal bool EndSideContainsPoint(PointF point)
     {
-        return SliceHeight > 0 && EndSide.Contains(point);
+        return SliceHeight > 0 && _endSide.Contains(point);
     }
 
     /// <summary>
@@ -671,11 +671,11 @@ public class PieSlice : IDisposable
     /// <param name="shadowStyle">
     ///     Shadow style used for rendering.
     /// </param>
-    protected virtual void CreateSurfaceBrushes(Color surfaceColor, ShadowStyle shadowStyle)
+    private void CreateSurfaceBrushes(Color surfaceColor, ShadowStyle shadowStyle)
     {
         DisposeBrushes();
-        BrushSurface = new SolidBrush(surfaceColor);
-        BrushSurfaceHighlighted =
+        _brushSurface = new SolidBrush(surfaceColor);
+        _brushSurfaceHighlighted =
             new SolidBrush(
                 ColorUtil.CreateColorWithCorrectedLightness(
                     surfaceColor,
@@ -683,12 +683,12 @@ public class PieSlice : IDisposable
         switch (shadowStyle)
         {
             case ShadowStyle.NoShadow:
-                BrushStartSide = BrushEndSide = BrushPeripherySurface = new SolidBrush(surfaceColor);
+                _brushStartSide = _brushEndSide = _brushPeripherySurface = new SolidBrush(surfaceColor);
                 break;
             case ShadowStyle.UniformShadow:
-                BrushStartSide =
-                    BrushEndSide =
-                        BrushPeripherySurface =
+                _brushStartSide =
+                    _brushEndSide =
+                        _brushPeripherySurface =
                             new SolidBrush(
                                 ColorUtil.CreateColorWithCorrectedLightness(
                                     surfaceColor,
@@ -701,15 +701,15 @@ public class PieSlice : IDisposable
                     angle += 360;
                 }
 
-                BrushStartSide = CreateBrushForSide(surfaceColor, angle);
+                _brushStartSide = CreateBrushForSide(surfaceColor, angle);
                 angle = StartAngle + SweepAngle - _shadowAngle;
                 if (angle < 0)
                 {
                     angle += 360;
                 }
 
-                BrushEndSide = CreateBrushForSide(surfaceColor, angle);
-                BrushPeripherySurface = CreateBrushForPeriphery(surfaceColor);
+                _brushEndSide = CreateBrushForSide(surfaceColor, angle);
+                _brushPeripherySurface = CreateBrushForPeriphery(surfaceColor);
                 break;
         }
     }
@@ -717,16 +717,16 @@ public class PieSlice : IDisposable
     /// <summary>
     ///     Disposes of brush objects.
     /// </summary>
-    protected void DisposeBrushes()
+    private void DisposeBrushes()
     {
-        BrushSurface?.Dispose();
-        BrushSurface = null;
-        BrushStartSide?.Dispose();
-        BrushStartSide = null;
-        BrushEndSide?.Dispose();
-        BrushEndSide = null;
-        BrushPeripherySurface?.Dispose();
-        BrushPeripherySurface = null;
+        _brushSurface?.Dispose();
+        _brushSurface = null;
+        _brushStartSide?.Dispose();
+        _brushStartSide = null;
+        _brushEndSide?.Dispose();
+        _brushEndSide = null;
+        _brushPeripherySurface?.Dispose();
+        _brushPeripherySurface = null;
     }
 
     /// <summary>
@@ -742,9 +742,9 @@ public class PieSlice : IDisposable
     /// <returns>
     ///     <c>Brush</c> object.
     /// </returns>
-    protected virtual Brush CreateBrushForSide(Color color, double angle)
+    private static Brush CreateBrushForSide(Color color, double angle)
     {
-        var d = 1 - (0.8 * Math.Cos(angle * Math.PI / 180));
+        double d = 1 - (0.8 * Math.Cos(angle * Math.PI / 180));
         return
             new SolidBrush(
                 ColorUtil.CreateColorWithCorrectedLightness(
@@ -762,13 +762,13 @@ public class PieSlice : IDisposable
     /// <returns>
     ///     <c>Brush</c> object.
     /// </returns>
-    protected virtual Brush CreateBrushForPeriphery(Color color)
+    private Brush CreateBrushForPeriphery(Color color)
     {
-        var color1 =
+        Color color1 =
             ColorUtil.CreateColorWithCorrectedLightness(
                 color,
                 -ColorUtil.BrightnessEnhancementFactor1 / 2);
-        var color2 =
+        Color color2 =
             ColorUtil.CreateColorWithCorrectedLightness(
                 color,
                 -ColorUtil.BrightnessEnhancementFactor1);
@@ -808,11 +808,11 @@ public class PieSlice : IDisposable
     /// <param name="pointEnd">
     ///     Point representing the end of the periphery.
     /// </param>
-    protected void DrawCylinderSurfaceSection(
+    private void DrawCylinderSurfaceSection(
         Graphics graphics, Pen pen, Brush brush, float startAngle,
         float endAngle, PointF pointStart, PointF pointEnd)
     {
-        var path = CreatePathForCylinderSurfaceSection(startAngle, endAngle, pointStart, pointEnd);
+        GraphicsPath path = CreatePathForCylinderSurfaceSection(startAngle, endAngle, pointStart, pointEnd);
         graphics.FillPath(brush, path);
         graphics.DrawPath(pen, path);
     }
@@ -827,11 +827,11 @@ public class PieSlice : IDisposable
     /// <returns>
     ///     Rendering angle.
     /// </returns>
-    protected float TransformAngle(float angle)
+    private float TransformAngle(float angle)
     {
-        var x = BoundingRectangle.Width * Math.Cos(angle * Math.PI / 180);
-        var y = BoundingRectangle.Height * Math.Sin(angle * Math.PI / 180);
-        var result = (float)(Math.Atan2(y, x) * 180 / Math.PI);
+        double x = BoundingRectangle.Width * Math.Cos(angle * Math.PI / 180);
+        double y = BoundingRectangle.Height * Math.Sin(angle * Math.PI / 180);
+        float result = (float)(Math.Atan2(y, x) * 180 / Math.PI);
         if (result < 0)
         {
             return result + 360;
@@ -862,11 +862,11 @@ public class PieSlice : IDisposable
     /// <returns>
     ///     <c>PointF</c> on the ellipse.
     /// </returns>
-    protected PointF PeripheralPoint(
+    private static PointF PeripheralPoint(
         float xCenter, float yCenter, float semiMajor, float semiMinor,
         float angleDegrees)
     {
-        var angleRadians = angleDegrees * Math.PI / 180;
+        double angleRadians = angleDegrees * Math.PI / 180;
         return new PointF(
             xCenter + (float)(semiMajor * Math.Cos(angleRadians)),
             yCenter + (float)(semiMinor * Math.Sin(angleRadians)));
@@ -921,18 +921,18 @@ public class PieSlice : IDisposable
         CreateSurfaceBrushes(_surfaceColor, _shadowStyle);
 
         // calculates center and end points on periphery
-        var xCenter = xBoundingRect + (widthBoundingRect / 2);
-        var yCenter = yBoundingRect + (heightBoundingRect / 2);
-        Center = new PointF(xCenter, yCenter);
-        CenterBelow = new PointF(xCenter, yCenter + sliceHeight);
-        PointStart = PeripheralPoint(
+        float xCenter = xBoundingRect + (widthBoundingRect / 2);
+        float yCenter = yBoundingRect + (heightBoundingRect / 2);
+        _center = new PointF(xCenter, yCenter);
+        _centerBelow = new PointF(xCenter, yCenter + sliceHeight);
+        _pointStart = PeripheralPoint(
             xCenter, yCenter, widthBoundingRect / 2, heightBoundingRect / 2,
             _actualStartAngle);
-        PointStartBelow = new PointF(PointStart.X, PointStart.Y + sliceHeight);
-        PointEnd = PeripheralPoint(
+        _pointStartBelow = new PointF(_pointStart.X, _pointStart.Y + sliceHeight);
+        _pointEnd = PeripheralPoint(
             xCenter, yCenter, widthBoundingRect / 2, heightBoundingRect / 2,
             _actualStartAngle + _actualSweepAngle);
-        PointEndBelow = new PointF(PointEnd.X, PointEnd.Y + sliceHeight);
+        _pointEndBelow = new PointF(_pointEnd.X, _pointEnd.Y + sliceHeight);
         InitializeSides();
     }
 
@@ -941,15 +941,15 @@ public class PieSlice : IDisposable
     /// </summary>
     private void InitializeSides()
     {
-        StartSide = StartAngle is > 90 and < 270
+        _startSide = StartAngle is > 90 and < 270
             ? new Quadrilateral(
-                Center, PointStart, PointStartBelow, CenterBelow,
+                _center, _pointStart, _pointStartBelow, _centerBelow,
                 SweepAngle != 180)
             : Quadrilateral.Empty;
 
-        EndSide = EndAngle is > 270 or < 90
+        _endSide = EndAngle is > 270 or < 90
             ? new Quadrilateral(
-                Center, PointEnd, PointEndBelow, CenterBelow,
+                _center, _pointEnd, _pointEndBelow, _centerBelow,
                 SweepAngle != 180)
             : Quadrilateral.Empty;
     }
@@ -972,15 +972,15 @@ public class PieSlice : IDisposable
             // edge, whichever comes first
             if (StartAngle < 180)
             {
-                var fi1 = StartAngle;
-                PointF x1 = new(PointStart.X, PointStart.Y);
-                var fi2 = EndAngle;
-                PointF x2 = new(PointEnd.X, PointEnd.Y);
+                float fi1 = StartAngle;
+                PointF x1 = new(_pointStart.X, _pointStart.Y);
+                float fi2 = EndAngle;
+                PointF x2 = new(_pointEnd.X, _pointEnd.Y);
                 if (StartAngle + SweepAngle > 180)
                 {
                     fi2 = 180;
                     x2.X = BoundingRectangle.X;
-                    x2.Y = Center.Y;
+                    x2.Y = _center.Y;
                 }
 
                 peripherySurfaceBounds.Add(new PeripherySurfaceBounds(fi1, fi2, x1, x2));
@@ -990,14 +990,14 @@ public class PieSlice : IDisposable
             if (StartAngle + SweepAngle > 360)
             {
                 const float fi1 = 0;
-                PointF x1 = new(BoundingRectangle.Right, Center.Y);
-                var fi2 = EndAngle;
-                PointF x2 = new(PointEnd.X, PointEnd.Y);
+                PointF x1 = new(BoundingRectangle.Right, _center.Y);
+                float fi2 = EndAngle;
+                PointF x2 = new(_pointEnd.X, _pointEnd.Y);
                 if (fi2 > 180)
                 {
                     fi2 = 180;
                     x2.X = BoundingRectangle.Left;
-                    x2.Y = Center.Y;
+                    x2.Y = _center.Y;
                 }
 
                 peripherySurfaceBounds.Add(new PeripherySurfaceBounds(fi1, fi2, x1, x2));
@@ -1113,29 +1113,29 @@ public class PieSlice : IDisposable
     {
         double a = widthBoundingRectangle / 2;
         double b = heightBoundingRectangle / 2;
-        var x = point.X - xBoundingRectangle - a;
-        var y = point.Y - yBoundingRectangle - b;
-        var angle = Math.Atan2(y, x);
+        double x = point.X - xBoundingRectangle - a;
+        double y = point.Y - yBoundingRectangle - b;
+        double angle = Math.Atan2(y, x);
         if (angle < 0)
         {
             angle += 2 * Math.PI;
         }
 
-        var angleDegrees = angle * 180 / Math.PI;
+        double angleDegrees = angle * 180 / Math.PI;
 
         // point is inside the pie slice only if between start and end angle
         if ((angleDegrees >= startAngle && angleDegrees <= startAngle + sweepAngle) ||
             (startAngle + sweepAngle > 360 && angleDegrees + 360 <= startAngle + sweepAngle))
         {
             // distance of the point from the ellipse centre
-            var r = Math.Sqrt((y * y) + (x * x));
-            var a2 = a * a;
-            var b2 = b * b;
-            var cosFi = Math.Cos(angle);
-            var sinFi = Math.Sin(angle);
+            double r = Math.Sqrt((y * y) + (x * x));
+            double a2 = a * a;
+            double b2 = b * b;
+            double cosFi = Math.Cos(angle);
+            double sinFi = Math.Sin(angle);
 
             // distance of the ellipse perimeter point
-            var ellipseRadius = b * a / Math.Sqrt((b2 * cosFi * cosFi) + (a2 * sinFi * sinFi));
+            double ellipseRadius = b * a / Math.Sqrt((b2 * cosFi * cosFi) + (a2 * sinFi * sinFi));
             return ellipseRadius > r;
         }
 

@@ -70,7 +70,7 @@ internal abstract class BaseBranchLeafNode : BaseRevisionNode
 
     protected override void SelectRevision()
     {
-        var branch = RelatedBranch is null || !Control.ModifierKeys.HasFlag(Keys.Alt)
+        string branch = RelatedBranch is null || !Control.ModifierKeys.HasFlag(Keys.Alt)
             ? FullPath
             : RelatedBranch;
         GoToRevision(branch);

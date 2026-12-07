@@ -20,7 +20,7 @@ public sealed class FormDeleteBranchTests
             new(_linkedWorktreePath, GitWorktreeHeadType.Branch, "bbb", "feature", false)
         ];
 
-        var result =
+        FormDeleteBranch.WorktreeBranchClassification result =
             FormDeleteBranch.ClassifyWorktreeBranches(branches, worktrees, _mainWorktreePath);
 
         result.HasDeletedWorktrees.Should().BeFalse();
@@ -31,7 +31,7 @@ public sealed class FormDeleteBranchTests
     [Fact]
     public void ClassifyWorktreeBranches_should_classify_branch_in_main_worktree()
     {
-        var masterRef = CreateBranch("master");
+        IGitRef masterRef = CreateBranch("master");
         IGitRef[] branches = [masterRef];
         List<GitWorktree> worktrees =
         [
@@ -39,7 +39,7 @@ public sealed class FormDeleteBranchTests
             new(_linkedWorktreePath, GitWorktreeHeadType.Branch, "bbb", "feature", false)
         ];
 
-        var result =
+        FormDeleteBranch.WorktreeBranchClassification result =
             FormDeleteBranch.ClassifyWorktreeBranches(branches, worktrees, _linkedWorktreePath);
 
         result.MainWorktreeBranches.Should().ContainSingle()
@@ -51,7 +51,7 @@ public sealed class FormDeleteBranchTests
     [Fact]
     public void ClassifyWorktreeBranches_should_classify_branch_in_linked_worktree()
     {
-        var featureRef = CreateBranch("feature");
+        IGitRef featureRef = CreateBranch("feature");
         IGitRef[] branches = [featureRef];
         List<GitWorktree> worktrees =
         [
@@ -59,7 +59,7 @@ public sealed class FormDeleteBranchTests
             new(_linkedWorktreePath, GitWorktreeHeadType.Branch, "bbb", "feature", false)
         ];
 
-        var result =
+        FormDeleteBranch.WorktreeBranchClassification result =
             FormDeleteBranch.ClassifyWorktreeBranches(branches, worktrees, _mainWorktreePath);
 
         result.LinkedWorktreeBranches.Should().ContainSingle()
@@ -71,7 +71,7 @@ public sealed class FormDeleteBranchTests
     [Fact]
     public void ClassifyWorktreeBranches_should_skip_current_worktree()
     {
-        var featureRef = CreateBranch("feature");
+        IGitRef featureRef = CreateBranch("feature");
         IGitRef[] branches = [featureRef];
         List<GitWorktree> worktrees =
         [
@@ -80,7 +80,7 @@ public sealed class FormDeleteBranchTests
         ];
 
         // Current dir matches the linked worktree — should be skipped
-        var result =
+        FormDeleteBranch.WorktreeBranchClassification result =
             FormDeleteBranch.ClassifyWorktreeBranches(branches, worktrees, _linkedWorktreePath);
 
         result.LinkedWorktreeBranches.Should().BeEmpty();
@@ -90,7 +90,7 @@ public sealed class FormDeleteBranchTests
     [Fact]
     public void ClassifyWorktreeBranches_should_detect_deleted_worktrees()
     {
-        var staleRef = CreateBranch("stale-branch");
+        IGitRef staleRef = CreateBranch("stale-branch");
         IGitRef[] branches = [staleRef];
         List<GitWorktree> worktrees =
         [
@@ -98,7 +98,7 @@ public sealed class FormDeleteBranchTests
             new(_linkedWorktreePath, GitWorktreeHeadType.Branch, "bbb", "stale-branch", true)
         ];
 
-        var result =
+        FormDeleteBranch.WorktreeBranchClassification result =
             FormDeleteBranch.ClassifyWorktreeBranches(branches, worktrees, _mainWorktreePath);
 
         result.HasDeletedWorktrees.Should().BeTrue();
@@ -116,7 +116,7 @@ public sealed class FormDeleteBranchTests
             new(_linkedWorktreePath, GitWorktreeHeadType.Branch, "bbb", "stale-branch", true)
         ];
 
-        var result =
+        FormDeleteBranch.WorktreeBranchClassification result =
             FormDeleteBranch.ClassifyWorktreeBranches(branches, worktrees, _mainWorktreePath);
 
         result.HasDeletedWorktrees.Should().BeFalse();
@@ -132,7 +132,7 @@ public sealed class FormDeleteBranchTests
             new(_linkedWorktreePath, GitWorktreeHeadType.Detached, "ccc", null, false)
         ];
 
-        var result =
+        FormDeleteBranch.WorktreeBranchClassification result =
             FormDeleteBranch.ClassifyWorktreeBranches(branches, worktrees, @"C:\repos\other");
 
         result.MainWorktreeBranches.Should().BeEmpty();
@@ -143,10 +143,10 @@ public sealed class FormDeleteBranchTests
     [Fact]
     public void ClassifyWorktreeBranches_should_handle_mixed_scenario()
     {
-        var masterRef = CreateBranch("master");
-        var featureRef = CreateBranch("feature");
-        var hotfixRef = CreateBranch("hotfix");
-        var safeRef = CreateBranch("safe-to-delete");
+        IGitRef masterRef = CreateBranch("master");
+        IGitRef featureRef = CreateBranch("feature");
+        IGitRef hotfixRef = CreateBranch("hotfix");
+        IGitRef safeRef = CreateBranch("safe-to-delete");
         IGitRef[] branches = [masterRef, featureRef, hotfixRef, safeRef];
         List<GitWorktree> worktrees =
         [
@@ -155,7 +155,7 @@ public sealed class FormDeleteBranchTests
             new(_secondLinkedWorktreePath, GitWorktreeHeadType.Branch, "ccc", "hotfix", false)
         ];
 
-        var result =
+        FormDeleteBranch.WorktreeBranchClassification result =
             FormDeleteBranch.ClassifyWorktreeBranches(branches, worktrees, @"C:\repos\other");
 
         result.MainWorktreeBranches.Should().ContainSingle()
@@ -169,7 +169,7 @@ public sealed class FormDeleteBranchTests
     [Fact]
     public void ClassifyWorktreeBranches_should_be_case_insensitive_on_paths()
     {
-        var featureRef = CreateBranch("feature");
+        IGitRef featureRef = CreateBranch("feature");
         IGitRef[] branches = [featureRef];
         List<GitWorktree> worktrees =
         [
@@ -178,7 +178,7 @@ public sealed class FormDeleteBranchTests
         ];
 
         // Current dir is lowercase version of the linked worktree path
-        var result =
+        FormDeleteBranch.WorktreeBranchClassification result =
             FormDeleteBranch.ClassifyWorktreeBranches(branches, worktrees, @"C:\repos\feature");
 
         result.LinkedWorktreeBranches.Should().BeEmpty();
@@ -186,7 +186,7 @@ public sealed class FormDeleteBranchTests
 
     private static IGitRef CreateBranch(string name)
     {
-        var gitRef = Substitute.For<IGitRef>();
+        IGitRef gitRef = Substitute.For<IGitRef>();
         gitRef.Name.Returns(name);
         gitRef.CompleteName.Returns($"refs/heads/{name}");
         gitRef.IsHead.Returns(true);

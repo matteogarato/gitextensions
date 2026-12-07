@@ -53,8 +53,8 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
 
         ToolStripFilters.Bind(() => Module, RevisionGrid);
 
-        var toolForeColor = SystemColors.WindowText;
-        var toolBackColor = Color.Transparent;
+        Color toolForeColor = SystemColors.WindowText;
+        Color toolBackColor = Color.Transparent;
         BackColor = AppColor.PanelBackground.GetThemeColor();
         ForeColor = toolForeColor;
         ToolStripFilters.BackColor = toolBackColor;
@@ -81,7 +81,7 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
 
         Blame.ConfigureRepositoryHostPlugin(PluginRegistry.TryGetGitHosterForModule(Module));
 
-        RevisionGrid.SelectedId = revision is null ? default : revision.ObjectId;
+        RevisionGrid.SelectedId = revision?.ObjectId ?? default;
         RevisionGrid.ShowBuildServerInfo = true;
         RevisionGrid.FilePathByObjectId = [];
 
@@ -94,7 +94,7 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
 
         Diff.ExtraDiffArgumentsChanged += (sender, e) => UpdateSelectedFileViewers();
 
-        var isSubmodule = GitModule.IsValidGitWorkingDir(_fullPathResolver.Resolve(FileName));
+        bool isSubmodule = GitModule.IsValidGitWorkingDir(_fullPathResolver.Resolve(FileName));
 
         if (isSubmodule)
         {
@@ -104,7 +104,7 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
         RevisionGrid.SelectionChanged += FileChangesSelectionChanged;
         RevisionGrid.DisableContextMenu();
 
-        var blameTabExists = tabControl1.Contains(BlameTab);
+        bool blameTabExists = tabControl1.Contains(BlameTab);
 
         UpdateFollowHistoryMenuItems();
 
@@ -159,7 +159,7 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
 
     private string FileName { get; }
 
-    bool IRevisionGridFileUpdate.SelectFileInRevision(ObjectId commitId, RelativePath ignoredFilename)
+    public bool SelectFileInRevision(ObjectId commitId, RelativePath ignoredFilename)
     {
         return RevisionGrid.SetSelectedRevision(commitId);
     }
@@ -189,8 +189,8 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
     {
         base.OnRuntimeLoad(e);
 
-        var autoLoad = (tabControl1.SelectedTab == BlameTab && AppSettings.LoadBlameOnShow) ||
-                       AppSettings.LoadFileHistoryOnShow;
+        bool autoLoad = (tabControl1.SelectedTab == BlameTab && AppSettings.LoadBlameOnShow) ||
+                        AppSettings.LoadFileHistoryOnShow;
 
         if (autoLoad)
         {
@@ -235,7 +235,7 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
             return null;
         }
 
-        var objectId = rev.IsArtificial ? RevisionGrid.CurrentCheckout : rev.ObjectId;
+        ObjectId objectId = rev.IsArtificial ? RevisionGrid.CurrentCheckout : rev.ObjectId;
 
         return RevisionGrid.GetRevisionFileName(FileName, objectId);
     }
@@ -247,7 +247,7 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
 
     private void SetTitle(string? alternativeFileName = null)
     {
-        var str = new StringBuilder()
+        StringBuilder str = new StringBuilder()
             .Append("File History - ")
             .Append(FileName);
 
@@ -263,18 +263,18 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
 
     private void UpdateSelectedFileViewers(bool force = false)
     {
-        var selectedRevisions = RevisionGrid.GetSelectedRevisions();
+        IReadOnlyList<GitRevision> selectedRevisions = RevisionGrid.GetSelectedRevisions();
 
         if (selectedRevisions.Count == 0)
         {
             return;
         }
 
-        var revision = selectedRevisions[0];
-        var children = RevisionGrid.GetRevisionChildren(revision.ObjectId);
-        var fileName = GetFileNameForRevision(revision) ?? FileName;
-        var isFolder = fileName.EndsWith('/');
-        var fileAvailable
+        GitRevision revision = selectedRevisions[0];
+        IReadOnlyList<ObjectId> children = RevisionGrid.GetRevisionChildren(revision.ObjectId);
+        string fileName = GetFileNameForRevision(revision) ?? FileName;
+        bool isFolder = fileName.EndsWith('/');
+        bool fileAvailable
             = !isFolder && (revision.IsArtificial
                 ? File.Exists(fileName)
                 : !Module.GetFileBlobHash(fileName, revision.ObjectId).IsZero);
@@ -311,7 +311,7 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
         {
             if (DiffTab.Parent is null)
             {
-                var index = tabControl1.TabPages.IndexOf(CommitInfoTabPage);
+                int index = tabControl1.TabPages.IndexOf(CommitInfoTabPage);
                 DebugHelpers.Assert(index != -1, "TabControl should contain commit info tab page");
                 tabControl1.TabPages.Insert(index + 1, DiffTab);
             }
@@ -326,14 +326,14 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
         {
             if (ViewTab.Parent is null)
             {
-                var index = tabControl1.TabPages.IndexOf(DiffTab);
+                int index = tabControl1.TabPages.IndexOf(DiffTab);
                 DebugHelpers.Assert(index != -1, "TabControl should contain diff tab page");
                 tabControl1.TabPages.Insert(index + 1, ViewTab);
             }
 
             if (BlameTab.Parent is null)
             {
-                var index = tabControl1.TabPages.IndexOf(ViewTab);
+                int index = tabControl1.TabPages.IndexOf(ViewTab);
                 DebugHelpers.Assert(index != -1, "TabControl should contain view tab page");
                 tabControl1.TabPages.Insert(index + 1, BlameTab);
             }
@@ -354,7 +354,7 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
             Validates.NotNull(fileName);
             View.Encoding = Diff.Encoding;
             GitItemStatus file = new(fileName) { IsTracked = true };
-            var cancellationToken = _viewChangesSequence.Next();
+            CancellationToken cancellationToken = _viewChangesSequence.Next();
             View.GetUpdateTreeId(file, revision.ObjectId, cancellationToken);
             _ = View.ViewGitItemAsync(file, revision.ObjectId, cancellationToken: cancellationToken);
         }
@@ -362,7 +362,7 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
         {
             Validates.NotNull(fileName);
             GitItemStatus file = new(fileName) { IsTracked = true };
-            var cancellationToken = _viewChangesSequence.Next();
+            CancellationToken cancellationToken = _viewChangesSequence.Next();
             View.GetUpdateTreeId(file, revision.ObjectId, cancellationToken);
             FileStatusItem item = new(
                 selectedRevisions.Count > 1 ? selectedRevisions[^1] : null,
@@ -399,7 +399,7 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
 
     private void OpenFilesWithDiffTool(RevisionDiffKind diffKind, object? sender)
     {
-        var item = sender as ToolStripMenuItem;
+        ToolStripMenuItem? item = sender as ToolStripMenuItem;
         if (item?.DropDownItems != null)
         {
             // "main menu" clicked, cancel dropdown manually, invoke default mergetool
@@ -407,9 +407,9 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
             item.Owner?.Hide();
         }
 
-        var toolName = item?.Tag as string;
-        var selectedRevisions = RevisionGrid.GetSelectedRevisions();
-        var orgFileName = selectedRevisions.Count != 0
+        string? toolName = item?.Tag as string;
+        IReadOnlyList<GitRevision> selectedRevisions = RevisionGrid.GetSelectedRevisions();
+        string? orgFileName = selectedRevisions.Count != 0
             ? GetFileNameForRevision(selectedRevisions[0])
             : null;
 
@@ -418,15 +418,15 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
 
     private void saveAsToolStripMenuItem_Click(object sender, EventArgs e)
     {
-        var selectedRev = RevisionGrid.GetSelectedRevisionOrDefault();
+        GitRevision? selectedRev = RevisionGrid.GetSelectedRevisionOrDefault();
         if (selectedRev is null)
         {
             return;
         }
 
-        var orgFileName = GetFileNameForRevision(selectedRev) ?? FileName;
+        string orgFileName = GetFileNameForRevision(selectedRev) ?? FileName;
 
-        var fullName = _fullPathResolver.Resolve(orgFileName);
+        string? fullName = _fullPathResolver.Resolve(orgFileName);
         if (string.IsNullOrWhiteSpace(fullName))
         {
             return;
@@ -499,7 +499,7 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
 
     private void cherryPickThisCommitToolStripMenuItem_Click(object sender, EventArgs e)
     {
-        var selectedRevisions = RevisionGrid.GetSelectedRevisions();
+        IReadOnlyList<GitRevision> selectedRevisions = RevisionGrid.GetSelectedRevisions();
         if (selectedRevisions.Count == 1)
         {
             UiCommands.StartCherryPickDialog(this, selectedRevisions[0]);
@@ -508,7 +508,7 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
 
     private void revertCommitToolStripMenuItem_Click(object sender, EventArgs e)
     {
-        var selectedRevisions = RevisionGrid.GetSelectedRevisions();
+        IReadOnlyList<GitRevision> selectedRevisions = RevisionGrid.GetSelectedRevisions();
         if (selectedRevisions.Count == 1)
         {
             UiCommands.StartRevertCommitDialog(this, selectedRevisions[0]);
@@ -517,7 +517,7 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
 
     private void FileHistoryContextMenuOpening(object sender, CancelEventArgs e)
     {
-        var selectedRevisions = RevisionGrid.GetSelectedRevisions();
+        IReadOnlyList<GitRevision> selectedRevisions = RevisionGrid.GetSelectedRevisions();
 
         diffToolRemoteLocalStripMenuItem.Enabled =
             selectedRevisions.Count == 1 && selectedRevisions[0].ObjectId != ObjectId.WorkTreeId &&
@@ -525,10 +525,10 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
         openWithDifftoolToolStripMenuItem.Enabled =
             selectedRevisions.Count is >= 1 and <= 2;
         manipulateCommitToolStripMenuItem.Enabled =
-            selectedRevisions.Count == 1 && !selectedRevisions[0].IsArtificial;
+            selectedRevisions is [{ IsArtificial: false }];
         saveAsToolStripMenuItem.Enabled = selectedRevisions.Count == 1;
         copyToClipboardToolStripMenuItem.Enabled =
-            selectedRevisions.Count >= 1 && !selectedRevisions[0].IsArtificial;
+            selectedRevisions is [{ IsArtificial: false }, ..];
     }
 
     private void diffToolRemoteLocalStripMenuItem_Click(object? sender, EventArgs e)
@@ -555,36 +555,42 @@ public sealed partial class FormFileHistory : GitModuleForm, IRevisionGridFileUp
 
     private void Blame_CommandClick(object sender, CommandEventArgs e)
     {
-        if (e.Command == "gotocommit")
+        switch (e.Command)
         {
-            Validates.NotNull(e.Data);
-            if (Module.TryResolvePartialCommitId(e.Data, out var commitId))
-            {
-                if (!RevisionGrid.SetSelectedRevision(commitId))
+            case "gotocommit":
                 {
-                    MessageBoxes.RevisionFilteredInGrid(this, commitId);
+                    Validates.NotNull(e.Data);
+                    if (Module.TryResolvePartialCommitId(e.Data, out ObjectId commitId))
+                    {
+                        if (!RevisionGrid.SetSelectedRevision(commitId))
+                        {
+                            MessageBoxes.RevisionFilteredInGrid(this, commitId);
+                        }
+                    }
+
+                    break;
                 }
-            }
-        }
-        else if (e.Command == "gotobranch" || e.Command == "gototag")
-        {
-            Validates.NotNull(e.Data);
-            var commit = _commitDataManager.GetCommitData(e.Data);
-            if (commit is not null)
-            {
-                if (!RevisionGrid.SetSelectedRevision(commit.ObjectId))
+            case "gotobranch":
+            case "gototag":
                 {
-                    MessageBoxes.RevisionFilteredInGrid(this, commit.ObjectId);
+                    Validates.NotNull(e.Data);
+                    CommitData? commit = _commitDataManager.GetCommitData(e.Data);
+                    if (commit is not null)
+                    {
+                        if (!RevisionGrid.SetSelectedRevision(commit.ObjectId))
+                        {
+                            MessageBoxes.RevisionFilteredInGrid(this, commit.ObjectId);
+                        }
+                    }
+
+                    break;
                 }
-            }
-        }
-        else if (e.Command == "navigatebackward")
-        {
-            RevisionGrid.NavigateBackward();
-        }
-        else if (e.Command == "navigateforward")
-        {
-            RevisionGrid.NavigateForward();
+            case "navigatebackward":
+                RevisionGrid.NavigateBackward();
+                break;
+            case "navigateforward":
+                RevisionGrid.NavigateForward();
+                break;
         }
     }
 

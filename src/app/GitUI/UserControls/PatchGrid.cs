@@ -65,14 +65,13 @@ public partial class PatchGrid : GitModuleControl
     private void DisplayPatches(IReadOnlyList<PatchFile> patchFiles)
     {
         PatchFiles = patchFiles;
-        SortablePatchFilesList patchFilesList = new();
-        patchFilesList.AddRange(patchFiles);
+        SortablePatchFilesList patchFilesList = [.. patchFiles];
         Patches.DataSource = patchFilesList;
 
         if (patchFiles.Any())
         {
-            var rowsInView = Patches.DisplayedRowCount(false);
-            var currentPatchFileIndex = patchFiles.TakeWhile(pf => !pf.IsNext).Count() - 1;
+            int rowsInView = Patches.DisplayedRowCount(false);
+            int currentPatchFileIndex = patchFiles.TakeWhile(pf => !pf.IsNext).Count() - 1;
             Patches.FirstDisplayedScrollingRowIndex = Math.Max(0, currentPatchFileIndex - (rowsInView / 2));
         }
 
@@ -81,14 +80,14 @@ public partial class PatchGrid : GitModuleControl
 
     private IReadOnlyList<PatchFile> GetInteractiveRebasePatchFiles()
     {
-        var rebaseDir = Module.GetRebaseDir();
-        var currentFilePath = $"{rebaseDir}stopped-sha";
-        var doneFilePath = $"{rebaseDir}done";
-        var rebaseTodoFilePath = $"{rebaseDir}git-rebase-todo";
+        string rebaseDir = Module.GetRebaseDir();
+        string currentFilePath = $"{rebaseDir}stopped-sha";
+        string doneFilePath = $"{rebaseDir}done";
+        string rebaseTodoFilePath = $"{rebaseDir}git-rebase-todo";
 
-        var doneCommits = ReadCommitsDataFromRebaseFile(doneFilePath);
-        var todoCommits = ReadCommitsDataFromRebaseFile(rebaseTodoFilePath);
-        var commentChar = Module.GetEffectiveSetting("core.commentchar", "#");
+        string[] doneCommits = ReadCommitsDataFromRebaseFile(doneFilePath);
+        string[] todoCommits = ReadCommitsDataFromRebaseFile(rebaseTodoFilePath);
+        string commentChar = Module.GetEffectiveSetting("core.commentchar", "#");
 
         // Filter comment lines and keep only lines containing at least 3 columns
         // (action, commit hash and commit subject -- that could contain spaces and be cut in more --)
@@ -120,16 +119,16 @@ public partial class PatchGrid : GitModuleControl
             rebasedCommitsRevisions = [];
         }
 
-        var currentCommitShortHash = File.Exists(currentFilePath) ? File.ReadAllText(currentFilePath).Trim() : null;
-        var isCurrentFound = false;
-        foreach (var parts in commitsInfos)
+        string? currentCommitShortHash = File.Exists(currentFilePath) ? File.ReadAllText(currentFilePath).Trim() : null;
+        bool isCurrentFound = false;
+        foreach (string[] parts in commitsInfos)
         {
-            var commitHash = parts[1];
-            var data = rebasedCommitsRevisions.TryGetValue(commitHash, out var commitRevision)
+            string commitHash = parts[1];
+            CommitData? data = rebasedCommitsRevisions.TryGetValue(commitHash, out GitRevision? commitRevision)
                 ? _commitDataManager.CreateFromRevision(commitRevision, null)
                 : _commitDataManager.GetCommitData(commitHash);
 
-            var isApplying = currentCommitShortHash is not null && commitHash.StartsWith(currentCommitShortHash);
+            bool isApplying = currentCommitShortHash is not null && commitHash.StartsWith(currentCommitShortHash);
             isCurrentFound |= isApplying;
 
             ObjectId objectId;
@@ -175,8 +174,8 @@ public partial class PatchGrid : GitModuleControl
 
     private IReadOnlyList<PatchFile> GetPatches()
     {
-        var rebaseTodoFilePath = $"{Module.GetRebaseDir()}git-rebase-todo";
-        var patches = File.Exists(rebaseTodoFilePath)
+        string rebaseTodoFilePath = $"{Module.GetRebaseDir()}git-rebase-todo";
+        IReadOnlyList<PatchFile> patches = File.Exists(rebaseTodoFilePath)
             ? GetInteractiveRebasePatchFiles()
             : GetRebasePatchFiles();
 
@@ -186,10 +185,10 @@ public partial class PatchGrid : GitModuleControl
         }
 
         // Select commits with `ObjectId` and patches with `Name`
-        var skippedPatches = patches
+        IEnumerable<PatchFile> skippedPatches = patches
             .TakeWhile(p => !p.IsNext)
             .Where(p => _skipped.Any(s => p.ObjectId == s.ObjectId && p.Name == s.Name));
-        foreach (var patchFile in skippedPatches)
+        foreach (PatchFile patchFile in skippedPatches)
         {
             patchFile.IsSkipped = true;
         }
@@ -199,7 +198,7 @@ public partial class PatchGrid : GitModuleControl
 
     private string GetNextRebasePatch()
     {
-        var file = $"{Module.GetRebaseDir()}next";
+        string file = $"{Module.GetRebaseDir()}next";
         return File.Exists(file) ? File.ReadAllText(file).Trim() : "";
     }
 
@@ -207,25 +206,25 @@ public partial class PatchGrid : GitModuleControl
     {
         List<PatchFile> patchFiles = [];
 
-        var nextFile = GetNextRebasePatch();
+        string nextFile = GetNextRebasePatch();
 
-        if (!int.TryParse(nextFile, out var next))
+        if (!int.TryParse(nextFile, out int next))
         {
             Trace.Write(
                 $"PatchGrid: GetRebasePatchFiles: Unable to parse rebase next patch file name '{nextFile}'. Skipping this file.");
             next = 0;
         }
 
-        var rebaseDir = Module.GetRebaseDir();
+        string rebaseDir = Module.GetRebaseDir();
 
-        var files = Directory.Exists(rebaseDir)
+        string[] files = Directory.Exists(rebaseDir)
             ? Directory.GetFiles(rebaseDir)
             : [];
 
-        foreach (var fullFileName in files)
+        foreach (string fullFileName in files)
         {
-            var file = PathUtil.GetFileName(fullFileName);
-            if (!int.TryParse(file, out var n))
+            string file = PathUtil.GetFileName(fullFileName);
+            if (!int.TryParse(file, out int n))
             {
                 continue;
             }
@@ -236,10 +235,10 @@ public partial class PatchGrid : GitModuleControl
             if (File.Exists(rebaseDir + file))
             {
                 string? key = null;
-                var value = "";
-                foreach (var line in File.ReadLines(rebaseDir + file))
+                string value = "";
+                foreach (string line in File.ReadLines(rebaseDir + file))
                 {
-                    var m = HeadersRegex.Match(line);
+                    Match m = HeadersRegex.Match(line);
                     if (key is null)
                     {
                         if (!string.IsNullOrWhiteSpace(line) && !m.Success)
@@ -256,7 +255,7 @@ public partial class PatchGrid : GitModuleControl
                             case "From":
                                 if (value.IndexOf('<') > 0 && value.IndexOf('<') < value.Length)
                                 {
-                                    var author = Rfc2047Decoder.Parse(value);
+                                    string author = Rfc2047Decoder.Parse(value);
                                     patchFile.Author = author[..author.IndexOf('<')].Trim();
                                 }
                                 else
@@ -309,8 +308,8 @@ public partial class PatchGrid : GitModuleControl
 
         static string AppendQuotedString(string str1, string str2)
         {
-            var m1 = QuotedRegex.Match(str1);
-            var m2 = QuotedRegex.Match(str2);
+            Match m1 = QuotedRegex.Match(str1);
+            Match m2 = QuotedRegex.Match(str2);
             if (!m1.Success || !m2.Success)
             {
                 return str1 + str2;
@@ -342,17 +341,17 @@ public partial class PatchGrid : GitModuleControl
     {
         Validates.NotNull(PatchFiles);
 
-        var updatedPatches = GetPatches();
+        IReadOnlyList<PatchFile> updatedPatches = GetPatches();
         if (updatedPatches.Count != PatchFiles.Count && !_isManagingRebase)
         {
             // Fail for popup in Debug
-            var s =
+            string s =
                 $"PatchGrid: RefreshGrid: PatchFiles count {PatchFiles.Count} is different from updatedPatches count {updatedPatches.Count}. This should not happen.";
             Trace.Write(s);
             DebugHelpers.Fail(s);
         }
 
-        for (var i = 0; i < Math.Min(updatedPatches.Count, PatchFiles.Count); i++)
+        for (int i = 0; i < Math.Min(updatedPatches.Count, PatchFiles.Count); i++)
         {
             updatedPatches[i].IsSkipped = PatchFiles[i].IsSkipped;
         }
@@ -367,12 +366,12 @@ public partial class PatchGrid : GitModuleControl
             return;
         }
 
-        var shouldSelectIndex = PatchFiles.IndexOf(p => p.IsNext);
+        int shouldSelectIndex = PatchFiles.IndexOf(p => p.IsNext);
 
         if (shouldSelectIndex >= 0)
         {
             Patches.ClearSelection();
-            var dataGridViewRow = Patches.Rows[shouldSelectIndex];
+            DataGridViewRow dataGridViewRow = Patches.Rows[shouldSelectIndex];
             dataGridViewRow.DefaultCellStyle.ForeColor =
                 Color.OrangeRed.AdaptForeColor(dataGridViewRow.InheritedStyle.BackColor);
             dataGridViewRow.Selected = true;
@@ -400,7 +399,7 @@ public partial class PatchGrid : GitModuleControl
             return;
         }
 
-        var patchFile = (PatchFile?)Patches.SelectedRows[0].DataBoundItem;
+        PatchFile? patchFile = (PatchFile?)Patches.SelectedRows[0].DataBoundItem;
 
         if (patchFile?.ObjectId is { IsZeroOrArtificial: false } patchObjectId)
         {

@@ -28,9 +28,9 @@ public sealed class LinkFactory : ILinkFactory
 
     public string CreateLink(string? caption, string uri)
     {
-        var htmlUri = WebUtility.HtmlEncode(uri);
+        string htmlUri = WebUtility.HtmlEncode(uri);
 
-        var htmlLink = "<a href=" + htmlUri.Quote("'") + ">" + WebUtility.HtmlEncode(caption) + "</a>";
+        string htmlLink = "<a href=" + htmlUri.Quote("'") + ">" + WebUtility.HtmlEncode(caption) + "</a>";
         return htmlLink;
     }
 
@@ -48,7 +48,7 @@ public sealed class LinkFactory : ILinkFactory
     {
         if (noPrefixBranch != "…")
         {
-            var linkTarget = DetachedHeadParser.IsDetachedHead(noPrefixBranch) ? "HEAD" : noPrefixBranch;
+            string linkTarget = DetachedHeadParser.IsDetachedHead(noPrefixBranch) ? "HEAD" : noPrefixBranch;
             return CreateLink(noPrefixBranch, $"{_internalScheme}://gotobranch/{linkTarget}");
         }
 
@@ -89,12 +89,12 @@ public sealed class LinkFactory : ILinkFactory
     public void ExecuteLink(string? linkUri, Action<CommandEventArgs>? handleInternalLink = null,
         Action<string?>? showAll = null)
     {
-        if (!TryParseLink(linkUri, out var uri))
+        if (!TryParseLink(linkUri, out Uri? uri))
         {
             return;
         }
 
-        if (ParseInternalScheme(uri, out var commandEventArgs))
+        if (ParseInternalScheme(uri, out CommandEventArgs? commandEventArgs))
         {
             if (commandEventArgs.Command == _showAll)
             {
@@ -139,7 +139,7 @@ public sealed class LinkFactory : ILinkFactory
             return false;
         }
 
-        var uriCandidate = linkUri;
+        string uriCandidate = linkUri;
         while (true)
         {
             if (Uri.TryCreate(uriCandidate, UriKind.Absolute, out uri))
@@ -147,7 +147,7 @@ public sealed class LinkFactory : ILinkFactory
                 return true;
             }
 
-            var idx = uriCandidate.IndexOf('#');
+            int idx = uriCandidate.IndexOf('#');
             if (idx == -1)
             {
                 break;
@@ -168,12 +168,12 @@ public sealed class LinkFactory : ILinkFactory
     {
         private readonly LinkFactory _linkFactory = linkFactory;
 
-        public readonly bool ParseInternalScheme(Uri uri, [NotNullWhen(true)] out CommandEventArgs? commandEventArgs)
+        public static bool ParseInternalScheme(Uri uri, [NotNullWhen(true)] out CommandEventArgs? commandEventArgs)
         {
             return LinkFactory.ParseInternalScheme(uri, out commandEventArgs);
         }
 
-        public readonly bool TryParseLink(string? linkUri, [NotNullWhen(true)] out Uri? uri)
+        public static bool TryParseLink(string? linkUri, [NotNullWhen(true)] out Uri? uri)
         {
             return LinkFactory.TryParseLink(linkUri, out uri);
         }

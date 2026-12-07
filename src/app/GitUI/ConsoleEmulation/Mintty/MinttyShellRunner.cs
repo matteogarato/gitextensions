@@ -17,28 +17,28 @@ internal sealed class MinttyShellRunner : IConsoleShellRunner
         _control = new MinttyControl { Dock = DockStyle.Fill };
     }
 
-    bool IConsoleShellRunner.IsShellRunning
+    public bool IsShellRunning
     {
         get => _control.IsShellRunning;
     }
 
-    Control IConsoleShellRunner.Control
+    public Control Control
     {
         get => _control;
     }
 
-    void IConsoleShellRunner.StartShell(string workDir)
+    public void StartShell(string workDir)
     {
         _control.StartInteractiveShell(_minttyPath, _bashPath, workDir, _settings);
     }
 
-    void IConsoleShellRunner.ChangeWorkingDirectory(string path)
+    public void ChangeWorkingDirectory(string path)
     {
-        var changeDirCommand = $"cd \"{path.ToMountPath("/")}\"";
+        string changeDirCommand = $"cd \"{path.ToMountPath("/")}\"";
         _control.SendConsoleInput($"\x1\xb{changeDirCommand}\n");
     }
 
-    void IConsoleShellRunner.FocusTerminal()
+    public void FocusTerminal()
     {
         _control.Focus();
     }

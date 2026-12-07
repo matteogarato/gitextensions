@@ -37,7 +37,7 @@ public class Control : IWin32Window, IComponent
     public int Height { get; set; }
 
     /// <summary>
-    ///     Gets a value indicating whether <see cref="Dispose()" /> has been called.
+    ///     Gets a value indicating whether Dispose has been called.
     /// </summary>
     public bool IsDisposed { get; private set; }
 
@@ -46,7 +46,11 @@ public class Control : IWin32Window, IComponent
     /// <summary>
     ///     Occurs when the control is disposed.
     /// </summary>
-    public event EventHandler? Disposed;
+    public event EventHandler? Disposed
+    {
+        add => Disposed += value;
+        remove => Disposed -= value;
+    }
 
     public void Dispose()
     {
@@ -58,6 +62,11 @@ public class Control : IWin32Window, IComponent
     {
         get => 0;
     }
+
+    /// <summary>
+    ///     Occurs when the control is disposed.
+    /// </summary>
+    private event EventHandler? Disposed;
 
     protected virtual void Dispose(bool disposing)
     {

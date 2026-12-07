@@ -19,9 +19,9 @@ public class TaskManager
         JoinableTaskFactory = joinableTaskContext.CreateFactory(_joinableTaskCollection);
     }
 
-    public JoinableTaskContext JoinableTaskContext { get; init; }
+    public JoinableTaskContext JoinableTaskContext { get; set; }
 
-    public JoinableTaskFactory JoinableTaskFactory { get; init; }
+    public JoinableTaskFactory JoinableTaskFactory { get; set; }
 
     /// <summary>
     ///     Handle all exceptions from asynchronous execution of <paramref name="asyncAction" /> by calling

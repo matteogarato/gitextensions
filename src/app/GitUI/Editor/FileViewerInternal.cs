@@ -1,13 +1,16 @@
 ﻿using GitCommands.Settings;
 using GitCommands.Utils;
 using GitExtensions.Extensibility;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
 using GitUI.Editor.Diff;
 using GitUI.Theming;
-using ICSharpCode.TextEditor;
 using ICSharpCode.TextEditor.Document;
+using ICSharpCode.TextEditor.Document.HighlightingStrategy;
+using ICSharpCode.TextEditor.Document.LineManager;
+using ICSharpCode.TextEditor.Document.MarkerStrategy;
+using ICSharpCode.TextEditor.Document.Selection;
+using ICSharpCode.TextEditor.Gui;
 using KeyEventHandler = System.Windows.Forms.KeyEventHandler;
 
 namespace GitUI.Editor;
@@ -45,7 +48,8 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
 
         TextEditor.ActiveTextAreaControl.TextArea.PreviewKeyDown += (_, e) =>
         {
-            if (e.KeyCode == Keys.Escape && !TextEditor.ActiveTextAreaControl.SelectionManager.HasSomethingSelected)
+            if (e.KeyCode == Keys.Escape &&
+                !SelectionManager.HasSomethingSelected)
             {
                 EscapePressed?.Invoke();
             }
@@ -101,49 +105,49 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
         }
     }
 
-    event EventHandler<SelectedLineEventArgs>? IFileViewer.SelectedLineChanged
+    public event EventHandler<SelectedLineEventArgs>? SelectedLineChanged
     {
         add => SelectedLineChanged += value;
         remove => SelectedLineChanged -= value;
     }
 
-    event MouseEventHandler? IFileViewer.MouseMove
+    public event MouseEventHandler? MouseMove
     {
         add => MouseMove += value;
         remove => MouseMove -= value;
     }
 
-    event EventHandler? IFileViewer.MouseEnter
+    public event EventHandler? MouseEnter
     {
         add => MouseEnter += value;
         remove => MouseEnter -= value;
     }
 
-    event EventHandler? IFileViewer.MouseLeave
+    public event EventHandler? MouseLeave
     {
         add => MouseLeave += value;
         remove => MouseLeave -= value;
     }
 
-    event KeyEventHandler? IFileViewer.KeyUp
+    public event KeyEventHandler? KeyUp
     {
         add => KeyUp += value;
         remove => KeyUp -= value;
     }
 
-    event EventHandler? IFileViewer.DoubleClick
+    public event EventHandler? DoubleClick
     {
         add => DoubleClick += value;
         remove => DoubleClick -= value;
     }
 
-    public new Font Font
+    public Font Font
     {
         get => TextEditor.Font;
         set => TextEditor.Font = value;
     }
 
-    Action? IFileViewer.OpenWithDifftool
+    public Action? OpenWithDifftool
     {
         get => OpenWithDifftool;
     }
@@ -154,17 +158,17 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
     /// </summary>
     public void GoToNextOccurrence()
     {
-        var offset = TextEditor.ActiveTextAreaControl.TextArea.Caret.Offset;
+        int offset = TextEditor.ActiveTextAreaControl.TextArea.Caret.Offset;
 
-        var markers = TextEditor.Document.MarkerStrategy.GetMarkers(offset,
+        List<TextMarker> markers = TextEditor.Document.MarkerStrategy.GetMarkers(offset,
             TextEditor.Document.TextLength - offset);
 
-        var marker =
+        TextMarker? marker =
             markers.FirstOrDefault(x =>
                 x.Offset > offset && x.Color == AppColor.HighlightAllOccurences.GetThemeColor());
         if (marker is not null)
         {
-            var position = TextEditor.ActiveTextAreaControl.TextArea.Document.OffsetToPosition(marker.Offset);
+            TextLocation position = TextEditor.ActiveTextAreaControl.TextArea.Document.OffsetToPosition(marker.Offset);
             TextEditor.ActiveTextAreaControl.Caret.Position = position;
         }
     }
@@ -175,15 +179,15 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
     /// </summary>
     public void GoToPreviousOccurrence()
     {
-        var offset = TextEditor.ActiveTextAreaControl.TextArea.Caret.Offset;
+        int offset = TextEditor.ActiveTextAreaControl.TextArea.Caret.Offset;
 
-        var markers = TextEditor.Document.MarkerStrategy.GetMarkers(0, offset);
+        List<TextMarker> markers = TextEditor.Document.MarkerStrategy.GetMarkers(0, offset);
 
-        var marker =
+        TextMarker? marker =
             markers.LastOrDefault(x => x.Offset < offset && x.Color == AppColor.HighlightAllOccurences.GetThemeColor());
         if (marker is not null)
         {
-            var position = TextEditor.ActiveTextAreaControl.TextArea.Document.OffsetToPosition(marker.Offset);
+            TextLocation position = TextEditor.ActiveTextAreaControl.TextArea.Document.OffsetToPosition(marker.Offset);
             TextEditor.ActiveTextAreaControl.Caret.Position = position;
         }
     }
@@ -249,10 +253,10 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
 
     private void SelectionManagerSelectionChanged(object? sender, EventArgs e)
     {
-        var text = TextEditor.ActiveTextAreaControl.TextArea.SelectionManager.SelectedText;
+        string text = TextEditor.ActiveTextAreaControl.TextArea.SelectionManager.SelectedText;
         TextEditor.Document.MarkerStrategy.RemoveAll(m => true);
 
-        var selectionMarkers = GetTextMarkersMatchingWord(text);
+        IList<TextMarker> selectionMarkers = GetTextMarkersMatchingWord(text);
         TextEditor.Document.MarkerStrategy.AddMarkers(selectionMarkers);
 
         _textHighlightService.AddTextHighlighting(TextEditor.Document);
@@ -272,14 +276,14 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
 
         List<TextMarker> selectionMarkers = [];
 
-        var textContent = TextEditor.Document.TextContent;
-        var indexMatch = -1;
+        string textContent = TextEditor.Document.TextContent;
+        int indexMatch = -1;
         do
         {
             indexMatch = textContent.IndexOf(word, indexMatch + 1, StringComparison.OrdinalIgnoreCase);
             if (indexMatch >= 0)
             {
-                var highlightColor = AppColor.HighlightAllOccurences.GetThemeColor();
+                Color highlightColor = AppColor.HighlightAllOccurences.GetThemeColor();
 
                 TextMarker textMarker = new(indexMatch,
                     word.Length, TextMarkerType.SolidBlock, highlightColor,
@@ -287,8 +291,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
 
                 selectionMarkers.Add(textMarker);
             }
-        }
-        while (indexMatch >= 0 && indexMatch < textContent.Length - 1);
+        } while (indexMatch >= 0 && indexMatch < textContent.Length - 1);
 
         return selectionMarkers;
     }
@@ -342,12 +345,12 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
                 return;
             }
 
-            var initialActiveLine = currentViewPosition.CaretVisible
+            int initialActiveLine = currentViewPosition.CaretVisible
                 ? currentViewPosition.CaretPosition.Line
                 : currentViewPosition.FirstVisibleLine;
 
             // search downwards for a text line, i.e. a line with line numbers
-            var activeLine = initialActiveLine;
+            int activeLine = initialActiveLine;
             while (activeLine < currentViewPosition.TotalNumberOfLines && currentViewPosition.ActiveLineNum is null)
             {
                 SetActiveLineNum(activeLine);
@@ -390,17 +393,17 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
                 return false;
             }
 
-            var sameIdentification = contentIdentification == CapturedIdentification;
+            bool sameIdentification = contentIdentification == CapturedIdentification;
             if (!sameIdentification)
             {
                 return false;
             }
 
-            var viewPosition = _currentViewPosition;
+            ViewPosition viewPosition = _currentViewPosition;
             if (viewPosition.ActiveLineNum is not null)
             {
                 // prefer the LeftLineNum because the base revision will not change
-                var line = viewPosition.ActiveLineNum.LeftLineNumber != DiffLineInfo.NotApplicableLineNum
+                int line = viewPosition.ActiveLineNum.LeftLineNumber != DiffLineInfo.NotApplicableLineNum
                     ? _viewer.GetCaretOffset(viewPosition.ActiveLineNum.LeftLineNumber, false)
                     : _viewer.GetCaretOffset(viewPosition.ActiveLineNum.RightLineNumber, true);
                 _viewer.TextEditor.ActiveTextAreaControl.Caret.Position =
@@ -434,7 +437,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
         /// <returns>The current line number at the caret offset</returns>
         public int CurrentFileLine(bool isDiff)
         {
-            var viewPosition = _currentViewPosition;
+            ViewPosition viewPosition = _currentViewPosition;
             if (isDiff && _viewer.GetLineText(0) == viewPosition.FirstLine && viewPosition.ActiveLineNum is not null)
             {
                 // prefer the RightLineNum that is for the current revision
@@ -513,7 +516,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
 
     public event EventHandler? HScrollPositionChanged;
 
-    event EventHandler? IFileViewer.HScrollPositionChanged
+    public event EventHandler? HScrollPositionChanged
     {
         add => HScrollPositionChanged += value;
         remove => HScrollPositionChanged -= value;
@@ -521,7 +524,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
 
     public event EventHandler? VScrollPositionChanged;
 
-    event EventHandler? IFileViewer.VScrollPositionChanged
+    public event EventHandler? VScrollPositionChanged
     {
         add => VScrollPositionChanged += value;
         remove => VScrollPositionChanged -= value;
@@ -529,7 +532,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
 
     private new event EventHandler? TextChanged;
 
-    event EventHandler? IFileViewer.TextChanged
+    public event EventHandler? TextChanged
     {
         add => TextChanged += value;
         remove => TextChanged -= value;
@@ -580,7 +583,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
 
         // Get the highlight service, possibly clean escape sequences in the text and create highlight.
         _lineNumbersControl.Clear();
-        var vrulerpos = -1;
+        int vrulerpos = -1;
         _textHighlightService = viewMode switch
         {
             ViewMode.Text => TextHighlightService.Instance,
@@ -605,12 +608,12 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
         }
 
         TextEditor.Text = text;
-        var hasLineNumberControl = viewMode.IsPartialTextView();
+        bool hasLineNumberControl = viewMode.IsPartialTextView();
         _lineNumbersControl.SetVisibility(hasLineNumberControl);
 
         if (hasLineNumberControl)
         {
-            var index = TextEditor.ActiveTextAreaControl.TextArea.LeftMargins.IndexOf(_lineNumbersControl);
+            int index = TextEditor.ActiveTextAreaControl.TextArea.LeftMargins.IndexOf(_lineNumbersControl);
             if (index == -1)
             {
                 TextEditor.ActiveTextAreaControl.TextArea.InsertLeftMargin(0, _lineNumbersControl);
@@ -629,8 +632,8 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
         TextEditor.Refresh();
 
         // Restore position if contentIdentification matches the capture
-        var positionSet = _currentViewPositionCache.Restore(contentIdentification) &&
-                          LineAtCaret > FirstLineAfterHeader;
+        bool positionSet = _currentViewPositionCache.Restore(contentIdentification) &&
+                           LineAtCaret > FirstLineAfterHeader;
 
         if (_shouldScrollToBottom || _shouldScrollToTop)
         {
@@ -702,9 +705,9 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
 
     public int GetSelectionPosition()
     {
-        if (TextEditor.ActiveTextAreaControl.SelectionManager.SelectionCollection.Count > 0)
+        if (SelectionManager.SelectionCollection.Count > 0)
         {
-            return TextEditor.ActiveTextAreaControl.SelectionManager.SelectionCollection[0].Offset;
+            return SelectionManager.SelectionCollection[0].Offset;
         }
 
         return TextEditor.ActiveTextAreaControl.Caret.Offset;
@@ -712,9 +715,9 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
 
     public int GetSelectionLength()
     {
-        if (TextEditor.ActiveTextAreaControl.SelectionManager.SelectionCollection.Count > 0)
+        if (SelectionManager.SelectionCollection.Count > 0)
         {
-            return TextEditor.ActiveTextAreaControl.SelectionManager.SelectionCollection[0].Length;
+            return SelectionManager.SelectionCollection[0].Length;
         }
 
         return 0;
@@ -769,7 +772,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
     {
         get
         {
-            var hasDiffHeader = _textHighlightService is PatchHighlightService or CombinedDiffHighlightService;
+            bool hasDiffHeader = _textHighlightService is PatchHighlightService or CombinedDiffHighlightService;
             return hasDiffHeader ? 5 : 0;
         }
     }
@@ -798,12 +801,12 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
     private void GoToNextChange(int contextLines, bool fromTop)
     {
         // Skip the file header
-        var firstValidIndex = FirstLineAfterHeader;
-        var startIndex = fromTop ? firstValidIndex : Math.Max(firstValidIndex, LineAtCaret);
-        var totalNumberOfLines = TotalNumberOfLines;
+        int firstValidIndex = FirstLineAfterHeader;
+        int startIndex = fromTop ? firstValidIndex : Math.Max(firstValidIndex, LineAtCaret);
+        int totalNumberOfLines = TotalNumberOfLines;
 
-        var emptyLineCheck = fromTop;
-        for (var line = startIndex; line < totalNumberOfLines; line++)
+        bool emptyLineCheck = fromTop;
+        for (int line = startIndex; line < totalNumberOfLines; line++)
         {
             if (IsSearchMatch(line))
             {
@@ -834,7 +837,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
 
         bool IsLineVisible(int line)
         {
-            var firstVisibleLine = FirstVisibleLine;
+            int firstVisibleLine = FirstVisibleLine;
             return firstVisibleLine <= line &&
                    line < firstVisibleLine + TextEditor.ActiveTextAreaControl.TextArea.TextView.VisibleLineCount;
         }
@@ -843,9 +846,9 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
     public void GoToPreviousChange(int contextLines)
     {
         // Skip the file header
-        var hasDiffHeader = _textHighlightService is PatchHighlightService or CombinedDiffHighlightService;
-        var firstValidIndex = hasDiffHeader ? 4 : 0;
-        var startIndex = LineAtCaret;
+        bool hasDiffHeader = _textHighlightService is PatchHighlightService or CombinedDiffHighlightService;
+        int firstValidIndex = hasDiffHeader ? 4 : 0;
+        int startIndex = LineAtCaret;
         while (startIndex > firstValidIndex && IsSearchMatch(startIndex))
         {
             // Go to line before of current diff block
@@ -853,8 +856,8 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
         }
 
         // Find the start of previous diff
-        var emptyLineCheck = false;
-        for (var line = startIndex; line >= firstValidIndex; line--)
+        bool emptyLineCheck = false;
+        for (int line = startIndex; line >= firstValidIndex; line--)
         {
             if (IsSearchMatch(line) && line > firstValidIndex)
             {
@@ -886,8 +889,8 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
     /// <param name="startChar">The start character to ignore for diffs.</param>
     public void CopyNotStartingWith(char startChar)
     {
-        var text = GetSelectedText();
-        var noSelection = false;
+        string text = GetSelectedText();
+        bool noSelection = false;
 
         if (string.IsNullOrEmpty(text))
         {
@@ -895,21 +898,21 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
             noSelection = true;
         }
 
-        var isDiff = _textHighlightService is DiffHighlightService;
+        bool isDiff = _textHighlightService is DiffHighlightService;
         if (isDiff)
         {
             // add artificial space if selected text is not starting from line beginning, it will be removed later
-            var pos = noSelection ? 0 : GetSelectionPosition();
-            var fileText = GetText();
+            int pos = noSelection ? 0 : GetSelectionPosition();
+            string fileText = GetText();
 
             if (pos > 0 && fileText[pos - 1] != '\n')
             {
                 text = " " + text;
             }
 
-            var lines = text.LazySplit('\n')
+            IEnumerable<string> lines = text.LazySplit('\n')
                 .Where(s => s.Length == 0 || s[0] != startChar || (s.Length > 2 && s[1] == s[0] && s[2] == s[0]));
-            var hpos = fileText.IndexOf("\n@@");
+            int hpos = fileText.IndexOf("\n@@");
 
             // if header is selected then don't remove diff extra chars
             if (hpos <= pos)
@@ -929,13 +932,13 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
         get => TextEditor.ActiveTextAreaControl.HScrollBar?.Value ?? 0;
         set
         {
-            var scrollBar = TextEditor.ActiveTextAreaControl.HScrollBar;
+            HScrollBar? scrollBar = TextEditor.ActiveTextAreaControl.HScrollBar;
             if (scrollBar is null)
             {
                 return;
             }
 
-            var max = scrollBar.Maximum - scrollBar.LargeChange;
+            int max = scrollBar.Maximum - scrollBar.LargeChange;
             max = Math.Max(max, scrollBar.Minimum);
             scrollBar.Value = max > value ? value : max;
         }
@@ -952,7 +955,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
                 return;
             }
 
-            var max = scrollBar.Maximum - scrollBar.LargeChange;
+            int max = scrollBar.Maximum - scrollBar.LargeChange;
             max = Math.Max(max, scrollBar.Minimum);
             scrollBar.Value = max > value ? value : max;
         }
@@ -985,8 +988,9 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
     private int FirstVisibleLine
     {
         get => TextEditor.ActiveTextAreaControl.TextArea.TextView.FirstVisibleLine;
-        set => TextEditor.ActiveTextAreaControl.TextArea.TextView.SetFirstVisibleLine(value,
-            TextEditor.ActiveTextAreaControl.HScrollBar.Visible ? 0 : SystemInformation.HorizontalScrollBarHeight);
+        set =>
+            TextEditor.ActiveTextAreaControl.TextArea.TextView.SetFirstVisibleLine(value,
+                TextEditor.ActiveTextAreaControl.HScrollBar.Visible ? 0 : SystemInformation.HorizontalScrollBarHeight);
     }
 
     public int GetLineFromVisualPosY(int visualPosY)
@@ -1024,12 +1028,12 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
             return lineNumber - 1;
         }
 
-        for (var offset = 0; offset < TotalNumberOfLines; ++offset)
+        for (int offset = 0; offset < TotalNumberOfLines; ++offset)
         {
-            var diffLineNum = _lineNumbersControl.GetLineInfo(offset);
+            DiffLineInfo? diffLineNum = _lineNumbersControl.GetLineInfo(offset);
             if (diffLineNum is not null)
             {
-                var diffLine = rightFile ? diffLineNum.RightLineNumber : diffLineNum.LeftLineNumber;
+                int diffLine = rightFile ? diffLineNum.RightLineNumber : diffLineNum.LeftLineNumber;
                 if (diffLine != DiffLineInfo.NotApplicableLineNum && diffLine >= lineNumber)
                 {
                     return offset;
@@ -1052,7 +1056,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
 
     public int CurrentFileLine()
     {
-        var isPartial =
+        bool isPartial =
             _textHighlightService is DiffHighlightService or GrepHighlightService or DifftasticHighlightService;
         _currentViewPositionCache.Capture();
         return _currentViewPositionCache.CurrentFileLine(isPartial);
@@ -1061,21 +1065,22 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
     private int LineAtCaret
     {
         get => TextEditor.ActiveTextAreaControl.Caret.Position.Line;
-        set => TextEditor.ActiveTextAreaControl.Caret.Position =
-            new TextLocation(TextEditor.ActiveTextAreaControl.Caret.Position.Column, value);
+        set =>
+            TextEditor.ActiveTextAreaControl.Caret.Position =
+                new TextLocation(TextEditor.ActiveTextAreaControl.Caret.Position.Column, value);
     }
 
     public void HighlightLines(int startLine, int endLine, Color color)
     {
-        var document = TextEditor.Document;
+        IDocument document = TextEditor.Document;
         if (startLine > endLine || endLine >= document.TotalNumberOfLines)
         {
             return;
         }
 
-        var markerStrategy = document.MarkerStrategy;
-        var startLineSegment = document.GetLineSegment(startLine);
-        var endLineSegment = document.GetLineSegment(endLine);
+        MarkerStrategy markerStrategy = document.MarkerStrategy;
+        LineSegment startLineSegment = document.GetLineSegment(startLine);
+        LineSegment endLineSegment = document.GetLineSegment(endLine);
         markerStrategy.AddMarker(new TextMarker(startLineSegment.Offset,
             endLineSegment.Offset - startLineSegment.Offset + endLineSegment.Length,
             TextMarkerType.SolidBlock, color));
@@ -1083,7 +1088,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
 
     public void ClearHighlighting()
     {
-        var document = TextEditor.Document;
+        IDocument document = TextEditor.Document;
         document.MarkerStrategy.RemoveAll(_ => true);
     }
 
@@ -1107,7 +1112,7 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
     {
         if (ModifierKeys.HasFlag(Keys.Shift))
         {
-            var scrollAmount = DpiUtil.Scale(8);
+            int scrollAmount = DpiUtil.Scale(8);
             HScrollPosition = e.Delta switch
             {
                 > 0 => Math.Max(0, HScrollPosition - scrollAmount),
@@ -1123,8 +1128,8 @@ public partial class FileViewerInternal : GitModuleControl, IFileViewer
             return;
         }
 
-        var isScrollingTowardTop = e.Delta > 0;
-        var isScrollingTowardBottom = e.Delta < 0;
+        bool isScrollingTowardTop = e.Delta > 0;
+        bool isScrollingTowardBottom = e.Delta < 0;
         VScrollBar scrollBar = TextEditor.ActiveTextAreaControl.VScrollBar;
 
         if (isScrollingTowardTop && scrollBar.Value == 0)

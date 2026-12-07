@@ -24,7 +24,7 @@ public readonly record struct AheadBehindData(string Branch, string RemoteRef, s
             return GoneSymbol;
         }
 
-        var isBehind = BehindCount.Length > 0;
+        bool isBehind = BehindCount.Length > 0;
 
         StringBuilder sb = new();
 

@@ -22,10 +22,10 @@ public interface IGitConfigSettingsGetter : ISettingsValueGetter
     /// <exception cref="ArgumentException">Thrown if the <paramref name="setting" /> does not contain any '.'</exception>
     static (string Section, string? Subsection, string Name) SplitSetting(string setting)
     {
-        var sectionEnd = setting.IndexOf('.');
-        var subsectionStart = sectionEnd + 1;
-        var subsectionEnd = setting.LastIndexOf('.');
-        var nameStart = subsectionEnd + 1;
+        int sectionEnd = setting.IndexOf('.');
+        int subsectionStart = sectionEnd + 1;
+        int subsectionEnd = setting.LastIndexOf('.');
+        int nameStart = subsectionEnd + 1;
         return sectionEnd < 0
             ? throw new ArgumentException(@$"Invalid git setting ""{setting}"".")
             : subsectionStart <= subsectionEnd

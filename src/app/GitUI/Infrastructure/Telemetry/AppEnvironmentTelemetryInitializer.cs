@@ -7,10 +7,10 @@ namespace GitUI.Infrastructure.Telemetry;
 
 internal sealed class AppEnvironmentTelemetryInitializer : ITelemetryInitializer
 {
-    void ITelemetryInitializer.Initialize(ITelemetry telemetry)
+    public void Initialize(ITelemetry telemetry)
     {
         string sshClient;
-        var sshPath = AppSettings.SshPath;
+        string sshPath = AppSettings.SshPath;
         if (string.IsNullOrEmpty(sshPath))
         {
             sshClient = "OpenSSH";

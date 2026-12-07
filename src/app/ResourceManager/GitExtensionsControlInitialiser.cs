@@ -39,7 +39,7 @@ internal sealed class GitExtensionsControlInitialiser
     /// <summary>
     ///     Indicates whether code is running as part of an IDE designer, such as the WinForms designer.
     /// </summary>
-    public bool IsDesignMode
+    public static bool IsDesignMode
     {
         get
         {

@@ -5,8 +5,8 @@ public class FilterChangedEventArgs(FilterInfo filter) : EventArgs
     public bool ShowAllBranches { get; } = filter.IsShowAllBranchesChecked;
     public bool ShowCurrentBranchOnly { get; } = filter.IsShowCurrentBranchOnlyChecked;
     public bool ShowFilteredBranches { get; } = filter.IsShowFilteredBranchesChecked;
-    public bool ShowOnlyFirstParent { get; } = filter.ShowOnlyFirstParent;
-    public bool ShowReflogReferences { get; } = filter.ShowReflogReferences;
+    public bool ShowOnlyFirstParent { get; } = FilterInfo.ShowOnlyFirstParent;
+    public bool ShowReflogReferences { get; } = FilterInfo.ShowReflogReferences;
     public bool HasFilter { get; } = filter.HasFilter;
 
     /// <summary>

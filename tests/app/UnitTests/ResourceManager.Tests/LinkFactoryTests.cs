@@ -12,7 +12,7 @@ public class LinkFactoryTests
     public void ParseInvalidLink(string? link)
     {
         LinkFactory linkFactory = new();
-        linkFactory.GetTestAccessor().TryParseLink(link, out var actualUri).Should().BeFalse();
+        linkFactory.GetTestAccessor().TryParseLink(link, out Uri? actualUri).Should().BeFalse();
         actualUri.Should().BeNull();
     }
 
@@ -21,8 +21,8 @@ public class LinkFactoryTests
     {
         LinkFactory linkFactory = new();
         linkFactory.CreateBranchLink("master");
-        var expected = "gitext://gotobranch/master";
-        linkFactory.GetTestAccessor().TryParseLink("master#gitext://gotobranch/master", out var actualUri).Should()
+        string expected = "gitext://gotobranch/master";
+        linkFactory.GetTestAccessor().TryParseLink("master#gitext://gotobranch/master", out Uri? actualUri).Should()
             .BeTrue();
         actualUri!.AbsoluteUri.Should().Be(expected);
     }
@@ -32,8 +32,8 @@ public class LinkFactoryTests
     {
         LinkFactory linkFactory = new();
         linkFactory.CreateBranchLink("PR#23");
-        var expected = "gitext://gotobranch/PR#23";
-        linkFactory.GetTestAccessor().TryParseLink("PR#23#gitext://gotobranch/PR#23", out var actualUri).Should()
+        string expected = "gitext://gotobranch/PR#23";
+        linkFactory.GetTestAccessor().TryParseLink("PR#23#gitext://gotobranch/PR#23", out Uri? actualUri).Should()
             .BeTrue();
         actualUri!.AbsoluteUri.Should().Be(expected);
     }
@@ -44,8 +44,8 @@ public class LinkFactoryTests
         const string linkCaption = "(HEAD detached at 178264)";
         LinkFactory linkFactory = new();
         linkFactory.CreateBranchLink(linkCaption);
-        var expected = "gitext://gotobranch/HEAD";
-        linkFactory.GetTestAccessor().TryParseLink($"{linkCaption}#{expected}", out var actualUri).Should().BeTrue();
+        string expected = "gitext://gotobranch/HEAD";
+        linkFactory.GetTestAccessor().TryParseLink($"{linkCaption}#{expected}", out Uri? actualUri).Should().BeTrue();
         actualUri!.AbsoluteUri.Should().Be(expected);
     }
 
@@ -53,8 +53,8 @@ public class LinkFactoryTests
     {
         LinkFactory linkFactory = new();
         linkFactory.CreateLink(caption, uri);
-        var expected = uri;
-        linkFactory.GetTestAccessor().TryParseLink(caption + "#" + uri, out var actualUri).Should().BeTrue();
+        string expected = uri;
+        linkFactory.GetTestAccessor().TryParseLink(caption + "#" + uri, out Uri? actualUri).Should().BeTrue();
         actualUri!.AbsoluteUri.Should().Be(expected);
     }
 
@@ -75,9 +75,9 @@ public class LinkFactoryTests
     {
         LinkFactory linkFactory = new();
 
-        var expected = "https://github.com/gitextensions/gitextensions/pull/3471#end";
+        string expected = "https://github.com/gitextensions/gitextensions/pull/3471#end";
         linkFactory.GetTestAccessor()
-            .TryParseLink("https://github.com/gitextensions/gitextensions/pull/3471#end", out var actualUri).Should()
+            .TryParseLink("https://github.com/gitextensions/gitextensions/pull/3471#end", out Uri? actualUri).Should()
             .BeTrue();
         actualUri!.AbsoluteUri.Should().Be(expected);
     }
@@ -92,7 +92,7 @@ public class LinkFactoryTests
     public void ParseInternalScheme_Null()
     {
         LinkFactory linkFactory = new();
-        linkFactory.GetTestAccessor().ParseInternalScheme(null!, out var actualCommandEventArgs).Should()
+        linkFactory.GetTestAccessor().ParseInternalScheme(null!, out CommandEventArgs? actualCommandEventArgs).Should()
             .BeFalse();
         actualCommandEventArgs.Should().BeNull();
     }
@@ -106,7 +106,7 @@ public class LinkFactoryTests
     {
         LinkFactory linkFactory = new();
         Uri uri = new(link!);
-        linkFactory.GetTestAccessor().ParseInternalScheme(uri, out var actualCommandEventArgs).Should()
+        linkFactory.GetTestAccessor().ParseInternalScheme(uri, out CommandEventArgs? actualCommandEventArgs).Should()
             .BeFalse();
         actualCommandEventArgs.Should().BeNull();
     }
@@ -124,7 +124,7 @@ public class LinkFactoryTests
     {
         LinkFactory linkFactory = new();
         Uri uri = new(link!);
-        linkFactory.GetTestAccessor().ParseInternalScheme(uri, out var actualCommandEventArgs).Should()
+        linkFactory.GetTestAccessor().ParseInternalScheme(uri, out CommandEventArgs? actualCommandEventArgs).Should()
             .BeTrue();
         actualCommandEventArgs!.Command.Should().Be(expectedCommand);
         actualCommandEventArgs.Data.Should().Be(expectedData);
@@ -150,7 +150,7 @@ public class LinkFactoryTests
         LinkFactory linkFactory = new();
         CommandEventArgs? actualCommandEventArgs = null;
         string? actualShowAll = null;
-        var actualException = "";
+        string actualException = "";
         Action<CommandEventArgs>? handleInternalLink = commandEventArgs => actualCommandEventArgs = commandEventArgs;
         Action<string?>? showAll = what => actualShowAll = what;
         if (omitHandler)

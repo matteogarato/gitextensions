@@ -1,11 +1,11 @@
 ﻿using System.Diagnostics;
-using ConEmu.WinForms;
+using ConEmuWinForms;
 using GitCommands.Settings;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitUI.ConsoleEmulation;
 using GitUI.ConsoleEmulation.PlainText;
+using GitUI.Models;
 using GitUI.Properties;
 using GitUI.UserControls;
 using Microsoft.WindowsAPICodePack.Taskbar;
@@ -61,7 +61,7 @@ public partial class FormStatus : GitExtensionsDialog
         InitializeComplete();
     }
 
-    public string? ProcessString { get; protected init; }
+    public string? ProcessString { get; protected set; }
     public string? ProcessArguments { get; set; }
 
     protected override CreateParams CreateParams
@@ -69,7 +69,7 @@ public partial class FormStatus : GitExtensionsDialog
         get
         {
             // disable the control box close button
-            var mdiCp = base.CreateParams;
+            CreateParams mdiCp = base.CreateParams;
             mdiCp.ClassStyle |= NativeMethods.CpNocloseButton;
             return mdiCp;
         }
@@ -121,8 +121,8 @@ public partial class FormStatus : GitExtensionsDialog
         form.Text = text;
         if (output?.Length > 0)
         {
-            var commandRunner = (IPlainTextConsoleCommandRunner)form.ConsoleCommandRunner;
-            foreach (var line in output)
+            IPlainTextConsoleCommandRunner commandRunner = (IPlainTextConsoleCommandRunner)form.ConsoleCommandRunner;
+            foreach (string line in output)
             {
                 commandRunner.WriteOutputText(line);
             }
@@ -186,7 +186,7 @@ public partial class FormStatus : GitExtensionsDialog
             TaskbarProgress.SetProgress(isSuccess ? TaskbarProgressBarState.Normal : TaskbarProgressBarState.Error, 100,
                 100);
 
-            var image = isSuccess ? Images.StatusBadgeSuccess : Images.StatusBadgeError;
+            Bitmap image = isSuccess ? Images.StatusBadgeSuccess : Images.StatusBadgeError;
             SetIcon(image);
 
             if (isSuccess && _useDialogSettings && AppSettings.CloseProcessDialog)
@@ -215,7 +215,7 @@ public partial class FormStatus : GitExtensionsDialog
 
     private void SetIcon(Bitmap image)
     {
-        var oldIcon = Icon;
+        Icon? oldIcon = Icon;
         Icon = image.ToIcon();
         oldIcon?.Dispose();
     }
@@ -225,8 +225,8 @@ public partial class FormStatus : GitExtensionsDialog
         // This has to happen on the UI thread
         await this.SwitchToMainThreadAsync();
 
-        var index = text.LastIndexOf('%');
-        if (index > 4 && int.TryParse(text.AsSpan(index - 3, 3), out var progressValue) && progressValue >= 0)
+        int index = text.LastIndexOf('%');
+        if (index > 4 && int.TryParse(text.AsSpan(index - 3, 3), out int progressValue) && progressValue >= 0)
         {
             ProgressBar.Style = ProgressBarStyle.Blocks;
             ProgressBar.Value = Math.Min(100, progressValue);

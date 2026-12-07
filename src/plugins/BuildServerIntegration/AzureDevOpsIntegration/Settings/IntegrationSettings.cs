@@ -39,10 +39,10 @@ public class IntegrationSettings
     /// </summary>
     public static IntegrationSettings ReadFrom(SettingsSource config)
     {
-        var projectUrl = config?.GetString(_projectUrlKey, "") ?? "";
-        var buildDefinitionFilter = config?.GetString(_buildDefinitionFilterKey, "") ?? "";
-        var apiToken = config?.GetString(_apiTokenKey, "") ?? "";
-        var repositoryName = config?.GetString(_repositoryNameKey, "") ?? "";
+        string projectUrl = config?.GetString(_projectUrlKey, "") ?? "";
+        string buildDefinitionFilter = config?.GetString(_buildDefinitionFilterKey, "") ?? "";
+        string apiToken = config?.GetString(_apiTokenKey, "") ?? "";
+        string repositoryName = config?.GetString(_repositoryNameKey, "") ?? "";
 
         return new IntegrationSettings
         {

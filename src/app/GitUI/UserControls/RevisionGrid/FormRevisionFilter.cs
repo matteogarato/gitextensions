@@ -42,7 +42,7 @@ public partial class FormRevisionFilter : GitExtensionsDialog
     {
         base.OnLoad(e);
 
-        var rawFilterInfo = _filterInfo with { IsRaw = true };
+        FilterInfo rawFilterInfo = _filterInfo with { IsRaw = true };
 
         SinceCheck.Checked = rawFilterInfo.ByDateFrom;
         Since.Value = rawFilterInfo.DateFrom == DateTime.MinValue ? DateTime.Today : rawFilterInfo.DateFrom;
@@ -64,13 +64,13 @@ public partial class FormRevisionFilter : GitExtensionsDialog
         PathFilter.Text = rawFilterInfo.PathFilter;
         BranchFilterCheck.Checked = rawFilterInfo.IsShowFilteredBranchesChecked;
         BranchFilter.Text = rawFilterInfo.BranchFilter;
-        CurrentBranchOnlyCheck.Checked = rawFilterInfo.ShowCurrentBranchOnly;
-        ReflogCheck.Checked = rawFilterInfo.ShowReflogReferences;
-        OnlyFirstParentCheck.Checked = rawFilterInfo.ShowOnlyFirstParent;
-        HideMergeCommitsCheck.Checked = rawFilterInfo.HideMergeCommits;
-        SimplifyByDecorationCheck.Checked = rawFilterInfo.ShowSimplifyByDecoration;
-        FullHistoryCheck.Checked = rawFilterInfo.ShowFullHistory;
-        SimplifyMergesCheck.Checked = rawFilterInfo.ShowSimplifyMerges;
+        CurrentBranchOnlyCheck.Checked = FilterInfo.ShowCurrentBranchOnly;
+        ReflogCheck.Checked = FilterInfo.ShowReflogReferences;
+        OnlyFirstParentCheck.Checked = FilterInfo.ShowOnlyFirstParent;
+        HideMergeCommitsCheck.Checked = FilterInfo.HideMergeCommits;
+        SimplifyByDecorationCheck.Checked = FilterInfo.ShowSimplifyByDecoration;
+        FullHistoryCheck.Checked = FilterInfo.ShowFullHistory;
+        SimplifyMergesCheck.Checked = FilterInfo.ShowSimplifyMerges;
 
         UpdateFilters();
     }
@@ -82,7 +82,7 @@ public partial class FormRevisionFilter : GitExtensionsDialog
         // If CommitsLimitCheck was changed, the displayed value may need to be updated too
         if (sender == CommitsLimitCheck && !CommitsLimitCheck.Checked)
         {
-            _NO_TRANSLATE_CommitsLimit.Value = _filterInfo.CommitsLimitDefault;
+            _NO_TRANSLATE_CommitsLimit.Value = FilterInfo.CommitsLimitDefault;
         }
     }
 
@@ -128,15 +128,15 @@ public partial class FormRevisionFilter : GitExtensionsDialog
         _filterInfo.CommitsLimit = (int)_NO_TRANSLATE_CommitsLimit.Value;
         _filterInfo.ByPathFilter = PathFilterCheck.Checked;
         _filterInfo.PathFilter = PathFilter.Text;
-        _filterInfo.ByBranchFilter = BranchFilterCheck.Checked;
+        FilterInfo.ByBranchFilter = BranchFilterCheck.Checked;
         _filterInfo.BranchFilter = BranchFilter.Text;
-        _filterInfo.ShowCurrentBranchOnly = CurrentBranchOnlyCheck.Checked;
-        _filterInfo.ShowReflogReferences = ReflogCheck.Checked;
-        _filterInfo.ShowOnlyFirstParent = OnlyFirstParentCheck.Checked;
-        _filterInfo.HideMergeCommits = HideMergeCommitsCheck.Checked;
-        _filterInfo.ShowSimplifyByDecoration = SimplifyByDecorationCheck.Checked;
-        _filterInfo.ShowFullHistory = FullHistoryCheck.Checked;
-        _filterInfo.ShowSimplifyMerges = SimplifyMergesCheck.Checked;
+        FilterInfo.ShowCurrentBranchOnly = CurrentBranchOnlyCheck.Checked;
+        FilterInfo.ShowReflogReferences = ReflogCheck.Checked;
+        FilterInfo.ShowOnlyFirstParent = OnlyFirstParentCheck.Checked;
+        FilterInfo.HideMergeCommits = HideMergeCommitsCheck.Checked;
+        FilterInfo.ShowSimplifyByDecoration = SimplifyByDecorationCheck.Checked;
+        FilterInfo.ShowFullHistory = FullHistoryCheck.Checked;
+        FilterInfo.ShowSimplifyMerges = SimplifyMergesCheck.Checked;
     }
 
     internal TestAccessor GetTestAccessor()

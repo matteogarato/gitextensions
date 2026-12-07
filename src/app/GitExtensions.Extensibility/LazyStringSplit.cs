@@ -1,5 +1,6 @@
 ﻿using System.Collections;
 using Microsoft;
+using System.Linq;
 
 namespace GitExtensions.Extensibility;
 
@@ -33,12 +34,12 @@ public readonly struct LazyStringSplit : IEnumerable<string>
         return new Enumerator(this, _options);
     }
 
-    IEnumerator IEnumerable.GetEnumerator()
+    public IEnumerator GetEnumerator()
     {
         return GetEnumerator();
     }
 
-    IEnumerator<string> IEnumerable<string>.GetEnumerator()
+    public IEnumerator<string> GetEnumerator()
     {
         return GetEnumerator();
     }
@@ -56,25 +57,32 @@ public readonly struct LazyStringSplit : IEnumerable<string>
             _index = 0;
             _input = split._input;
             _delimiter = split._delimiter;
-            Current = null!;
+            _current = null!;
+          }
+
+        private string _current { get; set; }
+
+        public string Current
+        {
+            get => _current;
         }
 
-        public string Current { get; private set; }
+        public object Current { get => _current; }
 
         public bool MoveNext()
         {
             while (_index < _input.Length)
             {
-                var delimiterIndex = _input.IndexOf(_delimiter, _index);
+                int delimiterIndex = _input.IndexOf(_delimiter, _index);
 
                 if (delimiterIndex == -1)
                 {
-                    Current = _input[_index..];
+                    _current = _input[_index..];
                     _index = _input.Length + 1;
                     return true;
                 }
 
-                var length = delimiterIndex - _index;
+                int length = delimiterIndex - _index;
 
                 if (length == 0)
                 {
@@ -84,11 +92,11 @@ public readonly struct LazyStringSplit : IEnumerable<string>
                         continue;
                     }
 
-                    Current = "";
+                    _current = "";
                     return true;
                 }
 
-                Current = _input.Substring(_index, length);
+                _current = _input.Substring(_index, length);
                 _index = delimiterIndex + 1;
 
                 return true;
@@ -97,25 +105,20 @@ public readonly struct LazyStringSplit : IEnumerable<string>
             if (_options == StringSplitOptions.None && _index == _input.Length)
             {
                 _index++;
-                Current = "";
+                _current = "";
                 return true;
             }
 
             return false;
         }
 
-        readonly object IEnumerator.Current
-        {
-            get => Current;
-        }
-
-        void IEnumerator.Reset()
+        public void Reset()
         {
             _index = 0;
-            Current = null!;
+            _current = null!;
         }
 
-        void IDisposable.Dispose()
+        public void Dispose()
         {
         }
     }
@@ -139,14 +142,14 @@ public static class LazyStringSplitExtensions
     public static IEnumerable<(int beginning, int length)> LazySplitRanges(this string stringToSplit, char delimiter,
         StringSplitOptions options = StringSplitOptions.None)
     {
-        var trim = options.HasFlag(StringSplitOptions.TrimEntries);
-        var removeEmpty = options.HasFlag(StringSplitOptions.RemoveEmptyEntries);
-        for (var start = 0; start <= stringToSplit.Length;)
+        bool trim = options.HasFlag(StringSplitOptions.TrimEntries);
+        bool removeEmpty = options.HasFlag(StringSplitOptions.RemoveEmptyEntries);
+        for (int start = 0; start <= stringToSplit.Length;)
         {
-            var indexOfNextDelimiter = stringToSplit.IndexOf(delimiter, start);
-            var end = indexOfNextDelimiter < 0 ? stringToSplit.Length : indexOfNextDelimiter;
+            int indexOfNextDelimiter = stringToSplit.IndexOf(delimiter, start);
+            int end = indexOfNextDelimiter < 0 ? stringToSplit.Length : indexOfNextDelimiter;
 
-            var range = GetRange(stringToSplit, start, end, trim);
+            (int beginning, int length) range = GetRange(stringToSplit, start, end, trim);
 
             if (!removeEmpty || range.length != 0)
             {
@@ -182,10 +185,8 @@ public static class LazyStringSplitExtensions
 
     public static IEnumerable<T> Select<T>(this LazyStringSplit split, Func<string, T> func)
     {
-        foreach (var value in split)
-        {
-            yield return func(value);
-        }
+        return from value in split
+               select func(value);
     }
 
     public static string First(this LazyStringSplit split)
@@ -195,13 +196,13 @@ public static class LazyStringSplitExtensions
 
     public static string? FirstOrDefault(this LazyStringSplit split)
     {
-        using var enumerator = split.GetEnumerator();
+        using LazyStringSplit.Enumerator enumerator = split.GetEnumerator();
         return enumerator.MoveNext() ? enumerator.Current : null;
     }
 
     public static string? LastOrDefault(this LazyStringSplit split)
     {
-        using var enumerator = split.GetEnumerator();
+        using LazyStringSplit.Enumerator enumerator = split.GetEnumerator();
 
         if (!enumerator.MoveNext())
         {
@@ -210,7 +211,7 @@ public static class LazyStringSplitExtensions
 
         while (true)
         {
-            var last = enumerator.Current;
+            string last = enumerator.Current;
 
             if (!enumerator.MoveNext())
             {
@@ -221,12 +222,8 @@ public static class LazyStringSplitExtensions
 
     public static IEnumerable<string> Where(this LazyStringSplit split, Func<string, bool> predicate)
     {
-        foreach (var s in split)
-        {
-            if (predicate(s))
-            {
-                yield return s;
-            }
-        }
+        return from s in split
+               where predicate(s)
+               select s;
     }
 }

@@ -14,15 +14,13 @@ public static class KeysExtensions
 
     public static bool IsModifierKey(this Keys key)
     {
-        return key == Keys.ShiftKey ||
-               key == Keys.ControlKey ||
-               key == Keys.Alt;
+        return key is Keys.ShiftKey or Keys.ControlKey or Keys.Alt;
     }
 
     public static Keys[] GetModifiers(this Keys key)
     {
         // Retrieve the modifiers, mask away the rest
-        var modifier = key & Keys.Modifiers;
+        Keys modifier = key & Keys.Modifiers;
 
         List<Keys> modifierList = [];
 
@@ -53,18 +51,16 @@ public static class KeysExtensions
 
     public static string? ToFormattedString(this Keys key)
     {
-        if (key == Keys.Oemcomma)
+        switch (key)
         {
-            return ",";
-        }
-
-        if (key == Keys.Decimal)
-        {
-            return ".";
+            case Keys.Oemcomma:
+                return ",";
+            case Keys.Decimal:
+                return ".";
         }
 
         // Get the string representation
-        var str = key.ToCultureSpecificString();
+        string? str = key.ToCultureSpecificString();
 
         // Strip the leading 'D' if it's a Decimal Key (D1, D2, ...)
         if (str?.Length is 2 && str[0] == 'D')
@@ -93,7 +89,7 @@ public static class KeysExtensions
         }
 
         // var str = key.ToString(); // OLD: this is culture unspecific
-        var
+        CultureInfo
             culture = CultureInfo.CurrentUICulture; // TODO: replace this with the GitExtensions language setting
 
         // for modifier keys this yields for example "Ctrl+None" thus we have to strip the rest after the +

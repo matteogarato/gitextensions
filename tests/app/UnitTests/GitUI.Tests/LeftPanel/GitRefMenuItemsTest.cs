@@ -27,7 +27,7 @@ public class GitRefMenuItemsTest : IDisposable
         Enumerable.Range(0, _expectedMenuItems).ForEach(_ => _factoryQueue.Enqueue(new ToolStripMenuItem()));
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         while (_factoryQueue.Count > 0)
         {
@@ -39,7 +39,7 @@ public class GitRefMenuItemsTest : IDisposable
     public void WithInactiveLocalBranch_HasAllMenuItems()
     {
         // Arrange
-        var group = CreateGenerator(_factory);
+        MenuItemsGenerator<TestBranchNode> group = CreateGenerator(_factory);
         new LocalBranchMenuItemsStrings().ApplyTo(group.Strings);
         WithRefMenu_HasAllItems(group);
     }
@@ -48,7 +48,7 @@ public class GitRefMenuItemsTest : IDisposable
     public void WithRemoteBranch_HasAllMenuItems()
     {
         // Arrange
-        var group = CreateGenerator(_factory);
+        MenuItemsGenerator<TestBranchNode> group = CreateGenerator(_factory);
         new RemoteBranchMenuItemsStrings().ApplyTo(group.Strings);
         WithRefMenu_HasAllItems(group);
     }
@@ -57,7 +57,7 @@ public class GitRefMenuItemsTest : IDisposable
     public void WithTagNode_HasAllMenuItems()
     {
         // Arrange
-        var group = CreateGenerator(_factory);
+        MenuItemsGenerator<TestBranchNode> group = CreateGenerator(_factory);
         new TagMenuItemsStrings().ApplyTo(group.Strings);
 
         // mock rename to keep the test simple
@@ -71,7 +71,7 @@ public class GitRefMenuItemsTest : IDisposable
         ToolStripItemWithKey[] menuItems = [.. group];
         _factoryQueue.Should().BeEmpty();
         _expectedTotal.Should().Be(menuItems.Length);
-        var testIndex = 0;
+        int testIndex = 0;
         AssertItem(menuItems[testIndex++], nameof(TestBranchNode.Checkout));
         AssertItem(menuItems[testIndex++], nameof(TestBranchNode.Merge));
         AssertItem(menuItems[testIndex++], nameof(TestBranchNode.Rebase));
@@ -90,11 +90,11 @@ public class GitRefMenuItemsTest : IDisposable
 
         // Act
         const int expectedEnabled = 2; // create branch, rename
-        var expectedDisabled = _expectedTotal - expectedEnabled;
+        int expectedDisabled = _expectedTotal - expectedEnabled;
         ToolStripItemWithKey[] disabledItems =
             [.. generator.Where(t => !LocalBranchMenuItems<TestBranchNode>.CurrentBranchItemKeys.Contains(t.Key))];
         expectedDisabled.Should().Be(disabledItems.Length);
-        var testIndex = 0;
+        int testIndex = 0;
         AssertItem(disabledItems[testIndex++], nameof(TestBranchNode.Checkout));
         AssertItem(disabledItems[testIndex++], nameof(TestBranchNode.Merge));
         AssertItem(disabledItems[testIndex++], nameof(TestBranchNode.Rebase));
@@ -105,7 +105,7 @@ public class GitRefMenuItemsTest : IDisposable
 
     private void AssertItem(ToolStripItemWithKey menuItem, string caption)
     {
-        var item = menuItem.Item as ToolStripMenuItem;
+        ToolStripMenuItem? item = menuItem.Item as ToolStripMenuItem;
         item!.PerformClick();
         _testNode.CallStatck.Pop().Should().Be(caption);
     }
@@ -130,7 +130,7 @@ public class GitRefMenuItemsTest : IDisposable
             return Trace();
         }
 
-        string IGitRefActions.FullPath
+        public string FullPath
         {
             get => throw new NotImplementedException();
         }

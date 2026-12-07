@@ -16,10 +16,10 @@ public class FileStatusListTests : IDisposable
 
     public FileStatusListTests()
     {
-        var serviceContainer = GlobalServiceContainer.CreateDefaultMockServiceContainer();
-        var module = Substitute.For<IGitModule>();
+        ServiceContainer serviceContainer = GlobalServiceContainer.CreateDefaultMockServiceContainer();
+        IGitModule module = Substitute.For<IGitModule>();
         GitUiCommands commands = new(serviceContainer, module);
-        var uiCommandsSource = Substitute.For<IGitUiCommandsSource>();
+        IGitUiCommandsSource uiCommandsSource = Substitute.For<IGitUiCommandsSource>();
         uiCommandsSource.UiCommands.Returns(x => commands);
 
         _form = new Form();
@@ -27,7 +27,7 @@ public class FileStatusListTests : IDisposable
         _form.Show(); // must be visible to be able to change the focus
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         DisposeTest();
     }
@@ -43,11 +43,11 @@ public class FileStatusListTests : IDisposable
     {
         const int folderCount = 4;
         const int filesPerFolder = 50;
-        var items = Enumerable.Range(0, folderCount * filesPerFolder)
+        GitItemStatus[] items = Enumerable.Range(0, folderCount * filesPerFolder)
             .Select(index => new GitItemStatus($"folder{index / filesPerFolder}/subfolder/file{index:D3}"))
             .ToArray();
         _fileStatusList.SetDiffs(null, new GitRevision(ObjectId.Random()), items);
-        var tree = _fileStatusList.GetTestAccessor().FileStatusListView;
+        MultiSelectTreeView tree = _fileStatusList.GetTestAccessor().FileStatusListView;
         tree.CollapseAll();
 
         _fileStatusList.SelectAll();
@@ -62,7 +62,7 @@ public class FileStatusListTests : IDisposable
     [WinFormsFact]
     public void ItemSelections()
     {
-        var accessor = _fileStatusList.GetTestAccessor();
+        FileStatusList.TestAccessor accessor = _fileStatusList.GetTestAccessor();
 
         GitItemStatus itemNotInList = new("not in list");
         GitItemStatus item0 = new("z.0");
@@ -71,9 +71,9 @@ public class FileStatusListTests : IDisposable
         List<GitItemStatus> items = [item0, item1, item2];
 
         // alphabetical order
-        var itemAt0 = item1;
-        var itemAt1 = item2;
-        var itemAt2 = item0;
+        GitItemStatus itemAt0 = item1;
+        GitItemStatus itemAt1 = item2;
+        GitItemStatus itemAt2 = item0;
         GitRevision firstRev = new(ObjectId.Random());
         GitRevision secondRev = new(ObjectId.Random());
         _fileStatusList.SetDiffs(firstRev, secondRev, items);
@@ -223,7 +223,7 @@ public class FileStatusListTests : IDisposable
         _fileStatusList.SelectedGitItems = [itemAt2];
         _fileStatusList.SelectAll();
 
-        foreach (var item in accessor.FileStatusListView.Items())
+        foreach (TreeNode item in accessor.FileStatusListView.Items())
         {
             accessor.FileStatusListView.SelectedNodes.Contains(item).Should().BeTrue();
         }
@@ -264,7 +264,7 @@ public class FileStatusListTests : IDisposable
         string? filterText,
         bool filterFocused)
     {
-        var accessor = _fileStatusList.GetTestAccessor();
+        FileStatusList.TestAccessor accessor = _fileStatusList.GetTestAccessor();
 
         accessor.FilterComboBox.Text =
             filterText; // must be set first because it does not need to update the visibility
@@ -281,7 +281,7 @@ public class FileStatusListTests : IDisposable
     [WinFormsFact]
     public void Test_FilterWatermarkLabelVisibility_on_Focus()
     {
-        var accessor = _fileStatusList.GetTestAccessor();
+        FileStatusList.TestAccessor accessor = _fileStatusList.GetTestAccessor();
 
         accessor.FilterComboBox.Text = "";
         accessor.SetFileStatusListVisibility(false);
@@ -302,10 +302,10 @@ public class FileStatusListTests : IDisposable
     [InlineData("\\.cs", true)]
     public void Test_StoreFilter_valid(string? regex, bool active)
     {
-        var accessor = _fileStatusList.GetTestAccessor();
+        FileStatusList.TestAccessor accessor = _fileStatusList.GetTestAccessor();
 
-        var expectedColor = active ? accessor.ActiveInputColor : SystemColors.Window;
-        var expectedRegex = string.IsNullOrEmpty(regex) ? null : regex;
+        Color expectedColor = active ? accessor.ActiveInputColor : SystemColors.Window;
+        string? expectedRegex = string.IsNullOrEmpty(regex) ? null : regex;
 
         _fileStatusList.SetFilter(regex!);
         accessor.SetFileStatusListVisibility(false);
@@ -321,7 +321,7 @@ public class FileStatusListTests : IDisposable
         const string validRegex = "\\.cs";
         const string invalidRegex = "(";
 
-        var accessor = _fileStatusList.GetTestAccessor();
+        FileStatusList.TestAccessor accessor = _fileStatusList.GetTestAccessor();
 
         // set a valid Filter that must not change
         accessor.StoreFilter(validRegex);

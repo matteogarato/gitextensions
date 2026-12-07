@@ -16,8 +16,6 @@ public class FormSparseWorkingCopyViewModel : INotifyPropertyChanged
 
     private readonly IGitUiCommands _gitCommands;
 
-    private bool _isRefreshWorkingCopyOnSave = true /* on by default, otherwise index bitmap won't be updated */;
-
     private bool _isSparseCheckoutEnabled;
 
     /// <summary>
@@ -44,13 +42,13 @@ public class FormSparseWorkingCopyViewModel : INotifyPropertyChanged
     /// </summary>
     public bool IsRefreshWorkingCopyOnSave
     {
-        get => _isRefreshWorkingCopyOnSave;
+        get;
         set
         {
-            _isRefreshWorkingCopyOnSave = value;
+            field = value;
             FirePropertyChanged();
         }
-    }
+    } = true;
 
     /// <summary>
     ///     Tells whether the rules have been edited in the UI against what's on disk.
@@ -99,7 +97,7 @@ public class FormSparseWorkingCopyViewModel : INotifyPropertyChanged
     /// <summary>
     ///     Fires on any prop change. Lightweight reactive.
     /// </summary>
-    event PropertyChangedEventHandler? INotifyPropertyChanged.PropertyChanged
+    public event PropertyChangedEventHandler? PropertyChanged
     {
         add => PropertyChanged += value;
         remove => PropertyChanged -= value;
@@ -179,7 +177,7 @@ public class FormSparseWorkingCopyViewModel : INotifyPropertyChanged
         // Rules set
         if (IsRulesTextChanged)
         {
-            var newText = RulesText ?? "";
+            string newText = RulesText ?? "";
             File.WriteAllBytes(GetPathToSparseCheckoutFile().FullName, GitModule.SystemEncoding.GetBytes(newText));
             SetRulesTextAsOnDisk(newText); // Update if OK
         }

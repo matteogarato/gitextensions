@@ -25,7 +25,7 @@ public class GitRevisionInfoProviderTests
     [Fact]
     public void LoadChildren_should_throw_if_ObjectId_is_zero()
     {
-        var item = Substitute.For<IGitItem>();
+        IGitItem item = Substitute.For<IGitItem>();
 
         item.ObjectId.Returns(default(ObjectId));
 
@@ -35,8 +35,8 @@ public class GitRevisionInfoProviderTests
     [Fact]
     public void LoadChildren_should_return_if_gitmodule_not_supplied()
     {
-        var objectId = ObjectId.Random().ToString();
-        var item = Substitute.For<IGitItem>();
+        string objectId = ObjectId.Random().ToString();
+        IGitItem item = Substitute.For<IGitItem>();
         item.Guid.Returns(objectId);
 
         _provider = new GitRevisionInfoProvider(() => null!);
@@ -47,8 +47,8 @@ public class GitRevisionInfoProviderTests
     [Fact]
     public void LoadChildren_should_return_shallow_tree_for_non_GitItem()
     {
-        var objectId = ObjectId.Random();
-        var item = Substitute.For<IGitItem>();
+        ObjectId objectId = ObjectId.Random();
+        IGitItem item = Substitute.For<IGitItem>();
         item.ObjectId.Returns(objectId);
         item.Guid.Returns(objectId.ToString());
 
@@ -56,7 +56,7 @@ public class GitRevisionInfoProviderTests
             [Substitute.For<IObjectGitItem>(), Substitute.For<IObjectGitItem>(), Substitute.For<IObjectGitItem>()];
         _module.GetTree(objectId, false, cancellationToken: TestContext.Current.CancellationToken).Returns(items);
 
-        var children = _provider.LoadChildren(item);
+        IEnumerable<INamedGitItem> children = _provider.LoadChildren(item);
 
         children.Should().BeEquivalentTo(items);
         _module.Received(1).GetTree(objectId, false, cancellationToken: TestContext.Current.CancellationToken);
@@ -65,7 +65,7 @@ public class GitRevisionInfoProviderTests
     [Fact]
     public void LoadChildren_should_return_shallow_tree_for_GitItem_with_updated_FileName()
     {
-        var commitId = ObjectId.Random();
+        ObjectId commitId = ObjectId.Random();
         GitItem item = new(0, GitObjectType.Tree, commitId, "folder");
 
         IObjectGitItem[] items =
@@ -75,7 +75,7 @@ public class GitRevisionInfoProviderTests
         ];
         _module.GetTree(commitId, false, cancellationToken: TestContext.Current.CancellationToken).Returns(items);
 
-        var children = _provider.LoadChildren(item);
+        IEnumerable<INamedGitItem> children = _provider.LoadChildren(item);
 
         children.Should().BeEquivalentTo(items);
         ((GitItem)items[1]).FileName.Should().Be(Path.Combine(item.FileName, "file2"));

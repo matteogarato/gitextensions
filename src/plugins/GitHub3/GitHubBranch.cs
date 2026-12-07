@@ -7,5 +7,5 @@ namespace GitExtensions.Plugins.GitHub3;
 internal sealed class GitHubBranch(Branch branch) : IHostedBranch
 {
     public string Name { get; } = branch.Name;
-    ObjectId IHostedBranch.Sha { get; } = ObjectId.Parse(branch.Commit.Sha);
+    public ObjectId Sha { get; } = ObjectId.Parse(branch.Commit.Sha);
 }

@@ -2,7 +2,6 @@
 using GitCommands.Git.Tag;
 using GitCommands.Settings;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 
 namespace GitCommands.Git;
 
@@ -17,7 +16,7 @@ public static partial class Commands
     {
         ArgumentNullException.ThrowIfNull(directories);
         if (directories.Count == 0 || directories.Any(directory => string.IsNullOrWhiteSpace(directory)
-                                                                 || directory.IndexOfAny(['\0', '\r', '\n']) >= 0))
+                                                                   || directory.IndexOfAny(['\0', '\r', '\n']) >= 0))
         {
             throw new ArgumentException("At least one directory is required.", nameof(directories));
         }
@@ -115,7 +114,8 @@ public static partial class Commands
             throw new ArgumentException("Two distinct real revisions are required.");
         }
 
-        return new GitCommand(false, true, new GitArgumentBuilder("bisect") { "start", bad.ToString(), good.ToString() });
+        return new GitCommand(false, true,
+            new GitArgumentBuilder("bisect") { "start", bad.ToString(), good.ToString() });
     }
 
     /// <summary>
@@ -131,11 +131,8 @@ public static partial class Commands
             throw new ArgumentException("A real revision is required.", nameof(revision));
         }
 
-        return new GitCommand(false, true, new GitArgumentBuilder("bisect")
-        {
-            option,
-            { revision.HasValue, revision?.ToString() }
-        });
+        return new GitCommand(false, true,
+            new GitArgumentBuilder("bisect") { option, { revision.HasValue, revision?.ToString() } });
     }
 
     /// <summary>
@@ -258,8 +255,8 @@ public static partial class Commands
             throw new ArgumentException("At least one branch is required.", nameof(branches));
         }
 
-        var hasRemoteBranch = branches.Any(branch => branch.IsRemote);
-        var hasNonRemoteBranch = branches.Any(branch => !branch.IsRemote);
+        bool hasRemoteBranch = branches.Any(branch => branch.IsRemote);
+        bool hasNonRemoteBranch = branches.Any(branch => !branch.IsRemote);
         return new GitCommand(false, true,
             new GitArgumentBuilder("branch")
             {

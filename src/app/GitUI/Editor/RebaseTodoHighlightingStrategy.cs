@@ -1,6 +1,8 @@
 ﻿using GitExtensions.Extensibility.Git;
-using ICSharpCode.TextEditor;
 using ICSharpCode.TextEditor.Document;
+using ICSharpCode.TextEditor.Document.HighlightingStrategy;
+using ICSharpCode.TextEditor.Document.LineManager;
+using ICSharpCode.TextEditor.Gui;
 
 namespace GitUI.Editor;
 
@@ -23,33 +25,28 @@ internal sealed class RebaseTodoHighlightingStrategy(IGitModule module)
         {
             { 'p', ("pick", new HighlightColor(nameof(SystemColors.InfoText), true, false), []) },
             {
-                'r',
-                ("reword",
+                'r', ("reword",
                     new HighlightColor(Application.IsDarkModeEnabled ? Color.MediumPurple : Color.Purple, true,
                         false, false), [])
             },
             {
-                'e',
-                ("edit",
+                'e', ("edit",
                     new HighlightColor(Application.IsDarkModeEnabled ? Color.LightGray : Color.DarkGray, true,
                         false, false), [])
             },
             {
-                's',
-                ("squash",
+                's', ("squash",
                     new HighlightColor(Application.IsDarkModeEnabled ? Color.CornflowerBlue : Color.DarkBlue, true,
                         false, false), [])
             },
             {
-                'f',
-                ("fixup",
+                'f', ("fixup",
                     new HighlightColor(Application.IsDarkModeEnabled ? Color.Coral : Color.LightCoral, true, false,
-                        false), new[] { "-C", "-c" })
+                        false), ["-C", "-c"])
             },
             { 'x', ("exec", new HighlightColor(nameof(SystemColors.GrayText), true, false), []) },
             {
-                'd',
-                ("drop",
+                'd', ("drop",
                     new HighlightColor(Application.IsDarkModeEnabled ? Color.IndianRed : Color.Red, true, false,
                         false), [])
             }
@@ -57,7 +54,7 @@ internal sealed class RebaseTodoHighlightingStrategy(IGitModule module)
 
     protected override void MarkTokens(IDocument document, IList<LineSegment> lines)
     {
-        foreach (var line in lines)
+        foreach (LineSegment line in lines)
         {
             if (!TryHighlightComment(document, line) &&
                 !TryHighlightInteractiveRebaseCommand(document, line))
@@ -77,22 +74,22 @@ internal sealed class RebaseTodoHighlightingStrategy(IGitModule module)
             return false;
         }
 
-        var c = document.GetCharAt(line.Offset);
+        char c = document.GetCharAt(line.Offset);
 
-        if (!_commandByFirstChar.TryGetValue(c, out var cmd))
+        if (!_commandByFirstChar.TryGetValue(c, out (string longForm, HighlightColor color, string[] options) cmd))
         {
             return false;
         }
 
-        var state = State.Command;
-        var index = 1;
-        var idStartIndex = -1;
+        State state = State.Command;
+        int index = 1;
+        int idStartIndex = -1;
 
         while (index < line.Length)
         {
             c = document.GetCharAt(line.Offset + index);
 
-            if (c == '\r' || c == '\n')
+            if (c is '\r' or '\n')
             {
                 return false;
             }
@@ -116,7 +113,7 @@ internal sealed class RebaseTodoHighlightingStrategy(IGitModule module)
 
                         if (state == State.SpacesAfterCommand)
                         {
-                            var option = cmd.options.FirstOrDefault(o =>
+                            string? option = cmd.options.FirstOrDefault(o =>
                                 index + 1 + o.Length < line.Length &&
                                 document.GetText(line.Offset + index + 1, o.Length) == o);
                             if (option is not null)
@@ -149,7 +146,7 @@ internal sealed class RebaseTodoHighlightingStrategy(IGitModule module)
                     {
                         if (char.IsWhiteSpace(c))
                         {
-                            var idLength = index - idStartIndex;
+                            int idLength = index - idStartIndex;
 
                             if (idLength < 4)
                             {

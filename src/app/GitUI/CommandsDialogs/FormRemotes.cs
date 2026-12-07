@@ -5,7 +5,6 @@ using GitCommands.Settings;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitExtUtils.GitUI.Theming;
 using GitUI.Infrastructure;
@@ -116,7 +115,7 @@ public partial class FormRemotes : GitModuleForm
 
         // If the content is narrower than the visible area, expand the column to fill the available space.
         // If the content is wider, the column keeps its larger width, allowing a horizontal scrollbar to appear.
-        var availableWidth = Remotes.ClientSize.Width;
+        int availableWidth = Remotes.ClientSize.Width;
         if (Remotes.Columns[0].Width < availableWidth)
         {
             Remotes.Columns[0].Width = availableWidth;
@@ -141,8 +140,8 @@ public partial class FormRemotes : GitModuleForm
         Remotes.Items.AddRange([
             .. UserGitRemotes!.Select(remote =>
             {
-                var group = remote.Disabled ? _lvgDisabled : _lvgEnabled;
-                var color = remote.Disabled ? SystemColors.GrayText : SystemColors.WindowText;
+                ListViewGroup group = remote.Disabled ? _lvgDisabled : _lvgEnabled;
+                Color color = remote.Disabled ? SystemColors.GrayText : SystemColors.WindowText;
                 return new ListViewItem(group) { Text = remote.Name, Tag = remote, ForeColor = color };
             })
         ]);
@@ -153,7 +152,7 @@ public partial class FormRemotes : GitModuleForm
         {
             if (!string.IsNullOrEmpty(preselectRemote))
             {
-                var lvi = Remotes.Items.Cast<ListViewItem>().FirstOrDefault(x => x.Text == preselectRemote);
+                ListViewItem? lvi = Remotes.Items.Cast<ListViewItem>().FirstOrDefault(x => x.Text == preselectRemote);
                 if (lvi is not null)
                 {
                     lvi.Selected = true;
@@ -164,7 +163,7 @@ public partial class FormRemotes : GitModuleForm
             // default fallback - if the preselection didn't work select the first available one
             if (Remotes.SelectedIndices.Count < 1)
             {
-                var group = _lvgEnabled.Items.Count > 0 ? _lvgEnabled : _lvgDisabled;
+                ListViewGroup group = _lvgEnabled.Items.Count > 0 ? _lvgEnabled : _lvgDisabled;
                 group.Items[0].Selected = true;
             }
 
@@ -201,7 +200,7 @@ public partial class FormRemotes : GitModuleForm
             return null;
         }
 
-        var head = RemoteBranches.SelectedRows[0].DataBoundItem as IGitRef;
+        IGitRef? head = RemoteBranches.SelectedRows[0].DataBoundItem as IGitRef;
         return head;
     }
 
@@ -230,7 +229,7 @@ public partial class FormRemotes : GitModuleForm
     private void InitialiseTabRemotes(string? preselectRemote = null)
     {
         ThreadHelper.ThrowIfNotOnUIThread();
-        var repositoryHistory =
+        IList<Repository> repositoryHistory =
             ThreadHelper.JoinableTaskFactory.Run(RepositoryHistoryManager.Remotes.LoadRecentHistoryAsync);
         try
         {
@@ -274,8 +273,10 @@ public partial class FormRemotes : GitModuleForm
     private void InitialiseTabDefaultPullBehaviors(string? preselectLocal = null)
     {
         List<IGitRef> heads = [.. Module.GetRefs(RefsFilter.Heads).OrderBy(r => r.LocalName)];
-        SortableGitRefList headsList = new();
-        headsList.AddRange(heads);
+        SortableGitRefList headsList =
+        [
+            .. heads
+        ];
 
         RemoteRepositoryCombo.Sorted = false;
         RemoteRepositoryCombo.DataSource = new[] { new ConfigFileRemote() }.Union(UserGitRemotes!).ToList();
@@ -287,7 +288,7 @@ public partial class FormRemotes : GitModuleForm
         RemoteBranches.DataSource = headsList;
         RemoteBranches.ClearSelection();
         RemoteBranches.SelectionChanged += RemoteBranchesSelectionChanged;
-        var preselectLocalRow = RemoteBranches.Rows.Cast<DataGridViewRow>()
+        DataGridViewRow? preselectLocalRow = RemoteBranches.Rows.Cast<DataGridViewRow>()
             .FirstOrDefault(r => r.DataBoundItem is IGitRef gitRef && gitRef.LocalName == preselectLocal);
         if (preselectLocalRow is not null)
         {
@@ -428,11 +429,11 @@ public partial class FormRemotes : GitModuleForm
             return;
         }
 
-        var remote = RemoteName.Text.Trim();
-        var remoteUrl = Url.Text.Trim();
-        var remotePushUrl = comboBoxPushUrl.Text.Trim();
-        var creatingNew = _selectedRemote is null;
-        var remotePrefix = txtRemotePrefix.Text;
+        string remote = RemoteName.Text.Trim();
+        string remoteUrl = Url.Text.Trim();
+        string remotePushUrl = comboBoxPushUrl.Text.Trim();
+        bool creatingNew = _selectedRemote is null;
+        string remotePrefix = txtRemotePrefix.Text;
 
         string? color = null;
         if (btnRemoteColor.BackColor != Color.Transparent)
@@ -460,7 +461,7 @@ public partial class FormRemotes : GitModuleForm
             Validates.NotNull(_remotesManager);
 
             // update all other remote properties
-            var result = _remotesManager.SaveRemote(_selectedRemote,
+            ConfigFileRemoteSaveResult result = _remotesManager.SaveRemote(_selectedRemote,
                 remote,
                 remoteUrl,
                 checkBoxSepPushUrl.Checked ? remotePushUrl : null,
@@ -481,7 +482,7 @@ public partial class FormRemotes : GitModuleForm
 
                 ThreadHelper.JoinableTaskFactory.Run(async () =>
                 {
-                    var repositoryHistory =
+                    IList<Repository> repositoryHistory =
                         await RepositoryHistoryManager.Remotes.LoadRecentHistoryAsync();
 
                     await this.SwitchToMainThreadAsync();
@@ -530,7 +531,7 @@ public partial class FormRemotes : GitModuleForm
         {
             Validates.NotNull(_remotesManager);
 
-            var output = _remotesManager.RemoveRemote(_selectedRemote);
+            string output = _remotesManager.RemoveRemote(_selectedRemote);
             if (!string.IsNullOrEmpty(output))
             {
                 MessageBoxes.Show(this, output, _gitMessage.Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -563,7 +564,7 @@ public partial class FormRemotes : GitModuleForm
 
     private void TestConnectionClick(object sender, EventArgs e)
     {
-        var url = Url.Text;
+        string url = Url.Text;
         ThreadHelper.FileAndForget(() => new Plink().ConnectAsync(url));
     }
 
@@ -578,7 +579,7 @@ public partial class FormRemotes : GitModuleForm
 
     private void RemoteBranchesSelectionChanged(object? sender, EventArgs e)
     {
-        var head = GetHeadForSelectedRemoteBranch();
+        IGitRef? head = GetHeadForSelectedRemoteBranch();
         if (head is null)
         {
             return;
@@ -598,7 +599,7 @@ public partial class FormRemotes : GitModuleForm
 
     private void DefaultMergeWithComboDropDown(object sender, EventArgs e)
     {
-        var head = GetHeadForSelectedRemoteBranch();
+        IGitRef? head = GetHeadForSelectedRemoteBranch();
         if (head is null)
         {
             return;
@@ -607,20 +608,20 @@ public partial class FormRemotes : GitModuleForm
         DefaultMergeWithCombo.Items.Clear();
         DefaultMergeWithCombo.Items.Add("");
 
-        var currentSelectedRemote = RemoteRepositoryCombo.Text.Trim();
+        string currentSelectedRemote = RemoteRepositoryCombo.Text.Trim();
 
         if (string.IsNullOrEmpty(head.TrackingRemote) || string.IsNullOrEmpty(currentSelectedRemote))
         {
             return;
         }
 
-        var remoteUrl = Module.GetSetting(string.Format(SettingKeyString.RemoteUrl, currentSelectedRemote));
+        string remoteUrl = Module.GetSetting(string.Format(SettingKeyString.RemoteUrl, currentSelectedRemote));
         if (string.IsNullOrEmpty(remoteUrl))
         {
             return;
         }
 
-        foreach (var remoteHead in Module.GetRefs(RefsFilter.Remotes))
+        foreach (IGitRef remoteHead in Module.GetRefs(RefsFilter.Remotes))
         {
             if (remoteHead.Name.ToLower().Contains(currentSelectedRemote.ToLower()))
             {
@@ -631,24 +632,16 @@ public partial class FormRemotes : GitModuleForm
 
     private void RemoteRepositoryComboValidated(object sender, EventArgs e)
     {
-        var head = GetHeadForSelectedRemoteBranch();
-        if (head is null)
-        {
-            return;
-        }
+        IGitRef? head = GetHeadForSelectedRemoteBranch();
 
-        head.TrackingRemote = RemoteRepositoryCombo.Text;
+        head?.TrackingRemote = RemoteRepositoryCombo.Text;
     }
 
     private void DefaultMergeWithComboValidated(object sender, EventArgs e)
     {
-        var head = GetHeadForSelectedRemoteBranch();
-        if (head is null)
-        {
-            return;
-        }
+        IGitRef? head = GetHeadForSelectedRemoteBranch();
 
-        head.MergeWith = DefaultMergeWithCombo.Text;
+        head?.MergeWith = DefaultMergeWithCombo.Text;
     }
 
     private void SaveDefaultPushPullClick(object sender, EventArgs e)
@@ -738,8 +731,8 @@ public partial class FormRemotes : GitModuleForm
     private void FillWithSomeGeneratedRemoteUrls(CaseSensitiveComboBox combobox,
         Func<ConfigFileRemote, string> urlGetter)
     {
-        var remoteName = RemoteName.Text;
-        var fillEmptyUrl = true;
+        string remoteName = RemoteName.Text;
+        bool fillEmptyUrl = true;
 
         if (string.IsNullOrWhiteSpace(RemoteName.Text) || _genericRemotesNames.Contains(RemoteName.Text))
         {
@@ -753,9 +746,9 @@ public partial class FormRemotes : GitModuleForm
 
             // TODO: Same thing for AzureDevOpsRemoteParser (that doesn't have the same url format!) ???
             GitHostingRemoteParser gitHostingRemoteParser = new();
-            foreach (var remote in UserGitRemotes)
+            foreach (ConfigFileRemote remote in UserGitRemotes)
             {
-                var url = urlGetter(remote);
+                string url = urlGetter(remote);
 
                 if (string.IsNullOrEmpty(url))
                 {
@@ -769,7 +762,7 @@ public partial class FormRemotes : GitModuleForm
                 }
 
                 // Extract from "known" git hosting pattern
-                if (gitHostingRemoteParser.TryExtractGitHostingDataFromRemoteUrl(remote.Url!, out _, out var owner,
+                if (gitHostingRemoteParser.TryExtractGitHostingDataFromRemoteUrl(remote.Url!, out _, out string? owner,
                         out _))
                 {
                     candidates.Add(url.Replace($"{owner}/", $"{remoteName}/"));
@@ -778,10 +771,10 @@ public partial class FormRemotes : GitModuleForm
 
             if (candidates.Count > 0)
             {
-                var previousValues = combobox.Text;
+                string previousValues = combobox.Text;
                 IList<Repository> proposedRepositories = [.. _repositoryHistory!];
-                var added = false;
-                foreach (var url in candidates)
+                bool added = false;
+                foreach (string url in candidates)
                 {
                     if (!proposedRepositories.Any(r => r.Path == url))
                     {
@@ -818,7 +811,7 @@ public partial class FormRemotes : GitModuleForm
         }
 
         GitHostingRemoteParser gitHostingRemoteParser = new();
-        if (gitHostingRemoteParser.TryExtractGitHostingDataFromRemoteUrl(Url.Text, out _, out var owner, out _))
+        if (gitHostingRemoteParser.TryExtractGitHostingDataFromRemoteUrl(Url.Text, out _, out string? owner, out _))
         {
             RemoteName.Text = owner;
             RemoteName.SelectAll();

@@ -32,7 +32,7 @@ public sealed class GitCommandConfiguration : IGitCommandConfiguration
 
     public void Add(GitConfigItem configItem, params string[] commands)
     {
-        foreach (var command in commands)
+        foreach (string command in commands)
         {
             _configByCommand.AddOrUpdate(
                 command,
@@ -43,7 +43,7 @@ public sealed class GitCommandConfiguration : IGitCommandConfiguration
 
     public IReadOnlyList<GitConfigItem> Get(string command)
     {
-        return _configByCommand.TryGetValue(command, out var items)
+        return _configByCommand.TryGetValue(command, out GitConfigItem[]? items)
             ? items
             : [];
     }

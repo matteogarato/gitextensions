@@ -1,4 +1,3 @@
-using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 
@@ -37,7 +36,7 @@ public static class RebaseWorkflow
     /// </summary>
     public static string? Validate(IGitModule module, string? onto)
     {
-        var currentBranch = module.GetSelectedBranch(true);
+        string currentBranch = module.GetSelectedBranch(true);
         if (string.IsNullOrWhiteSpace(currentBranch))
         {
             return TranslatedStrings.RebaseDetachedHeadError;
@@ -66,10 +65,10 @@ public static class RebaseWorkflow
     /// </summary>
     public static ArgumentString BuildRebase(RebaseConfiguration configuration)
     {
-        if ((configuration.IgnoreDate && configuration.CommitterDateIsAuthorDate)
+        if (configuration is { IgnoreDate: true, CommitterDateIsAuthorDate: true }
             || ((configuration.IgnoreDate || configuration.CommitterDateIsAuthorDate)
                 && (configuration.Interactive || configuration.PreserveMerges))
-            || (configuration.Interactive && configuration.PreserveMerges))
+            || configuration is { Interactive: true, PreserveMerges: true })
         {
             throw new ArgumentException("Incompatible rebase options.", nameof(configuration));
         }

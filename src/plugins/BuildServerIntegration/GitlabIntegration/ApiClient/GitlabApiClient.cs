@@ -17,11 +17,11 @@ public class GitlabApiClient(string instanceUrl, string apiToken, int projectId 
 {
     private const int _pageSize = 100;
 
-    async Task<PagedResponse<GitlabPipeline>> IGitlabApiClient.GetPipelinesAsync(DateTime? sinceDate, bool running,
+    public async Task<PagedResponse<GitlabPipeline>> GetPipelinesAsync(DateTime? sinceDate, bool running,
         int pageNumber, CancellationToken cancellationToken)
     {
         UriBuilder pipelinesUriBuilder = new($"{InstanceUrl}/api/v4/projects/{projectId}/pipelines");
-        var query = HttpUtility.ParseQueryString(pipelinesUriBuilder.Query);
+        NameValueCollection query = HttpUtility.ParseQueryString(pipelinesUriBuilder.Query);
 
         if (sinceDate is not null)
         {

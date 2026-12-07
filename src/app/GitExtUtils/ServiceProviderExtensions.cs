@@ -44,8 +44,8 @@ public static class ServiceProviderExtensions
     {
         ArgumentNullException.ThrowIfNull(provider);
 
-        var service = provider.GetService(typeof(T)) ??
-                      throw new InvalidOperationException($"No service for type '{typeof(T)}' has been registered.");
+        object service = provider.GetService(typeof(T)) ??
+                         throw new InvalidOperationException($"No service for type '{typeof(T)}' has been registered.");
         return (T)service;
     }
 

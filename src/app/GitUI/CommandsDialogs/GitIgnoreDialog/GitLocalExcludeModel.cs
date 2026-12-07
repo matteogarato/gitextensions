@@ -32,32 +32,32 @@ public class GitLocalExcludeModel : Translate, IGitIgnoreDialogModel
         Translator.Translate(this, AppSettings.CurrentTranslation);
     }
 
-    string IGitIgnoreDialogModel.FormCaption
+    public string FormCaption
     {
         get => _editLocalExcludeTitle.Text;
     }
 
-    string IGitIgnoreDialogModel.ExcludeFile
+    public string ExcludeFile
     {
         get => Path.Join(_module.ResolveGitInternalPath("info"), "exclude");
     }
 
-    string IGitIgnoreDialogModel.FileOnlyInWorkingDirSupported
+    public string FileOnlyInWorkingDirSupported
     {
         get => _localExcludeOnlyInWorkingDirSupported.Text;
     }
 
-    string IGitIgnoreDialogModel.CannotAccessFile
+    public string CannotAccessFile
     {
         get => _cannotAccessLocalExclude.Text;
     }
 
-    string IGitIgnoreDialogModel.CannotAccessFileCaption
+    public string CannotAccessFileCaption
     {
         get => _cannotAccessLocalExcludeCaption.Text;
     }
 
-    string IGitIgnoreDialogModel.SaveFileQuestion
+    public string SaveFileQuestion
     {
         get => _saveFileQuestion.Text;
     }

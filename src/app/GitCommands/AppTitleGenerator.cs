@@ -47,7 +47,7 @@ public sealed class AppTitleGenerator(IRepositoryDescriptionProvider description
         // Pathname normally have quotes already
         pathName = GetFileName(pathName);
 
-        var description = descriptionProvider.Get(workingDir);
+        string description = descriptionProvider.Get(workingDir);
 
 #if DEBUG
         return $"{pathName}{description} ({branchName}) - {AppSettings.ApplicationName}{_extraInfo}";
@@ -62,7 +62,7 @@ public sealed class AppTitleGenerator(IRepositoryDescriptionProvider description
                 return null;
             }
 
-            var filePart = Path.GetFileName(path.Trim('"')).QuoteNe();
+            string filePart = Path.GetFileName(path.Trim('"')).QuoteNe();
             if (string.IsNullOrWhiteSpace(filePart))
             {
                 // No file, just quote the pathFilter
@@ -78,7 +78,7 @@ public sealed class AppTitleGenerator(IRepositoryDescriptionProvider description
     public static void Initialise(string sha, string buildBranch)
     {
 #if DEBUG
-        if (ObjectId.TryParse(sha, out var objectId))
+        if (ObjectId.TryParse(sha, out ObjectId objectId))
         {
             _extraInfo = $" {objectId.ToShortString()}";
             if (!string.IsNullOrWhiteSpace(buildBranch))

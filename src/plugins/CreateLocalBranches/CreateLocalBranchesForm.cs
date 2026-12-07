@@ -21,7 +21,7 @@ public partial class CreateLocalBranchesForm : GitExtensionsFormBase
     private void button1_Click(object sender, EventArgs e)
     {
         GitArgumentBuilder args = new("branch") { "-a" };
-        var references = _gitUiCommands.GitModule.GitExecutable.GetOutput(args)
+        string[] references = _gitUiCommands.GitModule.GitExecutable.GetOutput(args)
             .Split('\n', StringSplitOptions.RemoveEmptyEntries);
 
         if (references.Length == 0)
@@ -31,11 +31,11 @@ public partial class CreateLocalBranchesForm : GitExtensionsFormBase
             return;
         }
 
-        foreach (var reference in references)
+        foreach (string reference in references)
         {
             try
             {
-                var branchName = reference.Trim(Delimiters.GitOutput);
+                string branchName = reference.Trim(Delimiters.GitOutput);
 
                 if (branchName.StartsWith("remotes/" + _NO_TRANSLATE_Remote.Text + "/"))
                 {
@@ -52,7 +52,7 @@ public partial class CreateLocalBranchesForm : GitExtensionsFormBase
         }
 
         MessageBoxes.Show(this,
-            string.Format("{0} local tracking branches have been created/updated.", references.Length),
+            $"{references.Length} local tracking branches have been created/updated.",
             "Information", MessageBoxButtons.OK, MessageBoxIcon.Information);
         Close();
     }

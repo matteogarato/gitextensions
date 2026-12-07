@@ -27,7 +27,7 @@ public sealed class CleanupWorkflowTests : IDisposable
         Directory.CreateDirectory(_root);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _serviceContainer.Dispose();
         Directory.Delete(_root, true);
@@ -36,12 +36,12 @@ public sealed class CleanupWorkflowTests : IDisposable
     [Fact]
     public void BuildClean_should_quote_filters_and_place_pathspecs_after_separator()
     {
-        var arguments = CleanupWorkflow.BuildClean(
+        ArgumentString arguments = CleanupWorkflow.BuildClean(
             CleanMode.All,
-            dryRun: true,
-            directories: true,
-            paths: ["folder name", "--force"],
-            excludes: ["keep file.txt"]);
+            true,
+            true,
+            ["folder name", "--force"],
+            ["keep file.txt"]);
 
         arguments.ToString().Should().Be(
             "clean -x -d --dry-run \"--exclude=keep file.txt\" -- \"folder name\" \"--force\"");
@@ -50,11 +50,11 @@ public sealed class CleanupWorkflowTests : IDisposable
     [Fact]
     public void BuildSubmoduleClean_should_build_recursive_clean_command()
     {
-        var arguments = CleanupWorkflow.BuildSubmoduleClean(
+        ArgumentString arguments = CleanupWorkflow.BuildSubmoduleClean(
             CleanMode.OnlyIgnored,
-            dryRun: false,
-            directories: true,
-            paths: ["module path"]);
+            false,
+            true,
+            ["module path"]);
 
         arguments.ToString().Should().Be("submodule foreach --recursive git clean -X -d -f -- \"module path\"");
     }
@@ -62,8 +62,8 @@ public sealed class CleanupWorkflowTests : IDisposable
     [Fact]
     public void ToRepositoryPath_should_reject_paths_outside_the_repository()
     {
-        var repository = Path.Combine(_root, "repository");
-        var outside = Path.Combine(_root, "outside.txt");
+        string repository = Path.Combine(_root, "repository");
+        string outside = Path.Combine(_root, "outside.txt");
 
         Action convertPath = () => CleanupWorkflow.ToRepositoryPath(repository, outside);
 
@@ -73,34 +73,34 @@ public sealed class CleanupWorkflowTests : IDisposable
     [Fact]
     public void BuildClean_should_preview_and_remove_only_the_selected_untracked_path()
     {
-        var module = CreateRepository();
+        GitModule module = CreateRepository();
         WriteFile(module, "tracked.txt", "tracked");
         Commit(module, "baseline");
         WriteUntrackedFile(module, "remove file.txt", "remove");
         WriteUntrackedFile(module, "keep.txt", "keep");
 
-        var preview = CleanupWorkflow.BuildClean(
+        ArgumentString preview = CleanupWorkflow.BuildClean(
             CleanMode.OnlyNonIgnored,
-            dryRun: true,
-            directories: false,
-            paths: ["remove file.txt"]);
-        var previewResult = module.GitExecutable.Execute(
+            true,
+            false,
+            ["remove file.txt"]);
+        ExecutionResult previewResult = module.GitExecutable.Execute(
             preview,
             cancellationToken: TestContext.Current.CancellationToken);
 
-        ((bool)previewResult.ExitedSuccessfully).Should().BeTrue(previewResult.AllOutput);
+        previewResult.ExitedSuccessfully.Should().BeTrue(previewResult.AllOutput);
         ((string)previewResult.AllOutput).Should().Contain("Would remove remove file.txt");
         File.Exists(Path.Combine(module.WorkingDir, "remove file.txt")).Should().BeTrue();
 
-        var cleanupResult = module.GitExecutable.Execute(
+        ExecutionResult cleanupResult = module.GitExecutable.Execute(
             CleanupWorkflow.BuildClean(
                 CleanMode.OnlyNonIgnored,
-                dryRun: false,
-                directories: false,
-                paths: ["remove file.txt"]),
+                false,
+                false,
+                ["remove file.txt"]),
             cancellationToken: TestContext.Current.CancellationToken);
 
-        ((bool)cleanupResult.ExitedSuccessfully).Should().BeTrue(cleanupResult.AllOutput);
+        cleanupResult.ExitedSuccessfully.Should().BeTrue(cleanupResult.AllOutput);
         File.Exists(Path.Combine(module.WorkingDir, "remove file.txt")).Should().BeFalse();
         File.Exists(Path.Combine(module.WorkingDir, "keep.txt")).Should().BeTrue();
         File.Exists(Path.Combine(module.WorkingDir, "tracked.txt")).Should().BeTrue();
@@ -109,51 +109,51 @@ public sealed class CleanupWorkflowTests : IDisposable
     [Fact]
     public void BuildClean_should_preserve_excluded_paths_and_remove_ignored_files_in_all_mode()
     {
-        var module = CreateRepository();
+        GitModule module = CreateRepository();
         WriteFile(module, ".gitignore", "ignored.txt");
         Commit(module, "baseline");
         WriteUntrackedFile(module, "ignored.txt", "ignored");
         WriteUntrackedFile(module, "keep file.txt", "keep");
         WriteUntrackedFile(module, "remove.txt", "remove");
 
-        var cleanupResult = module.GitExecutable.Execute(
+        ExecutionResult cleanupResult = module.GitExecutable.Execute(
             CleanupWorkflow.BuildClean(
                 CleanMode.All,
-                dryRun: false,
-                directories: false,
+                false,
+                false,
                 excludes: ["keep file.txt"]),
             cancellationToken: TestContext.Current.CancellationToken);
 
-        ((bool)cleanupResult.ExitedSuccessfully).Should().BeTrue(cleanupResult.AllOutput);
+        cleanupResult.ExitedSuccessfully.Should().BeTrue(cleanupResult.AllOutput);
         File.Exists(Path.Combine(module.WorkingDir, "ignored.txt")).Should().BeFalse();
         File.Exists(Path.Combine(module.WorkingDir, "remove.txt")).Should().BeFalse();
         File.Exists(Path.Combine(module.WorkingDir, "keep file.txt")).Should().BeTrue();
     }
 
-    private GitCommands.Git.GitModule CreateRepository()
+    private GitModule CreateRepository()
     {
-        var path = Path.Combine(_root, $"repository-{Guid.NewGuid():N}");
+        string path = Path.Combine(_root, $"repository-{Guid.NewGuid():N}");
         Directory.CreateDirectory(path);
-        GitCommands.Git.GitModule module = new(_executorProvider, path);
-        module.Init(bare: false, shared: false);
+        GitModule module = new(_executorProvider, path);
+        module.Init(false, false);
         module.SetSetting("user.name", "Avalonia Test");
         module.SetSetting("user.email", "avalonia@example.com");
         module.SetSetting("core.safecrlf", "false");
         return module;
     }
 
-    private static void WriteFile(GitCommands.Git.GitModule module, string path, string content)
+    private static void WriteFile(GitModule module, string path, string content)
     {
         File.WriteAllText(Path.Combine(module.WorkingDir, path), content);
         module.GitExecutable.RunCommand(new GitArgumentBuilder("add") { "--all" });
     }
 
-    private static void WriteUntrackedFile(GitCommands.Git.GitModule module, string path, string content)
+    private static void WriteUntrackedFile(GitModule module, string path, string content)
     {
         File.WriteAllText(Path.Combine(module.WorkingDir, path), content);
     }
 
-    private static void Commit(GitCommands.Git.GitModule module, string message)
+    private static void Commit(GitModule module, string message)
     {
         module.GitExecutable.RunCommand(new GitArgumentBuilder("commit") { "--quiet", "-m", message.Quote() });
     }

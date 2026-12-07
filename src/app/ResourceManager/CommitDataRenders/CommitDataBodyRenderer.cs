@@ -28,7 +28,7 @@ public sealed class CommitDataBodyRenderer(Func<IGitModule> getModule, ILinkFact
     {
         ArgumentNullException.ThrowIfNull(commitData);
 
-        var body =
+        string body =
             WebUtility.HtmlEncode((UiExtensions.FormatBodyAndNotes(commitData.Body, commitData.Notes) ?? "").Trim());
 
         if (showRevisionsAsLinks)
@@ -41,14 +41,14 @@ public sealed class CommitDataBodyRenderer(Func<IGitModule> getModule, ILinkFact
 
     private string ProcessHashCandidate(string hash)
     {
-        var module = getModule();
+        IGitModule? module = getModule();
 
         if (module is null)
         {
             return hash;
         }
 
-        if (!module.TryResolvePartialCommitId(hash, out var fullHash))
+        if (!module.TryResolvePartialCommitId(hash, out ObjectId fullHash))
         {
             return hash;
         }

@@ -12,7 +12,7 @@ public class ThemeFileReader : IThemeFileReader
     public string ReadThemeFile(string themeFileName)
     {
         FileInfo fileInfo = new(themeFileName);
-        if (fileInfo.Exists && fileInfo.Length > _maxFileSize)
+        if (fileInfo is { Exists: true, Length: > _maxFileSize })
         {
             throw new ThemeException($"Theme file size exceeds {_maxFileSize:#,##0} bytes", themeFileName);
         }

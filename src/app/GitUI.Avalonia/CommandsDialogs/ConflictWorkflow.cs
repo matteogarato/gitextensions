@@ -1,8 +1,6 @@
 using GitCommands;
-using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 
 namespace GitUI.CommandsDialogs;
 
@@ -64,18 +62,18 @@ public static class ConflictWorkflow
     /// <returns>An error message, or <see langword="null" /> when the conflict was resolved.</returns>
     public static string? ResolveWithSide(IGitModule module, string filename, ConflictSide side)
     {
-        var quoted = filename.ToPosixPath().Quote();
-        var checkout =
+        string quoted = filename.ToPosixPath().Quote();
+        ExecutionResult checkout =
             module.GitExecutable.Execute(BuildCheckoutSide(side, filename), throwOnErrorExit: false);
         if (checkout.ExitedSuccessfully)
         {
-            var add = module.GitExecutable.Execute(new GitArgumentBuilder("add") { "--", quoted },
+            ExecutionResult add = module.GitExecutable.Execute(new GitArgumentBuilder("add") { "--", quoted },
                 throwOnErrorExit: false);
             return add.ExitedSuccessfully ? null : add.AllOutput;
         }
 
         // The chosen side deleted the file, so there is nothing to check out and the resolution is the removal.
-        var remove = module.GitExecutable.Execute(new GitArgumentBuilder("rm") { "--quiet", "--", quoted },
+        ExecutionResult remove = module.GitExecutable.Execute(new GitArgumentBuilder("rm") { "--quiet", "--", quoted },
             throwOnErrorExit: false);
         return remove.ExitedSuccessfully ? null : $"{checkout.AllOutput}{Environment.NewLine}{remove.AllOutput}".Trim();
     }

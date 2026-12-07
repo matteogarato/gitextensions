@@ -29,8 +29,8 @@ public sealed partial class FormStash : GitModuleForm
         View.BottomScrollReached += FileViewer_BottomScrollReached;
         if (initialStash is not null)
         {
-            var initialIndex = initialStash.SubstringAfter('{').SubstringUntil('}');
-            if (int.TryParse(initialIndex, out var res))
+            string initialIndex = initialStash.SubstringAfter('{').SubstringUntil('}');
+            if (int.TryParse(initialIndex, out int res))
             {
                 _lastSelectedStashIndex = res + 1;
             }
@@ -56,9 +56,9 @@ public sealed partial class FormStash : GitModuleForm
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
-        if (e.KeyCode == Keys.Escape && e.Modifiers == Keys.None)
+        if (e is { KeyCode: Keys.Escape, Modifiers: Keys.None })
         {
-            var focusedControl = this.FindFocusedControl();
+            Control focusedControl = this.FindFocusedControl();
 
             switch (focusedControl)
             {
@@ -83,7 +83,7 @@ public sealed partial class FormStash : GitModuleForm
 
     protected override void OnKeyUp(KeyEventArgs e)
     {
-        if (e.KeyCode == Keys.Escape && e.Modifiers == Keys.None)
+        if (e is { KeyCode: Keys.Escape, Modifiers: Keys.None })
         {
             // do not let the modal form react itself on this preview of the Escape key press
             e.SuppressKeyPress = true;
@@ -139,7 +139,7 @@ public sealed partial class FormStash : GitModuleForm
         Stashes.SelectedItem = null;
         Stashes.ComboBox.DisplayMember = nameof(GitStash.Summary);
         Stashes.Items.Clear();
-        foreach (var stashedItem in stashedItems)
+        foreach (GitStash stashedItem in stashedItems)
         {
             Stashes.Items.Add(stashedItem);
         }
@@ -172,7 +172,7 @@ public sealed partial class FormStash : GitModuleForm
 
     private void InitializeSoft()
     {
-        var gitStash = Stashes.SelectedItem as GitStash;
+        GitStash? gitStash = Stashes.SelectedItem as GitStash;
 
         Stashed.ClearDiffs();
 
@@ -209,12 +209,12 @@ public sealed partial class FormStash : GitModuleForm
 
     private void LoadGitItemStatuses(IReadOnlyList<GitItemStatus> gitItemStatuses)
     {
-        var gitStash = (GitStash)Stashes.SelectedItem!;
+        GitStash gitStash = (GitStash)Stashes.SelectedItem!;
         if (gitStash == _currentWorkingDirStashItem)
         {
             // FileStatusList has no interface for both worktree<-index, index<-HEAD at the same time
             // Must be handled when displaying
-            var headId = Module.RevParse("HEAD");
+            ObjectId headId = Module.RevParse("HEAD");
             GitRevision workTreeRev = new(ObjectId.WorkTreeId) { ParentIds = new[] { ObjectId.IndexId } };
             if (headId.IsZero)
             {
@@ -234,10 +234,10 @@ public sealed partial class FormStash : GitModuleForm
         }
         else
         {
-            var firstId = Module.RevParse(gitStash.Name + "^");
-            var firstRev = firstId.IsZero ? null : new GitRevision(firstId);
+            ObjectId firstId = Module.RevParse(gitStash.Name + "^");
+            GitRevision? firstRev = firstId.IsZero ? null : new GitRevision(firstId);
 
-            var selectedId = Module.RevParse(gitStash.Name);
+            ObjectId selectedId = Module.RevParse(gitStash.Name);
             if (selectedId.IsZero)
             {
                 throw new InvalidOperationException("selectedId must not be zero");
@@ -260,14 +260,14 @@ public sealed partial class FormStash : GitModuleForm
     private void ResizeStashesWidth()
     {
         const int spacingBetweenLabelAndComboBox = 5;
-        var compensationForOddToolbarScaling = DpiUtil.IsFractional ? 1 : 0;
+        int compensationForOddToolbarScaling = DpiUtil.IsFractional ? 1 : 0;
         Stashes.Width = toolStrip1.Width - DpiUtil.Scale(spacingBetweenLabelAndComboBox, true) -
                         compensationForOddToolbarScaling - showToolStripLabel.Width;
     }
 
     private void StashedSelectedIndexChanged(object sender, EventArgs e)
     {
-        var cancellationToken = _viewChangesSequence.Next();
+        CancellationToken cancellationToken = _viewChangesSequence.Next();
         this.InvokeAndForget(() => View.ViewChangesAsync(Stashed.SelectedItem, cancellationToken),
             cancellationToken: cancellationToken);
         EnablePartialStash();
@@ -277,7 +277,7 @@ public sealed partial class FormStash : GitModuleForm
     {
         using (WaitCursorScope.Enter())
         {
-            var msg = !string.IsNullOrWhiteSpace(StashMessage.Text) ? " " + StashMessage.Text.Trim() : string.Empty;
+            string msg = !string.IsNullOrWhiteSpace(StashMessage.Text) ? " " + StashMessage.Text.Trim() : string.Empty;
             UiCommands.StashSave(this, chkIncludeUntrackedFiles.Checked, StashKeepIndex.Checked, msg);
             Initialize();
         }
@@ -287,7 +287,7 @@ public sealed partial class FormStash : GitModuleForm
     {
         using (WaitCursorScope.Enter())
         {
-            var msg = !string.IsNullOrWhiteSpace(StashMessage.Text) ? " " + StashMessage.Text.Trim() : string.Empty;
+            string msg = !string.IsNullOrWhiteSpace(StashMessage.Text) ? " " + StashMessage.Text.Trim() : string.Empty;
             UiCommands.StashSave(this, chkIncludeUntrackedFiles.Checked, StashKeepIndex.Checked, msg,
                 Stashed.SelectedItems.Select(i => i.Item.Name).ToList());
             Initialize();
@@ -298,7 +298,7 @@ public sealed partial class FormStash : GitModuleForm
     {
         using (new WaitCursorScope())
         {
-            var stashName = GetStashName();
+            string stashName = GetStashName();
             if (!AppSettings.DontConfirmStashDrop)
             {
                 TaskDialogPage page = new()
@@ -312,7 +312,7 @@ public sealed partial class FormStash : GitModuleForm
                     SizeToContent = true
                 };
 
-                var result = TaskDialog.ShowDialog(Handle, page);
+                TaskDialogButton result = TaskDialog.ShowDialog(Handle, page);
 
                 if (result == TaskDialogButton.Yes)
                 {
@@ -432,7 +432,7 @@ public sealed partial class FormStash : GitModuleForm
     private bool ChangeSelectedStash(bool next = true)
     {
         // Move in list similar to RevGrid, so newest is first in list
-        var index = Stashes.SelectedIndex + (next ? -1 : 1);
+        int index = Stashes.SelectedIndex + (next ? -1 : 1);
 
         if (index >= Stashes.Items.Count || index < 0)
         {

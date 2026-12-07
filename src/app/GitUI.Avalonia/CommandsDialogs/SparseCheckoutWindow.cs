@@ -2,11 +2,9 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
-using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
 using GitUI.Compat;
-using GitUI.HelperDialogs;
 using MessageBoxDefaultButton = GitExtensions.Shims.WinForms.MessageBoxDefaultButton;
 
 namespace GitUI.CommandsDialogs;
@@ -15,15 +13,19 @@ internal sealed class SparseCheckoutWindow : GitExtensionsFormBase
 {
     private readonly CancellationTokenSource _cancellation = new();
     private readonly IGitUiCommands _commands;
+
+    private readonly TextBox _directories =
+        new() { Name = "txtSparseDirectories", AcceptsReturn = true, MinHeight = 110 };
+
+    private readonly Button _disable = new() { Name = "btnDisableSparse", Content = TranslatedStrings.SparseDisable };
+    private readonly Button _enable = new() { Name = "btnEnableSparse", Content = TranslatedStrings.SparseEnable };
     private readonly IGitModule _module;
-    private readonly TextBox _directories = new() { Name = "txtSparseDirectories", AcceptsReturn = true, MinHeight = 110 };
+    private readonly Button _refresh = new() { Name = "btnRefreshSparse", Content = TranslatedStrings.SparseRefresh };
+
     private readonly TextBlock _state = new() { Name = "lblSparseState", TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock _status = new() { Name = "lblSparseStatus", TextWrapping = TextWrapping.Wrap };
-    private readonly Button _enable = new() { Name = "btnEnableSparse", Content = TranslatedStrings.SparseEnable };
-    private readonly Button _disable = new() { Name = "btnDisableSparse", Content = TranslatedStrings.SparseDisable };
-    private readonly Button _refresh = new() { Name = "btnRefreshSparse", Content = TranslatedStrings.SparseRefresh };
-    private bool? _enabled;
     private bool _busy;
+    private bool? _enabled;
 
     public SparseCheckoutWindow(IGitUiCommands commands)
     {
@@ -35,8 +37,8 @@ internal sealed class SparseCheckoutWindow : GitExtensionsFormBase
         SizeToContent = SizeToContent.Height;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-        _enable.Click += (_, _) => ThreadHelper.FileAndForget(() => ApplyAsync(enable: true));
-        _disable.Click += (_, _) => ThreadHelper.FileAndForget(() => ApplyAsync(enable: false));
+        _enable.Click += (_, _) => ThreadHelper.FileAndForget(() => ApplyAsync(true));
+        _disable.Click += (_, _) => ThreadHelper.FileAndForget(() => ApplyAsync(false));
         _refresh.Click += (_, _) => ThreadHelper.FileAndForget(RefreshAsync);
         Button close = new() { Content = TranslatedStrings.Close, IsCancel = true };
         close.Click += (_, _) => Close();
@@ -111,7 +113,6 @@ internal sealed class SparseCheckoutWindow : GitExtensionsFormBase
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            return;
         }
         catch (Exception exception)
         {
@@ -140,10 +141,13 @@ internal sealed class SparseCheckoutWindow : GitExtensionsFormBase
             return;
         }
 
-        string[] directories = (_directories.Text ?? string.Empty).Split('\n')
-            .Select(line => line.TrimEnd('\r')).Where(line => line.Length > 0).ToArray();
+        string[] directories =
+        [
+            .. (_directories.Text ?? string.Empty).Split('\n')
+            .Select(line => line.TrimEnd('\r')).Where(line => line.Length > 0)
+        ];
         if (enable && (directories.Length == 0 || directories.Any(string.IsNullOrWhiteSpace)
-                       || directories.Any(directory => directory.Contains('\0'))))
+                                               || directories.Any(directory => directory.Contains('\0'))))
         {
             MessageBoxes.ShowError(this, TranslatedStrings.SparseInvalidDirectories);
             return;
@@ -198,7 +202,8 @@ internal sealed class SparseCheckoutWindow : GitExtensionsFormBase
                     _commands.RepoChangedNotifier.Notify();
                 }
 
-                _status.Text = string.Format(commandStarted ? TranslatedStrings.SparseOperationError : TranslatedStrings.SparseReadError,
+                _status.Text = string.Format(
+                    commandStarted ? TranslatedStrings.SparseOperationError : TranslatedStrings.SparseReadError,
                     exception.Message);
             }
         }

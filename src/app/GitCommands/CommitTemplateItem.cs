@@ -16,14 +16,14 @@ public sealed class CommitTemplateItem(string name, string text, Image? icon, bo
 
     public static void SaveToSettings(CommitTemplateItem[]? items)
     {
-        var strVal = SerializeCommitTemplates(items);
+        string strVal = SerializeCommitTemplates(items);
         AppSettings.CommitTemplates = strVal;
     }
 
     public static CommitTemplateItem[]? LoadFromSettings()
     {
-        var serializedString = AppSettings.CommitTemplates;
-        var templates = DeserializeCommitTemplates(serializedString, out var shouldBeUpdated);
+        string serializedString = AppSettings.CommitTemplates;
+        CommitTemplateItem[]? templates = DeserializeCommitTemplates(serializedString, out bool shouldBeUpdated);
         if (shouldBeUpdated)
         {
             SaveToSettings(templates!);

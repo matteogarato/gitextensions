@@ -7,8 +7,6 @@ namespace GitUI.CommitInfo;
 // links, tags/branches resolution, and rendered header arrive in later milestones.
 public partial class CommitInfo : GitExtensionsControl
 {
-    private GitRevision? _revision;
-
     public CommitInfo()
     {
         InitializeComponent();
@@ -21,10 +19,10 @@ public partial class CommitInfo : GitExtensionsControl
     /// </summary>
     public GitRevision? Revision
     {
-        get => _revision;
+        get;
         set
         {
-            _revision = value;
+            field = value;
 
             if (value is null)
             {
@@ -33,7 +31,7 @@ public partial class CommitInfo : GitExtensionsControl
                 return;
             }
 
-            var refs = value.Refs.Count > 0
+            string refs = value.Refs.Count > 0
                 ? $"\nRefs:      {string.Join(", ", value.Refs.Select(gitRef => gitRef.Name))}"
                 : string.Empty;
             RevisionHeader.Text =

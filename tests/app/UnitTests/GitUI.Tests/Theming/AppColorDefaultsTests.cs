@@ -11,29 +11,32 @@ public class AppColorDefaultsTests : IDisposable
 
     public AppColorDefaultsTests()
     {
-        var testAccessor = AppSettings.GetTestAccessor();
-        _originalPath = testAccessor.ApplicationExecutablePath;
-        testAccessor.ApplicationExecutablePath = Path.Combine(AppContext.BaseDirectory, "gitextensions.exe");
+        AppSettings.TestAccessor testAccessor = AppSettings.GetTestAccessor();
+        _originalPath = AppSettings.TestAccessor.ApplicationExecutablePath;
+        AppSettings.TestAccessor.ApplicationExecutablePath =
+            Path.Combine(AppContext.BaseDirectory, "gitextensions.exe");
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
-        var testAccessor = AppSettings.GetTestAccessor();
-        testAccessor.ApplicationExecutablePath = _originalPath;
+        AppSettings.TestAccessor testAccessor = AppSettings.GetTestAccessor();
+        AppSettings.TestAccessor.ApplicationExecutablePath = _originalPath;
     }
 
     [Fact]
     public void Default_values_are_defined_in_AppColorDefaults()
     {
-        foreach (var name in Enum.GetValues<AppColor>())
+        foreach (AppColor name in Enum.GetValues<AppColor>())
         {
-            var value = AppColorDefaults.GetBy(name);
+            Color value = AppColorDefaults.GetBy(name);
             value.Should().NotBe(AppColorDefaults.FallbackColor);
         }
     }
 
-    public static IEnumerable<object[]> AppColorCases =>
-        Enum.GetValues<AppColor>().Select(value => new object[] { value });
+    public static IEnumerable<object[]> AppColorCases
+    {
+        get => Enum.GetValues<AppColor>().Select(value => new object[] { value });
+    }
 
     [Theory]
     [MemberData(nameof(AppColorCases))]
@@ -44,8 +47,8 @@ public class AppColorDefaultsTests : IDisposable
 
         MemorySettings emptySettings = new();
 
-        var defaultColor = AppColorDefaults.GetBy(name);
-        var settingsColor = emptySettings.GetColor(name.ToString(), defaultColor);
+        Color defaultColor = AppColorDefaults.GetBy(name);
+        Color settingsColor = emptySettings.GetColor(name.ToString(), defaultColor);
 
         settingsColor.Should().Be(defaultColor);
     }

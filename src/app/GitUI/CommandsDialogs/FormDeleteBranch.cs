@@ -57,7 +57,7 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
         else
         {
             _mergedBranches = [];
-            foreach (var branch in Module.GetMergedBranches())
+            foreach (string branch in Module.GetMergedBranches())
             {
                 if (branch.StartsWith("* "))
                 {
@@ -104,9 +104,9 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
             Validates.NotNull(_mergedBranches);
 
             // always treat branches as unmerged if there is no current branch (HEAD is detached)
-            var hasUnmergedBranches = _currentBranch is null || DetachedHeadParser.IsDetachedHead(_currentBranch)
-                                                             || selectedBranches.Any(branch =>
-                                                                 !_mergedBranches.Contains(branch.Name));
+            bool hasUnmergedBranches = _currentBranch is null || DetachedHeadParser.IsDetachedHead(_currentBranch)
+                                                              || selectedBranches.Any(branch =>
+                                                                  !_mergedBranches.Contains(branch.Name));
             if (hasUnmergedBranches
                 && !MessageBoxes.ConfirmSuppressible(this, _deleteBranchQuestion.Text, _deleteBranchConfirmTitle.Text,
                     AppSettings.DontConfirmDeleteUnmergedBranch, icon: TaskDialogIcon.Warning,
@@ -116,8 +116,8 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
             }
         }
 
-        var cmd = Commands.DeleteBranch(selectedBranches, true);
-        var success = UiCommands.StartCommandLineProcessDialog(Owner, cmd);
+        IGitCommand cmd = Commands.DeleteBranch(selectedBranches, true);
+        bool success = UiCommands.StartCommandLineProcessDialog(Owner, cmd);
         if (success)
         {
             Close();
@@ -132,36 +132,35 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
     /// </summary>
     private IGitRef[] HandleWorktreeBranches(IGitRef[] selectedBranches)
     {
-        var worktrees = Module.GetWorktrees();
+        IReadOnlyList<GitWorktree> worktrees = Module.GetWorktrees();
         if (worktrees.Count <= 1)
         {
             return selectedBranches;
         }
 
-        var currentWorkingDir = Path.GetFullPath(Module.WorkingDir).TrimEnd(Path.DirectorySeparatorChar);
+        string currentWorkingDir = Path.GetFullPath(Module.WorkingDir).TrimEnd(Path.DirectorySeparatorChar);
 
-        var classification = ClassifyWorktreeBranches(
+        WorktreeBranchClassification classification = ClassifyWorktreeBranches(
             selectedBranches, worktrees, currentWorkingDir);
 
-        if (!classification.HasDeletedWorktrees
-            && classification.MainWorktreeBranches.Count == 0
-            && classification.LinkedWorktreeBranches.Count == 0)
+        switch (classification.HasDeletedWorktrees)
         {
-            return selectedBranches;
-        }
-
-        // Prune stale worktree entries whose directories no longer exist,
-        // so they no longer block branch deletion.
-        if (classification.HasDeletedWorktrees)
-        {
-            UiCommands.StartCommandLineProcessDialog(Owner, null, "worktree prune");
+            case false
+                when classification.MainWorktreeBranches.Count == 0
+                     && classification.LinkedWorktreeBranches.Count == 0:
+                return selectedBranches;
+            // Prune stale worktree entries whose directories no longer exist,
+            // so they no longer block branch deletion.
+            case true:
+                UiCommands.StartCommandLineProcessDialog(Owner, null, "worktree prune");
+                break;
         }
 
         HashSet<string> excludedBranches = [];
 
         if (classification.MainWorktreeBranches.Count > 0)
         {
-            (var branch, var worktree) = classification.MainWorktreeBranches[0];
+            (IGitRef branch, GitWorktree worktree) = classification.MainWorktreeBranches[0];
             MessageBoxes.Show(
                 this,
                 string.Format(_cannotDeleteBranchInMainWorktree.Text, branch.Name, worktree.Path),
@@ -173,7 +172,7 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
 
         if (classification.LinkedWorktreeBranches.Count > 0)
         {
-            var branchList = string.Join(
+            string branchList = string.Join(
                 "\n",
                 classification.LinkedWorktreeBranches.Select(x =>
                     $"\u2022 {x.Branch.Name}  \u2192  {x.Worktree.Path}"));
@@ -192,10 +191,10 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
 
             if (TaskDialog.ShowDialog(Handle, page) == TaskDialogButton.Yes)
             {
-                var anyDeleted = false;
-                foreach ((var branch, var worktree) in classification.LinkedWorktreeBranches)
+                bool anyDeleted = false;
+                foreach ((IGitRef branch, GitWorktree worktree) in classification.LinkedWorktreeBranches)
                 {
-                    if (worktree.Path.TryDeleteDirectory(out var errorMessage))
+                    if (worktree.Path.TryDeleteDirectory(out string? errorMessage))
                     {
                         anyDeleted = true;
                     }
@@ -218,7 +217,7 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
             }
             else
             {
-                foreach ((var branch, var _) in classification.LinkedWorktreeBranches)
+                foreach ((IGitRef branch, GitWorktree _) in classification.LinkedWorktreeBranches)
                 {
                     excludedBranches.Add(branch.Name);
                 }
@@ -226,7 +225,7 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
         }
 
         return excludedBranches.Count > 0
-            ? selectedBranches.Where(b => !excludedBranches.Contains(b.Name)).ToArray()
+            ? [.. selectedBranches.Where(b => !excludedBranches.Contains(b.Name))]
             : selectedBranches;
     }
 
@@ -240,13 +239,13 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
         IReadOnlyList<GitWorktree> worktrees,
         string currentWorkingDir)
     {
-        var hasDeletedWorktrees = false;
+        bool hasDeletedWorktrees = false;
         List<(IGitRef Branch, GitWorktree Worktree)> mainWorktreeBranches = [];
         List<(IGitRef Branch, GitWorktree Worktree)> linkedWorktreeBranches = [];
 
-        for (var i = 0; i < worktrees.Count; i++)
+        for (int i = 0; i < worktrees.Count; i++)
         {
-            var worktree = worktrees[i];
+            GitWorktree worktree = worktrees[i];
             if (worktree.Branch is null)
             {
                 continue;
@@ -262,13 +261,13 @@ public sealed partial class FormDeleteBranch : GitExtensionsDialog
                 continue;
             }
 
-            var worktreeDir = Path.GetFullPath(worktree.Path).TrimEnd(Path.DirectorySeparatorChar);
+            string worktreeDir = Path.GetFullPath(worktree.Path).TrimEnd(Path.DirectorySeparatorChar);
             if (string.Equals(worktreeDir, currentWorkingDir, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
 
-            foreach (var branch in selectedBranches)
+            foreach (IGitRef branch in selectedBranches)
             {
                 if (branch.Name == worktree.Branch)
                 {

@@ -3,7 +3,6 @@ using GitCommands;
 using GitCommands.Git;
 using GitExtensions.Extensibility;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 
 namespace GitUI.CommandsDialogs;
 
@@ -98,7 +97,7 @@ partial class FormVerify
         {
             string[] ids = [.. commitIds];
 
-            var result = module.GitExecutable.Execute(
+            ExecutionResult result = module.GitExecutable.Execute(
                 string.Format(_showCommandArgumentsFormat, string.Join(" ", ids)),
                 outputEncoding: GitModule.LosslessEncoding,
                 throwOnErrorExit: false);
@@ -112,7 +111,7 @@ partial class FormVerify
 
         private static string GetCommitMetadataOrEmpty(IGitModule module, string commitId)
         {
-            var result = module.GitExecutable.Execute(
+            ExecutionResult result = module.GitExecutable.Execute(
                 string.Format(_showCommandArgumentsFormat, commitId),
                 outputEncoding: GitModule.LosslessEncoding,
                 throwOnErrorExit: false);
@@ -121,14 +120,14 @@ partial class FormVerify
 
         public void FillCommitData(IGitModule module, string commitLog)
         {
-            var logPatternMatch = LogRegex.Match(commitLog);
+            Match logPatternMatch = LogRegex.Match(commitLog);
             if (logPatternMatch.Success)
             {
                 // TODO: cache
                 Author = module.ReEncodeStringFromLossless(logPatternMatch.Groups["author"].Value);
                 Subject = module.ReEncodeCommitMessage(logPatternMatch.Groups["subject"].Value) ?? "";
                 Date = DateTimeUtils.ParseUnixTime(logPatternMatch.Groups["date"].ValueSpan);
-                var firstParent = logPatternMatch.Groups["first_parent"].ValueSpan;
+                ReadOnlySpan<char> firstParent = logPatternMatch.Groups["first_parent"].ValueSpan;
                 if (!firstParent.IsEmpty)
                 {
                     Parent = ObjectId.Parse(firstParent);
@@ -143,7 +142,7 @@ partial class FormVerify
                 throw new ArgumentException("Raw source must be non-empty string", raw);
             }
 
-            var patternMatch = RawDataRegex.Match(raw);
+            Match patternMatch = RawDataRegex.Match(raw);
 
             // show failed assertion for unsupported cases (for developers)
             // if you get this message,
@@ -157,34 +156,39 @@ partial class FormVerify
                 return null;
             }
 
-            var rawType = patternMatch.Groups["rawtype"].Value;
-            var objectType = GetObjectType(patternMatch.Groups["objecttype"]);
-            var objectId = ObjectId.Parse(raw, patternMatch.Groups["objectid"]);
+            string rawType = patternMatch.Groups["rawtype"].Value;
+            LostObjectType objectType = GetObjectType(patternMatch.Groups["objecttype"]);
+            ObjectId objectId = ObjectId.Parse(raw, patternMatch.Groups["objectid"]);
             LostObject result = new(objectType, rawType, objectId);
 
-            if (objectType == LostObjectType.Commit)
+            switch (objectType)
             {
-                // perf: Commit metadata will be fetched by batch
-            }
-            else if (objectType == LostObjectType.Tag)
-            {
-                var tagData = GetLostTagData();
-                var tagPatternMatch = TagRegex.Match(tagData);
-                if (tagPatternMatch.Success)
-                {
-                    result.Parent = ObjectId.Parse(tagData, tagPatternMatch.Groups["parent"]);
-                    result.Author = module.ReEncodeStringFromLossless(tagPatternMatch.Groups["author"].Value);
-                    result.TagName = tagPatternMatch.Groups["tagname"].Value;
-                    result.Subject = $"{result.TagName}:{tagPatternMatch.Groups["subject"].ValueSpan}";
-                    result.Date = DateTimeUtils.ParseUnixTime(tagPatternMatch.Groups["date"].ValueSpan);
-                }
-            }
-            else if (objectType == LostObjectType.Blob)
-            {
-                var hash = objectId.ToString().AsSpan();
-                var blobPath = Path.Join(module.WorkingDirGitDir, "objects", hash[..2],
-                    hash[2..ObjectId.Sha1CharCount]);
-                result.Date = new FileInfo(blobPath).CreationTime;
+                case LostObjectType.Commit:
+                    // perf: Commit metadata will be fetched by batch
+                    break;
+                case LostObjectType.Tag:
+                    {
+                        string tagData = GetLostTagData();
+                        Match tagPatternMatch = TagRegex.Match(tagData);
+                        if (tagPatternMatch.Success)
+                        {
+                            result.Parent = ObjectId.Parse(tagData, tagPatternMatch.Groups["parent"]);
+                            result.Author = module.ReEncodeStringFromLossless(tagPatternMatch.Groups["author"].Value);
+                            result.TagName = tagPatternMatch.Groups["tagname"].Value;
+                            result.Subject = $"{result.TagName}:{tagPatternMatch.Groups["subject"].ValueSpan}";
+                            result.Date = DateTimeUtils.ParseUnixTime(tagPatternMatch.Groups["date"].ValueSpan);
+                        }
+
+                        break;
+                    }
+                case LostObjectType.Blob:
+                    {
+                        ReadOnlySpan<char> hash = objectId.ToString().AsSpan();
+                        string blobPath = Path.Join(module.WorkingDirGitDir, "objects", hash[..2],
+                            hash[2..ObjectId.Sha1CharCount]);
+                        result.Date = new FileInfo(blobPath).CreationTime;
+                        break;
+                    }
             }
 
             return result;

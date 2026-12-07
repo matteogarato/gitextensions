@@ -56,9 +56,9 @@ partial class CommandsTests
     public void ToLine_should_render_force_flag(bool force, string expected)
     {
         GitCreateTagArgs args = new(_tagName, _revision, TagOperation.SignWithDefaultKey, _tagMessage, _keyId, force);
-        var cmd = GitCommands.Git.Commands.CreateTag(args, _tagMessageFile, PathUtil.ToPosixPath);
+        IGitCommand cmd = GitCommands.Git.Commands.CreateTag(args, _tagMessageFile, PathUtil.ToPosixPath);
 
-        var cmdLine = cmd.Arguments;
+        string cmdLine = cmd.Arguments;
 
         cmdLine.Should().Be(expected);
     }
@@ -74,9 +74,9 @@ partial class CommandsTests
     public void ToLine_should_render_different_operations(TagOperation operation, string expected)
     {
         GitCreateTagArgs args = new(_tagName, _revision, operation, signKeyId: _keyId, force: true);
-        var cmd = GitCommands.Git.Commands.CreateTag(args, _tagMessageFile, PathUtil.ToPosixPath);
+        IGitCommand cmd = GitCommands.Git.Commands.CreateTag(args, _tagMessageFile, PathUtil.ToPosixPath);
 
-        var actualCmdLine = cmd.Arguments;
+        string actualCmdLine = cmd.Arguments;
 
         actualCmdLine.Should().Be(expected);
     }

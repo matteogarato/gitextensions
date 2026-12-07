@@ -29,8 +29,9 @@ public static class Application
     /// </summary>
     public static string ProductName
     {
-        get => Assembly.GetEntryAssembly()?.GetCustomAttribute<AssemblyProductAttribute>()?.Product
-               ?? Process.GetCurrentProcess().ProcessName;
+        get =>
+            Assembly.GetEntryAssembly()?.GetCustomAttribute<AssemblyProductAttribute>()?.Product
+            ?? Process.GetCurrentProcess().ProcessName;
     }
 
     /// <summary>
@@ -38,9 +39,10 @@ public static class Application
     /// </summary>
     public static string ProductVersion
     {
-        get => Assembly.GetEntryAssembly()?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
-                   ?.InformationalVersion
-               ?? "1.0.0.0";
+        get =>
+            Assembly.GetEntryAssembly()?.GetCustomAttribute<AssemblyInformationalVersionAttribute>()
+                ?.InformationalVersion
+            ?? "1.0.0.0";
     }
 
     /// <summary>
@@ -60,8 +62,8 @@ public static class Application
     {
         get
         {
-            var company = Assembly.GetEntryAssembly()?.GetCustomAttribute<AssemblyCompanyAttribute>()?.Company ??
-                          ProductName;
+            string company = Assembly.GetEntryAssembly()?.GetCustomAttribute<AssemblyCompanyAttribute>()?.Company ??
+                             ProductName;
             return Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
                 company,

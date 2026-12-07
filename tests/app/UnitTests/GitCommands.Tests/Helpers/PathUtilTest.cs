@@ -8,9 +8,9 @@ public class PathUtilTest
     {
         get
         {
-            yield return new object?[] { null };
-            yield return new object?[] { "" };
-            yield return new object?[] { @"A:\does\not\exist" };
+            yield return [null];
+            yield return [""];
+            yield return [@"A:\does\not\exist"];
         }
     }
 
@@ -49,7 +49,7 @@ public class PathUtilTest
     [Fact]
     public void IsValidPathChar_should_return_false_for_all_invalid_path_chars()
     {
-        foreach (var c in Path.GetInvalidPathChars())
+        foreach (char c in Path.GetInvalidPathChars())
         {
             PathUtil.IsValidPathChar(c).Should().BeFalse($"character U+{(int)c:X4} should be invalid");
         }
@@ -58,17 +58,17 @@ public class PathUtilTest
     [Fact]
     public void IsValidPathChar_should_accept_all_ascii_letters_and_digits()
     {
-        for (var c = 'a'; c <= 'z'; c++)
+        for (char c = 'a'; c <= 'z'; c++)
         {
             PathUtil.IsValidPathChar(c).Should().BeTrue();
         }
 
-        for (var c = 'A'; c <= 'Z'; c++)
+        for (char c = 'A'; c <= 'Z'; c++)
         {
             PathUtil.IsValidPathChar(c).Should().BeTrue();
         }
 
-        for (var c = '0'; c <= '9'; c++)
+        for (char c = '0'; c <= '9'; c++)
         {
             PathUtil.IsValidPathChar(c).Should().BeTrue();
         }
@@ -175,7 +175,7 @@ public class PathUtilTest
         ((string?)null).RemoveTrailingPathSeparator().Should().BeNull();
         "".Should().Be("".RemoveTrailingPathSeparator());
 
-        var s = Path.DirectorySeparatorChar;
+        char s = Path.DirectorySeparatorChar;
 
         "C:".Should().Be($"C:{s}".RemoveTrailingPathSeparator());
         "foo".Should().Be("foo".RemoveTrailingPathSeparator());
@@ -444,10 +444,10 @@ public class PathUtilTest
     {
         if (Path.DirectorySeparatorChar == '\\')
         {
-            yield return new object?[] { @"c::\word" };
-            yield return new object?[] { "\"c:\\word\t\\\"" };
-            yield return new object?[] { @".c:\Programs\" };
-            yield return new object?[] { "c:\\Programs\\Get\"\\" };
+            yield return [@"c::\word"];
+            yield return ["\"c:\\word\t\\\""];
+            yield return [@".c:\Programs\"];
+            yield return ["c:\\Programs\\Get\"\\"];
         }
 
         // I am not able to figure out any invalid (giving exception) path under mono
@@ -456,7 +456,7 @@ public class PathUtilTest
     [Fact]
     public void GetDisplayPath()
     {
-        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
         PathUtil.GetDisplayPath(Path.Combine(home, "SomePath")).Should().Be(@"~\SomePath");
         PathUtil.GetDisplayPath("c:\\SomePath").Should().Be("c:\\SomePath");
@@ -479,18 +479,18 @@ public class PathUtilTest
     [MemberData(nameof(InvalidFolders))]
     public void DeleteWithExtremePrejudice_should_return_true_for_empty_input_or_absent_folders(string? path)
     {
-        path.TryDeleteDirectory(out var errorMessage).Should().BeTrue();
+        path.TryDeleteDirectory(out string? errorMessage).Should().BeTrue();
         errorMessage.Should().BeNull();
     }
 
     [Fact]
     public void DeleteWithExtremePrejudice_should_return_true_if_delete_successful()
     {
-        var tempPath = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        string tempPath = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
         Directory.CreateDirectory(tempPath);
         Directory.Exists(tempPath).Should().BeTrue();
 
-        tempPath.TryDeleteDirectory(out var errorMessage).Should().BeTrue();
+        tempPath.TryDeleteDirectory(out string? errorMessage).Should().BeTrue();
         errorMessage.Should().BeNull();
         Directory.Exists(tempPath).Should().BeFalse();
     }
@@ -502,7 +502,7 @@ public class PathUtilTest
         // - GetEnvironmentVariable("ProgramW6432") may return null
         // - AppSettings.LinuxToolsDir may return ""
         // The method should handle all these gracefully without throwing.
-        var result = PathUtil.TryFindShellPath("nonexistent_shell_1234567890.exe", out var shellPath);
+        bool result = PathUtil.TryFindShellPath("nonexistent_shell_1234567890.exe", out string? shellPath);
         result.Should().BeFalse();
         shellPath.Should().BeNull();
     }
@@ -513,16 +513,16 @@ public class PathUtilTest
     [InlineData("usr/bin", "bash.exe")]
     public void TryFindShellInGitDir_should_find_a_shell_shipped_with_git(string subDirectory, string shell)
     {
-        var gitDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
-        var shellDir = Path.Combine(gitDir, subDirectory.Replace('/', Path.DirectorySeparatorChar));
+        string gitDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        string shellDir = Path.Combine(gitDir, subDirectory.Replace('/', Path.DirectorySeparatorChar));
 
         try
         {
             Directory.CreateDirectory(shellDir);
-            var expected = Path.Combine(shellDir, shell);
+            string expected = Path.Combine(shellDir, shell);
             File.WriteAllText(expected, "");
 
-            PathUtil.TryFindShellInGitDir(gitDir, shell, out var shellPath).Should().BeTrue();
+            PathUtil.TryFindShellInGitDir(gitDir, shell, out string? shellPath).Should().BeTrue();
             shellPath.Should().Be(expected);
         }
         finally
@@ -540,19 +540,19 @@ public class PathUtilTest
         // "bin\bash.exe" is a thin compatibility wrapper around the real MSYS2 bash shipped in
         // "usr\bin\bash.exe"; running mintty against the wrapper breaks its detection of when an
         // interactive git command has finished. Regression test for #13312.
-        var gitDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
-        var binDir = Path.Combine(gitDir, "bin");
-        var usrBinDir = Path.Combine(gitDir, "usr", "bin");
+        string gitDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        string binDir = Path.Combine(gitDir, "bin");
+        string usrBinDir = Path.Combine(gitDir, "usr", "bin");
 
         try
         {
             Directory.CreateDirectory(binDir);
             Directory.CreateDirectory(usrBinDir);
             File.WriteAllText(Path.Combine(binDir, "bash.exe"), "");
-            var expected = Path.Combine(usrBinDir, "bash.exe");
+            string expected = Path.Combine(usrBinDir, "bash.exe");
             File.WriteAllText(expected, "");
 
-            PathUtil.TryFindShellInGitDir(gitDir, "bash.exe", out var shellPath).Should().BeTrue();
+            PathUtil.TryFindShellInGitDir(gitDir, "bash.exe", out string? shellPath).Should().BeTrue();
             shellPath.Should().Be(expected);
         }
         finally
@@ -567,9 +567,9 @@ public class PathUtilTest
     [Fact]
     public void TryFindShellInGitDir_should_not_find_a_shell_which_is_not_there()
     {
-        var gitDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        string gitDir = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
 
-        PathUtil.TryFindShellInGitDir(gitDir, "sh.exe", out var shellPath).Should().BeFalse();
+        PathUtil.TryFindShellInGitDir(gitDir, "sh.exe", out string? shellPath).Should().BeFalse();
         shellPath.Should().BeNull();
     }
 

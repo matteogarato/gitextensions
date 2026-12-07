@@ -2,19 +2,19 @@
 
 public class GitBranchOutputCommandParser
 {
-    public IEnumerable<string> GetBranchNames(string commandOutput, bool isRemote)
+    public static IEnumerable<string> GetBranchNames(string commandOutput, bool isRemote)
     {
         if (commandOutput is null)
         {
             yield break;
         }
 
-        foreach (var line in commandOutput.Split('\n')
+        foreach (string line in commandOutput.Split('\n')
                      .Where(line => !string.IsNullOrWhiteSpace(line) && line.Length > 2))
         {
             // Removing first 2 chars: 1st is '*' for current branch or '+' for a worktree branch followed by a space
             // Symbolic refs are listed like "  origin/HEAD -> origin/master" (see also below), just use the branch name.
-            var branchName = line[2..].Trim(' ', '\r').Split(' ')[0];
+            string branchName = line[2..].Trim(' ', '\r').Split(' ')[0];
 
             if (branchName.StartsWith('(') || branchName.Length == 0)
             {
@@ -24,8 +24,8 @@ public class GitBranchOutputCommandParser
             if (isRemote)
             {
                 // Remote HEAD, included from e.g. GitLab as a symbolic link
-                var remotes = branchName.Split('/');
-                if (remotes.Length == 2 && remotes[1] == "HEAD")
+                string[] remotes = branchName.Split('/');
+                if (remotes is [_, "HEAD"])
                 {
                     continue;
                 }

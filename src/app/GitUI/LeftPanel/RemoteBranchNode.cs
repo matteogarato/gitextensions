@@ -13,7 +13,7 @@ internal sealed class RemoteBranchNode(Tree tree, in ObjectId objectId, string f
 {
     public bool Delete()
     {
-        var remoteBranchInfo = GetRemoteBranchInfo();
+        RemoteBranchInfo remoteBranchInfo = GetRemoteBranchInfo();
         return UiCommands.StartDeleteRemoteBranchDialog(TreeViewNode.TreeView,
             remoteBranchInfo.Remote + '/' + remoteBranchInfo.BranchName);
     }
@@ -47,9 +47,9 @@ internal sealed class RemoteBranchNode(Tree tree, in ObjectId objectId, string f
 
     public bool Fetch()
     {
-        var remoteBranchInfo = GetRemoteBranchInfo();
+        RemoteBranchInfo remoteBranchInfo = GetRemoteBranchInfo();
         UiCommands.StartPullDialogAndPullImmediately(
-            out var pullCompleted,
+            out bool pullCompleted,
             TreeViewNode.TreeView,
             remoteBranchInfo.BranchName,
             remoteBranchInfo.Remote,
@@ -59,8 +59,8 @@ internal sealed class RemoteBranchNode(Tree tree, in ObjectId objectId, string f
 
     private RemoteBranchInfo GetRemoteBranchInfo()
     {
-        var remote = FullPath.LazySplit('/').First();
-        var branch = FullPath[(remote.Length + 1)..];
+        string remote = FullPath.LazySplit('/').First();
+        string branch = FullPath[(remote.Length + 1)..];
         return new RemoteBranchInfo(remote, branch);
     }
 

@@ -26,7 +26,7 @@ public sealed class MonospacedHeaderRenderStyleProvider : IHeaderRenderStyleProv
         _maxLength = strings.Select(s => s.Length).Max() + 2;
     }
 
-    Font IHeaderRenderStyleProvider.GetFont(Graphics g)
+    public Font GetFont(Graphics g)
     {
         if (!AppSettings.Font.IsFixedWidth(g))
         {
@@ -36,12 +36,12 @@ public sealed class MonospacedHeaderRenderStyleProvider : IHeaderRenderStyleProv
         return AppSettings.Font;
     }
 
-    int IHeaderRenderStyleProvider.GetMaxWidth()
+    public int GetMaxWidth()
     {
         return _maxLength;
     }
 
-    IEnumerable<int> IHeaderRenderStyleProvider.GetTabStops()
+    public IEnumerable<int> GetTabStops()
     {
         return [];
     }

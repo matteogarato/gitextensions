@@ -71,13 +71,13 @@ internal sealed class WorktreeNode(Tree tree, GitWorktree worktree, bool isCurre
 
         string GetToolTipText()
         {
-            var shortSha = Worktree.Sha1?.Length >= 7 ? Worktree.Sha1[..7] : Worktree.Sha1;
+            string? shortSha = Worktree.Sha1?.Length >= 7 ? Worktree.Sha1[..7] : Worktree.Sha1;
 
-            var status = IsCurrent ? " (current)"
+            string status = IsCurrent ? " (current)"
                 : Worktree.IsDeleted ? " (deleted)"
                 : "";
 
-            var branchLine = Worktree.HeadType is GitWorktreeHeadType.Bare ? "bare"
+            string branchLine = Worktree.HeadType is GitWorktreeHeadType.Bare ? "bare"
                 : Worktree.HeadType is GitWorktreeHeadType.Detached ? $"detached at {shortSha}"
                 : Worktree.Branch ?? "unknown";
 

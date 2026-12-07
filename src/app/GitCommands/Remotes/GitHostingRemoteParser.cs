@@ -37,7 +37,7 @@ public partial class GitHostingRemoteParser : RemoteParser
         repository = null;
         gitHosting = null;
 
-        var m = MatchRegExes(remoteUrl, _gitHostingRegexes);
+        Match? m = MatchRegExes(remoteUrl, _gitHostingRegexes);
 
         if (m is null or { Success: false })
         {

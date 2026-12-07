@@ -21,7 +21,7 @@ public class FileStatusListTests : IDisposable
             .Returns(callInfo => Path.Combine(_workingDir, callInfo.Arg<string>()));
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         if (Directory.Exists(_workingDir))
         {

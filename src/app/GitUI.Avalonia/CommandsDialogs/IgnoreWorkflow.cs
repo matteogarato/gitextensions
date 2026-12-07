@@ -16,14 +16,14 @@ public static class IgnoreWorkflow
     /// <returns>The patterns that were added.</returns>
     public static IReadOnlyList<string> AddToGitIgnore(string workingDir, IEnumerable<string> paths)
     {
-        var ignoreFile = Path.Combine(workingDir, _gitIgnoreFileName);
-        var existing = File.Exists(ignoreFile) ? File.ReadAllText(ignoreFile) : string.Empty;
+        string ignoreFile = Path.Combine(workingDir, _gitIgnoreFileName);
+        string existing = File.Exists(ignoreFile) ? File.ReadAllText(ignoreFile) : string.Empty;
         HashSet<string> knownPatterns = [.. existing.Split('\n').Select(line => line.TrimEnd('\r'))];
 
         List<string> added = [];
-        foreach (var path in paths)
+        foreach (string path in paths)
         {
-            var pattern = BuildPattern(path);
+            string pattern = BuildPattern(path);
             if (pattern.Length > 1 && knownPatterns.Add(pattern))
             {
                 added.Add(pattern);
@@ -41,7 +41,7 @@ public static class IgnoreWorkflow
             content.Append(Environment.NewLine);
         }
 
-        foreach (var pattern in added)
+        foreach (string pattern in added)
         {
             content.Append(pattern).Append(Environment.NewLine);
         }
@@ -57,7 +57,7 @@ public static class IgnoreWorkflow
     public static string BuildPattern(string path)
     {
         StringBuilder pattern = new("/");
-        foreach (var character in path.Replace('\\', '/').Trim('/'))
+        foreach (char character in path.Replace('\\', '/').Trim('/'))
         {
             if (character is '*' or '?' or '[' or ']' or ' ' or '#' or '!')
             {

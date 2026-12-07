@@ -4,7 +4,6 @@ using GitExtensions.Extensibility.Git;
 using GitExtensions.Extensibility.Plugins;
 using GitExtensions.Extensibility.Settings;
 using GitExtensions.Plugins.GitStatistics.Properties;
-using GitExtUtils;
 
 namespace GitExtensions.Plugins.GitStatistics;
 
@@ -44,7 +43,7 @@ public class GitStatisticsPlugin : GitPluginBase, IGitPluginForRepository
             return false;
         }
 
-        var countSubmodule = !_ignoreSubmodules.ValueOrDefault(Settings);
+        bool countSubmodule = !_ignoreSubmodules.ValueOrDefault(Settings);
 
         FormGitStatistics formStatistics =
             new(args.GitUiCommands.GetRequiredService<IGitExecutorProvider>(), args.GitModule,

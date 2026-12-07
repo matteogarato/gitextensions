@@ -90,8 +90,8 @@ public sealed partial class FormGitCommandLog : GitExtensionsForm
 
     private static void RefreshListBox(ListBox log, object dataSource)
     {
-        var isLastIndexSelected = log.Items.Count == 0 || log.SelectedIndex == log.Items.Count - 1;
-        var lastIndex = -1;
+        bool isLastIndexSelected = log.Items.Count == 0 || log.SelectedIndex == log.Items.Count - 1;
+        int lastIndex = -1;
         if (!isLastIndexSelected)
         {
             lastIndex = log.SelectedIndex;
@@ -126,9 +126,9 @@ public sealed partial class FormGitCommandLog : GitExtensionsForm
 
     private void CommandCacheItems_SelectedIndexChanged(object sender, EventArgs e)
     {
-        var command = ((CacheItem)CommandCacheItems.SelectedItem!).Key;
+        string command = ((CacheItem)CommandCacheItems.SelectedItem!).Key;
 
-        if (GitModule.GitCommandCache.TryGet(command, out var cmdOut, out var cmdErr))
+        if (GitModule.GitCommandCache.TryGet(command, out string? cmdOut, out string? cmdErr))
         {
             commandCacheOutput.Text =
                 command +
@@ -158,7 +158,7 @@ public sealed partial class FormGitCommandLog : GitExtensionsForm
 
     private void LogItems_SelectedIndexChanged(object sender, EventArgs e)
     {
-        var entry = (CommandLogEntry)LogItems.SelectedItem!;
+        CommandLogEntry entry = (CommandLogEntry)LogItems.SelectedItem!;
 
         LogOutput.Text = entry.Detail;
     }
@@ -186,7 +186,7 @@ public sealed partial class FormGitCommandLog : GitExtensionsForm
         };
         if (fileDialog.ShowDialog(this) == DialogResult.OK)
         {
-            var separator = fileDialog.FileName.EndsWith("csv")
+            string separator = fileDialog.FileName.EndsWith("csv")
                 ? CultureInfo.CurrentCulture.TextInfo.ListSeparator
                 : "\t";
             File.WriteAllLines(

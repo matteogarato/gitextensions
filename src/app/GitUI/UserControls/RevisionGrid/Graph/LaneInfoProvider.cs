@@ -1,5 +1,4 @@
 ﻿using System.Text;
-using GitCommands.Git;
 using ResourceManager;
 
 namespace GitUI.UserControls.RevisionGrid.Graph;
@@ -14,7 +13,8 @@ internal sealed class LaneInfoProvider(
 
     public string GetLaneInfo(int rowIndex, int lane)
     {
-        var (node, isAtNode, singleChild) = nodeLocator.FindPrevNode(rowIndex, lane);
+        (RevisionGraphRevision? node, bool isAtNode, RevisionGraphRevision? singleChild) =
+            nodeLocator.FindPrevNode(rowIndex, lane);
         if (node is null)
         {
             return string.Empty;

@@ -67,10 +67,10 @@ public partial class GourceStart : GitExtensionsFormBase
         }
 
         GourceArguments = Arguments.Text;
-        var gourceAvatarsDir = GourceArguments.Contains("$(AVATARS)")
+        string gourceAvatarsDir = GourceArguments.Contains("$(AVATARS)")
             ? ThreadHelper.JoinableTaskFactory.Run(LoadAvatarsAsync)
             : "";
-        var arguments = GourceArguments.Replace("$(AVATARS)", gourceAvatarsDir);
+        string arguments = GourceArguments.Replace("$(AVATARS)", gourceAvatarsDir);
         PathToGource = GourcePath.Text;
         GitWorkingDir = WorkingDir.Text;
 
@@ -80,21 +80,21 @@ public partial class GourceStart : GitExtensionsFormBase
 
     private async Task<string> LoadAvatarsAsync()
     {
-        var gourceAvatarsDir = Path.Join(Path.GetTempPath(), "GitAvatars");
+        string gourceAvatarsDir = Path.Join(Path.GetTempPath(), "GitAvatars");
 
         Directory.CreateDirectory(gourceAvatarsDir);
 
-        foreach (var file in Directory.GetFiles(gourceAvatarsDir))
+        foreach (string file in Directory.GetFiles(gourceAvatarsDir))
         {
             File.Delete(file);
         }
 
         GitArgumentBuilder args = new("log") { "--pretty=format:\"%aE|%aN\"" };
-        var lines = GitUiArgs.GitModule.GitExecutable.GetOutput(args).Split('\n');
+        string[] lines = GitUiArgs.GitModule.GitExecutable.GetOutput(args).Split('\n');
 
-        var authors = lines.Select(line =>
+        IEnumerable<(string email, string name)> authors = lines.Select(line =>
             {
-                var bits = line.Split('|');
+                string[] bits = line.Split('|');
                 return (email: bits[0], name: bits[1]);
             })
             .Where(t => !string.IsNullOrWhiteSpace(t.email) && !string.IsNullOrWhiteSpace(t.name))
@@ -109,15 +109,15 @@ public partial class GourceStart : GitExtensionsFormBase
         {
             try
             {
-                var image = await AvatarService.DefaultProvider.GetAvatarAsync(author.email, author.name, 90);
-                var filename = author.name + ".png";
+                Image? image = await AvatarService.DefaultProvider.GetAvatarAsync(author.email, author.name, 90);
+                string filename = author.name + ".png";
 
                 if (image is null || filename.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
                 {
                     return;
                 }
 
-                var filePath = Path.Join(gourceAvatarsDir, filename);
+                string filePath = Path.Join(gourceAvatarsDir, filename);
                 image.Save(filePath, ImageFormat.Png);
             }
             catch

@@ -177,7 +177,7 @@ public partial class FormPush : GitModuleForm
         }
         else if (UserGitRemotes!.Count != 0)
         {
-            var defaultRemote =
+            ConfigFileRemote? defaultRemote =
                 UserGitRemotes.FirstOrDefault(x => StringComparer.OrdinalIgnoreCase.Equals(x.Name, "origin"));
 
             // we couldn't find the default assigned remote for the selected branch
@@ -200,13 +200,13 @@ public partial class FormPush : GitModuleForm
 
     private bool IsBranchKnownToRemote(string? remote, string branch)
     {
-        var remoteRefs = GetRemoteBranches(remote).Where(r => r.LocalName == branch);
+        IEnumerable<IGitRef> remoteRefs = GetRemoteBranches(remote).Where(r => r.LocalName == branch);
         if (remoteRefs.Any())
         {
             return true;
         }
 
-        var localRefs =
+        IEnumerable<IGitRef> localRefs =
             _gitRefs!.Where(r => r.IsHead && r.Name == branch && r.TrackingRemote == remote);
         return localRefs.Any();
     }
@@ -221,14 +221,14 @@ public partial class FormPush : GitModuleForm
             return false;
         }
 
-        if (/* PushToRemote.Checked */!CheckIfRemoteExist())
+        if ( /* PushToRemote.Checked */!CheckIfRemoteExist())
         {
             return false;
         }
 
         Validates.NotNull(_selectedRemote);
 
-        var selectedRemoteName = _selectedRemote.Name;
+        string? selectedRemoteName = _selectedRemote.Name;
         if (TabControlTagBranch.SelectedTab == TagTab && string.IsNullOrEmpty(TagComboBox.Text))
         {
             MessageBoxes.Show(owner, _selectTag.Text, TranslatedStrings.Error, MessageBoxButtons.OK,
@@ -271,13 +271,13 @@ public partial class FormPush : GitModuleForm
 
         if (PushToUrl.Checked)
         {
-            var path = PushDestination.Text;
+            string path = PushDestination.Text;
             ThreadHelper.JoinableTaskFactory.Run(() => RepositoryHistoryManager.Remotes.AddAsMostRecentAsync(path));
         }
 
         AppSettings.RecursiveSubmodules = RecursiveSubmodules.SelectedIndex;
 
-        var remote = "";
+        string remote = "";
         string destination;
         if (PushToUrl.Checked)
         {
@@ -295,16 +295,16 @@ public partial class FormPush : GitModuleForm
         string pushCmd;
         if (TabControlTagBranch.SelectedTab == BranchTab)
         {
-            var track = ReplaceTrackingReference.Checked;
+            bool track = ReplaceTrackingReference.Checked;
             if (!track && !string.IsNullOrWhiteSpace(RemoteBranch.Text))
             {
-                var selectedLocalBranch = (_NO_TRANSLATE_Branch.SelectedItem ??
-                                           _gitRefs!.FirstOrDefault(b =>
-                                               b.IsHead && b.Name == _NO_TRANSLATE_Branch.Text)) as GitRef;
+                GitRef? selectedLocalBranch = (_NO_TRANSLATE_Branch.SelectedItem ??
+                                               _gitRefs!.FirstOrDefault(b =>
+                                                   b.IsHead && b.Name == _NO_TRANSLATE_Branch.Text)) as GitRef;
                 track = selectedLocalBranch is not null && string.IsNullOrEmpty(selectedLocalBranch.TrackingRemote) &&
                         !UserGitRemotes!.Any(x =>
                             _NO_TRANSLATE_Branch.Text.StartsWith(x.Name!, StringComparison.OrdinalIgnoreCase));
-                var autoSetupMerge = Module.GetEffectiveSetting("branch.autosetupmerge");
+                string autoSetupMerge = Module.GetEffectiveSetting("branch.autosetupmerge");
                 if (!string.IsNullOrWhiteSpace(autoSetupMerge) && autoSetupMerge.ToLowerInvariant() == "false")
                 {
                     track = false;
@@ -313,7 +313,7 @@ public partial class FormPush : GitModuleForm
                 if (track && !AppSettings.DontConfirmAddTrackingRef)
                 {
                     Validates.NotNull(selectedLocalBranch);
-                    var result = MessageBoxes.Show(owner,
+                    DialogResult result = MessageBoxes.Show(owner,
                         string.Format(_updateTrackingReference.Text, selectedLocalBranch.Name, RemoteBranch.Text),
                         _pushCaption.Text,
                         MessageBoxButtons.YesNoCancel,
@@ -329,7 +329,7 @@ public partial class FormPush : GitModuleForm
 
             if (ForcePushBranches.Checked)
             {
-                var choice = MessageBoxes.Show(owner,
+                DialogResult choice = MessageBoxes.Show(owner,
                     _useForceWithLeaseInstead.Text,
                     "Question", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
                 switch (choice)
@@ -362,8 +362,8 @@ public partial class FormPush : GitModuleForm
         }
         else if (TabControlTagBranch.SelectedTab == TagTab)
         {
-            var tag = TagComboBox.Text;
-            var pushAllTags = false;
+            string tag = TagComboBox.Text;
+            bool pushAllTags = false;
             if (tag == _allRefs)
             {
                 tag = "";
@@ -379,11 +379,11 @@ public partial class FormPush : GitModuleForm
             Validates.NotNull(_branchTable);
             foreach (DataRow row in _branchTable.Rows)
             {
-                var push = Convert.ToBoolean(row[_pushColumnName]);
-                var force = Convert.ToBoolean(row[_forceColumnName]);
-                var delete = Convert.ToBoolean(row[_deleteColumnName]);
-                var localBranch = row[_localColumnName].ToString();
-                var remoteBranch = row[_remoteColumnName].ToString();
+                bool push = Convert.ToBoolean(row[_pushColumnName]);
+                bool force = Convert.ToBoolean(row[_forceColumnName]);
+                bool delete = Convert.ToBoolean(row[_deleteColumnName]);
+                string? localBranch = row[_localColumnName].ToString();
+                string? remoteBranch = row[_remoteColumnName].ToString();
                 if (string.IsNullOrWhiteSpace(remoteBranch))
                 {
                     remoteBranch = localBranch;
@@ -407,7 +407,7 @@ public partial class FormPush : GitModuleForm
             pushCmd = Commands.PushMultiple(destination, pushActions);
         }
 
-        var success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforePush, this);
+        bool success = ScriptsRunner.RunEventScripts(ScriptEvent.BeforePush, this);
         if (!success)
         {
             return false;
@@ -475,7 +475,7 @@ public partial class FormPush : GitModuleForm
             _selectedBranch == _currentBranchName &&
             _selectedRemote == _currentBranchRemote)
         {
-            var remoteBranchName = _selectedRemote + "/" + _selectedRemoteBranchName;
+            string remoteBranchName = _selectedRemote + "/" + _selectedRemoteBranchName;
             return Module.ExistsMergeCommit(remoteBranchName, _selectedBranch);
         }
 
@@ -504,12 +504,12 @@ public partial class FormPush : GitModuleForm
         // if push was rejected, offer force push and for current branch also pull/merge
         // Note that the Git output contains color codes etc too
         Regex isRejected = new($"! \\[rejected\\]( .* )?((?<currBranch>{Regex.Escape(_currentBranchName!)})|.*) -> ");
-        var match = isRejected.Match(form.GetOutputString());
+        Match match = isRejected.Match(form.GetOutputString());
         if (match.Success && !Module.IsBareRepository())
         {
             DebugHelpers.Assert(form.Visible, "The progress dialog must be visible.");
 
-            (var onRejectedPullAction, var forcePush) =
+            (GitPullAction onRejectedPullAction, bool forcePush) =
                 AskForAutoPullOnPushRejectedAction(form, match.Groups["currBranch"].Success);
 
             if (forcePush)
@@ -517,7 +517,7 @@ public partial class FormPush : GitModuleForm
                 if (!form.ProcessArguments!.Contains(" -f ") && !form.ProcessArguments.Contains(" --force"))
                 {
                     // Note that WSL may add other arguments prior to the actual command so "push" may not be first.
-                    var pos = form.ProcessArguments.IndexOf("push ");
+                    int pos = form.ProcessArguments.IndexOf("push ");
                     DebugHelpers.Assert(pos >= 0, "Arguments should start with 'push' command");
 
                     form.ProcessArguments = form.ProcessArguments.Insert(pos + "push ".Length, "--force-with-lease ");
@@ -556,7 +556,7 @@ public partial class FormPush : GitModuleForm
 
             DebugHelpers.Assert(form.Visible, "The progress dialog must be visible.");
             UiCommands.StartPullDialogAndPullImmediately(
-                out var pullCompleted,
+                out bool pullCompleted,
                 form,
                 _selectedRemoteBranchName,
                 _selectedRemote.Name,
@@ -575,29 +575,19 @@ public partial class FormPush : GitModuleForm
     private (GitPullAction pullAction, bool forcePush) AskForAutoPullOnPushRejectedAction(IWin32Window owner,
         bool allOptions)
     {
-        var forcePush = false;
-        var onRejectedPullAction = AppSettings.AutoPullOnPushRejectedAction;
+        bool forcePush = false;
+        GitPullAction? onRejectedPullAction = AppSettings.AutoPullOnPushRejectedAction;
         if (onRejectedPullAction is null)
         {
-            var destination = _NO_TRANSLATE_Remotes.Text;
-            string pullDefaultButtonText;
-            switch (AppSettings.DefaultPullAction)
+            string destination = _NO_TRANSLATE_Remotes.Text;
+            string pullDefaultButtonText = AppSettings.DefaultPullAction switch
             {
-                case GitPullAction.Fetch:
-                case GitPullAction.FetchAll:
-                case GitPullAction.FetchPruneAll:
-                    pullDefaultButtonText = string.Format(_pullDefaultButton.Text, _pullActionFetch.Text);
-                    break;
-                case GitPullAction.Merge:
-                    pullDefaultButtonText = string.Format(_pullDefaultButton.Text, _pullActionMerge.Text);
-                    break;
-                case GitPullAction.Rebase:
-                    pullDefaultButtonText = string.Format(_pullDefaultButton.Text, _pullActionRebase.Text);
-                    break;
-                default:
-                    pullDefaultButtonText = string.Format(_pullDefaultButton.Text, _pullActionNone.Text);
-                    break;
-            }
+                GitPullAction.Fetch or GitPullAction.FetchAll or GitPullAction.FetchPruneAll => string.Format(
+                    _pullDefaultButton.Text, _pullActionFetch.Text),
+                GitPullAction.Merge => string.Format(_pullDefaultButton.Text, _pullActionMerge.Text),
+                GitPullAction.Rebase => string.Format(_pullDefaultButton.Text, _pullActionRebase.Text),
+                _ => string.Format(_pullDefaultButton.Text, _pullActionNone.Text)
+            };
 
             TaskDialogPage page = new()
             {
@@ -628,7 +618,7 @@ public partial class FormPush : GitModuleForm
 
             DebugHelpers.Assert(owner is not null,
                 "The dialog must be owned by another window! This is a bug, please correct and send a pull request with a fix.");
-            var result = TaskDialog.ShowDialog(owner, page);
+            TaskDialogButton result = TaskDialog.ShowDialog(owner, page);
             if (result == TaskDialogButton.Cancel)
             {
                 onRejectedPullAction = GitPullAction.None;
@@ -673,7 +663,7 @@ public partial class FormPush : GitModuleForm
             // Trick to load items while interacting with dropdown
             // while keeping same behavior as if the items
             // were already loaded
-            var curBranch = _NO_TRANSLATE_Branch.Text;
+            string curBranch = _NO_TRANSLATE_Branch.Text;
 
             // Fill dropdown with all local branches
             // (using `.Clear()` would close the dropdown when user opened it)
@@ -686,7 +676,7 @@ public partial class FormPush : GitModuleForm
 
     private void UpdateBranchDropDown(bool clear = true)
     {
-        var curBranch = _NO_TRANSLATE_Branch.Text;
+        string curBranch = _NO_TRANSLATE_Branch.Text;
 
         _NO_TRANSLATE_Branch.DisplayMember = nameof(IGitRef.Name);
 
@@ -698,7 +688,7 @@ public partial class FormPush : GitModuleForm
         _NO_TRANSLATE_Branch.Items.Add(_allRefs);
         _NO_TRANSLATE_Branch.Items.Add(_headText);
 
-        _NO_TRANSLATE_Branch.Items.AddRange(GetLocalBranches().ToArray());
+        _NO_TRANSLATE_Branch.Items.AddRange([.. GetLocalBranches()]);
 
         _NO_TRANSLATE_Branch.ResizeDropDownWidth();
 
@@ -732,8 +722,10 @@ public partial class FormPush : GitModuleForm
 
         if (_selectedRemote is not null)
         {
-            RemoteBranch.Items.AddRange(GetRemoteBranches(_selectedRemote.Name).Select(head => head.LocalName)
-                .Where(head => _NO_TRANSLATE_Branch.Text != head).ToArray());
+            RemoteBranch.Items.AddRange([
+                .. GetRemoteBranches(_selectedRemote.Name).Select(head => head.LocalName)
+                    .Where(head => _NO_TRANSLATE_Branch.Text != head)
+            ]);
         }
 
         RemoteBranch.ResizeDropDownWidth();
@@ -757,7 +749,7 @@ public partial class FormPush : GitModuleForm
                 // Handle case where current branch is selected but SelectedItem is still null
                 // because refs are lazy loaded until user interact with the control
                 // (to improve performance on repos with a lot of local branches)
-                var selectedBranchRef = _NO_TRANSLATE_Branch.SelectedItem as IGitRef;
+                IGitRef? selectedBranchRef = _NO_TRANSLATE_Branch.SelectedItem as IGitRef;
                 if (selectedBranchRef is null && !string.IsNullOrEmpty(_NO_TRANSLATE_Branch.Text))
                 {
                     selectedBranchRef = _gitRefs!.FirstOrDefault(r => r.Name == _NO_TRANSLATE_Branch.Text);
@@ -765,7 +757,7 @@ public partial class FormPush : GitModuleForm
 
                 if (selectedBranchRef is not null && _selectedRemote is not null)
                 {
-                    var defaultRemote =
+                    string? defaultRemote =
                         _remotesManager.GetDefaultPushRemote(_selectedRemote, selectedBranchRef.Name);
                     if (!string.IsNullOrEmpty(defaultRemote))
                     {
@@ -785,7 +777,7 @@ public partial class FormPush : GitModuleForm
                 }
             }
 
-            var newRemoteBranchName = $"{_selectedRemote?.Prefix}{_NO_TRANSLATE_Branch.Text}";
+            string newRemoteBranchName = $"{_selectedRemote?.Prefix}{_NO_TRANSLATE_Branch.Text}";
             if (!RemoteBranch.Items.Contains(newRemoteBranchName))
             {
                 RemoteBranch.Items.Add(newRemoteBranchName);
@@ -801,7 +793,7 @@ public partial class FormPush : GitModuleForm
 
         Text = string.Concat(_pushCaption.Text, " (", Module.WorkingDir, ")");
 
-        var gitHoster = PluginRegistry.TryGetGitHosterForModule(Module);
+        IRepositoryHostPlugin? gitHoster = PluginRegistry.TryGetGitHosterForModule(Module);
         _createPullRequestCB.Enabled = gitHoster is not null || HasAzureDevOpsRemote();
     }
 
@@ -820,9 +812,9 @@ public partial class FormPush : GitModuleForm
 
         if (PushToUrl.Checked)
         {
-            var repositoryHistory =
+            IList<Repository> repositoryHistory =
                 ThreadHelper.JoinableTaskFactory.Run(RepositoryHistoryManager.Remotes.LoadRecentHistoryAsync);
-            var prevUrl = PushDestination.Text;
+            string prevUrl = PushDestination.Text;
             PushDestination.DataSource = repositoryHistory;
             PushDestination.DisplayMember = nameof(Repository.Path);
             PushDestination.Text = prevUrl;
@@ -851,7 +843,7 @@ public partial class FormPush : GitModuleForm
         EnableLoadSshButton();
 
         // update the text box of the Remote Url combobox to show the URL of selected remote
-        var pushUrl = _selectedRemote.PushUrl;
+        string? pushUrl = _selectedRemote.PushUrl;
         if (string.IsNullOrEmpty(pushUrl))
         {
             pushUrl = _selectedRemote.Url;
@@ -961,10 +953,10 @@ public partial class FormPush : GitModuleForm
     {
         if (e.ColumnIndex == _pushColumnIndex && e.Button == MouseButtons.Left)
         {
-            var locationWhereToOpenContextMenu = BranchGrid.PointToScreen(BranchGrid.Location)
-                                                 + new Size(BranchGrid
-                                                     .GetCellDisplayRectangle(_pushColumnIndex, -1, true).Location)
-                                                 + new Size(e.Location);
+            Point locationWhereToOpenContextMenu = BranchGrid.PointToScreen(BranchGrid.Location)
+                                                   + new Size(BranchGrid
+                                                       .GetCellDisplayRectangle(_pushColumnIndex, -1, true).Location)
+                                                   + new Size(e.Location);
             menuPushSelection.Show(locationWhereToOpenContextMenu);
         }
     }
@@ -1013,9 +1005,9 @@ public partial class FormPush : GitModuleForm
     private bool HasAzureDevOpsRemote()
     {
         AzureDevOpsRemoteParser parser = new();
-        foreach (var remoteName in Module.GetRemoteNames())
+        foreach (string remoteName in Module.GetRemoteNames())
         {
-            var remoteUrl = Module.GetSetting(string.Format(SettingKeyString.RemoteUrl, remoteName));
+            string remoteUrl = Module.GetSetting(string.Format(SettingKeyString.RemoteUrl, remoteName));
             if (!string.IsNullOrWhiteSpace(remoteUrl) && parser.IsValidRemoteUrl(remoteUrl))
             {
                 return true;
@@ -1031,30 +1023,30 @@ public partial class FormPush : GitModuleForm
     /// </summary>
     private void TryOpenAzureDevOpsPullRequestInBrowser()
     {
-        var remoteUrl = _selectedRemote?.Url;
+        string? remoteUrl = _selectedRemote?.Url;
         if (string.IsNullOrWhiteSpace(remoteUrl))
         {
             return;
         }
 
         AzureDevOpsRemoteParser parser = new();
-        if (!parser.TryExtractAzureDevopsDataFromRemoteUrl(remoteUrl, out var owner, out var project,
-                out var repo))
+        if (!parser.TryExtractAzureDevopsDataFromRemoteUrl(remoteUrl, out string? owner, out string? project,
+                out string? repo))
         {
             return;
         }
 
-        var repoWebUrl = AzureDevOpsRemoteParser.BuildRepositoryUrl(remoteUrl, owner, project, repo);
+        string? repoWebUrl = AzureDevOpsRemoteParser.BuildRepositoryUrl(remoteUrl, owner, project, repo);
         if (repoWebUrl is null)
         {
             return;
         }
 
-        var branch = _selectedBranch is not null and not _headText and not _allRefs
+        string branch = _selectedBranch is not null and not _headText and not _allRefs
             ? _selectedBranch
             : Module.GetSelectedBranch();
 
-        var pullRequestUrl = $"{repoWebUrl}/pullrequestcreate?sourceRef={Uri.EscapeDataString(branch)}";
+        string pullRequestUrl = $"{repoWebUrl}/pullrequestcreate?sourceRef={Uri.EscapeDataString(branch)}";
         OsShellUtil.OpenUrlInDefaultBrowser(pullRequestUrl);
     }
 
@@ -1196,7 +1188,7 @@ public partial class FormPush : GitModuleForm
                         return;
                     }
 
-                    var refList = CleanCommandOutput(formProcess.GetOutputString());
+                    string refList = CleanCommandOutput(formProcess.GetOutputString());
 
                     remoteHeads = Module.ParseRefs(refList);
                 }
@@ -1222,7 +1214,7 @@ public partial class FormPush : GitModuleForm
             //
             //     fa77791d780a01a06d1f7d4ccad4ef93ed0ae2fd\trefs/heads/branchName
 
-            var firstTabIdx = processOutput.IndexOf('\t');
+            int firstTabIdx = processOutput.IndexOf('\t');
 
             return firstTabIdx == 40
                 ? processOutput
@@ -1234,26 +1226,26 @@ public partial class FormPush : GitModuleForm
         void ProcessHeads(IReadOnlyList<IGitRef> remoteHeads)
         {
             List<IGitRef> localHeads = [.. GetLocalBranches()];
-            var remoteBranches = remoteHeads.ToDictionary(h => h.LocalName, h => h);
+            Dictionary<string, IGitRef> remoteBranches = remoteHeads.ToDictionary(h => h.LocalName, h => h);
 
             Validates.NotNull(_branchTable);
             _branchTable.BeginLoadData();
             AheadBehindDataProvider aheadBehindDataProvider = new(() => Module.GitExecutable);
-            var aheadBehindData = aheadBehindDataProvider.GetData();
+            IReadOnlyDictionary<string, AheadBehindData>? aheadBehindData = aheadBehindDataProvider.GetData();
 
             // Add all the local branches.
-            foreach (var head in localHeads)
+            foreach (IGitRef head in localHeads)
             {
-                var remoteName = head.Remote == remote
+                string remoteName = head.Remote == remote
                     ? head.MergeWith ?? head.LocalName
                     : string.Empty;
-                var isKnownAtRemote = remoteBranches.TryGetValue(head.Name, out var remoteBranch);
-                var row = _branchTable.NewRow();
+                bool isKnownAtRemote = remoteBranches.TryGetValue(head.Name, out IGitRef? remoteBranch);
+                DataRow row = _branchTable.NewRow();
 
                 // Check if aheadBehind is relevant for this branch
                 AheadBehindData aheadBehind = default;
-                var isAheadRemote = aheadBehindData?.TryGetValue(head.Name, out aheadBehind) is true
-                                    && GitRefName.GetRemoteName(aheadBehind.RemoteRef) == remote;
+                bool isAheadRemote = aheadBehindData?.TryGetValue(head.Name, out aheadBehind) is true
+                                     && GitRefName.GetRemoteName(aheadBehind.RemoteRef) == remote;
 
                 row[_forceColumnName] = false;
                 row[_deleteColumnName] = false;
@@ -1274,11 +1266,11 @@ public partial class FormPush : GitModuleForm
             }
 
             // Offer to delete all the left over remote branches.
-            foreach (var remoteHead in remoteHeads)
+            foreach (IGitRef remoteHead in remoteHeads)
             {
                 if (localHeads.All(h => h.Name != remoteHead.LocalName))
                 {
-                    var row = _branchTable.NewRow();
+                    DataRow row = _branchTable.NewRow();
 
                     row[_localColumnName] = null;
                     row[_remoteColumnName] = remoteHead.LocalName;
@@ -1381,7 +1373,7 @@ public partial class FormPush : GitModuleForm
             return;
         }
 
-        if ((e.ColumnIndex == 3 || e.ColumnIndex == 4) && BranchGrid.Rows[e.RowIndex].Cells[0].Value == DBNull.Value)
+        if (e.ColumnIndex is 3 or 4 && BranchGrid.Rows[e.RowIndex].Cells[0].Value == DBNull.Value)
         {
             e.PaintBackground(e.ClipBounds, true);
             e.Handled = true;

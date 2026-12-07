@@ -27,8 +27,8 @@ public class DistributedSettings : SettingsContainer<DistributedSettings, GitExt
             return;
         }
 
-        var isEffectiveLevel = LowerPriority?.LowerPriority is not null;
-        var isDetachedOrGlobal = LowerPriority is null;
+        bool isEffectiveLevel = LowerPriority?.LowerPriority is not null;
+        bool isDetachedOrGlobal = LowerPriority is null;
 
         if (isDetachedOrGlobal || SettingsCache.HasValue(name))
         {

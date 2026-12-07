@@ -3,7 +3,6 @@ using System.Text;
 using GitCommands.Logging;
 using GitExtensions.Extensibility;
 using GitExtUtils.GitUI;
-using Microsoft.VisualStudio.Threading;
 
 namespace GitCommands.Git;
 
@@ -13,7 +12,6 @@ namespace GitCommands.Git;
 public sealed class Executable : IExecutable
 {
     private readonly Func<string> _fileNameProvider;
-    private readonly string _workingDir;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="Executable" /> class with a fixed file name.
@@ -33,15 +31,12 @@ public sealed class Executable : IExecutable
     /// <param name="prefixArguments">Arguments that are prepended to every invocation.</param>
     public Executable(Func<string> fileNameProvider, string workingDir = "", string prefixArguments = "")
     {
-        _workingDir = workingDir;
+        WorkingDir = workingDir;
         _fileNameProvider = fileNameProvider;
         PrefixArguments = prefixArguments;
     }
 
-    public string WorkingDir
-    {
-        get => _workingDir;
-    }
+    public string WorkingDir { get; }
 
     public string Command
     {
@@ -62,11 +57,11 @@ public sealed class Executable : IExecutable
         // TODO should we set these on the child process only?
         EnvironmentConfiguration.SetEnvironmentVariables();
 
-        var args = (arguments.Arguments ?? "").Replace("$QUOTE$", "\\\"");
+        string args = (arguments.Arguments ?? "").Replace("$QUOTE$", "\\\"");
 
-        var fileName = _fileNameProvider();
+        string fileName = _fileNameProvider();
 
-        return new ProcessWrapper(fileName, PrefixArguments, args, _workingDir, createWindow, redirectInput,
+        return new ProcessWrapper(fileName, PrefixArguments, args, WorkingDir, createWindow, redirectInput,
             redirectOutput, outputEncoding, useShellExecute, throwOnErrorExit, cancellationToken);
     }
 
@@ -311,13 +306,13 @@ public sealed class Executable : IExecutable
         {
             try
             {
-                var exitCode = _process.ExitCode;
-                var errorOutput = ReadErrorOutput();
+                int exitCode = _process.ExitCode;
+                string? errorOutput = ReadErrorOutput();
                 _logOperation.LogProcessEnd(exitCode, errorOutput);
 
                 if (_throwOnErrorExit && exitCode != 0)
                 {
-                    var errorMessage = errorOutput?.Length is > 0
+                    string errorMessage = errorOutput?.Length is > 0
                         ? errorOutput
                         : "External program returned non-zero exit code.";
                     Exception ex

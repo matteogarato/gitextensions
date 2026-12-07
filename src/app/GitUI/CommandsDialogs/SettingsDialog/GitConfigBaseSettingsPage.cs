@@ -2,13 +2,9 @@ using GitExtensions.Extensibility.Settings;
 
 namespace GitUI.CommandsDialogs.SettingsDialog;
 
-public partial class GitConfigBaseSettingsPage : SettingsPageWithHeader, IGitConfigSettingsPage
+public partial class GitConfigBaseSettingsPage(IServiceProvider serviceProvider)
+    : SettingsPageWithHeader(serviceProvider), IGitConfigSettingsPage
 {
-    public GitConfigBaseSettingsPage(IServiceProvider serviceProvider)
-        : base(serviceProvider)
-    {
-    }
-
     protected GitConfigSettingsSet GitConfigSettingsSet
     {
         get => CommonLogic.GitConfigSettingsSet;
@@ -16,12 +12,12 @@ public partial class GitConfigBaseSettingsPage : SettingsPageWithHeader, IGitCon
 
     protected SettingsSource? CurrentSettings { get; private set; }
 
-    void ILocalSettingsPage.SetEffectiveSettings()
+    public void SetEffectiveSettings()
     {
         SetCurrentSettings(GitConfigSettingsSet.EffectiveSettings);
     }
 
-    void ILocalSettingsPage.SetLocalSettings()
+    public void SetLocalSettings()
     {
         SetCurrentSettings(GitConfigSettingsSet.LocalSettings);
     }
@@ -31,7 +27,7 @@ public partial class GitConfigBaseSettingsPage : SettingsPageWithHeader, IGitCon
         SetCurrentSettings(GitConfigSettingsSet.GlobalSettings);
     }
 
-    void IGitConfigSettingsPage.SetSystemSettings()
+    public void SetSystemSettings()
     {
         SetCurrentSettings(GitConfigSettingsSet.SystemSettings);
     }

@@ -8,16 +8,17 @@ public class GitObject(string sha, string path, int size, string commit)
 
     public string Size
     {
-        get => string.Format("{0:F2} Mb", SizeInBytes / 1024.0f / 1024);
+        get => $"{SizeInBytes / 1024.0f / 1024:F2} Mb";
     }
 
     internal int CompressedSizeInBytes { get; set; } = -1;
 
     public string CompressedSize
     {
-        get => CompressedSizeInBytes >= 0
-            ? string.Format("{0:F2} Mb", CompressedSizeInBytes / 1024.0f / 1024)
-            : "<Unknown>";
+        get =>
+            CompressedSizeInBytes >= 0
+                ? $"{CompressedSizeInBytes / 1024.0f / 1024:F2} Mb"
+                : "<Unknown>";
     }
 
     public int CommitCount

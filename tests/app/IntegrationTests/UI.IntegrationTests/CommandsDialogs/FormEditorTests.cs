@@ -21,7 +21,7 @@ public class FormEditorTests : IDisposable
             _referenceRepository.Module);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         DisposeTest();
     }
@@ -34,7 +34,7 @@ public class FormEditorTests : IDisposable
     [WinFormsFact]
     public void HasChanges_updated_correctly()
     {
-        var filePath = Path.Combine(_referenceRepository.Module.WorkingDir, Path.GetRandomFileName());
+        string filePath = Path.Combine(_referenceRepository.Module.WorkingDir, Path.GetRandomFileName());
 
         try
         {
@@ -50,7 +50,7 @@ public class FormEditorTests : IDisposable
                 {
                     form.GetTestAccessor().HasChanges.Should().BeFalse();
 
-                    var fileViewerInternal =
+                    FileViewerInternal fileViewerInternal =
                         form.GetTestAccessor().FileViewer.GetTestAccessor().FileViewerInternal;
                     fileViewerInternal.SetText(fileViewerInternal.GetText() + "!", openWithDifftool: null);
 
@@ -72,7 +72,7 @@ public class FormEditorTests : IDisposable
     [WinFormsFact]
     public void Should_set_linenumber_correctly()
     {
-        var filePath = Path.Combine(_referenceRepository.Module.WorkingDir, Path.GetRandomFileName());
+        string filePath = Path.Combine(_referenceRepository.Module.WorkingDir, Path.GetRandomFileName());
 
         try
         {
@@ -89,7 +89,7 @@ public class FormEditorTests : IDisposable
                 {
                     form.GetTestAccessor().HasChanges.Should().BeFalse();
 
-                    var fileViewerInternal =
+                    FileViewerInternal fileViewerInternal =
                         form.GetTestAccessor().FileViewer.GetTestAccessor().FileViewerInternal;
                     fileViewerInternal.GetTestAccessor().CurrentViewPositionCache.GetTestAccessor()
                         .SetCurrentIdentification("hello-world");
@@ -132,7 +132,7 @@ public class FormEditorTests : IDisposable
         (_commands.Module.FilesEncoding.GetPreamble().SequenceEqual(UTF8Encoding.Default.GetPreamble())
          || _commands.Module.FilesEncoding.GetPreamble().SequenceEqual(encoding.GetPreamble())).Should().BeTrue();
 
-        var filePath = Path.Combine(_referenceRepository.Module.WorkingDir, Path.GetRandomFileName());
+        string filePath = Path.Combine(_referenceRepository.Module.WorkingDir, Path.GetRandomFileName());
 
         try
         {
@@ -146,7 +146,7 @@ public class FormEditorTests : IDisposable
                 },
                 form =>
                 {
-                    var fileViewerInternal =
+                    FileViewerInternal fileViewerInternal =
                         form.GetTestAccessor().FileViewer.GetTestAccessor().FileViewerInternal;
                     fileViewerInternal.SetText(fileViewerInternal.GetText() + "!", openWithDifftool: null);
                     form.GetTestAccessor().SaveChanges();

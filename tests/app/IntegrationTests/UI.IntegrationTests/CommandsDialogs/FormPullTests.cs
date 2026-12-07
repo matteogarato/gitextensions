@@ -30,7 +30,7 @@ public class FormPullTests : IDisposable
             _referenceRepository.Module);
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         DisposeTest();
     }
@@ -50,10 +50,10 @@ public class FormPullTests : IDisposable
         RunFormTest(
             form =>
             {
-                var accessor = form.GetTestAccessor();
+                FormPull.TestAccessor accessor = form.GetTestAccessor();
 
                 accessor.Merge.Checked = true;
-                var expected = string.Format(accessor.PullTitleText,
+                string expected = string.Format(accessor.PullTitleText,
                     PathUtil.GetDisplayPath(_referenceRepository.Module.WorkingDir));
 
                 accessor.Title.Should().StartWith(expected);
@@ -69,10 +69,10 @@ public class FormPullTests : IDisposable
         RunFormTest(
             form =>
             {
-                var accessor = form.GetTestAccessor();
+                FormPull.TestAccessor accessor = form.GetTestAccessor();
 
                 accessor.Rebase.Checked = true;
-                var expected = string.Format(accessor.PullTitleText,
+                string expected = string.Format(accessor.PullTitleText,
                     PathUtil.GetDisplayPath(_referenceRepository.Module.WorkingDir));
 
                 accessor.Title.Should().StartWith(expected);
@@ -88,10 +88,10 @@ public class FormPullTests : IDisposable
         RunFormTest(
             form =>
             {
-                var accessor = form.GetTestAccessor();
+                FormPull.TestAccessor accessor = form.GetTestAccessor();
 
                 accessor.Fetch.Checked = true;
-                var expected = string.Format(accessor.FetchTitleText,
+                string expected = string.Format(accessor.FetchTitleText,
                     PathUtil.GetDisplayPath(_referenceRepository.Module.WorkingDir));
 
                 accessor.Title.Should().StartWith(expected);
@@ -113,14 +113,14 @@ public class FormPullTests : IDisposable
         bool fetchChecked, bool autoStashChecked, bool pruneRemoteBranchesEnabled,
         bool pruneRemoteBranchesAndTagsEnabled)
     {
-        var defaultPullAction = AppSettings.DefaultPullAction;
+        GitPullAction defaultPullAction = AppSettings.DefaultPullAction;
         AppSettings.DefaultPullAction = GitPullAction.Merge;
         RunFormTest(
             form =>
             {
                 try
                 {
-                    var accessor = form.GetTestAccessor();
+                    FormPull.TestAccessor accessor = form.GetTestAccessor();
 
                     accessor.Merge.Checked.Should().Be(mergeChecked);
                     accessor.Prune.Checked.Should().Be(pruneRemoteBranches);
@@ -157,7 +157,7 @@ public class FormPullTests : IDisposable
         RunFormTest(
             form =>
             {
-                var accessor = form.GetTestAccessor();
+                FormPull.TestAccessor accessor = form.GetTestAccessor();
 
                 accessor.Merge.Checked.Should().Be(mergeChecked);
                 accessor.Prune.Checked.Should().Be(pruneRemoteBranches);
@@ -182,7 +182,7 @@ public class FormPullTests : IDisposable
         RunFormTest(
             form =>
             {
-                var accessor = form.GetTestAccessor();
+                FormPull.TestAccessor accessor = form.GetTestAccessor();
 
                 accessor.Merge.Checked = mergeChecked;
                 accessor.Rebase.Checked = rebaseChecked;
@@ -205,7 +205,7 @@ public class FormPullTests : IDisposable
         RunFormTest(
             form =>
             {
-                var accessor = form.GetTestAccessor();
+                FormPull.TestAccessor accessor = form.GetTestAccessor();
                 accessor.AutoStash.Checked = autoStashChecked;
 
                 accessor.UpdateSettingsDuringPull();

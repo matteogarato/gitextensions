@@ -1,6 +1,5 @@
 ﻿using GitCommands.Git;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitExtUtils.GitUI;
 using GitUI.HelperDialogs;
 using ResourceManager;
@@ -25,7 +24,7 @@ public sealed partial class FormMergeSubmodule : GitModuleForm
 
     private void FormMergeSubmodule_Load(object sender, EventArgs e)
     {
-        var item = ThreadHelper.JoinableTaskFactory.Run(() => Module.GetConflictAsync(_filename));
+        ConflictData item = ThreadHelper.JoinableTaskFactory.Run(() => Module.GetConflictAsync(_filename));
 
         tbBase.Text = item.Base.ObjectId.IsZero ? _deleted.Text : item.Base.ObjectId.ToString();
         tbLocal.Text = item.Local.ObjectId.IsZero ? _deleted.Text : item.Local.ObjectId.ToString();
@@ -46,14 +45,14 @@ public sealed partial class FormMergeSubmodule : GitModuleForm
     private void StageSubmodule()
     {
         GitArgumentBuilder args = new("add") { "--", _filename.QuoteNe() };
-        var output = Module.GitExecutable.GetOutput(args);
+        string output = Module.GitExecutable.GetOutput(args);
 
         if (string.IsNullOrWhiteSpace(output))
         {
             return;
         }
 
-        var text = string.Format(_stageFilename.Text, _filename);
+        string text = string.Format(_stageFilename.Text, _filename);
         FormStatus.ShowErrorDialog(this, UiCommands, text, text, output);
     }
 
@@ -72,7 +71,7 @@ public sealed partial class FormMergeSubmodule : GitModuleForm
     private void btCheckoutBranch_Click(object sender, EventArgs e)
     {
         ObjectId[] ids = [ObjectId.Parse(tbLocal.Text), ObjectId.Parse(tbRemote.Text)];
-        var submoduleCommands = UiCommands.WithWorkingDirectory(Module.GetSubmoduleFullPath(_filename));
+        IGitUiCommands submoduleCommands = UiCommands.WithWorkingDirectory(Module.GetSubmoduleFullPath(_filename));
         if (!submoduleCommands.StartCheckoutBranch(this, ids))
         {
             return;

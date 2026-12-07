@@ -42,15 +42,15 @@ internal static class Program
 
         AppSettings.Font = SystemFonts.MessageBoxFont!;
 
-        var neutralItems = TranslationHelpers.LoadNeutralItems();
-        var filename = Path.Combine(Translator.GetTranslationDir(), "English.xlf");
+        IDictionary<string, List<TranslationItemWithCategory>> neutralItems = TranslationHelpers.LoadNeutralItems();
+        string filename = Path.Combine(Translator.GetTranslationDir(), "English.xlf");
         TranslationHelpers.SaveTranslation(null, neutralItems, filename);
 
-        var translationsNames = Translator.GetAllTranslations();
-        foreach (var name in translationsNames)
+        string[] translationsNames = Translator.GetAllTranslations();
+        foreach (string name in translationsNames)
         {
-            var translation = Translator.GetTranslation(name);
-            var translateItems =
+            IDictionary<string, TranslationFile> translation = Translator.GetTranslation(name);
+            IDictionary<string, List<TranslationItemWithCategory>> translateItems =
                 TranslationHelpers.LoadTranslation(translation, neutralItems);
             filename = Path.Combine(Translator.GetTranslationDir(), name + ".xlf");
             TranslationHelpers.SaveTranslation(translation.First().Value.TargetLanguage!, translateItems, filename);

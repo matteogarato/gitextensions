@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 using GitExtensions.Extensibility;
 using GitExtUtils.GitUI.Theming;
 using GitUI.Theming;
-using ICSharpCode.TextEditor.Document;
+using ICSharpCode.TextEditor.Document.MarkerStrategy;
 
 namespace GitUI.Editor.Diff;
 
@@ -31,7 +31,7 @@ public partial class AnsiEscapeUtilities
     /// </summary>
     public static void PrintColors(StringBuilder sb, List<TextMarker> textMarkers)
     {
-        var currentColorId = _defaultForeColorId;
+        int currentColorId = _defaultForeColorId;
         StringBuilder rawSb = new();
         rawSb.Append(
             "\nnormal, normal dim, bold, bold dim, bold bold, bold bold dim\nFor foreground, background choosen by GE\nNote: GE configures black foreground for bold yellow/blue/magenta/cyan\nGenerated from AnsiEscapeUtilities.cs PrintColors());\n\n");
@@ -42,9 +42,9 @@ public partial class AnsiEscapeUtilities
         ReadOnlySpan<int> codes = [30, 90, 40, 100];
 
         // color id (standard) colors
-        foreach (var code in codes)
+        foreach (int code in codes)
         {
-            foreach (var bold in bolds)
+            foreach (int bold in bolds)
             {
                 if (bold == 0 && code >= 90)
                 {
@@ -52,7 +52,7 @@ public partial class AnsiEscapeUtilities
                     continue;
                 }
 
-                foreach (var dim in dims)
+                foreach (int dim in dims)
                 {
                     List<int> sequence = [0];
                     if (bold > 0)
@@ -65,15 +65,15 @@ public partial class AnsiEscapeUtilities
                         sequence.Add(dim);
                     }
 
-                    var appendString = $"{(bold > 0 ? "b" : " ")} {(dim > 0 ? "d" : " ")} {code,3} ";
+                    string appendString = $"{(bold > 0 ? "b" : " ")} {(dim > 0 ? "d" : " ")} {code,3} ";
                     rawSb.Append(appendString);
                     sb.Append(appendString);
-                    for (var i = _blackId; i <= _whiteId; i++)
+                    for (int i = _blackId; i <= _whiteId; i++)
                     {
                         sb.Append("@!");
                         sequence.Add(i + code);
                         rawSb.Append("\x1b[").AppendJoin(';', sequence).Append("m@!\x1b[0m");
-                        TryGetColorsFromEscapeSequence(sequence, out var backColor, out var foreColor,
+                        TryGetColorsFromEscapeSequence(sequence, out Color? backColor, out Color? foreColor,
                             ref currentColorId, false);
                         if (TryGetTextMarker(
                                 new HighlightInfo
@@ -85,7 +85,7 @@ public partial class AnsiEscapeUtilities
                                 },
                                 null,
                                 sb,
-                                out var tm))
+                                out TextMarker? tm))
                         {
                             textMarkers.Add(tm!);
                         }
@@ -113,9 +113,9 @@ public partial class AnsiEscapeUtilities
     public static void ParseEscape(string text, StringBuilder sb, List<TextMarker> textMarkers,
         bool themeColors = false, bool traceErrors = true)
     {
-        var errorCount = 0;
-        var prevLineOffset = 0;
-        var currentColorId = _defaultForeColorId; // current color, used when just bold etc is set
+        int errorCount = 0;
+        int prevLineOffset = 0;
+        int currentColorId = _defaultForeColorId; // current color, used when just bold etc is set
         HighlightInfo currentHighlight = new()
         {
             DocOffset = sb.Length,
@@ -124,7 +124,7 @@ public partial class AnsiEscapeUtilities
             ForeColor = SystemColors.WindowText
         };
 
-        for (var match = EscapeRegex.Match(text); match.Success; match = match.NextMatch())
+        for (Match match = EscapeRegex.Match(text); match.Success; match = match.NextMatch())
         {
             sb.Append(text.AsSpan(prevLineOffset, match.Index - prevLineOffset));
             prevLineOffset = match.Index + match.Length;
@@ -133,10 +133,10 @@ public partial class AnsiEscapeUtilities
             List<int> escapeCodes =
             [
                 .. match.Groups["escNo"].Captures
-                    .Select(i => int.TryParse(i.ValueSpan, out var attribute) ? attribute : 0)
+                    .Select(i => int.TryParse(i.ValueSpan, out int attribute) ? attribute : 0)
             ];
 
-            if (TryGetColorsFromEscapeSequence(escapeCodes, out var backColor, out var foreColor,
+            if (TryGetColorsFromEscapeSequence(escapeCodes, out Color? backColor, out Color? foreColor,
                     ref currentColorId, themeColors))
             {
                 if (currentHighlight.Length >= 0)
@@ -185,7 +185,7 @@ public partial class AnsiEscapeUtilities
                 return;
             }
 
-            var len = sb.Length - currentHighlight.DocOffset;
+            int len = sb.Length - currentHighlight.DocOffset;
             if (len == 1 && sb[^1] == '\r')
             {
                 // Marker without any visible effect, likely diff.colormovedws
@@ -195,8 +195,8 @@ public partial class AnsiEscapeUtilities
             }
 
             currentHighlight.Length = len;
-            var prevMarker = textMarkers.Count == 0 ? null : textMarkers[^1];
-            if (TryGetTextMarker(currentHighlight, prevMarker, sb, out var tm))
+            TextMarker? prevMarker = textMarkers.Count == 0 ? null : textMarkers[^1];
+            if (TryGetTextMarker(currentHighlight, prevMarker, sb, out TextMarker? tm))
             {
                 textMarkers.Add(tm!);
             }
@@ -217,17 +217,17 @@ public partial class AnsiEscapeUtilities
     private static bool TryGetColorsFromEscapeSequence(List<int> escapeCodes, out Color? backColor,
         out Color? foreColor, ref int currentColorId, bool themeColors)
     {
-        var result = false;
+        bool result = false;
         backColor = null;
         foreColor = null;
-        var currentFore = -1;
-        var currentBack = -1;
+        int currentFore = -1;
+        int currentBack = -1;
 
         // A subset of attributes supported, most are ignored, other handled as bold/dim
-        var reverse = false; // swap fore/back
-        var bold = false;
-        var dim = false;
-        var isChange = false; // Handle only bold/dim changes to current colors
+        bool reverse = false; // swap fore/back
+        bool bold = false;
+        bool dim = false;
+        bool isChange = false; // Handle only bold/dim changes to current colors
 
         if (escapeCodes.Count == 0)
         {
@@ -235,7 +235,7 @@ public partial class AnsiEscapeUtilities
             escapeCodes = [0];
         }
 
-        for (var i = 0; i < escapeCodes.Count; ++i)
+        for (int i = 0; i < escapeCodes.Count; ++i)
         {
             switch (escapeCodes[i])
             {
@@ -303,14 +303,14 @@ public partial class AnsiEscapeUtilities
                     }
 
                     Color color;
-                    var fore = escapeCodes[i] == 38;
+                    bool fore = escapeCodes[i] == 38;
                     ++i;
 
                     if (escapeCodes[i] == 5)
                     {
                         // ESC[38:5:⟨n⟩m Select foreground color
                         ++i;
-                        var id = escapeCodes[i];
+                        int id = escapeCodes[i];
                         if (fore)
                         {
                             currentFore = id;
@@ -374,8 +374,8 @@ public partial class AnsiEscapeUtilities
             // Change extra-bold -> bold, bold -> normal, normal -> dim (and dim -> dim) to match GE theme better
             // difftastic 'normal' is not only unchanged why GE unchanged dim-dim is not used
             // Note that dark mode is even one step bolder, could be tuned down
-            var backBold = bold;
-            var backDim = false;
+            bool backBold = bold;
+            bool backDim = false;
             if (currentFore > _whiteId)
             {
                 // bold is valid
@@ -441,22 +441,23 @@ public partial class AnsiEscapeUtilities
     /// <exception cref="ArgumentOutOfRangeException">Unexpected value.</exception>
     private static Color Get8BitColor(int colorCode, bool fore, bool bold, bool dim)
     {
-        var extraBold = false;
+        bool extraBold = false;
         if (bold)
         {
-            if (colorCode is >= _blackId and <= _whiteId)
+            switch (colorCode)
             {
-                // bold from defined colors
-                colorCode += _boldOffset;
-            }
-            else if (colorCode <= _whiteId + _boldOffset)
-            {
-                // extra bright adjustment, not standard defined
-                extraBold = true;
+                case >= _blackId and <= _whiteId:
+                    // bold from defined colors
+                    colorCode += _boldOffset;
+                    break;
+                case <= _whiteId + _boldOffset:
+                    // extra bright adjustment, not standard defined
+                    extraBold = true;
+                    break;
             }
         }
 
-        var color = colorCode switch
+        Color color = colorCode switch
         {
             _blackId => fore
                 ? AppColor.AnsiTerminalBlackForeNormal.GetThemeColor()
@@ -533,10 +534,10 @@ public partial class AnsiEscapeUtilities
 
         static Color Get216Colors(int level)
         {
-            var i = level - 16; // 2 * _boldOffset
-            var blue = Get8BitFrom6Over3Bit(i % 6);
-            var green = Get8BitFrom6Over3Bit((i % 36) / 6);
-            var red = Get8BitFrom6Over3Bit(i / 36);
+            int i = level - 16; // 2 * _boldOffset
+            int blue = Get8BitFrom6Over3Bit(i % 6);
+            int green = Get8BitFrom6Over3Bit(i % 36 / 6);
+            int red = Get8BitFrom6Over3Bit(i / 36);
 
             return Color.FromArgb(red, green, blue);
 
@@ -550,7 +551,7 @@ public partial class AnsiEscapeUtilities
         static Color Get24StepGray(int level)
         {
             // Convert 0-23 to 0-253
-            var i = (level - 232) * 11;
+            int i = (level - 232) * 11;
             return Color.FromArgb(i, i, i);
         }
     }
@@ -582,25 +583,24 @@ public partial class AnsiEscapeUtilities
             && prevMarker.Color == hl.BackColor
             && prevMarker.ForeColor == hl.ForeColor)
         {
-            var gapLen = hl.DocOffset - prevMarker.EndOffset - 1;
-            if (gapLen == 0)
+            int gapLen = hl.DocOffset - TextMarker.EndOffset - 1;
+            switch (gapLen)
             {
-                // zero gap, Git often have consecutive sections (like '+' in separate)
-            }
-            else if (gapLen == 1
-                     && sb[hl.DocOffset - 1] is '\n' or '\r')
-            {
-                // Only \n, gap is a newline, not colored in the viewer
-            }
-            else if (gapLen == 2
-                     && sb[hl.DocOffset - 2] == '\r'
-                     && sb[hl.DocOffset - 1] == '\n')
-            {
-                // Only \r\n
-            }
-            else
-            {
-                gapLen = -1;
+                case 0:
+                    // zero gap, Git often have consecutive sections (like '+' in separate)
+                    break;
+                case 1
+                    when sb[hl.DocOffset - 1] is '\n' or '\r':
+                    // Only \n, gap is a newline, not colored in the viewer
+                    break;
+                case 2
+                    when sb[hl.DocOffset - 2] == '\r'
+                         && sb[hl.DocOffset - 1] == '\n':
+                    // Only \r\n
+                    break;
+                default:
+                    gapLen = -1;
+                    break;
             }
 
             if (gapLen >= 0)

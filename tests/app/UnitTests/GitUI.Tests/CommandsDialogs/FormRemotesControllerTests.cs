@@ -25,7 +25,7 @@ public class FormRemotesControllerTests
             new("b")
         ];
 
-        _controller.RemoteDelete(remotes, oldRemoteUrl);
+        FormRemotesController.RemoteDelete(remotes, oldRemoteUrl);
 
         remotes.Should().HaveCount(2);
     }
@@ -39,7 +39,7 @@ public class FormRemotesControllerTests
             new("b")
         ];
 
-        _controller.RemoteDelete(remotes, "foo");
+        FormRemotesController.RemoteDelete(remotes, "foo");
 
         remotes.Should().HaveCount(2);
     }
@@ -53,7 +53,7 @@ public class FormRemotesControllerTests
             new("b")
         ];
 
-        _controller.RemoteDelete(remotes, "b");
+        FormRemotesController.RemoteDelete(remotes, "b");
 
         remotes.Should().ContainSingle();
         remotes[0].Path.Should().Be("a");

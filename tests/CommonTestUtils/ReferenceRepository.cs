@@ -3,7 +3,7 @@ using GitModule = GitCommands.Git.GitModule;
 
 namespace CommonTestUtils;
 
-public class ReferenceRepository : IDisposable
+public sealed class ReferenceRepository : IDisposable
 {
     private const string _fileName = "A.txt";
 
@@ -104,9 +104,9 @@ public class ReferenceRepository : IDisposable
 
     private static string Commit(Repository repository, string commitMessage)
     {
-        var author = GetAuthorSignature();
+        Signature author = GetAuthorSignature();
         CommitOptions options = new() { PrettifyMessage = false };
-        var commit = repository.Commit(commitMessage, author, author, options);
+        Commit commit = repository.Commit(commitMessage, author, author, options);
         repository.Index.Write();
         return commit.Id.Sha;
     }
@@ -155,7 +155,7 @@ public class ReferenceRepository : IDisposable
         moduleTestHelper.CreateRepoFile(_fileName, content ?? commitMessage);
         IndexAdd(repository, _fileName);
 
-        var commitHash = Commit(repository, commitMessage);
+        string commitHash = Commit(repository, commitMessage);
         Console.WriteLine($"Created commit: {commitHash}, message: {commitMessage}");
         return commitHash;
     }
@@ -177,9 +177,9 @@ public class ReferenceRepository : IDisposable
     {
         using Repository repository = new(Module.WorkingDir);
         repository.Network.Remotes.Add("origin", "http://useless.url");
-        var remote = repository.Network.Remotes["origin"];
+        Remote remote = repository.Network.Remotes["origin"];
 
-        var branch = repository.Branches[branchName];
+        Branch branch = repository.Branches[branchName];
 
         repository.Branches.Update(branch,
             b => b.Remote = remote.Name,
@@ -206,7 +206,7 @@ public class ReferenceRepository : IDisposable
         return _moduleTestHelper.DeleteRepoFile(fileName);
     }
 
-    protected virtual void Dispose(bool disposing)
+    private void Dispose(bool disposing)
     {
         _moduleTestHelper.Dispose();
     }
@@ -288,7 +288,7 @@ public class ReferenceRepository : IDisposable
         _moduleTestHelper.CreateRepoFile(_fileName, content ?? stashMessage);
         IndexAdd(repository, _fileName);
 
-        var stash = repository.Stashes.Add(GetAuthorSignature(), stashMessage);
+        Stash stash = repository.Stashes.Add(GetAuthorSignature(), stashMessage);
         Console.WriteLine($"Created stash: {stash.Index.Sha}, message: {stashMessage}");
     }
 }

@@ -28,7 +28,7 @@ public class OsShellUtilTests : IDisposable
         OsShellUtil.TestAccessor.MockExecutable = _executable;
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         _process?.Dispose();
         OsShellUtil.TestAccessor.MockExecutable = null;
@@ -53,7 +53,7 @@ public class OsShellUtilTests : IDisposable
     [Fact]
     public void Open_should_fall_back_to_OpenAs_when_Start_throws()
     {
-        var callCount = 0;
+        int callCount = 0;
         _executable.Start(
                 Arg.Any<ArgumentString>(),
                 Arg.Any<bool>(),

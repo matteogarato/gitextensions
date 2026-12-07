@@ -15,7 +15,7 @@ internal sealed class AppInfoTelemetryInitializer(bool isDirty) : ITelemetryInit
     private static readonly string _appStartWithRecentWorkingDirKey =
         nameof(AppSettings.StartWithRecentWorkingDir).FormatKey();
 
-    void ITelemetryInitializer.Initialize(ITelemetry telemetry)
+    public void Initialize(ITelemetry telemetry)
     {
         telemetry.Context.Component.Version = AppSettings.ProductVersion;
         telemetry.Context.GlobalProperties[_appIsReleaseKey] = (!isDirty).ToString();

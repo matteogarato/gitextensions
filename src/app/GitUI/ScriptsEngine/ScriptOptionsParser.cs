@@ -2,13 +2,12 @@ using System.Text.RegularExpressions;
 using GitCommands.Config;
 using GitCommands.UserRepositoryHistory;
 using GitExtensions.Extensibility.Git;
-using GitExtUtils;
 using GitUI.UserControls.RevisionGrid;
 using GitRevision = GitExtensions.Extensibility.Git.GitRevision;
 
 namespace GitUI.ScriptsEngine;
 
-public sealed partial class ScriptOptionsParser
+public sealed class ScriptOptionsParser
 {
     /// <summary>
     ///     Name of the option which requires the full commit message.
@@ -80,11 +79,11 @@ public sealed partial class ScriptOptionsParser
         List<IGitRef> selectedTags = [];
         List<IGitRef> currentLocalBranches = [];
         List<IGitRef> currentRemoteBranches = [];
-        var currentRemote = "";
+        string currentRemote = "";
         List<IGitRef> currentBranches = [];
         List<IGitRef> currentTags = [];
 
-        foreach (var option in GetOptions(Options, scriptOptionsProvider))
+        foreach (string option in GetOptions(Options, scriptOptionsProvider))
         {
             if (!Contains(arguments, option))
             {
@@ -175,13 +174,13 @@ public sealed partial class ScriptOptionsParser
         List<string> selectedRemotes, List<IGitRef> selectedLocalBranches,
         List<IGitRef> selectedBranches, List<IGitRef> selectedTags)
     {
-        var selectedRevision = uiCommands.BrowseRepo?.GetLatestSelectedRevision();
+        GitRevision? selectedRevision = uiCommands.BrowseRepo?.GetLatestSelectedRevision();
         if (selectedRevision is null)
         {
             return null;
         }
 
-        foreach (var head in selectedRevision.Refs)
+        foreach (IGitRef head in selectedRevision.Refs)
         {
             if (head.IsTag)
             {
@@ -215,7 +214,7 @@ public sealed partial class ScriptOptionsParser
             return string.Empty;
         }
 
-        var result = "{" + option.Trim() + "}";
+        string result = "{" + option.Trim() + "}";
 
         if (quoted)
         {
@@ -229,12 +228,10 @@ public sealed partial class ScriptOptionsParser
         IGitModule module, List<IGitRef> currentTags, List<IGitRef> currentLocalBranches,
         List<IGitRef> currentRemoteBranches, List<IGitRef> currentBranches, bool loadBody)
     {
-        GitRevision currentRevision;
-        IEnumerable<IGitRef> refs;
-        currentRevision = module.GetRevision(shortFormat: !loadBody, loadRefs: true);
-        refs = currentRevision?.Refs ?? [];
+        GitRevision? currentRevision = module.GetRevision(shortFormat: !loadBody, loadRefs: true);
+        IEnumerable<IGitRef> refs = currentRevision?.Refs ?? [];
 
-        foreach (var gitRef in refs)
+        foreach (IGitRef gitRef in refs)
         {
             if (gitRef.IsTag)
             {
@@ -259,7 +256,7 @@ public sealed partial class ScriptOptionsParser
 
     private static string GetRemotePath(string url)
     {
-        if (Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+        if (Uri.TryCreate(url, UriKind.Absolute, out Uri? uri) ||
             Uri.TryCreate("ssh://" + url.Replace(":", "/"), UriKind.Absolute, out uri))
         {
             return uri.LocalPath.SubstringUntilLast('.');
@@ -502,7 +499,7 @@ public sealed partial class ScriptOptionsParser
 
         static string Quote(string newString)
         {
-            var newStringQuoted = QuoteRegex.Replace(newString, "\\\"");
+            string newStringQuoted = QuoteRegex.Replace(newString, "\\\"");
             newStringQuoted = '"' + newStringQuoted;
             if (newStringQuoted.EndsWith('\\'))
             {
@@ -541,7 +538,7 @@ public sealed partial class ScriptOptionsParser
             return string.Empty;
         }
 
-        var firstSlashIndex = remoteBranchName.IndexOf('/');
+        int firstSlashIndex = remoteBranchName.IndexOf('/');
         if (firstSlashIndex >= 0)
         {
             return remoteBranchName[(firstSlashIndex + 1)..];
@@ -557,12 +554,12 @@ public sealed partial class ScriptOptionsParser
 
     internal readonly struct TestAccessor
     {
-        public string CreateOption(string option, bool quoted)
+        public static string CreateOption(string option, bool quoted)
         {
             return ScriptOptionsParser.CreateOption(option, quoted);
         }
 
-        public GitRevision? GetCurrentRevision(IGitModule module, List<IGitRef> currentTags,
+        public static GitRevision? GetCurrentRevision(IGitModule module, List<IGitRef> currentTags,
             List<IGitRef> currentLocalBranches, List<IGitRef> currentRemoteBranches, List<IGitRef> currentBranches,
             bool loadBody)
         {
@@ -570,7 +567,7 @@ public sealed partial class ScriptOptionsParser
                 currentRemoteBranches, currentBranches, loadBody);
         }
 
-        public string? ParseScriptArguments(string arguments, string option, IWin32Window owner,
+        public static string? ParseScriptArguments(string arguments, string option, IWin32Window owner,
             IScriptOptionsProvider scriptOptionsProvider,
             IGitUiCommands uiCommands, IReadOnlyList<GitRevision> allSelectedRevisions, List<IGitRef> selectedTags,
             List<IGitRef> selectedBranches,

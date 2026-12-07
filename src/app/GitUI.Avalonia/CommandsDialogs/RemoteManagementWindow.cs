@@ -111,7 +111,7 @@ public sealed class RemoteManagementWindow : GitExtensionsFormBase
                 : remote.Name ?? string.Empty)
             .ToArray();
 
-        var selectedIndex = selectedName is null
+        int selectedIndex = selectedName is null
             ? -1
             : _remotes.FindIndex(remote => remote.Name == selectedName);
         _remoteList.SelectedIndex = selectedIndex;
@@ -131,7 +131,7 @@ public sealed class RemoteManagementWindow : GitExtensionsFormBase
         _fetchUrl.Text = _selectedRemote?.Url ?? string.Empty;
         _pushUrl.Text = _selectedRemote?.PushUrl ?? string.Empty;
 
-        var isEditable = _selectedRemote?.Disabled != true;
+        bool isEditable = _selectedRemote?.Disabled != true;
         _name.IsEnabled = isEditable;
         _fetchUrl.IsEnabled = isEditable;
         _pushUrl.IsEnabled = isEditable;
@@ -148,9 +148,9 @@ public sealed class RemoteManagementWindow : GitExtensionsFormBase
 
     private void SaveRemote()
     {
-        var name = _name.Text?.Trim() ?? string.Empty;
-        var fetchUrl = _fetchUrl.Text?.Trim() ?? string.Empty;
-        var pushUrl = _pushUrl.Text?.Trim() ?? string.Empty;
+        string name = _name.Text?.Trim() ?? string.Empty;
+        string fetchUrl = _fetchUrl.Text?.Trim() ?? string.Empty;
+        string pushUrl = _pushUrl.Text?.Trim() ?? string.Empty;
 
         if (string.IsNullOrWhiteSpace(name))
         {
@@ -171,7 +171,7 @@ public sealed class RemoteManagementWindow : GitExtensionsFormBase
             return;
         }
 
-        var result = _remotesManager.SaveRemote(
+        ConfigFileRemoteSaveResult result = _remotesManager.SaveRemote(
             _selectedRemote,
             name,
             fetchUrl,
@@ -197,7 +197,7 @@ public sealed class RemoteManagementWindow : GitExtensionsFormBase
             return;
         }
 
-        var name = _selectedRemote.Name ?? string.Empty;
+        string name = _selectedRemote.Name ?? string.Empty;
         if (MessageBoxes.Show(
                 this,
                 string.Format(TranslatedStrings.ConfirmDeleteRemote, name),
@@ -209,7 +209,7 @@ public sealed class RemoteManagementWindow : GitExtensionsFormBase
             return;
         }
 
-        var output = _remotesManager.RemoveRemote(_selectedRemote);
+        string output = _remotesManager.RemoveRemote(_selectedRemote);
         if (!string.IsNullOrWhiteSpace(output))
         {
             MessageBoxes.ShowError(this, output);
@@ -227,7 +227,7 @@ public sealed class RemoteManagementWindow : GitExtensionsFormBase
             return;
         }
 
-        var selectedName = remoteName;
+        string selectedName = remoteName;
         _remotesManager.ToggleRemoteState(remoteName, !_selectedRemote.Disabled);
         HasChanges = true;
         ReloadRemotes(selectedName);

@@ -18,7 +18,7 @@ public class GetAllChangedFilesOutputParser(Func<IGitModule> getModule)
     /// <param name="getAllChangedFilesCommandOutput">An output of <see cref="Commands.GetAllChangedFiles" /> command.</param>
     /// <returns>list with the parsed GitItemStatus.</returns>
     /// <seealso href="https://git-scm.com/docs/git-status" />
-    public IReadOnlyList<GitItemStatus> Parse(string getAllChangedFilesCommandOutput)
+    public static IReadOnlyList<GitItemStatus> Parse(string getAllChangedFilesCommandOutput)
     {
         return GetAllChangedFilesFromString_v2(getAllChangedFilesCommandOutput);
     }
@@ -33,7 +33,7 @@ public class GetAllChangedFilesOutputParser(Func<IGitModule> getModule)
     ///     git-status).
     /// </param>
     /// <returns>list with the git items.</returns>
-    internal List<GitItemStatus> GetDiffChangedFilesFromString(string getAllChangedFilesCommandOutput,
+    internal static List<GitItemStatus> GetDiffChangedFilesFromString(string getAllChangedFilesCommandOutput,
         StagedStatus staged)
     {
         List<GitItemStatus> diffFiles = [];
@@ -44,8 +44,8 @@ public class GetAllChangedFilesOutputParser(Func<IGitModule> getModule)
         }
 
         // Split all files on '\0' (WE NEED ALL COMMANDS TO BE RUN WITH -z! THIS IS ALSO IMPORTANT FOR ENCODING ISSUES!)
-        var files = getAllChangedFilesCommandOutput.Split(Delimiters.Null, StringSplitOptions.RemoveEmptyEntries);
-        for (var n = 0; n < files.Length; ++n)
+        string[] files = getAllChangedFilesCommandOutput.Split(Delimiters.Null, StringSplitOptions.RemoveEmptyEntries);
+        for (int n = 0; n < files.Length; ++n)
         {
             if (string.IsNullOrEmpty(files[n]))
             {
@@ -59,9 +59,9 @@ public class GetAllChangedFilesOutputParser(Func<IGitModule> getModule)
                 continue;
             }
 
-            var status = files[n].AsSpan();
+            ReadOnlySpan<char> status = files[n].AsSpan();
             ++n;
-            var fileName = files[n].AsSpan();
+            ReadOnlySpan<char> fileName = files[n].AsSpan();
 
             if (status[0] != ':' || status.Length < 15)
             {
@@ -69,8 +69,8 @@ public class GetAllChangedFilesOutputParser(Func<IGitModule> getModule)
                 continue;
             }
 
-            var statusIndex = status.LastIndexOfAnyExceptInRange('0', '9');
-            var x = status[statusIndex];
+            int statusIndex = status.LastIndexOfAnyExceptInRange('0', '9');
+            char x = status[statusIndex];
 
             if (staged == StagedStatus.WorkTree && x == GitItemStatusConverter.UnmergedStatus)
             {
@@ -78,7 +78,7 @@ public class GetAllChangedFilesOutputParser(Func<IGitModule> getModule)
                 continue;
             }
 
-            var gitItemStatusX = GitItemStatusConverter.FromStatusCharacter(staged, fileName.ToString(), x);
+            GitItemStatus gitItemStatusX = GitItemStatusConverter.FromStatusCharacter(staged, fileName.ToString(), x);
             if (x is GitItemStatusConverter.RenamedStatus or GitItemStatusConverter.CopiedStatus)
             {
                 gitItemStatusX.RenameCopyPercentage = status[(statusIndex + 1)..].ToString();
@@ -126,10 +126,10 @@ public class GetAllChangedFilesOutputParser(Func<IGitModule> getModule)
         }
 
         // Split all files on '\0'
-        var files = getAllChangedFilesCommandOutput.Split(Delimiters.Null, StringSplitOptions.RemoveEmptyEntries);
-        for (var n = 0; n < files.Length; ++n)
+        string[] files = getAllChangedFilesCommandOutput.Split(Delimiters.Null, StringSplitOptions.RemoveEmptyEntries);
+        for (int n = 0; n < files.Length; ++n)
         {
-            var line = files[n].AsSpan();
+            ReadOnlySpan<char> line = files[n].AsSpan();
             if (line.Length <= 2 || line[1] != ' ' || line[0] == '#')
             {
                 // Illegal info, like error output,
@@ -137,13 +137,12 @@ public class GetAllChangedFilesOutputParser(Func<IGitModule> getModule)
                 continue;
             }
 
-            var entryType = line[0];
+            char entryType = line[0];
 
-            if (entryType == GitItemStatusConverter.UntrackedStatus ||
-                entryType == GitItemStatusConverter.IgnoredStatus)
+            if (entryType is GitItemStatusConverter.UntrackedStatus or GitItemStatusConverter.IgnoredStatus)
             {
                 // Untracked and ignored with just the path following, supply dummy data for most info.
-                var otherFileName = line[2..].ToString();
+                string otherFileName = line[2..].ToString();
                 const string notSumoduleEntry = "N...";
                 UpdateItemStatus(entryType, false, notSumoduleEntry, otherFileName, null, null);
                 continue;
@@ -168,38 +167,38 @@ public class GetAllChangedFilesOutputParser(Func<IGitModule> getModule)
             // worktree (merge conflicts)
             // u XY subm <m1> <m2> <m3> <mW> <h1> <h2> <h3> <path>
 
-            var x = line[2];
-            var y = line[3];
+            char x = line[2];
+            char y = line[3];
             string fileName;
             string? oldFileName = null;
             string? renamePercent = null;
-            var subm = line[5..9].ToString();
+            string subm = line[5..9].ToString();
 
-            if (entryType == ordinaryEntry)
+            switch (entryType)
             {
-                DebugHelpers.Assert(line.Length > 113, $"Cannot parse line: {line}");
-                fileName = line[113..].ToString();
-            }
-            else if (entryType == renamedEntry)
-            {
-                DebugHelpers.Assert(n + 1 < files.Length, "Cannot parse renamed: {line}");
+                case ordinaryEntry:
+                    DebugHelpers.Assert(line.Length > 113, $"Cannot parse line: {line}");
+                    fileName = line[113..].ToString();
+                    break;
+                case renamedEntry:
+                    {
+                        DebugHelpers.Assert(n + 1 < files.Length, "Cannot parse renamed: {line}");
 
-                // Find renamed files...
-                var pos = line[114..].IndexOfAnyExceptInRange('0', '9');
-                DebugHelpers.Assert(pos >= 0, "Cannot find space separating rename: {line}");
-                renamePercent = line[114..(114 + pos)].ToString();
-                fileName = line[(114 + pos + 1)..].ToString();
-                oldFileName = files[++n];
-            }
-            else if (entryType == unmergedEntry)
-            {
-                DebugHelpers.Assert(line.Length > 161, $"Cannot parse line: {line}");
-                fileName = line[161..].ToString();
-            }
-            else
-            {
-                // illegal, already checked
-                continue;
+                        // Find renamed files...
+                        int pos = line[114..].IndexOfAnyExceptInRange('0', '9');
+                        DebugHelpers.Assert(pos >= 0, "Cannot find space separating rename: {line}");
+                        renamePercent = line[114..(114 + pos)].ToString();
+                        fileName = line[(114 + pos + 1)..].ToString();
+                        oldFileName = files[++n];
+                        break;
+                    }
+                case unmergedEntry:
+                    DebugHelpers.Assert(line.Length > 161, $"Cannot parse line: {line}");
+                    fileName = line[161..].ToString();
+                    break;
+                default:
+                    // illegal, already checked
+                    continue;
             }
 
             // Skip unmerged where both are modified: Only worktree interesting.
@@ -222,8 +221,8 @@ public class GetAllChangedFilesOutputParser(Func<IGitModule> getModule)
                 return;
             }
 
-            var staged = isIndex ? StagedStatus.Index : StagedStatus.WorkTree;
-            var gitItemStatus = GitItemStatusConverter.FromStatusCharacter(staged, fileName, x);
+            StagedStatus staged = isIndex ? StagedStatus.Index : StagedStatus.WorkTree;
+            GitItemStatus gitItemStatus = GitItemStatusConverter.FromStatusCharacter(staged, fileName, x);
             if (oldFileName is not null)
             {
                 gitItemStatus.OldName = oldFileName;

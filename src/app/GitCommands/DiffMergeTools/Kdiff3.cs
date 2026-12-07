@@ -23,10 +23,11 @@ internal sealed class Kdiff3 : DiffMergeTool
     /// <inheritdoc />
     public override IEnumerable<string> SearchPaths
     {
-        get => new[]
-        {
-            // regkdiff3path
-            @"KDiff3"
-        };
+        get =>
+            new[]
+            {
+                // regkdiff3path
+                @"KDiff3"
+            };
     }
 }

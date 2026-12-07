@@ -67,7 +67,7 @@ public sealed class RevisionGraphRow(
     public IEnumerable<RevisionGraphSegment> GetSegmentsForIndex(int index)
     {
         BuildSegmentLanes();
-        foreach (var keyValue in _segmentLanes!)
+        foreach (KeyValuePair<RevisionGraphSegment, Lane> keyValue in _segmentLanes!)
         {
             if (keyValue.Value.Index == index)
             {
@@ -79,12 +79,7 @@ public sealed class RevisionGraphRow(
     public Lane GetLaneForSegment(RevisionGraphSegment revisionGraphRevision)
     {
         BuildSegmentLanes();
-        if (_segmentLanes!.TryGetValue(revisionGraphRevision, out var lane))
-        {
-            return lane;
-        }
-
-        return _noLane;
+        return _segmentLanes!.GetValueOrDefault(revisionGraphRevision, _noLane);
     }
 
     public void MoveLanesRight(int fromLane, int by)
@@ -138,10 +133,10 @@ public sealed class RevisionGraphRow(
             _segmentLanes = new Dictionary<RevisionGraphSegment, Lane>(Segments.Count);
             _laneCount = 0;
             _revisionLane = -1;
-            var hasStart = false;
-            var hasEnd = false;
+            bool hasStart = false;
+            bool hasEnd = false;
 
-            foreach (var segment in Segments)
+            foreach (RevisionGraphSegment segment in Segments)
             {
                 _segmentLanes.Add(segment, CreateOrReuseLane(segment));
             }
@@ -236,7 +231,7 @@ public sealed class RevisionGraphRow(
                 // *
                 if (mergeGraphLanesHavingCommonParent)
                 {
-                    foreach (var searchParent in _segmentLanes)
+                    foreach (KeyValuePair<RevisionGraphSegment, Lane> searchParent in _segmentLanes)
                     {
                         // If there is another segment with the same parent, and it is not this row's revision, merge into one lane.
                         if (searchParent.Value.Index != _revisionLane && searchParent.Key.Parent == segment.Parent)
@@ -272,7 +267,7 @@ public sealed class RevisionGraphRow(
 
     public void MoveLanesRight(int fromLane)
     {
-        var nextGap = _gaps?.Min(lane => lane > fromLane ? lane : null) ?? int.MaxValue;
+        int nextGap = _gaps?.Min(lane => lane > fromLane ? lane : null) ?? int.MaxValue;
 
         if (_revisionLane >= fromLane && _revisionLane < nextGap)
         {
@@ -301,9 +296,9 @@ public sealed class RevisionGraphRow(
             ++_laneCount;
         }
 
-        foreach (var segment in segmentsToBeMoved)
+        foreach (RevisionGraphSegment segment in segmentsToBeMoved)
         {
-            var lane = _segmentLanes[segment];
+            Lane lane = _segmentLanes[segment];
             _segmentLanes[segment] = new Lane(lane.Index + 1, lane.Sharing);
         }
     }

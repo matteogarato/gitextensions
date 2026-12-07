@@ -212,7 +212,7 @@ public class MessageBoxes : Translate
             page.DefaultButton = TaskDialogButton.No;
         }
 
-        var confirmed = TaskDialog.ShowDialog(owner?.Handle ?? IntPtr.Zero, page) == TaskDialogButton.Yes;
+        bool confirmed = TaskDialog.ShowDialog(owner?.Handle ?? IntPtr.Zero, page) == TaskDialogButton.Yes;
 
         if (page.Verification.Checked)
         {
@@ -235,7 +235,7 @@ public class MessageBoxes : Translate
             SizeToContent = true
         };
 
-        var result = TaskDialog.ShowDialog(owner?.Handle ?? IntPtr.Zero, page) == TaskDialogButton.Yes;
+        bool result = TaskDialog.ShowDialog(owner?.Handle ?? IntPtr.Zero, page) == TaskDialogButton.Yes;
         if (page.Verification.Checked)
         {
             AppSettings.DontConfirmUpdateSubmodulesOnCheckout = result;

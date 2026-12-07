@@ -17,7 +17,7 @@ public sealed class TabbedHeaderLabelFormatter : IHeaderLabelFormatter
 
             if (input.Length < desiredLength)
             {
-                var l = desiredLength - input.Length;
+                int l = desiredLength - input.Length;
                 return input + new string('\t', l / tabSize);
             }
 

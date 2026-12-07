@@ -13,79 +13,79 @@ public sealed class UiReporterTests : IDisposable
         get
         {
             // DllNotFoundException
-            yield return new object[]
-            {
+            yield return
+            [
                 new DllNotFoundException(
                     "Unable to load DLL 'vcruntime140_cor3.dll' or one of its dependencies: The specified module could not be found."),
                 "vcruntime140_cor3.dll"
-            };
+            ];
 
-            yield return new object[]
-            {
+            yield return
+            [
                 new DllNotFoundException("Unable to load DLL 'user32.dll': File not found."), "user32.dll"
-            };
+            ];
 
-            yield return new object[]
-            {
+            yield return
+            [
                 new DllNotFoundException("Unable to load DLL 'my.custom.dll' for some reason"), "my.custom.dll"
-            };
+            ];
 
-            yield return new object[]
-            {
+            yield return
+            [
                 new DllNotFoundException("No quotes in this message"), "No quotes in this message"
-            };
+            ];
 
-            yield return new object[] { new DllNotFoundException("'only_one_quote"), "'only_one_quote" };
+            yield return [new DllNotFoundException("'only_one_quote"), "'only_one_quote"];
 
-            yield return new object[] { new DllNotFoundException(""), "" };
+            yield return [new DllNotFoundException(""), ""];
 
-            yield return new object[] { new DllNotFoundException("Unable to load DLL ''"), "" };
+            yield return [new DllNotFoundException("Unable to load DLL ''"), ""];
 
             // FileNotFoundException
-            yield return new object[]
-            {
+            yield return
+            [
                 new FileNotFoundException("Could not load file or assembly Microsoft.CSharp", "Microsoft.CSharp"),
                 "Microsoft.CSharp"
-            };
+            ];
 
-            yield return new object[]
-            {
+            yield return
+            [
                 new FileNotFoundException(
                     "Could not load file or assembly 'System.Data.Common, Version=9.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a'",
                     "System.Data.Common, Version=9.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a"),
                 "System.Data.Common"
-            };
+            ];
 
-            yield return new object[]
-            {
+            yield return
+            [
                 new FileNotFoundException("Could not load file or assembly", fileName: null), ""
-            };
+            ];
 
-            yield return new object[]
-            {
+            yield return
+            [
                 new FileNotFoundException("Could not load file or assembly MyLib", "MyLib"), "MyLib"
-            };
+            ];
 
-            yield return new object[]
-            {
+            yield return
+            [
                 new FileNotFoundException("Could not load file or assembly 'SomeAssembly, version=1.0.0.0'",
                     "SomeAssembly, version=1.0.0.0"),
                 "SomeAssembly"
-            };
+            ];
 
-            yield return new object[] { new FileNotFoundException("Could not load file or assembly", ""), "" };
+            yield return [new FileNotFoundException("Could not load file or assembly", ""), ""];
 
-            yield return new object[]
-            {
+            yield return
+            [
                 new FileNotFoundException("Assembly not found", ", version=1.0.0.0"), ", version=1.0.0.0"
-            };
+            ];
 
             // Other exceptions
-            yield return new object[] { new Exception("No quotes in this message"), "unknown" };
+            yield return [new Exception("No quotes in this message"), "unknown"];
 
-            yield return new object[] { new Exception("'only_one_quote"), "unknown" };
+            yield return [new Exception("'only_one_quote"), "unknown"];
 
-            yield return new object[] { new InvalidOperationException("some error"), "unknown" };
+            yield return [new InvalidOperationException("some error"), "unknown"];
         }
     }
 
@@ -93,28 +93,28 @@ public sealed class UiReporterTests : IDisposable
     {
         get
         {
-            yield return new object[]
-            {
+            yield return
+            [
                 new FileNotFoundException(
                     "Could not load file or assembly 'System.Data.Common, Version=9.0.0.0'",
                     "System.Data.Common, Version=9.0.0.0"),
                 "System.Data.Common"
-            };
+            ];
 
-            yield return new object[]
-            {
+            yield return
+            [
                 new FileNotFoundException(
                     "Could not load file or assembly 'Microsoft.CSharp, Version=9.0.0.0'",
                     "Microsoft.CSharp, Version=9.0.0.0"),
                 "Microsoft.CSharp"
-            };
+            ];
 
-            yield return new object[]
-            {
+            yield return
+            [
                 new DllNotFoundException(
                     "Unable to load DLL 'vcruntime140_cor3.dll' or one of its dependencies: The specified module could not be found."),
                 "vcruntime140_cor3.dll"
-            };
+            ];
         }
     }
 
@@ -122,15 +122,15 @@ public sealed class UiReporterTests : IDisposable
     {
         get
         {
-            yield return new object[] { new Exception("some error") };
-            yield return new object[] { new InvalidOperationException("something went wrong") };
-            yield return new object[] { new FileNotFoundException("File not found") };
-            yield return new object[] { new DllNotFoundException("Unable to load DLL 'user32.dll'") };
-            yield return new object[] { new Exception("outer", new Exception("inner")) };
+            yield return [new Exception("some error")];
+            yield return [new InvalidOperationException("something went wrong")];
+            yield return [new FileNotFoundException("File not found")];
+            yield return [new DllNotFoundException("Unable to load DLL 'user32.dll'")];
+            yield return [new Exception("outer", new Exception("inner"))];
         }
     }
 
-    void IDisposable.Dispose()
+    public void Dispose()
     {
         UiReporter.IgnoreFailedToLoadAnAssembly = false;
     }
@@ -139,7 +139,7 @@ public sealed class UiReporterTests : IDisposable
     [MemberData(nameof(GetFileNameTestCases), MemberType = typeof(UiReporterTests))]
     public void GetFileName_should_extract_file_name_from_exception(Exception exception, string expectedDllName)
     {
-        var result = UiReporter.TestAccessor.GetFileName(exception);
+        string result = UiReporter.TestAccessor.GetFileName(exception);
         result.Should().Be(expectedDllName);
     }
 
@@ -161,7 +161,7 @@ public sealed class UiReporterTests : IDisposable
     [InlineData(null, false)]
     public void IsDotNetFrameworkAssembly_should_identify_framework_assemblies(string? assemblyName, bool expected)
     {
-        var result = UiReporter.TestAccessor.IsDotNetFrameworkAssembly(assemblyName!);
+        bool result = UiReporter.TestAccessor.IsDotNetFrameworkAssembly(assemblyName!);
         result.Should().Be(expected);
     }
 
@@ -178,7 +178,7 @@ public sealed class UiReporterTests : IDisposable
     [InlineData(null, false)]
     public void IsVCRuntimeDll_should_identify_vcruntime_dlls(string? dllName, bool expected)
     {
-        var result = UiReporter.TestAccessor.IsVcRuntimeDll(dllName!);
+        bool result = UiReporter.TestAccessor.IsVcRuntimeDll(dllName!);
         result.Should().Be(expected);
     }
 
@@ -187,7 +187,7 @@ public sealed class UiReporterTests : IDisposable
     {
         FileNotFoundException exception = new("Could not load file or assembly CustomLib", "CustomLib");
 
-        var page = UiReporter.TestAccessor.CreateFailedToLoadAnAssemblyReport(exception, false);
+        TaskDialogPage page = UiReporter.TestAccessor.CreateFailedToLoadAnAssemblyReport(exception, false);
 
         page.Icon.Should().Be(TaskDialogIcon.Warning);
         page.AllowCancel.Should().BeFalse();
@@ -202,7 +202,7 @@ public sealed class UiReporterTests : IDisposable
     public void CreateFailedToLoadAnAssemblyReport_should_not_include_report_button(Exception exception,
         string expectedHeadingPart)
     {
-        var page = UiReporter.TestAccessor.CreateFailedToLoadAnAssemblyReport(exception, false);
+        TaskDialogPage page = UiReporter.TestAccessor.CreateFailedToLoadAnAssemblyReport(exception, false);
 
         page.Heading.Should().Contain(expectedHeadingPart);
         page.Buttons.Should().HaveCount(1);
@@ -219,7 +219,7 @@ public sealed class UiReporterTests : IDisposable
             workingDirectory: "d:/repo",
             innerException: new Exception(errorMessage));
 
-        var page = UiReporter.TestAccessor.CreateDubiousOwnershipReport(exception);
+        TaskDialogPage page = UiReporter.TestAccessor.CreateDubiousOwnershipReport(exception);
 
         page.Icon.Should().Be(TaskDialogIcon.Error);
         page.AllowCancel.Should().BeTrue();
@@ -235,7 +235,7 @@ public sealed class UiReporterTests : IDisposable
         StringBuilder text = new("error details");
         OperationInfo operationInfo = new() { IsExternalOperation = false, IsUserExternalOperation = false };
 
-        var page = UiReporter.TestAccessor.CreateErrorReport(exception, _rootError, text, operationInfo);
+        TaskDialogPage page = UiReporter.TestAccessor.CreateErrorReport(exception, _rootError, text, operationInfo);
 
         page.Icon.Should().Be(TaskDialogIcon.Error);
         page.Heading.Should().Be(_rootError);
@@ -250,7 +250,7 @@ public sealed class UiReporterTests : IDisposable
         StringBuilder text = new("error details");
         OperationInfo operationInfo = new() { IsExternalOperation = true, IsUserExternalOperation = false };
 
-        var page = UiReporter.TestAccessor.CreateErrorReport(exception, _rootError, text, operationInfo);
+        TaskDialogPage page = UiReporter.TestAccessor.CreateErrorReport(exception, _rootError, text, operationInfo);
 
         page.Icon.Should().Be(TaskDialogIcon.Warning);
         page.Buttons.Should().HaveCount(2);
@@ -263,7 +263,7 @@ public sealed class UiReporterTests : IDisposable
         StringBuilder text = new("error details");
         OperationInfo operationInfo = new() { IsExternalOperation = true, IsUserExternalOperation = true };
 
-        var page = UiReporter.TestAccessor.CreateErrorReport(exception, _rootError, text, operationInfo);
+        TaskDialogPage page = UiReporter.TestAccessor.CreateErrorReport(exception, _rootError, text, operationInfo);
 
         page.Icon.Should().Be(TaskDialogIcon.Warning);
         page.Buttons.Should().HaveCount(2);
@@ -274,7 +274,7 @@ public sealed class UiReporterTests : IDisposable
     {
         DllNotFoundException exception = new("Unable to load DLL 'vcruntime140_cor3.dll'");
 
-        var page = UiReporter.TestAccessor.CreateFailedToLoadAnAssemblyReport(exception, false);
+        TaskDialogPage page = UiReporter.TestAccessor.CreateFailedToLoadAnAssemblyReport(exception, false);
 
         page.Expander.Should().NotBeNull();
         page.Expander!.Text.Should().Be(exception.Message);
@@ -286,7 +286,7 @@ public sealed class UiReporterTests : IDisposable
         UiReporter.IgnoreFailedToLoadAnAssembly = true;
         UiReporter reporter = new();
 
-        var result = reporter.ReportFailedToLoadAnAssembly(
+        bool result = reporter.ReportFailedToLoadAnAssembly(
             new FileNotFoundException("Could not load file or assembly CustomLib", "CustomLib"),
             isTerminating: false);
 
@@ -299,7 +299,7 @@ public sealed class UiReporterTests : IDisposable
     {
         UiReporter reporter = new();
 
-        var result = reporter.ReportFailedToLoadAnAssembly(exception, isTerminating: false);
+        bool result = reporter.ReportFailedToLoadAnAssembly(exception, isTerminating: false);
 
         result.Should().BeFalse();
     }

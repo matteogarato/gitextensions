@@ -16,9 +16,9 @@ public partial class RangeDiffHighlightService : DiffHighlightService
         : base(ref text, true)
     {
         DiffLinesInfo = new DiffLinesInfo();
-        var bufferLine = 0;
-        var textAsSpan = text.AsSpan();
-        foreach (var range in textAsSpan.Split(Delimiters.LineFeed))
+        int bufferLine = 0;
+        ReadOnlySpan<char> textAsSpan = text.AsSpan();
+        foreach (Range range in textAsSpan.Split(Delimiters.LineFeed))
         {
             ++bufferLine;
             DiffLinesInfo.Add(new DiffLineInfo

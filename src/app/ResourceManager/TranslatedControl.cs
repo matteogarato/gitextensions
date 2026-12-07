@@ -24,13 +24,22 @@ public class TranslatedControl : UserControl, ITranslate
     [AllowNull]
     public override Font Font
     {
-        get => base.Font;
-        set => base.Font = value;
+        get
+        {
+            return base.Font;
+        }
+        set
+        {
+            base.Font = value;
+        }
     }
 
     protected bool IsDesignMode
     {
-        get => _initialiser.IsDesignMode;
+        get
+        {
+            return GitExtensionsControlInitialiser.IsDesignMode;
+        }
     }
 
     public virtual void AddTranslationItems(ITranslation translation)

@@ -15,15 +15,15 @@ public static class PatchManager
     public static byte[]? GetResetWorkTreeLinesAsPatch(string text, int selectionPosition, int selectionLength,
         Encoding fileContentEncoding)
     {
-        var selectedChunks =
-            GetSelectedChunks(text, selectionPosition, selectionLength, out var header);
+        IReadOnlyList<Chunk>? selectedChunks =
+            GetSelectedChunks(text, selectionPosition, selectionLength, out string? header);
 
         if (selectedChunks is null)
         {
             return null;
         }
 
-        var body = ToResetWorkTreeLinesPatch(selectedChunks);
+        string? body = ToResetWorkTreeLinesPatch(selectedChunks);
 
         if (header is null || body is null)
         {
@@ -36,8 +36,8 @@ public static class PatchManager
     public static byte[]? GetSelectedLinesAsPatch(string text, int selectionPosition, int selectionLength, bool isIndex,
         Encoding fileContentEncoding, bool reset, bool isNewFile, bool isRenamed)
     {
-        var selectedChunks =
-            GetSelectedChunks(text, selectionPosition, selectionLength, out var header);
+        IReadOnlyList<Chunk>? selectedChunks =
+            GetSelectedChunks(text, selectionPosition, selectionLength, out string? header);
 
         if (selectedChunks is null || header is null)
         {
@@ -56,7 +56,7 @@ public static class PatchManager
             header = CorrectHeaderForRenamedFile(header);
         }
 
-        var body = ToIndexPatch(selectedChunks, isIndex, false);
+        string? body = ToIndexPatch(selectedChunks, isIndex, false);
 
         if (body is null)
         {
@@ -68,9 +68,9 @@ public static class PatchManager
 
     private static string CorrectHeaderForNewFile(string header)
     {
-        var headerLines = header.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        string[] headerLines = header.Split('\n', StringSplitOptions.RemoveEmptyEntries);
         string? pppLine = null;
-        foreach (var line in headerLines)
+        foreach (string line in headerLines)
         {
             if (line.StartsWith("+++"))
             {
@@ -80,7 +80,7 @@ public static class PatchManager
 
         StringBuilder sb = new();
 
-        foreach (var line in headerLines)
+        foreach (string line in headerLines)
         {
             if (line.StartsWith("---"))
             {
@@ -114,10 +114,10 @@ public static class PatchManager
         // --- a/original2.txt
         // +++ b/original2.txt
 
-        var headerLines = header.Split('\n');
+        string[] headerLines = header.Split('\n');
         string? oldNameWithPrefix = null;
         string? newName = null;
-        foreach (var line in headerLines)
+        foreach (string line in headerLines)
         {
             if (line.StartsWith("+++"))
             {
@@ -133,9 +133,9 @@ public static class PatchManager
 
         StringBuilder sb = new();
 
-        for (var i = 0; i < headerLines.Length; i++)
+        for (int i = 0; i < headerLines.Length; i++)
         {
-            var line = headerLines[i];
+            string line = headerLines[i];
             if (line.StartsWith("--- "))
             {
                 line = $"--- a/{newName}";
@@ -166,10 +166,10 @@ public static class PatchManager
         int selectionPosition, int selectionLength, Encoding fileContentEncoding, bool reset, byte[] filePreamble,
         string? treeGuid)
     {
-        var selectedChunks = FromNewFile(module, text, selectionPosition, selectionLength, reset,
+        IReadOnlyList<Chunk> selectedChunks = FromNewFile(module, text, selectionPosition, selectionLength, reset,
             filePreamble, fileContentEncoding);
-        var isTracked = treeGuid is not null;
-        var body = ToIndexPatch(selectedChunks, isTracked, true);
+        bool isTracked = treeGuid is not null;
+        string? body = ToIndexPatch(selectedChunks, isTracked, true);
 
         if (body is null)
         {
@@ -204,9 +204,9 @@ public static class PatchManager
 
     private static byte[] GetPatchBytes(string header, string body, Encoding fileContentEncoding)
     {
-        var hb = EncodingHelper.ConvertTo(GitModule.SystemEncoding, header);
-        var bb = EncodingHelper.ConvertTo(fileContentEncoding, body);
-        var result = new byte[hb.Length + bb.Length];
+        byte[] hb = EncodingHelper.ConvertTo(GitModule.SystemEncoding, header);
+        byte[] bb = EncodingHelper.ConvertTo(fileContentEncoding, body);
+        byte[] result = new byte[hb.Length + bb.Length];
         hb.CopyTo(result, 0);
         bb.CopyTo(result, hb.Length);
         return result;
@@ -225,29 +225,29 @@ public static class PatchManager
 
         // TODO: handling submodules
         // Divide diff into header and patch
-        var patchPos = text.IndexOf("@@", StringComparison.Ordinal);
+        int patchPos = text.IndexOf("@@", StringComparison.Ordinal);
         if (patchPos < 1)
         {
             return null;
         }
 
         header = text[..patchPos];
-        var diff = text[(patchPos - 1)..];
+        string diff = text[(patchPos - 1)..];
 
-        var chunks = diff.Split(["\n@@"], StringSplitOptions.RemoveEmptyEntries);
+        string[] chunks = diff.Split(["\n@@"], StringSplitOptions.RemoveEmptyEntries);
         List<Chunk> selectedChunks = [];
-        var i = 0;
-        var currentPos = patchPos - 1;
+        int i = 0;
+        int currentPos = patchPos - 1;
 
         while (i < chunks.Length && currentPos <= selectionPosition + selectionLength)
         {
-            var chunkStr = chunks[i];
+            string chunkStr = chunks[i];
             currentPos += 3;
 
             // if selection intersects with chunks
             if (currentPos + chunkStr.Length >= selectionPosition)
             {
-                var chunk = Chunk.ParseChunk(chunkStr, currentPos, selectionPosition, selectionLength);
+                Chunk? chunk = Chunk.ParseChunk(chunkStr, currentPos, selectionPosition, selectionLength);
                 if (chunk is not null)
                 {
                     selectedChunks.Add(chunk);
@@ -296,7 +296,7 @@ public static class PatchManager
     {
         StringBuilder result = new();
 
-        foreach (var chunk in chunks)
+        foreach (Chunk chunk in chunks)
         {
             if (result.Length != 0)
             {
@@ -351,18 +351,18 @@ internal sealed class SubChunk
         string? addPart = null;
         string? prePart = null;
         string? postPart = null;
-        var inPostPart = false;
-        var selectedLastRemovedLine = false;
-        var selectedLastAddedLine = false;
+        bool inPostPart = false;
+        bool selectedLastRemovedLine = false;
+        bool selectedLastAddedLine = false;
         addedCount += PreContext.Count + PostContext.Count;
         removedCount += PreContext.Count + PostContext.Count;
 
-        foreach (var line in PreContext)
+        foreach (PatchLine line in PreContext)
         {
             diff = diff.Combine("\n", line.Text);
         }
 
-        foreach (var removedLine in RemovedLines)
+        foreach (PatchLine removedLine in RemovedLines)
         {
             selectedLastAddedLine = removedLine.Selected;
             if (removedLine.Selected)
@@ -388,7 +388,7 @@ internal sealed class SubChunk
             }
         }
 
-        foreach (var addedLine in AddedLines)
+        foreach (PatchLine addedLine in AddedLines)
         {
             selectedLastRemovedLine = addedLine.Selected;
             if (addedLine.Selected)
@@ -423,7 +423,7 @@ internal sealed class SubChunk
 
         diff = diff.Combine("\n", addPart);
         diff = diff.Combine("\n", postPart);
-        foreach (var line in PostContext)
+        foreach (PatchLine line in PostContext)
         {
             diff = diff.Combine("\n", line.Text);
         }
@@ -447,16 +447,16 @@ internal sealed class SubChunk
         string? addPart = null;
         string? prePart = null;
         string? postPart = null;
-        var inPostPart = false;
+        bool inPostPart = false;
         addedCount += PreContext.Count + PostContext.Count;
         removedCount += PreContext.Count + PostContext.Count;
 
-        foreach (var line in PreContext)
+        foreach (PatchLine line in PreContext)
         {
             diff = diff.Combine("\n", line.Text);
         }
 
-        foreach (var removedLine in RemovedLines)
+        foreach (PatchLine removedLine in RemovedLines)
         {
             if (removedLine.Selected)
             {
@@ -467,7 +467,7 @@ internal sealed class SubChunk
             }
         }
 
-        foreach (var addedLine in AddedLines)
+        foreach (PatchLine addedLine in AddedLines)
         {
             if (addedLine.Selected)
             {
@@ -501,7 +501,7 @@ internal sealed class SubChunk
 
         diff = diff.Combine("\n", addPart);
         diff = diff.Combine("\n", postPart);
-        foreach (var line in PostContext)
+        foreach (PatchLine line in PostContext)
         {
             diff = diff.Combine("\n", line.Text);
         }
@@ -587,7 +587,7 @@ internal sealed partial class Chunk
     /// </remarks>
     private void ParseHeader(string header)
     {
-        var match = HeaderRegex.Match(header);
+        Match match = HeaderRegex.Match(header);
 
         if (match.Success)
         {
@@ -597,15 +597,15 @@ internal sealed partial class Chunk
 
     public static Chunk? ParseChunk(string chunkStr, int currentPos, int selectionPosition, int selectionLength)
     {
-        var lines = chunkStr.Split(Delimiters.LineFeed);
+        string[] lines = chunkStr.Split(Delimiters.LineFeed);
         if (lines.Length < 2)
         {
             return null;
         }
 
-        var inPatch = true;
-        var inPreContext = true;
-        var i = 1;
+        bool inPatch = true;
+        bool inPreContext = true;
+        int i = 1;
 
         Chunk result = new();
         result.ParseHeader(lines[0]);
@@ -613,7 +613,7 @@ internal sealed partial class Chunk
 
         while (i < lines.Length)
         {
-            var line = lines[i];
+            string line = lines[i];
             if (inPatch)
             {
                 PatchLine patchLine = new(line);
@@ -667,24 +667,24 @@ internal sealed partial class Chunk
     {
         Chunk result = new() { _startLine = 0 };
 
-        var currentPos = 0;
-        var gitEol = module.GetEffectiveSetting("core.eol");
-        var eol = gitEol switch
+        int currentPos = 0;
+        string gitEol = module.GetEffectiveSetting("core.eol");
+        string eol = gitEol switch
         {
             "crlf" => "\r\n",
             "native" => Environment.NewLine,
             _ => "\n"
         };
 
-        var eolLength = eol.Length;
+        int eolLength = eol.Length;
 
-        var lines = fileText.Split([eol], StringSplitOptions.None);
-        var i = 0;
+        string[] lines = fileText.Split([eol], StringSplitOptions.None);
+        int i = 0;
 
         while (i < lines.Length)
         {
-            var line = lines[i];
-            var preamble = i == 0 ? new string(fileContentEncoding.GetChars(filePreamble)) : string.Empty;
+            string line = lines[i];
+            string preamble = i == 0 ? new string(fileContentEncoding.GetChars(filePreamble)) : string.Empty;
             PatchLine patchLine = new((reset ? "-" : "+") + preamble + line);
 
             // do not refactor, there are no breakpoints condition in VS Express
@@ -703,12 +703,12 @@ internal sealed partial class Chunk
                     {
                         // if the last line is selected to be reset and there is no new line at the end of file
                         // then we also have to remove the last not selected line in order to add it right again with the "No newline.." indicator
-                        var lastNotSelectedLine =
+                        PatchLine? lastNotSelectedLine =
                             result.CurrentSubChunk.RemovedLines.LastOrDefault(l => !l.Selected);
                         if (lastNotSelectedLine is not null)
                         {
                             lastNotSelectedLine.Selected = true;
-                            var clonedLine = lastNotSelectedLine.Clone();
+                            PatchLine clonedLine = lastNotSelectedLine.Clone();
                             clonedLine.SetOperation("+");
                             result.CurrentSubChunk.AddedLines.Add(clonedLine);
                         }
@@ -731,12 +731,12 @@ internal sealed partial class Chunk
 
     public void ToPatch(SubChunkToPatchFnc subChunkToPatch, StringBuilder str)
     {
-        var wereSelectedLines = false;
-        var addedCount = 0;
-        var removedCount = 0;
+        bool wereSelectedLines = false;
+        int addedCount = 0;
+        int removedCount = 0;
 
         StringBuilder diff = new();
-        foreach (var subChunk in _subChunks)
+        foreach (SubChunk subChunk in _subChunks)
         {
             if (diff.Length != 0)
             {

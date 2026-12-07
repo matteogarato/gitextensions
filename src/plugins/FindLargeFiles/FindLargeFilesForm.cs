@@ -56,15 +56,15 @@ public sealed partial class FindLargeFilesForm : GitExtensionsFormBase
     {
         try
         {
-            var data = GetLargeFiles(_threshold);
+            IEnumerable<GitObject> data = GetLargeFiles(_threshold);
             Dictionary<string, DateTime> revData = [];
-            foreach (var d in data)
+            foreach (GitObject d in data)
             {
-                var commit = d.Commit.First();
-                if (!revData.TryGetValue(commit, out var date))
+                string commit = d.Commit.First();
+                if (!revData.TryGetValue(commit, out DateTime date))
                 {
                     GitArgumentBuilder args = new("show") { "-s", commit, "--format=\"%ci\"" };
-                    var revDate = _gitModule.GitExecutable.GetOutput(args);
+                    string revDate = _gitModule.GitExecutable.GetOutput(args);
                     if (!DateTime.TryParse(revDate, out date))
                     {
                         Trace.WriteLine($"Could not parse date '{revDate}' for commit '{commit}'");
@@ -74,7 +74,7 @@ public sealed partial class FindLargeFilesForm : GitExtensionsFormBase
                     revData.Add(commit, date);
                 }
 
-                if (!_list.TryGetValue(d.Sha, out var curGitObject))
+                if (!_list.TryGetValue(d.Sha, out GitObject? curGitObject))
                 {
                     d.LastCommitDate = date;
                     _list.Add(d.Sha, d);
@@ -100,26 +100,26 @@ public sealed partial class FindLargeFilesForm : GitExtensionsFormBase
                 }
             }
 
-            var objectsPackDirectory = _gitModule.ResolveGitInternalPath("objects/pack/");
+            string objectsPackDirectory = _gitModule.ResolveGitInternalPath("objects/pack/");
             if (Directory.Exists(objectsPackDirectory))
             {
-                var packFiles = Directory.GetFiles(objectsPackDirectory, "pack-*.idx");
-                foreach (var pack in packFiles)
+                string[] packFiles = Directory.GetFiles(objectsPackDirectory, "pack-*.idx");
+                foreach (string pack in packFiles)
                 {
                     GitArgumentBuilder args = new("verify-pack") { "-v", pack };
 
-                    var objects = _gitModule.GitExecutable.GetOutput(args).Split('\n');
+                    string[] objects = _gitModule.GitExecutable.GetOutput(args).Split('\n');
                     ThreadHelper.JoinableTaskFactory.Run(async () =>
                     {
                         await pbRevisions.SwitchToMainThreadAsync();
                         pbRevisions.Value += (int)(_revList.Length * 0.1f / packFiles.Length);
                     });
-                    foreach (var gitObject in objects.Where(x => x.Contains(" blob ")))
+                    foreach (string gitObject in objects.Where(x => x.Contains(" blob ")))
                     {
-                        var dataFields = gitObject.Split([' '], StringSplitOptions.RemoveEmptyEntries);
-                        if (_list.TryGetValue(dataFields[0], out var curGitObject))
+                        string[] dataFields = gitObject.Split([' '], StringSplitOptions.RemoveEmptyEntries);
+                        if (_list.TryGetValue(dataFields[0], out GitObject? curGitObject))
                         {
-                            if (int.TryParse(dataFields[3], out var compressedSize))
+                            if (int.TryParse(dataFields[3], out int compressedSize))
                             {
                                 curGitObject.CompressedSizeInBytes = compressedSize;
                                 ThreadHelper.JoinableTaskFactory.Run(async () =>
@@ -163,24 +163,24 @@ public sealed partial class FindLargeFilesForm : GitExtensionsFormBase
 
     private IEnumerable<GitObject> GetLargeFiles(float threshold)
     {
-        var thresholdSize = (int)(threshold * 1024 * 1024);
-        for (var i = 0; i < _revList.Length; i++)
+        int thresholdSize = (int)(threshold * 1024 * 1024);
+        for (int i = 0; i < _revList.Length; i++)
         {
             ThreadHelper.JoinableTaskFactory.Run(async () =>
             {
                 await pbRevisions.SwitchToMainThreadAsync();
                 pbRevisions.Value = i;
             });
-            var rev = _revList[i];
+            string rev = _revList[i];
             GitArgumentBuilder args = new("ls-tree") { "-zrl", rev.Quote() };
-            var objects = _gitModule.GitExecutable.GetOutput(args)
+            string[] objects = _gitModule.GitExecutable.GetOutput(args)
                 .Split(['\0'], StringSplitOptions.RemoveEmptyEntries);
-            foreach (var objData in objects)
+            foreach (string objData in objects)
             {
                 // "100644 blob b17a497cdc6140aa3b9a681344522f44768165ac 2120195\tBin/Dictionaries/de-DE.dic"
-                var dataPack = objData.Split('\t');
-                var data = dataPack[0].Split([' '], 4, StringSplitOptions.RemoveEmptyEntries);
-                if (data[1] == "blob" && int.TryParse(data[3], out var size) && size >= thresholdSize)
+                string[] dataPack = objData.Split('\t');
+                string[] data = dataPack[0].Split([' '], 4, StringSplitOptions.RemoveEmptyEntries);
+                if (data[1] == "blob" && int.TryParse(data[3], out int size) && size >= thresholdSize)
                 {
                     yield return new GitObject(data[2], dataPack[1], size, rev);
                 }
@@ -193,7 +193,7 @@ public sealed partial class FindLargeFilesForm : GitExtensionsFormBase
         StringBuilder sb = new();
         sb.AppendLine($"SET gitexe=\"{AppSettings.GitCommand}\"");
 
-        foreach (var gitObject in gitObjects.Where(gitObject => gitObject.Delete))
+        foreach (GitObject gitObject in gitObjects.Where(gitObject => gitObject.Delete))
         {
             sb.AppendLine(
                 $"%gitexe% filter-branch --index-filter \"git rm -r -f --cached --ignore-unmatch '{gitObject.Path}'\" --prune-empty -- --all");
@@ -225,7 +225,7 @@ public sealed partial class FindLargeFilesForm : GitExtensionsFormBase
 
     internal readonly struct TestAccessor
     {
-        public string GenerateCommand(SortableObjectsList gitObjects)
+        public static string GenerateCommand(SortableObjectsList gitObjects)
         {
             return FindLargeFilesForm.GenerateCommand(gitObjects);
         }

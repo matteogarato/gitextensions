@@ -20,7 +20,7 @@ public sealed partial class GitLogLineParser : IGitLogLineParser
             return null;
         }
 
-        var m = LogLineRegex.Match(line);
+        Match m = LogLineRegex.Match(line);
         if (!m.Success)
         {
             return null;
@@ -39,7 +39,7 @@ public sealed partial class GitLogLineParser : IGitLogLineParser
         }
 
         LogLine? logLineCurrent = null;
-        foreach (var line in lines)
+        foreach (string line in lines)
         {
             var logLine1 = Parse(line);
             if (logLine1 is not null)
